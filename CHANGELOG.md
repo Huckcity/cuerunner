@@ -1,3 +1,11 @@
+## [0.18.1](https://github.com/Huckcity/cuerunner/compare/v0.18.0...v0.18.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **build:** retry the FFmpeg tarball download ([9e39c0e](https://github.com/Huckcity/cuerunner/commit/9e39c0e1d15df4dd105bec5dc267acb9dde7e010))
+* **engine:** make the listen socket handle atomic, closed once from requestStop ([97dd40e](https://github.com/Huckcity/cuerunner/commit/97dd40eb109904a6aa648d2558ed7c2dc1853bc0)), closes [#18](https://github.com/Huckcity/cuerunner/issues/18)
+
 # [0.18.0](https://github.com/Huckcity/cuerunner/compare/v0.17.0...v0.18.0) (2026-10-31)
 
 
