@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The script panel — Cuerunner</title>
+  <meta name="description" content="Loading a script, pinning cues to lines, following along and the tablet view." />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="The script panel — Cuerunner" />
+  <meta property="og:description" content="Loading a script, pinning cues to lines, following along and the tablet view." />
+  <link rel="icon" href="../assets/logo-mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Cuerunner home">
+        <img src="../assets/logo-mark.svg" alt="Cuerunner" class="brand-mark" />
+        <span>CUERUNNER</span>
+      </a>
+      <nav class="top-nav" aria-label="Primary">
+        <a href="../guide.html">Guides</a>
+        <a href="../reference/index.html" aria-current="page">Reference</a>
+        <a href="../support.html">Support</a>
+        <a href="../interop.html">Other programs</a>
+        <a href="../reliability.html">Reliability</a>
+      </nav>
+      <a class="header-cta" href="../index.html#download">Download</a>
+    </div>
+  </header>
+
+  <main class="layout doc-layout">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="../reference/index.html">Reference</a>
+        <span aria-hidden="true">/</span>
+        <span>The script panel</span>
+      </nav>
+
+    <section class="panel reveal">
+      <h1>The script panel</h1>
+      <p class="doc-note">The whole of it, for looking things up. The short walkthrough is <a href="../guides/script.html">Following the script</a>.</p>
+      <p class="doc-lede">
+        The book, beside the cue list, with the cues pinned to the lines they go on.
+      </p>
+    </section>
+
+    <section class="panel reveal delay-1">
+      <h2>1. Load the script</h2>
+      <p>
+        The <strong>Script</strong> tab in the dock, then <strong>Choose file…</strong>.
+        A plain text file is what it wants; the lines are numbered as they are read, and
+        the file is left alone — Cuerunner keeps the pins, not the script.
+      </p>
+      <figure class="figure">
+        <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The script panel: numbered lines of a script with a cue pinned to one of them.">
+          <img src="../assets/guide/15-script.png" alt="The script panel: numbered lines of a script with a cue pinned to one of them." width="1280" height="401" />
+        </button>
+        <div id="zoom-1" class="lightbox" popover>
+          <button type="button" class="lightbox-close" popovertarget="zoom-1" popovertargetaction="hide" aria-label="Close the enlarged picture">
+            <img class="lightbox-img" src="../assets/guide/15-script.png" alt="The script panel: numbered lines of a script with a cue pinned to one of them." loading="lazy" style="--max: 2560px; --ratio: 3.1920" />
+          </button>
+        </div>
+        <figcaption>A cue pinned to the line it fires on.</figcaption>
+      </figure>
+    </section>
+
+    <section class="panel reveal delay-1">
+      <h2>2. Pin the cues</h2>
+      <p>
+        Select a cue, then click the line number it goes on. The cue's number appears
+        beside that line, and the panel now reads like a marked-up book. Clicking a pin
+        selects that cue, so the script becomes a way to navigate the show.
+      </p>
+      <p>
+        <strong>A− / A+</strong> change the text size; the panel remembers it. The pins are
+        saved with the show.
+      </p>
+    </section>
+
+    <section class="panel reveal delay-2">
+      <h2>3. Follow along</h2>
+      <p>
+        As the show runs, the panel keeps the line of the cue that just fired in view, so
+        the book follows the show without a hand on it.
+      </p>
+    </section>
+
+    <section class="panel reveal delay-2">
+      <h2>4. Put it on a tablet</h2>
+      <p>
+        Settings → <strong>Network</strong> → <strong>Tablet view</strong>. Switch it on,
+        set an access code, and open the address it reports in a browser on the same
+        network. It shows the cue list and the script, and follows the show.
+      </p>
+      <div class="note">
+        The tablet watches. It cannot fire a cue, edit the show, or stop anything — which
+        is what makes it safe to hand to a stage manager or a DSM in the middle of a
+        performance.
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Cuerunner — show control for Windows, macOS and Linux. <a href="../guide.html">Guides</a> · <a href="../reference/index.html">Reference</a> · <a href="https://github.com/Huckcity/cuerunner">Source on GitHub</a> (MIT)</p>
+    <p class="seller">Cuerunner is provided by ALGD LTD, company number NI744090, 121 Glencam Road, Omagh, Tyrone, BT79 7HB, United Kingdom.</p>
+    <p class="seller asio-mark"><img src="../assets/asio-compatible.svg" alt="ASIO Compatible" /> ASIO is a registered trademark of Steinberg Media Technologies GmbH.</p>
+  </footer>
+</body>
+</html>

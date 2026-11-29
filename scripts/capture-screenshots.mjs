@@ -22,8 +22,9 @@ import { underVirtualDisplay } from './virtual-display.mjs'
 
 // Before anything is launched: on Linux this re-runs the script under Xvfb, so the windows
 // this capture drives are on a display nobody is looking at rather than on the desk of
-// whoever started it.
-await underVirtualDisplay()
+// whoever started it. The screen is big enough for the tallest window this capture grows to
+// (1280×1800) at the scale it is drawn at below.
+await underVirtualDisplay({ screen: '3200x3800x24' })
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const appEntry = path.join(root, 'out/main/index.js')
@@ -69,7 +70,10 @@ const app = await electron.launch({
   // Electron 28+ picks a Wayland session's compositor and ignores DISPLAY, so the pin
   // goes on the command line — the only lever that works — and the capture runs under
   // Xvfb: a virtual X server nobody is looking at. Same reason e2e/helpers.ts pins it.
-  args: [appEntry, `--user-data-dir=${userDataDir}`, '--ozone-platform=x11'],
+  // The window is drawn at twice its CSS size, so a figure stays sharp on a high-density
+  // screen and when the site enlarges it (website/docs/zoom.mjs reads figures under
+  // assets/guide as 2x). The window's size is still set in CSS pixels.
+  args: [appEntry, `--user-data-dir=${userDataDir}`, '--ozone-platform=x11', '--force-device-scale-factor=2'],
   env: { ...process.env }
 })
 const page = await app.firstWindow()
@@ -82,9 +86,10 @@ await page.locator('.cue-row', { hasText: 'Walk-in Music' }).waitFor()
 
 const shot = async (file, selector) => {
   const target = selector ? page.locator(selector) : page
-  // 'css' pins the output to CSS pixels: the app fixes its window size, so the figures
-  // come out the same size whichever display they were captured on.
-  await target.screenshot({ path: path.join(outDir, file), scale: 'css' })
+  // 'device' keeps the pixels the window is drawn with, which the scale factor above pins
+  // to 2x: the app fixes its window size, so the figures come out the same size whichever
+  // display they were captured on.
+  await target.screenshot({ path: path.join(outDir, file), scale: 'device' })
   console.log(`  ${file}`)
 }
 

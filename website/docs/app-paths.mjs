@@ -74,12 +74,27 @@ export const APP_PATHS = [
     names: [{ menu: 'open-demo' }]
   },
   {
+    page: 'reference/getting-started.html',
+    printed: `${CARET} → Open Demo Workspace`,
+    names: [{ menu: 'open-demo' }]
+  },
+  {
     page: 'guides/first-show.html',
     printed: `${CARET} → New`,
     names: [{ menu: 'new' }]
   },
   {
+    page: 'reference/getting-started.html',
+    printed: `${CARET} → New`,
+    names: [{ menu: 'new' }]
+  },
+  {
     page: 'guides/desk.html',
+    printed: `${CARET} → ${SHOW_SETTINGS} → Channels`,
+    names: [{ menu: 'show-settings' }, { showTab: 'channels' }]
+  },
+  {
+    page: 'reference/desk.html',
     printed: `${CARET} → ${SHOW_SETTINGS} → Channels`,
     names: [{ menu: 'show-settings' }, { showTab: 'channels' }]
   },
@@ -93,7 +108,17 @@ export const APP_PATHS = [
     names: [{ menu: 'history' }]
   },
   {
+    page: 'reference/showfile.html',
+    printed: `${CARET} → Show History…`,
+    names: [{ menu: 'history' }]
+  },
+  {
     page: 'guides/showfile.html',
+    printed: `${CARET} → Compare Show…`,
+    names: [{ menu: 'compare' }]
+  },
+  {
+    page: 'reference/showfile.html',
     printed: `${CARET} → Compare Show…`,
     names: [{ menu: 'compare' }]
   },
@@ -103,13 +128,28 @@ export const APP_PATHS = [
     names: [{ menu: 'merge' }]
   },
   {
+    page: 'reference/showfile.html',
+    printed: `${CARET} → Merge Show…`,
+    names: [{ menu: 'merge' }]
+  },
+  {
     page: 'guides/showfile.html',
+    printed: `${CARET} → Export Bundle…`,
+    names: [{ menu: 'export-bundle' }]
+  },
+  {
+    page: 'reference/showfile.html',
     printed: `${CARET} → Export Bundle…`,
     names: [{ menu: 'export-bundle' }]
   },
   // The QLab guide walks to the import the same way, then on into the dialog's own button.
   {
     page: 'guides/qlab.html',
+    printed: `${CARET} → Import QLab Workspace…`,
+    names: [{ menu: 'import-qlab' }]
+  },
+  {
+    page: 'reference/qlab.html',
     printed: `${CARET} → Import QLab Workspace…`,
     names: [{ menu: 'import-qlab' }]
   },
@@ -126,10 +166,15 @@ export const APP_PATHS = [
     printed: 'Import Bundle…',
     names: [{ menu: 'import-bundle' }]
   },
+  {
+    page: 'reference/showfile.html',
+    printed: 'Import Bundle…',
+    names: [{ menu: 'import-bundle' }]
+  },
   // And the same shape on the first-show guide, where the demo is opened unsaved and the item
   // that keeps it is named on its own.
   {
-    page: 'guides/first-show.html',
+    page: 'reference/getting-started.html',
     printed: 'Save As…',
     names: [{ menu: 'save-as' }]
   },
@@ -142,22 +187,32 @@ export const APP_PATHS = [
     names: [{ tab: 'network' }]
   },
   {
+    page: 'reference/console.html',
+    printed: `${prose(SETTINGS_ITEM)} → Network → OSC control`,
+    names: [{ tab: 'network' }]
+  },
+  {
     page: 'guides/console.html',
     printed: `${prose(SETTINGS_ITEM)} → MIDI → Listen to MIDI`,
     names: [{ tab: 'midi' }]
   },
   {
-    page: 'guides/console.html',
+    page: 'reference/console.html',
+    printed: `${prose(SETTINGS_ITEM)} → MIDI → Listen to MIDI`,
+    names: [{ tab: 'midi' }]
+  },
+  {
+    page: 'reference/console.html',
     printed: `${prose(SETTINGS_ITEM)} → General → Repeat guard`,
     names: [{ tab: 'general' }]
   },
   {
-    page: 'guides/console.html',
+    page: 'reference/console.html',
     printed: `${prose(SETTINGS_ITEM)} → Timecode`,
     names: [{ tab: 'timecode' }]
   },
   {
-    page: 'guides/desk.html',
+    page: 'reference/desk.html',
     printed: `${prose(SHOW_SETTINGS)} → Channels`,
     names: [{ showTab: 'channels' }]
   },
@@ -167,12 +222,22 @@ export const APP_PATHS = [
     names: [{ tab: 'audio' }]
   },
   {
+    page: 'reference/running.html',
+    printed: `${prose(SETTINGS_ITEM)} → Audio`,
+    names: [{ tab: 'audio' }]
+  },
+  {
     page: 'guides/running.html',
     printed: `${prose(SETTINGS_ITEM)} → Backup machine`,
     names: [{ tab: 'redundancy' }]
   },
   {
-    page: 'guides/running.html',
+    page: 'reference/running.html',
+    printed: `${prose(SETTINGS_ITEM)} → Backup machine`,
+    names: [{ tab: 'redundancy' }]
+  },
+  {
+    page: 'reference/running.html',
     printed: `${prose(SETTINGS_ITEM)} → Updates`,
     names: [{ tab: 'updates' }]
   },
@@ -182,7 +247,17 @@ export const APP_PATHS = [
     names: [{ tab: 'network' }]
   },
   {
+    page: 'reference/script.html',
+    printed: `${prose(SETTINGS_ITEM)} → Network → Tablet view`,
+    names: [{ tab: 'network' }]
+  },
+  {
     page: 'guides/sound.html',
+    printed: `${prose(SETTINGS_ITEM)} → Audio`,
+    names: [{ tab: 'audio' }]
+  },
+  {
+    page: 'reference/sound.html',
     printed: `${prose(SETTINGS_ITEM)} → Audio`,
     names: [{ tab: 'audio' }]
   },
@@ -192,12 +267,27 @@ export const APP_PATHS = [
     names: [{ tab: 'wireless' }]
   },
   {
+    page: 'reference/wireless.html',
+    printed: `${prose(SETTINGS_ITEM)} → Wireless → Add source`,
+    names: [{ tab: 'wireless' }]
+  },
+  {
     page: 'guides/wireless.html',
     printed: `${prose(SHOW_SETTINGS)} → Mic plot`,
     names: [{ showTab: 'mic-plot' }]
   },
   {
+    page: 'reference/wireless.html',
+    printed: `${prose(SHOW_SETTINGS)} → Mic plot`,
+    names: [{ showTab: 'mic-plot' }]
+  },
+  {
     page: 'guides/wireless.html',
+    printed: `${prose(SETTINGS_ITEM)} → Wireless`,
+    names: [{ tab: 'wireless' }]
+  },
+  {
+    page: 'reference/wireless.html',
     printed: `${prose(SETTINGS_ITEM)} → Wireless`,
     names: [{ tab: 'wireless' }]
   },

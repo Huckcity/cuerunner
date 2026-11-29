@@ -861,7 +861,7 @@ describe('an app label that moves', () => {
     )
     // The prose spelling is the dialog's name, so a renamed dialog takes every `Settings → …` with it.
     expect(problems).toContainEqual(
-      expect.stringContaining('website/guides/running.html (rendered by website/docs/guides.mjs) prints "Settings → Audio" and its head reads "Settings"')
+      expect.stringContaining('website/reference/running.html (rendered by website/docs/topics.mjs) prints "Settings → Audio" and its head reads "Settings"')
     )
     // And a keyboard row's label is the menu's word, so the reference's row goes with them.
     expect(problems).toContainEqual(
@@ -883,7 +883,7 @@ describe('an app label that moves', () => {
     expect(renamed.files[FILE_MENU]).not.toBe(LIVE.files[FILE_MENU])
     expect(wordProblems(renamed)).toContainEqual(
       expect.stringContaining(
-        'website/guides/showfile.html (rendered by website/docs/guides.mjs) prints "Cuerunner ▾ → Show History…" with the segment "Show History…", and src/shared/fileMenu.ts calls the File menu item `history` "History…"'
+        'website/reference/showfile.html (rendered by website/docs/topics.mjs) prints "Cuerunner ▾ → Show History…" with the segment "Show History…", and src/shared/fileMenu.ts calls the File menu item `history` "History…"'
       )
     )
   })
@@ -901,8 +901,12 @@ describe('an app label that moves', () => {
     }
     expect(renamed.files[FILE_MENU]).not.toBe(LIVE.files[FILE_MENU])
     expect(wordProblems(renamed)).toEqual([
+      // The guide's short handover step and the topic page both name the item.
       expect.stringContaining(
         'website/guides/showfile.html (rendered by website/docs/guides.mjs) prints "Import Bundle…" with the segment "Import Bundle…", and src/shared/fileMenu.ts calls the File menu item `import-bundle` "Open Bundle…"'
+      ),
+      expect.stringContaining(
+        'website/reference/showfile.html (rendered by website/docs/topics.mjs) prints "Import Bundle…" with the segment "Import Bundle…", and src/shared/fileMenu.ts calls the File menu item `import-bundle` "Open Bundle…"'
       )
     ])
   })
@@ -921,7 +925,7 @@ describe('an app label that moves', () => {
     expect(renamed.files[FILE_MENU]).not.toBe(LIVE.files[FILE_MENU])
     expect(wordProblems(renamed)).toContainEqual(
       expect.stringContaining(
-        'website/guides/first-show.html (rendered by website/docs/guides.mjs) prints "Save As…" with the segment "Save As…", and src/shared/fileMenu.ts calls the File menu item `save-as` "Save As Copy…"'
+        'website/reference/getting-started.html (rendered by website/docs/topics.mjs) prints "Save As…" with the segment "Save As…", and src/shared/fileMenu.ts calls the File menu item `save-as` "Save As Copy…"'
       )
     )
   })
@@ -938,10 +942,15 @@ describe('an app label that moves', () => {
       }
     }
     expect(renamed.files[SETTINGS_DIALOG]).not.toBe(LIVE.files[SETTINGS_DIALOG])
-    // Both pages that name that tab, each held to the app's own word for it.
+    // Every page that names that tab — the running guide's checklist, its topic page and the
+    // backup walkthrough — each held to the app's own word for it.
     expect(wordProblems(renamed)).toEqual([
       expect.stringContaining(
         'website/guides/running.html (rendered by website/docs/guides.mjs) prints "Settings → Backup machine" with the segment "Backup machine", and ' +
+          `${SETTINGS_DIALOG} calls the settings tab \`redundancy\` "Standby machine"`
+      ),
+      expect.stringContaining(
+        'website/reference/running.html (rendered by website/docs/topics.mjs) prints "Settings → Backup machine" with the segment "Backup machine", and ' +
           `${SETTINGS_DIALOG} calls the settings tab \`redundancy\` "Standby machine"`
       ),
       expect.stringContaining(
@@ -969,7 +978,7 @@ describe('an app label that moves', () => {
         'website/reference/control.html (rendered by website/docs/reference.mjs) prints "Show Settings → Channels" with the segment "Channels"'
       )
     )
-    // The formats page's own-file note names the same tab, so it is the fourth site.
+    // The formats page's own-file note names the same tab.
     expect(problems).toContainEqual(
       expect.stringContaining(
         'website/reference/formats.html (rendered by website/docs/reference.mjs) prints "Show Settings → Channels" with the segment "Channels"'
@@ -978,7 +987,11 @@ describe('an app label that moves', () => {
     expect(problems).toContainEqual(
       expect.stringContaining(`${SHOW_SETTINGS} calls the Show Settings tab \`channels\` "Inputs"`)
     )
-    expect(problems).toHaveLength(4)
+    // And the scenes guide's first step walks into the tab, beside its topic page.
+    expect(problems).toContainEqual(
+      expect.stringContaining('website/guides/desk.html (rendered by website/docs/guides.mjs) prints "Cuerunner ▾ → Show Settings… → Channels"')
+    )
+    expect(problems).toHaveLength(5)
   })
 
   it("holds the Edit menu's rows to the labels the window menu declares", () => {
@@ -1036,6 +1049,9 @@ describe('an app label that moves', () => {
     expect(wordProblems(renamed)).toEqual([
       expect.stringContaining(
         'website/guides/first-show.html (rendered by website/docs/guides.mjs) prints "Cuerunner ▾ → New" with the segment "New", and src/shared/fileMenu.ts calls the File menu item `new` "Untitled"'
+      ),
+      expect.stringContaining(
+        'website/reference/getting-started.html (rendered by website/docs/topics.mjs) prints "Cuerunner ▾ → New" with the segment "New", and src/shared/fileMenu.ts calls the File menu item `new` "Untitled"'
       )
     ])
   })
@@ -1122,21 +1138,21 @@ describe('a page that drifts from the declaration', () => {
 
   it('names the page and the segment when a path nothing declares appears', () => {
     const drifted = doctored(
-      'guides/running.html',
+      'reference/running.html',
       'Settings → Audio: the right output',
       'Settings → License: the right output'
     )
     expect(undeclaredProblems(drifted)).toEqual([
       expect.stringContaining(
-        'website/guides/running.html (rendered by website/docs/guides.mjs) prints "Settings → License", which website/docs/app-paths.mjs declares nothing for'
+        'website/reference/running.html (rendered by website/docs/topics.mjs) prints "Settings → License", which website/docs/app-paths.mjs declares nothing for'
       )
     ])
   })
 
   it('does not let a longer path ride on a declared one that starts where it starts', () => {
-    const drifted = doctored('guides/sound.html', 'Settings → Audio.', 'Settings → Audio or License.')
+    const drifted = doctored('reference/sound.html', 'Settings → Audio.', 'Settings → Audio or License.')
     expect(undeclaredProblems(drifted)).toEqual([
-      expect.stringContaining('website/guides/sound.html (rendered by website/docs/guides.mjs) prints "Settings → Audio or License"')
+      expect.stringContaining('website/reference/sound.html (rendered by website/docs/topics.mjs) prints "Settings → Audio or License"')
     ])
   })
 
@@ -1155,12 +1171,12 @@ describe('a page that drifts from the declaration', () => {
 
   it('names the caret path a page adds behind the declaration', () => {
     const drifted = doctored(
-      'guides/sound.html',
+      'reference/sound.html',
       'It can be the default for new cues in Settings → Audio.',
       'It opens from Cuerunner ▾ → Show History… or Settings → Audio.'
     )
     expect(undeclaredProblems(drifted)).toEqual([
-      expect.stringContaining('website/guides/sound.html (rendered by website/docs/guides.mjs) prints "Cuerunner ▾ → Show History… or Settings"')
+      expect.stringContaining('website/reference/sound.html (rendered by website/docs/topics.mjs) prints "Cuerunner ▾ → Show History… or Settings"')
     ])
   })
 
@@ -1222,23 +1238,23 @@ describe('a page that drifts from the declaration', () => {
   })
 
   it('holds the handover page, whose paths are written as character references', () => {
-    const drifted = doctored('guides/showfile.html', 'Show History&hellip;', 'Show History')
+    const drifted = doctored('reference/showfile.html', 'Show History&hellip;', 'Show History')
     expect(renderProblems(drifted)).toEqual([
       expect.stringContaining(
-        'website/guides/showfile.html (rendered by website/docs/guides.mjs) prints nothing matching "Cuerunner ▾ → Show History…"'
+        'website/reference/showfile.html (rendered by website/docs/topics.mjs) prints nothing matching "Cuerunner ▾ → Show History…"'
       )
     ])
   })
 
   it('names the word a declaration answers for and the path does not print', () => {
     const overreaching = LIVE.paths.map(entry =>
-      entry.page === 'guides/sound.html'
+      entry.page === 'reference/sound.html'
         ? { ...entry, names: [...entry.names, { kind: 'tab' as const, id: 'updates', own: false, what: 'the settings tab `updates`' }] }
         : entry
     )
     expect(wordProblems({ ...LIVE, paths: overreaching })).toEqual([
       expect.stringContaining(
-        'website/docs/app-paths.mjs answers for the settings tab `updates` on the path "Settings → Audio" of website/guides/sound.html (rendered by website/docs/guides.mjs), which prints no such segment'
+        'website/docs/app-paths.mjs answers for the settings tab `updates` on the path "Settings → Audio" of website/reference/sound.html (rendered by website/docs/topics.mjs), which prints no such segment'
       )
     ])
   })

@@ -8,7 +8,7 @@
 // read any of them, so a deletion's words could outlive the code indefinitely.
 //
 // What it reads: the five sites by path — `README.md`, `website/docs/reference.mjs`,
-// `website/docs/guides.mjs`, `INTEGRATION-HARNESS.md` and `ROADMAP.md` — and, beside them, every
+// `website/docs/topics.mjs` (where the showfile guide's full text now lives), `INTEGRATION-HARNESS.md` and `ROADMAP.md` — and, beside them, every
 // `.html` and `.mjs` under `website/`, because `deploy-website.yml` uploads that tree as it
 // stands: a promise typed into a module ships whether or not a rebuild has moved it into a page,
 // and the hand-written pages are read for the same reason. A file that cannot be read and a tree
@@ -287,7 +287,7 @@ const OBLIGATIONS: Obligation[] = [
     says: refusal
   },
   {
-    file: 'website/docs/guides.mjs',
+    file: 'website/docs/topics.mjs',
     passage: 'the history section',
     from: 'id="history"',
     to: 'id="compare"',
@@ -372,7 +372,7 @@ function unmet(obligations: Obligation[], documents: Document[]): string[] {
 const SITES = [
   'README.md',
   'website/docs/reference.mjs',
-  'website/docs/guides.mjs',
+  'website/docs/topics.mjs',
   'INTEGRATION-HARNESS.md',
   'ROADMAP.md'
 ]

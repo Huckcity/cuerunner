@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Following the script — Cuerunner</title>
-  <meta name="description" content="Load the script beside the cue list, pin cues to the lines they fire on, and put the same view on a tablet." />
+  <meta name="description" content="Load the script beside the cue list, pin cues to their lines, and show it on a tablet." />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="Following the script — Cuerunner" />
-  <meta property="og:description" content="Load the script beside the cue list, pin cues to the lines they fire on, and put the same view on a tablet." />
+  <meta property="og:description" content="Load the script beside the cue list, pin cues to their lines, and show it on a tablet." />
   <link rel="icon" href="../assets/logo-mark.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../styles.css" />
 </head>
@@ -38,66 +38,52 @@
         <span>Following the script</span>
       </nav>
 
-    <section class="panel reveal">
+    <section class="guide-hero reveal">
       <h1>Following the script</h1>
-      <p class="doc-lede">
-        The book, beside the cue list, with the cues pinned to the lines they go on.
-      </p>
+      <p class="doc-lede">The book beside the cue list, with each cue pinned to its line.</p>
+      <p class="guide-time">3 minutes</p>
     </section>
 
-    <section class="panel reveal delay-1">
-      <h2>1. Load the script</h2>
-      <p>
-        The <strong>Script</strong> tab in the dock, then <strong>Choose file…</strong>.
-        A plain text file is what it wants; the lines are numbered as they are read, and
-        the file is left alone — Cuerunner keeps the pins, not the script.
-      </p>
-      <figure class="figure">
-        <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The script panel: numbered lines of a script with a cue pinned to one of them.">
-          <img src="../assets/guide/15-script.png" alt="The script panel: numbered lines of a script with a cue pinned to one of them." />
-        </button>
-        <div id="zoom-1" class="lightbox" popover>
-          <button type="button" class="lightbox-close" popovertarget="zoom-1" popovertargetaction="hide" aria-label="Close the enlarged picture">
-            <img src="../assets/guide/15-script.png" alt="The script panel: numbered lines of a script with a cue pinned to one of them." loading="lazy" />
+    <ol class="howto">
+      <li class="panel reveal">
+        <h2>Load the script</h2>
+        <p>Open the <strong>Script</strong> tab at the bottom and press <strong>Choose file…</strong>. A plain text file works best.</p>
+        <figure class="figure">
+          <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The script panel: the lines numbered down the page, with cue numbers pinned beside the lines they go on.">
+            <img src="../assets/guide/15-script.png" alt="The script panel: the lines numbered down the page, with cue numbers pinned beside the lines they go on." width="1280" height="401" />
           </button>
-        </div>
-        <figcaption>A cue pinned to the line it fires on.</figcaption>
-      </figure>
-    </section>
+          <div id="zoom-1" class="lightbox" popover>
+            <button type="button" class="lightbox-close" popovertarget="zoom-1" popovertargetaction="hide" aria-label="Close the enlarged picture">
+              <img class="lightbox-img" src="../assets/guide/15-script.png" alt="The script panel: the lines numbered down the page, with cue numbers pinned beside the lines they go on." loading="lazy" style="--max: 2560px; --ratio: 3.1920" />
+            </button>
+          </div>
+          <figcaption>Cues pinned to their lines.</figcaption>
+        </figure>
+      </li>
+      <li class="panel reveal">
+        <h2>Pin the cues</h2>
+        <p>Select a cue, then click the line it goes on. Its number appears beside the line.</p>
+      </li>
+      <li class="panel reveal">
+        <h2>Run the show</h2>
+        <p>The script keeps the line of the last cue in view, so the book follows the show by itself.</p>
+      </li>
+      <li class="panel reveal">
+        <h2>Put it on a tablet</h2>
+        <p><strong>Settings → Network → Tablet view</strong>: switch it on, set an access code and open the address it gives on the tablet. It watches only, and cannot fire anything.</p>
+      </li>
+    </ol>
 
-    <section class="panel reveal delay-1">
-      <h2>2. Pin the cues</h2>
-      <p>
-        Select a cue, then click the line number it goes on. The cue's number appears
-        beside that line, and the panel now reads like a marked-up book. Clicking a pin
-        selects that cue, so the script becomes a way to navigate the show.
-      </p>
-      <p>
-        <strong>A− / A+</strong> change the text size; the panel remembers it. The pins are
-        saved with the show.
-      </p>
-    </section>
-
-    <section class="panel reveal delay-2">
-      <h2>3. Follow along</h2>
-      <p>
-        As the show runs, the panel keeps the line of the cue that just fired in view, so
-        the book follows the show without a hand on it.
-      </p>
-    </section>
-
-    <section class="panel reveal delay-2">
-      <h2>4. Put it on a tablet</h2>
-      <p>
-        Settings → <strong>Network</strong> → <strong>Tablet view</strong>. Switch it on,
-        set an access code, and open the address it reports in a browser on the same
-        network. It shows the cue list and the script, and follows the show.
-      </p>
-      <div class="note">
-        The tablet watches. It cannot fire a cue, edit the show, or stop anything — which
-        is what makes it safe to hand to a stage manager or a DSM in the middle of a
-        performance.
-      </div>
+    <section class="guide-more reveal">
+      <a class="card doc-card" href="../reference/script.html">
+        <span class="doc-card-meta">Every detail</span>
+        <h3>The script panel</h3>
+        <p>The reference page has every option, field and edge case.</p>
+      </a>
+      <a class="card doc-card" href="./showfile.html">
+        <span class="doc-card-meta">Next guide</span>
+        <h3>Versions and handover</h3>
+      </a>
     </section>
   </main>
 

@@ -1091,9 +1091,12 @@ kbd {
   cursor: zoom-out;
 }
 
+/* The enlarged picture fills the screen: as wide as the screen allows, or as tall, whichever
+   runs out first — but no wider than its file can be drawn sharply (`--max`, set per picture by
+   website/docs/zoom.mjs from the file itself). */
 .lightbox-close img {
   display: block;
-  width: auto;
+  width: min(96vw, var(--max, 100%), calc(94vh * var(--ratio, 1.6)));
   height: auto;
   max-width: 96vw;
   max-height: 94vh;
@@ -1459,5 +1462,194 @@ kbd {
 @media print {
   .lightbox {
     display: none;
+  }
+}
+
+/* ─── Guides ─────────────────────────────────────────────────────────────── */
+
+/* A guide is a few numbered steps, each a card with a big number, a heading, a sentence or
+   two and, where there is one, a picture. The detail lives on the topic page in the reference,
+   which every guide links to at its foot. */
+.guide-hero {
+  padding: 18px 0 4px;
+}
+
+.guide-hero h1 {
+  font-size: clamp(32px, 4.6vw, 48px);
+}
+
+.guide-hero .doc-lede {
+  font-size: 19px;
+  line-height: 1.5;
+}
+
+.guide-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 0;
+  padding: 4px 12px;
+  border: 1px solid var(--border-input);
+  border-radius: 999px;
+  background: var(--bg-card);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--accent-amber);
+}
+
+.guide-time::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  box-sizing: border-box;
+}
+
+.howto {
+  list-style: none;
+  counter-reset: howto;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.howto > li {
+  counter-increment: howto;
+  position: relative;
+  padding: 22px 24px 18px 84px;
+}
+
+.howto > li::before {
+  content: counter(howto);
+  position: absolute;
+  left: 24px;
+  top: 18px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--accent-amber) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-amber) 55%, transparent);
+  color: var(--accent-amber);
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 22px;
+}
+
+.howto > li h2 {
+  font-size: 22px;
+  margin: 6px 0 8px;
+}
+
+.howto > li p {
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.howto > li > :last-child {
+  margin-bottom: 0;
+}
+
+.howto .figure {
+  margin: 14px 0 4px;
+}
+
+.howto-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.howto-actions .action {
+  min-height: 40px;
+  padding: 0 20px;
+}
+
+.howto-small {
+  font-size: 14px !important;
+  color: var(--fg-muted);
+}
+
+/* The three transport keys, side by side, in the colours the app gives them. */
+.key-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 14px;
+}
+
+.key-card {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border-input);
+  background: var(--bg-card);
+}
+
+.key-card strong {
+  font-family: var(--font-cond);
+  font-size: 20px;
+  letter-spacing: 0.04em;
+}
+
+.key-card span:last-child {
+  color: var(--fg-secondary);
+  font-size: 14px;
+}
+
+.key-go { border-color: color-mix(in srgb, var(--state-go) 80%, #fff 20%); }
+.key-go strong { color: #4cc274; }
+.key-panic { border-color: color-mix(in srgb, var(--state-panic) 80%, #fff 20%); }
+.key-panic strong { color: #f0857f; }
+
+.guide-more {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 14px;
+}
+
+.guide-more .doc-card {
+  padding: 18px;
+}
+
+.guide-more .doc-card-meta {
+  margin: 0 0 6px;
+}
+
+.guide-more .doc-card:first-child {
+  border-color: color-mix(in srgb, var(--accent-blue) 45%, var(--border-input) 55%);
+}
+
+/* At the top of a topic page: this is the full reference, and where the short version is. */
+.doc-note {
+  display: inline-block;
+  margin: 0 0 10px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent-blue) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-blue) 35%, transparent);
+  font-size: 14px;
+  color: var(--fg-secondary);
+}
+
+@media (max-width: 700px) {
+  .howto > li {
+    padding: 70px 18px 16px;
+  }
+
+  .howto > li::before {
+    left: 18px;
+    top: 16px;
+  }
+
+  .key-row,
+  .guide-more {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

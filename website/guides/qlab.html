@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Coming from QLab — Cuerunner</title>
-  <meta name="description" content="Bring a QLab show into Cuerunner from its workspace file or from QLab while it runs, and read the report on what came across." />
+  <meta name="description" content="Open a QLab workspace in Cuerunner and check what came across." />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="Coming from QLab — Cuerunner" />
-  <meta property="og:description" content="Bring a QLab show into Cuerunner from its workspace file or from QLab while it runs, and read the report on what came across." />
+  <meta property="og:description" content="Open a QLab workspace in Cuerunner and check what came across." />
   <link rel="icon" href="../assets/logo-mark.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../styles.css" />
 </head>
@@ -38,177 +38,42 @@
         <span>Coming from QLab</span>
       </nav>
 
-    <section class="panel reveal">
+    <section class="guide-hero reveal">
       <h1>Coming from QLab</h1>
-      <p class="doc-lede">
-        A QLab show comes across in one step: from the workspace file, or from QLab itself
-        while it is running. The cues keep their numbers, names, colours, notes and timing,
-        and a report says, cue by cue, what could not come across exactly.
-      </p>
+      <p class="doc-lede">Your QLab show opens in Cuerunner with its numbers, names, colours, notes and timing.</p>
+      <p class="guide-time">3 minutes</p>
     </section>
 
-    <section class="panel reveal delay-1" id="file">
-      <h2>1. From the workspace file</h2>
-      <p>
-        <strong>Cuerunner &#9662; &rarr; Import QLab Workspace&hellip; &rarr; Choose Workspace
-        File&hellip;</strong>, and pick the <code>.qlab5</code>. A <code>.qlab4</code> and a
-        <code>.cues</code> file work the same way. A workspace saved as a folder can be picked
-        by the file inside it. So can one of QLab 5's own backups, a
-        <code>.qlab5backup</code> from the <em>backups</em> folder beside the workspace, when
-        the workspace itself is lost: its audio is found from the workspace's folder, as it
-        would have been.
-      </p>
-      <p>
-        The show opens as a <strong>new show with no file of its own</strong>. Nothing is
-        written to the QLab workspace or beside it. <strong>Save As</strong> keeps the new
-        show where you choose, and closing without saving asks first, as it does for any
-        show with unsaved changes. The audio device, MIDI port and other settings of this
-        computer stay as they were: a QLab show's outputs name another machine's hardware.
-      </p>
-      <p>
-        Audio plays from where QLab kept it. QLab records each file relative to the
-        workspace, so copy the workspace together with its audio folder and every cue
-        plays straight away.
-      </p>
-    </section>
+    <ol class="howto">
+      <li class="panel reveal">
+        <h2>Copy the show across</h2>
+        <p>Copy the QLab workspace together with its audio folder, so the cues find their sound.</p>
+      </li>
+      <li class="panel reveal">
+        <h2>Open it</h2>
+        <p><strong>Cuerunner ▾ → Import QLab Workspace…</strong>, then choose the <code>.qlab5</code>, <code>.qlab4</code> or <code>.cues</code> file. The QLab file is never changed.</p>
+      </li>
+      <li class="panel reveal">
+        <h2>Read the report</h2>
+        <p>A report opens with the show and lists, cue by cue, anything that could not come across exactly. Cue types Cuerunner does not have yet become disarmed placeholders, so the running order keeps its shape.</p>
+        <p>If sound files are missing, <strong>Find in Folder…</strong> relinks them all from one folder.</p>
+      </li>
+      <li class="panel reveal">
+        <h2>Listen through, then save</h2>
+        <p>Run the show once, especially any cue with loops or slices, then save it as a Cuerunner show.</p>
+      </li>
+    </ol>
 
-    <section class="panel reveal delay-1" id="live">
-      <h2>2. From a running QLab</h2>
-      <p>
-        For a show on a Mac you can reach over the network, a workspace whose last changes
-        were never saved, or a QLab version whose files the import does not read. Cuerunner
-        asks QLab for the show over QLab's own OSC interface, cue by cue.
-      </p>
-      <ol>
-        <li>In QLab's workspace settings, let this computer in over OSC, with the
-            workspace's passcode if it has one.</li>
-        <li>In <strong>Import QLab Workspace&hellip;</strong>, type the Mac's address
-            (<code>127.0.0.1</code> if QLab is on this computer) and the port, which is
-            <code>53000</code> unless it has been changed.</li>
-        <li><strong>Find Workspaces</strong>, pick one, type the passcode if it asks for
-            one, and press <strong>Import from QLab</strong>.</li>
-      </ol>
-      <p>
-        The file paths QLab reports are where the audio is on that Mac, so the report
-        lists the files as missing. Copy the show's audio folder across and use
-        <strong>Find in Folder&hellip;</strong>, below.
-      </p>
-    </section>
-
-    <section class="panel reveal delay-2" id="report">
-      <h2>3. Read the report</h2>
-      <p>
-        The report opens as soon as the show does. It lists every QLab cue type in the show,
-        how many cues of it there were, and what each became. Below that, by cue:
-      </p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Heading</th><th>What it means</th></tr></thead>
-          <tbody>
-            <tr><td><strong>Placeholders</strong></td><td>Cuerunner has no cue of this kind yet: video, camera, text, light, live input, MIDI file, timecode, the start/pause/load/reset/go-to/target/arm/disarm cues, and AppleScript. Each is a <em>disarmed</em> wait cue under the QLab cue's own number and name, so the running order keeps its shape, and its notes say what it was and carry what it held — the script, the light command, the file, the cue it targeted. Nothing is dropped.</td></tr>
-            <tr><td><strong>Approximated</strong></td><td>Mapped, with one thing that could not be carried exactly: a level above unity, a fade of level and pan at once, a group whose children chain in a way no Cuerunner mode does, a network patch that does not say where it sends. The line says which.</td></tr>
-            <tr><td><strong>Retimed</strong></td><td>Fires at the moment it fired in QLab, with its times written differently. See <a href="#timing">timing</a>.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>
-        <strong>Audio files</strong> says whether every file the show plays was found. For
-        the ones that were not, <strong>Find in Folder&hellip;</strong> asks for a folder — the
-        show's audio folder, a copy of it, a stick — and links every missing file it holds
-        at once. It looks for each file by the path QLab knew it by, then by the last few
-        folders of that path, then by its name, and never searches: two files with one name
-        in different folders are never mistaken for each other. The bar across the top of
-        the window relinks one file at a time, as it does for any show.
-      </p>
-      <p>
-        A show that went through Google Drive, a zip or a Windows copy often comes back with
-        some characters in its file names replaced: <code>IT'S SURE A NICE VIEW HERE.mp3</code>
-        arrives as <code>IT_S SURE A NICE VIEW HERE.mp3</code>. Where a file is not there
-        under its own name, Find in Folder takes the one file in that folder whose name
-        differs only by <code>' ’ : / ? " &lt; &gt; | *</code> becoming <code>_</code>, or by how
-        an accent is encoded. When two files could both be it, it picks neither: the report
-        names them, and you relink that cue from its own bar.
-      </p>
-    </section>
-
-    <section class="panel reveal delay-2" id="mapping">
-      <h2>What becomes what</h2>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>QLab</th><th>Cuerunner</th></tr></thead>
-          <tbody>
-            <tr><td>Every cue</td><td>Number, name, colour (QLab's extra colours land in the nearest of the eight), notes, armed, pre-wait, continue mode, and QLab's own cue id.</td></tr>
-            <tr><td>Audio</td><td>Audio: the file, start and end, loops (an infinite loop is a vamp, released by a devamp), rate, master level and the pan its first two outputs make. Its slices come across as slices, on the same music: each marker where QLab put it, each slice's play count, and a slice set to loop for ever is a vamp. See <a href="#slices">slices</a>.</td></tr>
-            <tr><td>Fade</td><td>Fade: its target, its length, level or pan, and <em>stop target when done</em>. The curve is an S-curve, QLab's own default.</td></tr>
-            <tr><td>Stop</td><td>Stop, on the same target.</td></tr>
-            <tr><td>Devamp</td><td>Devamp, on the same target. <em>Devamp currently looping slice</em> is what Cuerunner's devamp does: the vamp finishes the pass it is on and the music goes on into the next slice. <em>Devamp looping cue</em> is the same on a cue without slices; on one with slices the report says it moves on a slice. <em>Start next cue when target reaches the end of the current slice</em> has no Cuerunner equivalent and is reported; with <em>stop target</em> also ticked, the devamp stops its target at the end of the slice.</td></tr>
-            <tr><td>Group</td><td><em>Timeline</em> is Timeline, each child at its pre-wait. <em>Start random child</em> is Random. <em>Playlist</em> is Sequence. <em>Start first child and go to next cue</em> is a Timeline when its children auto-continue into each other and a Sequence when they auto-follow. <em>Start first child and enter into group</em> is Playlist: one child per GO.</td></tr>
-            <tr><td>Wait</td><td>Wait, of the same length.</td></tr>
-            <tr><td>Memo</td><td>Memo, its name and notes kept.</td></tr>
-            <tr><td>MIDI</td><td>MIDI for note on, note off, control change, program change and SysEx, on the port the workspace's patch names; Show Control for MIDI Show Control's Go, Stop, Resume, Load and Reset.</td></tr>
-            <tr><td>Network (QLab 4: OSC)</td><td>OSC, to the host and port of the workspace's network patch, its arguments typed as QLab types them.</td></tr>
-            <tr><td>Cue list, second cue list, cart</td><td>Every QLab list is a cue list here, a tab of its own with its own GO, and keeps QLab's id, so a remote that sent <code>/cue_id/{list}/go</code> to QLab sends it here. Its cues are the list's running order, not a group inside it. The first list that is not a cart is the main list. A cart is a cart list, its tiles in the order the cart held them rather than at their grid places.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="panel reveal delay-2" id="slices">
-      <h2>Slices and vamps</h2>
-      <p>
-        A rehearsal track cut into slices in QLab plays the same here. QLab keeps a marker at
-        the <em>end</em> of each slice with that slice's play count, and the piece after the
-        last marker on its own; each count stays on the music it was set on. A slice set to
-        loop for ever is a vamp, whatever count it shows, and the devamp aimed at the cue lets
-        it finish its pass and moves on into the next slice. Select the cue and its markers
-        are on the waveform, each slice with its count, ready to check or move — see
-        <a href="sound.html#slices-on-the-waveform">slices, on the waveform</a>.
-      </p>
-      <p>
-        QLab workspaces also hold slices set to play <strong>0</strong> times, which QLab's
-        own documentation does not describe. Cuerunner skips them: the music goes from the
-        slice before straight into the slice after, to the sample, and a last slice of 0 ends
-        the cue where it begins. That reading comes from the shows themselves — a bar of 0
-        between two of 1, two copies of a cue that differ only by a last slice of 0 or 1, and a
-        song whose devamps land on the bars they are named for only if the 0 after its
-        count-in is not played — not from a QLab specification, so the report says so: listen
-        through each sliced cue before the show. A cue with no markers and a single slice of 0
-        plays once.
-      </p>
-      <p>
-        A cue carries up to 128 slices. One QLab cut into more plays its first 127 markers and
-        then straight through to the end, and the report says from where.
-      </p>
-    </section>
-
-    <section class="panel reveal delay-3" id="timing">
-      <h2>Timing</h2>
-      <p>
-        <em>Do not continue</em> is Advance <strong>None</strong>, <em>auto-continue</em> is
-        <strong>On start</strong> and <em>auto-follow</em> is <strong>On end</strong>.
-      </p>
-      <p>
-        QLab's auto-continue fires the next cue a post-wait after this one starts acting.
-        Cuerunner's On start fires the next cue the moment this one is fired, and reads no
-        post-wait. So the next cue's pre-wait is written to include this cue's pre-wait and
-        post-wait, which puts it at the same moment, and the report lists it as retimed. A
-        group whose children auto-continue into each other becomes a timeline with each
-        child where the chain reached it.
-      </p>
-    </section>
-
-    <section class="panel reveal delay-3">
-      <h2>Next</h2>
-      <p>
-        <a href="./cue-list.html">Building a cue list</a> covers the cue types and groups
-        the show now has. The <a href="../reference/formats.html#qlab">file formats
-        reference</a> has what the import reads, its limits, and what each refusal means.
-      </p>
-      <div class="note">
-        QLab is a trademark of Figure 53, LLC. Cuerunner is not affiliated with or endorsed
-        by Figure 53. The import reads a show you already own, in the container format
-        Apple's own frameworks write.
-      </div>
+    <section class="guide-more reveal">
+      <a class="card doc-card" href="../reference/qlab.html">
+        <span class="doc-card-meta">Every detail</span>
+        <h3>QLab import</h3>
+        <p>The reference page has every option, field and edge case.</p>
+      </a>
+      <a class="card doc-card" href="./running.html">
+        <span class="doc-card-meta">Next guide</span>
+        <h3>Running the show</h3>
+      </a>
     </section>
   </main>
 

@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Firing cues from a console — Cuerunner</title>
-  <meta name="description" content="Let a lighting desk, sound desk, tablet or footswitch fire Cuerunner cues over OSC and MIDI, and see what arrives." />
+  <title>GO from a desk or footswitch — Cuerunner</title>
+  <meta name="description" content="Let a lighting desk, a sound desk, a footswitch or a key press GO." />
   <meta property="og:type" content="article" />
-  <meta property="og:title" content="Firing cues from a console — Cuerunner" />
-  <meta property="og:description" content="Let a lighting desk, sound desk, tablet or footswitch fire Cuerunner cues over OSC and MIDI, and see what arrives." />
+  <meta property="og:title" content="GO from a desk or footswitch — Cuerunner" />
+  <meta property="og:description" content="Let a lighting desk, a sound desk, a footswitch or a key press GO." />
   <link rel="icon" href="../assets/logo-mark.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../styles.css" />
 </head>
@@ -35,168 +35,62 @@
       <nav class="crumbs" aria-label="Breadcrumb">
         <a href="../guide.html">Guides</a>
         <span aria-hidden="true">/</span>
-        <span>Firing cues from a console</span>
+        <span>GO from a desk or footswitch</span>
       </nav>
 
-    <section class="panel reveal">
-      <h1>Firing cues from a console</h1>
-      <p class="doc-lede">
-        Somebody else presses GO: the lighting desk, a footswitch, a tablet, the stage
-        manager's cue light panel. Cuerunner listens, and a cue can carry its own trigger.
-      </p>
+    <section class="guide-hero reveal">
+      <h1>GO from a desk or footswitch</h1>
+      <p class="doc-lede">Let something else press GO: a lighting desk, a footswitch, a key on the keyboard.</p>
+      <p class="guide-time">5 minutes</p>
     </section>
 
-    <section class="panel reveal delay-1">
-      <h2>1. Let it listen</h2>
-      <p>
-        Settings → <strong>Network</strong> → <strong>OSC control</strong> is on by default
-        and listens on port 53000. Settings → <strong>MIDI</strong> →
-        <strong>Listen to MIDI</strong> opens the inputs you tick, or all of them if you
-        tick none.
-      </p>
-      <p>
-        The OSC port is Cuerunner's alone. If QLab, another Cuerunner or a bridge already
-        holds 53000, the row under OSC control says the port is in use and the log says it
-        too: change the port, or close what holds it. Nothing is shared in silence, so a desk
-        that is heard is heard by this show. On a machine with two networks,
-        <strong>Network interface</strong> under the same block picks the one the show
-        listens on and the one its OSC cues send from.
-      </p>
-      <p>
-        The <strong>Monitor</strong> tab in the dock shows what is listening and what has
-        arrived, so you can point the desk at Cuerunner and watch the messages land before
-        writing a single trigger.
-      </p>
-      <figure class="figure">
-        <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The show monitor: the services that are listening, what each is doing, and the devices they know about.">
-          <img src="../assets/guide/12-show-monitor.png" alt="The show monitor: the services that are listening, what each is doing, and the devices they know about." />
-        </button>
-        <div id="zoom-1" class="lightbox" popover>
-          <button type="button" class="lightbox-close" popovertarget="zoom-1" popovertargetaction="hide" aria-label="Close the enlarged picture">
-            <img src="../assets/guide/12-show-monitor.png" alt="The show monitor: the services that are listening, what each is doing, and the devices they know about." loading="lazy" />
+    <ol class="howto">
+      <li class="panel reveal">
+        <h2>Let it listen</h2>
+        <p>Over the network: <strong>Settings → Network → OSC control</strong> is on, on port 53000. Over MIDI: tick the inputs in <strong>Settings → MIDI → Listen to MIDI</strong>.</p>
+      </li>
+      <li class="panel reveal">
+        <h2>Watch what arrives</h2>
+        <p>Open the <strong>Monitor</strong> tab at the bottom and press the button on the desk. You see each message land.</p>
+        <figure class="figure">
+          <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The monitor: what is listening, and the messages that have arrived.">
+            <img src="../assets/guide/12-show-monitor.png" alt="The monitor: what is listening, and the messages that have arrived." width="1280" height="311" />
           </button>
-        </div>
-        <figcaption>The monitor: what is listening, and what it has heard.</figcaption>
-      </figure>
-    </section>
-
-    <section class="panel reveal delay-1">
-      <h2>2. Give a cue a trigger</h2>
-      <figure class="figure shot-narrow">
-        <button type="button" class="zoom" popovertarget="zoom-2" aria-label="Enlarge: The Triggers tab: an OSC address, a MIDI note, and a show control command, each with a Learn button.">
-          <img src="../assets/guide/14-triggers.png" alt="The Triggers tab: an OSC address, a MIDI note, and a show control command, each with a Learn button." />
-        </button>
-        <div id="zoom-2" class="lightbox" popover>
-          <button type="button" class="lightbox-close" popovertarget="zoom-2" popovertargetaction="hide" aria-label="Close the enlarged picture">
-            <img src="../assets/guide/14-triggers.png" alt="The Triggers tab: an OSC address, a MIDI note, and a show control command, each with a Learn button." loading="lazy" />
+          <div id="zoom-1" class="lightbox" popover>
+            <button type="button" class="lightbox-close" popovertarget="zoom-1" popovertargetaction="hide" aria-label="Close the enlarged picture">
+              <img class="lightbox-img" src="../assets/guide/12-show-monitor.png" alt="The monitor: what is listening, and the messages that have arrived." loading="lazy" style="--max: 2560px; --ratio: 4.1158" />
+            </button>
+          </div>
+          <figcaption>The monitor.</figcaption>
+        </figure>
+      </li>
+      <li class="panel reveal">
+        <h2>Give a cue a trigger</h2>
+        <p>Select the cue, open <strong>Triggers</strong>, press <strong>Learn</strong>, then press the button on the desk. That button now fires the cue.</p>
+        <figure class="figure">
+          <button type="button" class="zoom" popovertarget="zoom-2" aria-label="Enlarge: A cue’s Triggers tab with an OSC trigger.">
+            <img src="../assets/guide/14-triggers.png" alt="A cue’s Triggers tab with an OSC trigger." width="340" height="120" />
           </button>
-        </div>
-        <figcaption>The Triggers tab of a cue.</figcaption>
-      </figure>
-      <p>
-        Select the cue, open <strong>Triggers</strong>, and add one:
-      </p>
-      <ul class="tight-list">
-        <li><strong>OSC</strong> — an address, such as <code>/eos/cue/12/fire</code>. Arguments are ignored; the address is the trigger.</li>
-        <li><strong>MIDI</strong> — a note, a controller or a program change on a channel. A note fires whatever its velocity.</li>
-        <li><strong>Show control</strong> — an MSC command from a desk, matched on every field it sent.</li>
-        <li><strong>Key</strong> — a key on this machine, typed or taken with <strong>Record</strong>: the sound-effects board under one finger. A key the app already uses is refused, with what it does.</li>
-        <li><strong>Time of day</strong> — the half-hour call at 19:00, the house-open loop at 19:15. Choose what a time the show was closed for does: skip it and say so, or fire it late within a few minutes.</li>
-      </ul>
-      <p>
-        <strong>Learn</strong> is the shortcut: press it, then send the message from the
-        desk, and the fields fill in with whatever arrived. A cue with a trigger shows a
-        count on its Triggers tab, so a glance down the list tells you which cues answer
-        to something other than a finger.
-      </p>
-      <div class="note">
-        A trigger fires the cue exactly as GO would, including its pre-wait and its
-        advance. A disarmed cue ignores its triggers, which makes disarming a safe way to
-        take a cue out of a show that a console is driving.
-      </div>
-    </section>
+          <div id="zoom-2" class="lightbox" popover>
+            <button type="button" class="lightbox-close" popovertarget="zoom-2" popovertargetaction="hide" aria-label="Close the enlarged picture">
+              <img class="lightbox-img" src="../assets/guide/14-triggers.png" alt="A cue’s Triggers tab with an OSC trigger." loading="lazy" style="--max: 680px; --ratio: 2.8333" />
+            </button>
+          </div>
+          <figcaption>The Triggers tab.</figcaption>
+        </figure>
+      </li>
+    </ol>
 
-    <section class="panel reveal delay-2">
-      <h2>Let a remote read the show</h2>
-      <p>
-        A tablet that runs the show can also show it. Turn on <strong>Feedback</strong> under
-        OSC control and give it the tablet's address and port: the playhead, the running
-        cues and their progress are pushed there, ten times a second by default. A remote can
-        ask for itself instead — <code>/cuerunner/feedback/subscribe</code> — and a remote set
-        up for QLab is answered the way QLab answers it, so its playhead and running-cue
-        displays work unchanged. The addresses are in the
-        <a href="../reference/control.html#feedback">reference</a>.
-      </p>
-    </section>
-
-    <section class="panel reveal delay-2">
-      <h2>3. Panic from the rig</h2>
-      <p>
-        Two messages panic the show whoever sends them, with no cue written for them: OSC
-        <code>/cuerunner/panic</code>, and MIDI <strong>All Sound Off</strong> — controller
-        120 at value 0, on any channel of any port being listened to. A desk with a spare
-        key, a footswitch, another program on the network: all of them can stop the sound.
-      </p>
-      <p>
-        It is handled where the engine is rather than in the window, so it works even if
-        the interface is busy, and the run log records who asked.
-      </p>
-    </section>
-
-    <section class="panel reveal delay-2">
-      <h2>Repeats</h2>
-      <p>
-        A footswitch that bounces, a desk that sends twice, a key held down: Settings →
-        General → <strong>Repeat guard</strong> ignores a second GO arriving within the
-        window you set. 300 ms by default; 0 turns it off.
-      </p>
-    </section>
-
-    <section class="panel reveal delay-2" id="timecode">
-      <h2>Following timecode</h2>
-      <p>
-        When the show is driven by a clock — the band's playback rig, a video server, the
-        lighting desk's own timeline — Cuerunner can follow it. Settings →
-        <strong>Timecode</strong> → <strong>Source</strong> picks the wire it arrives on:
-        <strong>MTC</strong> on a MIDI input, <strong>LTC</strong> on an audio input channel,
-        or <strong>Art-Net</strong> from the lighting network. The transport bar then shows
-        the clock, and whether it is <strong>Locked</strong>.
-      </p>
-      <p>
-        Give a cue a <strong>Timecode</strong> trigger on its Triggers tab: type the frame, or
-        play the clock to the moment and press <strong>Take</strong>. The cue fires as the
-        clock runs through that frame, exactly as GO would. A clock that skips a few frames
-        still fires what it skipped; one that jumps further has been located, and fires
-        nothing it jumped over.
-      </p>
-      <p>
-        Turn on <strong>Chase</strong> and the cue list goes where the clock goes. Locate the
-        playback rig to the second chorus and the backing track starts at the second chorus;
-        stop it and the cues it started hold, and pick up again where it starts.
-        <strong>Offset</strong> moves the show against the clock, so a show written at
-        10:00:00:00 runs against a clock that starts at 01:00:00:00. Chase, the offset and the
-        rate are saved with the show; which input the clock arrives on stays with the computer.
-      </p>
-      <p>
-        A dropout is not a stop: a clock that stops arriving is carried on at its own rate
-        for the <strong>Freewheel</strong> time (a second) before it is called lost, and the
-        loss is an alarm. The rate is read from the stream, and measured where the stream
-        cannot say — 29.97 against 30, which share a code.
-      </p>
-      <p>
-        Going the other way, a <strong>Timecode</strong> cue runs a clock of its own from a
-        start time, out of any mix of MTC, LTC and Art-Net. With <strong>jam sync</strong> it
-        starts from the clock it is hearing and keeps to it, and carries on alone if that
-        clock drops out — a clean clock regenerated for the rest of the building.
-      </p>
-    </section>
-
-    <section class="panel reveal delay-3">
-      <h2>Next</h2>
-      <p>
-        The <a href="../reference/control.html">control reference</a> lists every message
-        Cuerunner answers to and every field a trigger can match.
-      </p>
+    <section class="guide-more reveal">
+      <a class="card doc-card" href="../reference/console.html">
+        <span class="doc-card-meta">Every detail</span>
+        <h3>Remote triggers</h3>
+        <p>The reference page has every option, field and edge case.</p>
+      </a>
+      <a class="card doc-card" href="./desk.html">
+        <span class="doc-card-meta">Next guide</span>
+        <h3>Scenes and the desk</h3>
+      </a>
     </section>
   </main>
 
