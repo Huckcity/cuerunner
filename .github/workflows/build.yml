@@ -292,6 +292,8 @@ jobs:
             if (-not (Select-String -Path dist\latest.yml -SimpleMatch -Quiet -Pattern "url: $published")) {
               throw "dist\latest.yml does not name $published, so it would offer a file this build did not make"
             }
+            node scripts/feed-digests.mjs check dist/latest.yml $installer.FullName
+            if ($LASTEXITCODE -ne 0) { throw 'dist\latest.yml carries a digest that is not the installer''s' }
             $feed = 'latest.yml'
           }
           Add-Content -Path $env:GITHUB_OUTPUT -Value "installer=$published"
@@ -403,6 +405,9 @@ jobs:
             --team-id "$APPLE_TEAM_ID" --wait
           xcrun stapler staple "$DMG"
           xcrun stapler validate "$DMG"
+          # The staple rewrote the dmg after electron-builder hashed it into latest-mac.yml, so
+          # the feed's entry for it is restamped from the bytes that ship (#28).
+          node scripts/feed-digests.mjs restamp dist/latest-mac.yml "$DMG"
 
       # The recording the Windows job does, from this platform's own secrets: `MAC_CSC_LINK`
       # decides whether the app is signed at all, and the three Apple credentials decide
@@ -446,6 +451,9 @@ jobs:
             echo "::error::dist/latest-mac.yml does not name $(basename "$ZIP"), so it would offer a file this build did not make"
             exit 1
           fi
+          # Every digest the feed carries is the digest of the file uploaded beside it: the app
+          # refuses a download that does not match, so a stale entry is an update nobody gets.
+          node scripts/feed-digests.mjs check dist/latest-mac.yml "$DMG" "$ZIP"
           {
             echo "dmg=$(basename "$DMG")"
             echo "certificate=$certificate"
@@ -548,6 +556,7 @@ jobs:
             echo "::error::dist/latest-linux.yml does not name $(basename "$APPI"), so it would offer a file this build did not make"
             exit 1
           fi
+          node scripts/feed-digests.mjs check dist/latest-linux.yml "$APPI" "$DEB"
           echo "appimage=$(basename "$APPI")" >> "$GITHUB_OUTPUT"
           echo "deb=$(basename "$DEB")" >> "$GITHUB_OUTPUT"
           echo "feed=latest-linux.yml" >> "$GITHUB_OUTPUT"
