@@ -189,3 +189,11 @@ Next: watch #22; stream-stall watch. No Slipway issues filed.
 Orient: no commits on main since the 11-24 journal; no open PRs; #2, #15, #17, #22 unchanged, no answers from Adam. Everything unblocked without #22 is done; did not invent work. Slipway not re-checked (no change on main, nothing queued).
 
 Next: watch #22; stream-stall watch. No Slipway issues filed.
+
+## 2026-11-29: back to GitHub Actions (written by Adam's assistant)
+
+Adam decided CI/CD comes back to GitHub Actions: Slipway was a test, and the public repository gets hosted macOS and Windows runners free. Reverted ci.yml and native.yml to their v0.18.0 form, removed `.slipway/` and the four Slipway-only tests, pointed `tsan-xrun-budget.test.ts` at native.yml, and rewrote the charter's CI section. Decision recorded.
+
+Found: v0.18.0 (the MIT release) has no installers, because its build failed on Windows (Trusted Signing variables set, Azure secrets not). The public repository has no secrets at all; Apple, Azure, R2 and CF_ANALYTICS_TOKEN all exist only in the archived cuerunner-private. Until they are copied over, `pub.cuerunner.app/latest/` keeps serving the licence-gated v0.17.0 builds from 6 Oct, and `Cuerunner.deb` there is a 404.
+
+Next: once the secrets are in the public repository, run `release.yml` (it cuts v0.18.1 from the engine fix) and check the artifacts and the `latest/` feed before they reach users.

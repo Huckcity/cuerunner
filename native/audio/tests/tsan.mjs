@@ -12,7 +12,7 @@
  * The sanitizer slows the engine, so nothing here is a timing measurement: the soak's own
  * tolerance for how late a start may be is the one it has everywhere, and it has held. Device
  * callback xruns are timing too, and a sanitized build on a shared runner misses deadlines the
- * real build does not (Slipway run #21: 10, 37 and 74 on one lane, none under the real engine),
+ * real build does not (a CI run in Nov 2026: 10, 37 and 74 on one lane, none under the real engine),
  * so the soak runs here with an xrun budget no run reaches; the zero-xrun gate is the `native`
  * lane's soak on the unsanitized engine. Races, crashes, lost cues and the start tolerance still fail. The
  * build goes to a directory of its own, so the engine the other lanes run is untouched.

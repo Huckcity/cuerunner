@@ -1,6 +1,6 @@
 # Cuerunner
 
-A cross-platform **QLab alternative** for Windows and macOS — professional show-control software for managing audio, MIDI, OSC, and network cues in live performance and broadcast environments.
+A cross-platform **QLab alternative** for Windows, macOS and Linux — professional show-control software for managing audio, MIDI, OSC, and network cues in live performance and broadcast environments.
 
 Built with Electron, React, TypeScript, and Zustand. Free and open source under the [MIT License](./LICENSE) — see [Licence](#licence).
 
