@@ -197,3 +197,11 @@ Adam decided CI/CD comes back to GitHub Actions: Slipway was a test, and the pub
 Found: v0.18.0 (the MIT release) has no installers, because its build failed on Windows (Trusted Signing variables set, Azure secrets not). The public repository has no secrets at all; Apple, Azure, R2 and CF_ANALYTICS_TOKEN all exist only in the archived cuerunner-private. Until they are copied over, `pub.cuerunner.app/latest/` keeps serving the licence-gated v0.17.0 builds from 6 Oct, and `Cuerunner.deb` there is a 404.
 
 Next: once the secrets are in the public repository, run `release.yml` (it cuts v0.18.1 from the engine fix) and check the artifacts and the `latest/` feed before they reach users.
+
+## 2026-11-29 (later): v0.18.1 released (written by Adam's assistant)
+
+Copied the 13 secrets from the archived cuerunner-private into this repository (Adam approved). The download report then passed for the first time in weeks. Ran release.yml from main: semantic-release cut v0.18.1 (the listen-socket fix) and build.yml built everything on hosted runners. The macOS e2e failed again (#2, advisory); everything else was green. The Windows installer is signed by Azure Trusted Signing (ALGD LTD) and links ASIO, since the agreement is recorded. macOS is signed and notarised. AppImage and .deb are unsigned, as documented.
+
+Verified on the mirror: all four `latest/` downloads return 200 and match SHA256SUMS; latest.yml, latest-linux.yml and latest-mac.yml all name 0.18.1, and every target under `versions/v0.18.1/` resolves. Every feed sha512 matches the bytes, except the dmg entry in latest-mac.yml: it holds the pre-staple digest, and no updater reads it (the Mac update path is the zip, which matches). Issue filed. The v0.17.0 files that `latest/` served before are kept off-repo by Adam's assistant.
+
+The licence-gated v0.17.0 builds are no longer handed out.
