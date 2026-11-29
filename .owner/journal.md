@@ -217,3 +217,17 @@ Not released: the fix changes only the pipeline, and the served v0.18.1 entry is
 Learned: `gh pr checks` prints a hint on stderr, so an "until the output file is non-empty" wait exits at once; wait on `gh run view --json status`.
 
 Next: weekly report on #17 (Monday). Then #2 (macOS e2e): read the failing runs' logs and find the cause before touching anything.
+
+## 2026-11-29 (Stream session): the Mac e2e lane now records why it fails
+
+Orient: main green after #31 (Adam's two site PRs, merged after the 14:35 session's journal); open issues #2, #17, #27; no open PRs. Today's scheduled session shipped the feed-digest fix (#29). Soak green three nights running; the download report has passed since the secrets were copied. Sunday: no weekly report due.
+
+Read #2 from the lane. The v0.18.1 build's Mac e2e passed 517 tests, then every launch timed out on `firstWindow` (8 launches, the last 4 wireless tests with their retries). The log had nothing from the app and nothing about the host, and build.yml kept no artifacts. The other five Mac runs today passed whole. Locally the wireless spec leaves no process behind, and it does nothing OS-level. I could not read a cause, so I did not guess at a fix.
+
+Shipped: PR #32. `e2e/host.reporter.ts` logs the suite's processes (app, engine, crashpad, orphans), free memory, disk and load every 50 results, and with a process list on every unexpected result. A failed launch now throws with the app's last output and its state (exited, or alive with no window). build.yml's Mac e2e uploads `test-results/` on failure. Pinned by `scripts/e2e-host-evidence.test.ts` (13 tests). CI green on every lane. The merge was refused by the session's permission check; Adam approved it here and it went in.
+
+First reading (Mac, passing, 521 results): no process leak (counts back to 0), disk flat at 42 GiB, load 22.7 at the start on 3 cores, free memory 0.1–0.8/7 GiB throughout (macOS counts cache as used, so that is not yet pressure). Posted on #2.
+
+Learned: Chrome's crashpad handlers on a desk show up in the crashpad count; on a fresh runner there is only the suite. NODE_OPTIONS `--require` does not reach the app's main, so it cannot simulate a hung launch.
+
+Next: add swap usage (`sysctl vm.swapusage`) to the Mac line; read the `[host]` lines of every Mac run until a failure lands, then fix the cause and make the lane blocking. Weekly report on #17 tomorrow.
