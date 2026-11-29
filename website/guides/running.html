@@ -148,9 +148,14 @@
     <section class="panel reveal delay-2">
       <h2>When something is wrong</h2>
       <figure class="figure">
-        <a href="../assets/guide/08-run-log.png" target="_blank" rel="noreferrer">
+        <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The run log: timestamped lines with a level, showing a network cue that failed.">
           <img src="../assets/guide/08-run-log.png" alt="The run log: timestamped lines with a level, showing a network cue that failed." />
-        </a>
+        </button>
+        <div id="zoom-1" class="lightbox" popover>
+          <button type="button" class="lightbox-close" popovertarget="zoom-1" popovertargetaction="hide" aria-label="Close the enlarged picture">
+            <img src="../assets/guide/08-run-log.png" alt="The run log: timestamped lines with a level, showing a network cue that failed." loading="lazy" />
+          </button>
+        </div>
         <figcaption>The run log, with a failure in red.</figcaption>
       </figure>
       <p>

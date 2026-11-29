@@ -87,9 +87,14 @@
         unsaved, so Save As… makes it yours if you want to keep it.
       </p>
       <figure class="figure">
-        <a href="../assets/guide/01-window.png" target="_blank" rel="noreferrer">
+        <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The Cuerunner window with the demo show loaded: the cue list on the left, the inspector on the right, the waveform below and the transport at the bottom.">
           <img src="../assets/guide/01-window.png" alt="The Cuerunner window with the demo show loaded: the cue list on the left, the inspector on the right, the waveform below and the transport at the bottom." />
-        </a>
+        </button>
+        <div id="zoom-1" class="lightbox" popover>
+          <button type="button" class="lightbox-close" popovertarget="zoom-1" popovertargetaction="hide" aria-label="Close the enlarged picture">
+            <img src="../assets/guide/01-window.png" alt="The Cuerunner window with the demo show loaded: the cue list on the left, the inspector on the right, the waveform below and the transport at the bottom." loading="lazy" />
+          </button>
+        </div>
         <figcaption>The demo show, ready to run.</figcaption>
       </figure>
       <p>Press <kbd>Space</kbd>. The first cue plays, and the bar at the top moves on to the next one.</p>

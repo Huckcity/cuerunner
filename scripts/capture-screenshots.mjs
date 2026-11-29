@@ -129,6 +129,71 @@ await selectCue('Walk-in Music')
 await openTab('Audio')
 await shot('03-inspector-audio.png', '.inspector')
 
+/* ── Lighting ────────────────────────────────────────────────────────────── */
+
+// The demo ships with no rig, so this capture patches a small one the way an operator would:
+// four colour washes and two moving heads on universe 1. These two figures are the whole
+// window, taken early, before the radio-mic alarm later figures raise is on the status bar,
+// and with the dock folded away so the view has the window to itself.
+await page.locator('.dock-collapse').click()
+await page.getByRole('tab', { name: /Lighting/ }).click()
+await page.locator('.lighting-view').waitFor()
+
+const patch = async (type, count, name) => {
+  await page.locator('#patch-type').selectOption({ label: type })
+  await page.locator('#patch-count').fill(String(count))
+  await page.locator('#patch-name').fill(name)
+  await page.getByRole('button', { name: 'Patch', exact: true }).click()
+}
+await patch('Dimmer + RGB', 4, 'Wash')
+await patch('Moving head (basic)', 2, 'Spot')
+await page.getByRole('table', { name: 'Fixtures' }).locator('tbody tr').nth(5).waitFor()
+
+// Universe 1 goes out, so the status reads as a rig that is sending rather than one with
+// nowhere to send. It is pointed at this machine's own loopback: the capture never puts DMX
+// on whatever network the desk it ran on is part of.
+await page.locator('.lighting-tab', { hasText: 'Network' }).click()
+await page.locator('#new-output-universe').fill('1')
+await page.getByRole('button', { name: 'Add output', exact: true }).click()
+const outputs = page.getByRole('table', { name: 'Outputs' })
+await outputs.getByLabel('Output transport').selectOption('unicast')
+const outputAddress = outputs.getByLabel('Output address')
+await outputAddress.fill('127.0.0.1:5568')
+await outputAddress.press('Enter')
+await page.locator('.lighting-tab', { hasText: 'Patch' }).click()
+await page.locator('#patch-name').fill('')
+await page.waitForTimeout(300)
+await shot('21-lighting-patch.png')
+
+// A look on the faders: the washes in a warm amber, brighter towards the centre, the spots
+// up. A fader is set the way a drag sets it — the value, then the input event React reads.
+const setFader = async (label, value) => {
+  await page.getByLabel(label, { exact: true }).evaluate((input, next) => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    setter?.call(input, String(next))
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  }, value)
+}
+await page.locator('.lighting-tab', { hasText: 'Faders' }).click()
+const washLevels = [0.6, 1, 1, 0.6]
+for (const [index, level] of washLevels.entries()) {
+  const name = `Wash ${index + 1}`
+  await setFader(`${name} Dimmer`, level)
+  await setFader(`${name} Red`, 1)
+  await setFader(`${name} Green`, 0.55)
+  await setFader(`${name} Blue`, 0.1)
+}
+await setFader('Spot 1 Dimmer', 0.85)
+await setFader('Spot 2 Dimmer', 0.85)
+await page.waitForTimeout(150)
+await shot('22-lighting-faders.png')
+
+// Back to the cue list with the dock open, for the figures that follow.
+await page.getByRole('tab', { name: 'Cues' }).click()
+await page.locator('.dock-collapse').click()
+await selectCue('Walk-in Music')
+
+
 await openTab('Basics')
 await shot('04-inspector-basics.png', '.inspector')
 
@@ -343,6 +408,9 @@ await app.evaluate(({ BrowserWindow }) => {
 await page.waitForTimeout(150)
 
 await shot('18-scenes.png', '.scenes-view')
+// The same view as the whole window, for the landing page: the scene the desk is on, beside
+// the toolbar that switches between the cues, the scenes and the lights.
+await shot('23-scenes-window.png')
 
 // Show Settings on its Channels tab: the desk the show drives, the strips on the console
 // and the faders a scene can place them on. The tab is longer than the box a window of this size
@@ -377,7 +445,11 @@ await page.locator('.show-settings-close').click()
 
 await page.locator('.toolbar-view-btn', { hasText: 'Cues' }).click()
 
-await app.evaluate(({ app: electronApp }) => electronApp.exit(0))
-// The app can still be writing here for a moment after it closes.
+// The data directory is removed only once the app's process has gone: `exit` returns
+// before Electron has finished writing there, and removing it under a live process failed
+// the run with ENOTEMPTY after every figure had been written.
+const exited = new Promise(resolve => app.process().once('exit', resolve))
+await app.evaluate(({ app: electronApp }) => electronApp.exit(0)).catch(() => {})
+await exited
 fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 console.log('Done.')
