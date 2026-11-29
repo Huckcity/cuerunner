@@ -2505,8 +2505,8 @@ describe('the release path the checks exist to refuse', () => {
   it('names a download surface that renders a state of its own', () => {
     const scripted = doctored(
       LIVE,
-      '        Cuerunner is distributed outside the app stores: the',
-      '        <script>fetch("https://pub.cuerunner.app/latest/SHA256SUMS")</script>\n        Cuerunner is distributed outside the app stores: the',
+      '<p class="howto-small">',
+      '<script>fetch("https://pub.cuerunner.app/latest/SHA256SUMS")</script><p class="howto-small">',
       'guides'
     )
     expect(cardProblems(scripted)).toEqual([expect.stringContaining('carries a script or a `fetch(`')])

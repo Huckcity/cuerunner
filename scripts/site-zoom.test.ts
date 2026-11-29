@@ -12,7 +12,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 // @ts-ignore — js file, no type declarations
-import { zoomable } from '../website/docs/zoom.mjs'
+import { sized, zoomable } from '../website/docs/zoom.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -53,6 +53,32 @@ describe('pictures on the site', () => {
   })
 })
 
+describe('the size of each picture', () => {
+  it('is on every page: the page picture at the size it is drawn, the enlarged one with how far it may grow', () => {
+    const unsized: string[] = []
+    for (const page of sitePages()) {
+      for (const tag of page.text.match(/<img\b[^>]*\.png"[^>]*>/g) ?? []) {
+        const enlarged = /\blightbox-img\b/.test(tag)
+        if (enlarged ? !/--max: \d+px/.test(tag) : !/\bwidth="\d+"/.test(tag)) unsized.push(`${page.file}: ${tag.slice(0, 90)}`)
+      }
+    }
+    expect(unsized).toEqual([])
+  })
+
+  it('is already written into the pages nothing renders, so sizing them again changes nothing', () => {
+    for (const page of ['index.html', 'redundancy.html']) {
+      const text = fs.readFileSync(path.join(root, 'website', page), 'utf-8')
+      expect(sized(text, page), `website/${page}: run sized() over it`).toBe(text)
+    }
+  })
+
+  it('reads a guide figure as drawn at twice its size, and lets it grow to its own pixels', () => {
+    const out = sized('<img src="../assets/guide/01-window.png" /><img class="lightbox-img" src="../assets/guide/01-window.png" />', 'guides/x.html')
+    expect(out).toMatch(/width="1280" height="772"/)
+    expect(out).toMatch(/--max: 2560px/)
+  })
+})
+
 describe('zoomable', () => {
   const linked = '    <a href="../assets/a.png">\n      <img src="../assets/a.png" alt="The window" />\n    </a>'
 
@@ -62,7 +88,7 @@ describe('zoomable', () => {
     expect(out).toContain('    <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The window">')
     expect(out).toContain('<div id="zoom-1" class="lightbox" popover>')
     expect(out).toContain('popovertarget="zoom-1" popovertargetaction="hide"')
-    expect(out).toContain('<img src="../assets/a.png" alt="The window" loading="lazy" />')
+    expect(out).toContain('<img class="lightbox-img" src="../assets/a.png" alt="The window" loading="lazy" />')
     expect(problems('x.html', out)).toEqual([])
   })
 

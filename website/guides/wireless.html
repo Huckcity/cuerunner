@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Watching the radio mics — Cuerunner</title>
-  <meta name="description" content="Feed receiver telemetry into Cuerunner, keep a mic plot, and get an alarm before a battery dies mid-line." />
+  <meta name="description" content="See every radio mic pack’s battery and signal, get warned before one dies, and keep a report of the night." />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="Watching the radio mics — Cuerunner" />
-  <meta property="og:description" content="Feed receiver telemetry into Cuerunner, keep a mic plot, and get an alarm before a battery dies mid-line." />
+  <meta property="og:description" content="See every radio mic pack’s battery and signal, get warned before one dies, and keep a report of the night." />
   <link rel="icon" href="../assets/logo-mark.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../styles.css" />
 </head>
@@ -38,198 +38,67 @@
         <span>Watching the radio mics</span>
       </nav>
 
-    <section class="panel reveal">
+    <section class="guide-hero reveal">
       <h1>Watching the radio mics</h1>
-      <p class="doc-lede">
-        Two questions, all night: who is wearing which pack, and which one is about to die.
-      </p>
+      <p class="doc-lede">Who is wearing which pack, and which one is about to die.</p>
+      <p class="guide-time">5 minutes</p>
     </section>
 
-    <section class="panel reveal delay-1">
-      <h2>1. Point it at the rack</h2>
-      <p>
-        Settings → <strong>Wireless</strong> → <strong>Add source</strong>. A source is a
-        <strong>Sennheiser EW-DX</strong> receiver, an <strong>HTTP</strong> address that
-        returns the readings, or a <strong>file</strong> on disk that something else keeps
-        up to date. An EW-DX receiver needs nothing in between; for anything else
-        Cuerunner reads one simple JSON document, and anything that can produce it will do.
-        <a href="../reference/formats.html#telemetry">The format is here</a>; it is about
-        ten lines.
-      </p>
-      <p>
-        <strong>Demo</strong> is a simulated twelve-pack rack with a pack in trouble, one
-        low and one that never reports. It is there to see what the panel does without a
-        receiver on the bench.
-      </p>
-    </section>
-
-    <section class="panel reveal delay-1">
-      <h2>Sennheiser EW-DX</h2>
-      <p>
-        Cuerunner talks to the receiver over the network, so the receiver and the show
-        computer have to be on the same one. In <strong>WSM</strong>, turn on third-party
-        access for the receiver and set its password. Then open Settings →
-        <strong>Wireless</strong>: the receivers on the network are listed under <strong>On
-        the network</strong>, and <strong>Add</strong> makes one a source and puts the
-        cursor in its password box. The password is kept on this computer, not in the show,
-        so a copy of the show does not carry it.
-      </p>
-      <p>
-        It looks when you open that page and when you press <strong>Look again</strong>, and
-        never in the background. Nothing is added by itself, and a show with no source here
-        has no wireless alarms and sends nothing to the network. A receiver that does not
-        appear can still be added by hand: <strong>Add source</strong>, choose
-        <strong>Sennheiser EW-DX</strong>, and type its address.
-      </p>
-      <p>
-        Each receiver is one source, and every channel with a transmitter linked to it
-        appears as a pack: name, battery, signal and frequency. A channel with nothing
-        linked shows nothing, so a pack patched to it counts as offline until it is
-        switched on. Packs on AA cells report a percentage and no minutes remaining.
-      </p>
-      <p>
-        The first time Cuerunner connects it remembers which receiver it is — the serial
-        number printed on it — and the certificate it presented, and shows both under the
-        source. If the receiver's address changes, Cuerunner looks for that serial on the
-        network, carries on from wherever the receiver is now, and says so under the
-        source; nothing needs re-entering, and the show still names the old address. If a
-        <em>different</em> receiver turns up at the address, or the certificate changes,
-        Cuerunner refuses to connect rather than trust it silently, and does not send it the
-        password. Press <strong>Trust again</strong> when you have replaced the receiver.
-      </p>
-    </section>
-
-    <section class="panel reveal delay-1">
-      <h2>2. Enter the plot</h2>
-      <p>
-        The plot is optional. A channel that is reporting appears in the panel by itself,
-        under the name its receiver gives it, so a receiver shows something the moment it
-        is added. The plot is what you add when you want more than that:
-        <strong>Show Settings → Mic plot</strong> is the rig as you know it — pack 4 is
-        channel 4, and channel 4 is whoever is wearing it. It is the expectation, and it is
-        what makes a pack that never reports an alarm rather than a blank row.
-      </p>
-      <p>
-        A <strong>swap</strong> mid-show is a change of who is on which pack, recorded
-        where the report can see it: change the performer on a pack row and the swap is
-        logged with the time.
-      </p>
-    </section>
-
-    <section class="panel reveal delay-2">
-      <h2>3. Read it during the show</h2>
-      <figure class="figure">
-        <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The wireless panel: twelve packs with names, battery and RF bars, sorted with the pack in trouble at the top.">
-          <img src="../assets/guide/13-wireless.png" alt="The wireless panel: twelve packs with names, battery and RF bars, sorted with the pack in trouble at the top." />
-        </button>
-        <div id="zoom-1" class="lightbox" popover>
-          <button type="button" class="lightbox-close" popovertarget="zoom-1" popovertargetaction="hide" aria-label="Close the enlarged picture">
-            <img src="../assets/guide/13-wireless.png" alt="The wireless panel: twelve packs with names, battery and RF bars, sorted with the pack in trouble at the top." loading="lazy" />
+    <ol class="howto">
+      <li class="panel reveal">
+        <h2>Add your receivers</h2>
+        <p><strong>Settings → Wireless → Add source</strong>. Sennheiser EW-DX receivers on the network are listed for you. No receivers yet? Add <strong>Demo</strong> to try it.</p>
+      </li>
+      <li class="panel reveal">
+        <h2>Say who wears what</h2>
+        <p>Optional: <strong>Show Settings → Mic plot</strong> gives each pack its performer, and raises an alarm when a pack that should be on is not.</p>
+        <figure class="figure">
+          <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The mic plot: twelve packs, each with the performer wearing it.">
+            <img src="../assets/guide/16-plot.png" alt="The mic plot: twelve packs, each with the performer wearing it." width="820" height="680" />
           </button>
-        </div>
-        <figcaption>Sorted by trouble, not by number.</figcaption>
-      </figure>
-      <p>
-        The <strong>Wireless</strong> tab in the dock sorts by trouble rather than by
-        number: critical battery first, then a pack that has gone quiet, then a low one,
-        with everything healthy below. Each row carries the pack, the performer, battery
-        and RF as bars and numbers, the frequency, and whether the channel is muted.
-      </p>
-      <p>The wording is exact, because the difference matters at 19:55:</p>
-      <ul class="tight-list">
-        <li><strong>Unpatched</strong> — no channel assigned. A patch waiting to be made, not an alarm.</li>
-        <li><strong>Silent</strong> — assigned, but has never reported. The rack may still be booting, or the pack is off.</li>
-        <li><strong>Offline</strong> — reported before, and has now stopped for longer than the threshold. This one raises an alarm.</li>
-      </ul>
-      <p>
-        A Sennheiser EW-DX receiver also says what it itself complains of, and it is shown under
-        the pack: <strong>encryption error — no audio</strong> is critical — the pack is linked
-        and nobody hears it — and <strong>RF overload</strong> and <strong>audio clipping</strong>
-        are worth knowing. Each raises one alarm when it appears, and clipping, which comes and
-        goes by the second, at most once a minute.
-      </p>
-      <p>
-        Alarms appear above the panel and in the transport bar, so a battery warning finds
-        you even with the dock closed. The thresholds — battery low, battery urgent, signal
-        weak, how long silence counts as offline — are in Settings → Wireless.
-      </p>
-    </section>
-
-    <section class="panel reveal delay-2">
-      <h2>4. Before the doors: the check</h2>
-      <p>
-        <strong>Check</strong> in the Wireless header answers one question: is every pack ready
-        to be worn? It says so in a sentence — <em>All 12 packs ready</em> — or lists the ones
-        that are not, the ones that would fail first at the top, each with its performer and
-        why.
-      </p>
-      <ul class="tight-list">
-        <li><strong>Not ready</strong> — not reporting, stopped reporting, a battery at the urgent line, or a critical complaint from the receiver such as a key that does not match.</li>
-        <li><strong>Worth a look</strong> — a battery at the low line, a weak signal, clipping, a pack muted at the receiver, or a pack with no channel patched.</li>
-        <li><strong>A charge that will not last</strong> — a pack that is fine now but started lower than a show costs it: <em>battery 40% — a show used 24% last time</em>.</li>
-      </ul>
-      <p>
-        That last one comes from what each pack used in the shows before, which Cuerunner keeps on
-        this computer. A stretch of continuous reporting is one session; a pack that goes quiet for
-        twenty minutes was switched off, and a jump of ten points is fresh batteries, so either
-        starts a new one. It reads the worst of the last three, asks for a quarter more than that,
-        and keeps the urgent line spare. The gauge on AA cells is noisy, so a session shorter than
-        twenty minutes, or one that used only a point or two, says nothing. The report shows it
-        beside each pack's lowest battery.
-      </p>
-      <p>
-        It is live, so it turns green as you switch a pack on or change a battery, and
-        <strong>Copy</strong> puts it in a form you can paste to whoever is on the deck. It never
-        stops a GO — Cuerunner does not hold playback for anything — it is the question you ask at
-        the half, and the person who can see the stage decides.
-      </p>
-    </section>
-
-    <section class="panel reveal delay-2">
-      <h2>5. Muting from the cue list</h2>
-      <p>
-        A <strong>Mic</strong> cue (the <strong>+</strong> menu) mutes or unmutes one Sennheiser
-        EW-DX mic at its receiver, so the pack that is offstage for the scene is closed by the cue
-        list and not by a hand on a fader. Choose the mic from the packs the show knows — by the
-        plot and who is wearing the pack, or by what the receiver calls the channel — and whether
-        the cue should <strong>Mute</strong> or <strong>Unmute</strong>.
-      </p>
-      <ul class="tight-list">
-        <li><strong>There is no toggle.</strong> A toggle run twice leaves the mic as the first run found it, and a cue list you can jump around in cannot know which that was.</li>
-        <li><strong>It asks afterwards.</strong> The receiver is read back, and a mute that did not happen is an error on the cue — in the log and on its row — never a mic left open in silence.</li>
-        <li><strong>It is a channel, not a person.</strong> A pack that changes hands keeps its channel, so the cue keeps muting the same mic.</li>
-        <li>With no mic chosen the cue does nothing and says so. Scrubbing into the middle of a timeline does not replay a mute that is already behind you.</li>
-      </ul>
-    </section>
-
-    <section class="panel reveal delay-2">
-      <h2>6. The report</h2>
-      <figure class="figure">
-        <button type="button" class="zoom" popovertarget="zoom-2" aria-label="Enlarge: The wireless report: each pack with its lowest battery, worst RF and any swaps during the session.">
-          <img src="../assets/guide/17-report.png" alt="The wireless report: each pack with its lowest battery, worst RF and any swaps during the session." />
-        </button>
-        <div id="zoom-2" class="lightbox" popover>
-          <button type="button" class="lightbox-close" popovertarget="zoom-2" popovertargetaction="hide" aria-label="Close the enlarged picture">
-            <img src="../assets/guide/17-report.png" alt="The wireless report: each pack with its lowest battery, worst RF and any swaps during the session." loading="lazy" />
+          <div id="zoom-1" class="lightbox" popover>
+            <button type="button" class="lightbox-close" popovertarget="zoom-1" popovertargetaction="hide" aria-label="Close the enlarged picture">
+              <img class="lightbox-img" src="../assets/guide/16-plot.png" alt="The mic plot: twelve packs, each with the performer wearing it." loading="lazy" style="--max: 1640px; --ratio: 1.2059" />
+            </button>
+          </div>
+          <figcaption>The mic plot.</figcaption>
+        </figure>
+      </li>
+      <li class="panel reveal">
+        <h2>Watch it during the show</h2>
+        <p>The <strong>Wireless</strong> tab at the bottom puts the pack in trouble at the top: battery, signal and who is wearing it.</p>
+        <figure class="figure">
+          <button type="button" class="zoom" popovertarget="zoom-2" aria-label="Enlarge: The wireless panel: twelve packs with names, battery and signal bars, sorted with the pack in trouble at the top.">
+            <img src="../assets/guide/13-wireless.png" alt="The wireless panel: twelve packs with names, battery and signal bars, sorted with the pack in trouble at the top." width="1280" height="401" />
           </button>
-        </div>
-        <figcaption>What the session leaves behind.</figcaption>
-      </figure>
-      <p>
-        <strong>Report</strong> switches the panel to what the session recorded: the lowest
-        battery each pack reached, its worst signal, and the swaps that were made. It is
-        the thing to look at after a show that had a dropout, and the thing to hand over
-        when somebody else takes the rig.
-      </p>
-      <p>
-        Under a pack that had trouble, each incident has its time and what was playing:
-        <em>20:14 went quiet during cue 47 Walk-in</em>, or <em>between cues</em> when nothing
-        was. A pack going quiet, its signal turning weak and a new complaint from the receiver
-        are each noted, against the cue that was live at that moment. The report covers a
-        channel that is in no plot as well, so a show that never entered one can still ask
-        what the night did to its packs. Like the rest of the session it starts over when
-        Cuerunner does, so copy it before you quit.
-      </p>
+          <div id="zoom-2" class="lightbox" popover>
+            <button type="button" class="lightbox-close" popovertarget="zoom-2" popovertargetaction="hide" aria-label="Close the enlarged picture">
+              <img class="lightbox-img" src="../assets/guide/13-wireless.png" alt="The wireless panel: twelve packs with names, battery and signal bars, sorted with the pack in trouble at the top." loading="lazy" style="--max: 2560px; --ratio: 3.1920" />
+            </button>
+          </div>
+          <figcaption>The pack in trouble at the top.</figcaption>
+        </figure>
+      </li>
+      <li class="panel reveal">
+        <h2>Check before the doors</h2>
+        <p><strong>Check</strong> says in one line whether every pack is ready — or which are not, and why.</p>
+      </li>
+      <li class="panel reveal">
+        <h2>Read the report afterwards</h2>
+        <p><strong>Report</strong> shows each pack's lowest battery, worst signal and any swaps. Copy it before you quit.</p>
+      </li>
+    </ol>
+
+    <section class="guide-more reveal">
+      <a class="card doc-card" href="../reference/wireless.html">
+        <span class="doc-card-meta">Every detail</span>
+        <h3>Radio mics</h3>
+        <p>The reference page has every option, field and edge case.</p>
+      </a>
+      <a class="card doc-card" href="./lighting.html">
+        <span class="doc-card-meta">Next guide</span>
+        <h3>Lighting from the cue list</h3>
+      </a>
     </section>
   </main>
 

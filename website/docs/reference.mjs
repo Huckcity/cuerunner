@@ -99,12 +99,31 @@ export const REFERENCE = [
     <section class="panel reveal">
       <h1>Reference</h1>
       <p class="doc-lede">
-        Looked up rather than read through. For how to do a thing, start with the
-        <a href="../guide.html">guides</a>.
+        Everything there is to know, for looking things up. For a short walkthrough of how to
+        do a thing, start with the <a href="../guide.html">guides</a>.
       </p>
     </section>
 
     <section class="panel reveal delay-1">
+      <h2>By topic</h2>
+      <div class="cards three-col doc-cards">
+        <a class="card doc-card" href="./getting-started.html"><h3>Installing and getting started</h3><p>Downloads, the demo show, the window and saving.</p></a>
+        <a class="card doc-card" href="./cue-list.html"><h3>The cue list</h3><p>Ordering, numbering, groups, every cue type and timing.</p></a>
+        <a class="card doc-card" href="./sound.html"><h3>Audio cues</h3><p>Levels, fades, loops, vamps, slices and outputs.</p></a>
+        <a class="card doc-card" href="./video.html"><h3>Video and outputs</h3><p>Outputs, layers, blend modes, geometry and corner pin.</p></a>
+        <a class="card doc-card" href="./running.html"><h3>Running and updates</h3><p>GO, STOP, PANIC, the run log, the pre-show check.</p></a>
+        <a class="card doc-card" href="./lighting.html"><h3>Lighting</h3><p>Patch, GDTF, sACN and Art-Net, looks, tracking, effects.</p></a>
+        <a class="card doc-card" href="./desk.html"><h3>Scenes and the desk</h3><p>Desk connection, cast, scenes and scene cues.</p></a>
+        <a class="card doc-card" href="./wireless.html"><h3>Radio mics</h3><p>Sources, the plot, the panel, the check and the report.</p></a>
+        <a class="card doc-card" href="./console.html"><h3>Remote triggers</h3><p>OSC and MIDI in, cue triggers, panic from the rig, timecode.</p></a>
+        <a class="card doc-card" href="./script.html"><h3>The script panel</h3><p>Loading a script, pinning cues, the tablet view.</p></a>
+        <a class="card doc-card" href="./showfile.html"><h3>The show file</h3><p>History, comparing, merging and bundles.</p></a>
+        <a class="card doc-card" href="./qlab.html"><h3>QLab import</h3><p>What comes across from QLab, and how.</p></a>
+      </div>
+    </section>
+
+    <section class="panel reveal delay-2">
+      <h2>Tables and formats</h2>
       <div class="cards two-col doc-cards">
         <a class="card doc-card" href="./cue-types.html">
           <h3>Cue types</h3>

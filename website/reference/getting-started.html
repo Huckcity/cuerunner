@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Installing and getting started — Cuerunner</title>
+  <meta name="description" content="Installing, the demo show, the window, a first cue list and saving it, in full." />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Installing and getting started — Cuerunner" />
+  <meta property="og:description" content="Installing, the demo show, the window, a first cue list and saving it, in full." />
+  <link rel="icon" href="../assets/logo-mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Cuerunner home">
+        <img src="../assets/logo-mark.svg" alt="Cuerunner" class="brand-mark" />
+        <span>CUERUNNER</span>
+      </a>
+      <nav class="top-nav" aria-label="Primary">
+        <a href="../guide.html">Guides</a>
+        <a href="../reference/index.html" aria-current="page">Reference</a>
+        <a href="../support.html">Support</a>
+        <a href="../interop.html">Other programs</a>
+        <a href="../reliability.html">Reliability</a>
+      </nav>
+      <a class="header-cta" href="../index.html#download">Download</a>
+    </div>
+  </header>
+
+  <main class="layout doc-layout">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="../reference/index.html">Reference</a>
+        <span aria-hidden="true">/</span>
+        <span>Installing and getting started</span>
+      </nav>
+
+    <section class="panel reveal">
+      <h1>Installing and getting started</h1>
+      <p class="doc-note">The whole of it, for looking things up. The short walkthrough is <a href="../guides/first-show.html">Your first show</a>.</p>
+      <p class="doc-lede">
+        Ten minutes, start to finish: install it, look at a show that already works, then
+        build a small one of your own and save it.
+      </p>
+    </section>
+
+    <section class="panel reveal delay-1">
+      <h2>1. Install</h2>
+      <div class="cards two-col">
+        <article class="card download-card">
+          <h3>Windows</h3>
+          <a class="action action-ghost" href="https://pub.cuerunner.app/latest/Cuerunner-Setup.exe">Download .exe</a>
+        </article>
+        <article class="card download-card">
+          <h3>macOS</h3>
+          <a class="action action-ghost" href="https://pub.cuerunner.app/latest/Cuerunner.dmg">Download .dmg</a>
+        </article>
+      </div>
+      <p>
+        Cuerunner is distributed outside the app stores: the
+        <a href="https://github.com/Huckcity/cuerunner/releases/latest">release notes</a> name
+        whether a build is signed. Windows warns when an unsigned installer is run, and macOS
+        warns about an unidentified developer at first launch. Downloads come from
+        <code>pub.cuerunner.app</code>, and these links are the newest release's files. A Linux
+        AppImage is published too, and is experimental, with a
+        <a href="https://pub.cuerunner.app/latest/Cuerunner.deb">.deb</a> for Debian and Ubuntu
+        beside it. Once installed, Cuerunner offers each new version itself — see
+        <a href="running.html#updates">Updates</a>.
+      </p>
+      <p>
+        <a href="https://pub.cuerunner.app/latest/SHA256SUMS">SHA256SUMS</a> carries the
+        SHA-256 digest of each file the release serves, so a download can be checked against
+        the release that describes it.
+      </p>
+    </section>
+
+    <section class="panel reveal delay-1">
+      <h2>2. Open the demo</h2>
+      <p>
+        <strong>Cuerunner ▾ → Open Demo Workspace</strong>. It is a real show: audio, a
+        group with a count-in, MIDI and OSC cues, a network cue, a script cue and a fade,
+        with its own sound files — and, on the console's own faders, two scenes already
+        built: Act One and Wedding, four strips each, so the Scenes view has a show in it
+        the moment it is opened. Nothing you do to it touches a file of yours — it opens
+        unsaved, so Save As… makes it yours if you want to keep it.
+      </p>
+      <figure class="figure">
+        <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The Cuerunner window with the demo show loaded: the cue list on the left, the inspector on the right, the waveform below and the transport at the bottom.">
+          <img src="../assets/guide/01-window.png" alt="The Cuerunner window with the demo show loaded: the cue list on the left, the inspector on the right, the waveform below and the transport at the bottom." width="1280" height="772" />
+        </button>
+        <div id="zoom-1" class="lightbox" popover>
+          <button type="button" class="lightbox-close" popovertarget="zoom-1" popovertargetaction="hide" aria-label="Close the enlarged picture">
+            <img class="lightbox-img" src="../assets/guide/01-window.png" alt="The Cuerunner window with the demo show loaded: the cue list on the left, the inspector on the right, the waveform below and the transport at the bottom." loading="lazy" style="--max: 2560px; --ratio: 1.6580" />
+          </button>
+        </div>
+        <figcaption>The demo show, ready to run.</figcaption>
+      </figure>
+      <p>Press <kbd>Space</kbd>. The first cue plays, and the bar at the top moves on to the next one.</p>
+      <ol class="steps">
+        <li><strong>The bar under the toolbar</strong> answers the two questions asked mid-show: what is playing, and what GO will fire next. Each side shows the cue's number, its name and the first line of its notes.</li>
+        <li><strong>The cue list</strong> is the running order. One row per cue.</li>
+        <li><strong>The inspector</strong> on the right is the selected cue's settings. Its tabs change with the type of cue.</li>
+        <li><strong>The dock</strong> along the bottom shows one panel at a time: the selected cue, the run log, and the other panels.</li>
+        <li><strong>STOP and GO</strong> are the transport. Panic is <kbd>Shift</kbd> + <kbd>Esc</kbd>, and in the Playback menu.</li>
+      </ol>
+    </section>
+
+    <section class="panel reveal delay-2">
+      <h2>3. Make one of your own</h2>
+      <ol class="steps">
+        <li><strong>Cuerunner ▾ → New</strong>, then double-click the name in the toolbar and call it something. The dock along the bottom opens folded away — a show with no cues in it has nothing for that panel to show, so the list has the room until something is in it. Any tab along the bottom opens it, and it stays where you leave it.</li>
+        <li><strong>Drag your audio files onto the cue list.</strong> One cue per file, named after the file, in the order you dropped them. Or press <strong>Audio</strong> in the toolbar and pick a file with Browse: the cue takes the file's name unless you have already named it, and until it has a file its row reads <em>no file</em>.</li>
+        <li><strong>Select a cue</strong> and look at the inspector. On <strong>Basics</strong>, give it a number you will recognise in a running order and write a note to yourself — the note shows up in the bar at the top when the cue is next, which is where you will actually read it.</li>
+        <li><strong>Press GO</strong> to hear it. <strong>STOP</strong> stops everything.</li>
+        <li><strong>Save</strong> with <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>S</kbd>. Cuerunner writes a <code>.cuerunner</code> file, which holds the cues and the show's setup but not the audio itself. A show you have not named yet takes the file's name; one you have keeps its own, whatever the file is called.</li>
+      </ol>
+      <div class="note">
+        The show file points at your audio where it sits on disk. Moving a show to another
+        machine means taking the sound with it — see
+        <a href="../reference/formats.html">the workspace file</a> for how to keep the
+        links intact.
+      </div>
+    </section>
+
+    <section class="panel reveal delay-3">
+      <h2>Next</h2>
+      <p>
+        <a href="./cue-list.html">Building a cue list</a> covers groups, waits, fades and
+        the timing that makes a run of cues fire itself.
+        <a href="./running.html">Running the show</a> is what to do on the night.
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Cuerunner — show control for Windows, macOS and Linux. <a href="../guide.html">Guides</a> · <a href="../reference/index.html">Reference</a> · <a href="https://github.com/Huckcity/cuerunner">Source on GitHub</a> (MIT)</p>
+    <p class="seller">Cuerunner is provided by ALGD LTD, company number NI744090, 121 Glencam Road, Omagh, Tyrone, BT79 7HB, United Kingdom.</p>
+    <p class="seller asio-mark"><img src="../assets/asio-compatible.svg" alt="ASIO Compatible" /> ASIO is a registered trademark of Steinberg Media Technologies GmbH.</p>
+  </footer>
+</body>
+</html>

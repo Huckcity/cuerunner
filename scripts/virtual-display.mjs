@@ -40,7 +40,7 @@ function findExecutable(name, pathEnv) {
   return null
 }
 
-export function underVirtualDisplay({ script = process.argv[1], argv = process.argv.slice(2) } = {}) {
+export function underVirtualDisplay({ script = process.argv[1], argv = process.argv.slice(2), screen = XVFB_SCREEN } = {}) {
   if (process.platform !== 'linux') return
   if (process.env[UNDER] === '1') return
   if (process.env.CUERUNNER_CAPTURE_HEADED === '1') return
@@ -62,7 +62,7 @@ export function underVirtualDisplay({ script = process.argv[1], argv = process.a
 
   const child = spawnSync(
     xvfbRun,
-    ['-a', '-s', `-screen 0 ${XVFB_SCREEN}`, process.execPath, script, ...argv],
+    ['-a', '-s', `-screen 0 ${screen}`, process.execPath, script, ...argv],
     { stdio: 'inherit', env }
   )
   if (child.error) throw child.error

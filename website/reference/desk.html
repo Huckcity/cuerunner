@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scenes and the desk — Cuerunner</title>
+  <meta name="description" content="Reaching the desk, the cast, building scenes, scene cues and running scenes from the desk, in full." />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Scenes and the desk — Cuerunner" />
+  <meta property="og:description" content="Reaching the desk, the cast, building scenes, scene cues and running scenes from the desk, in full." />
+  <link rel="icon" href="../assets/logo-mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Cuerunner home">
+        <img src="../assets/logo-mark.svg" alt="Cuerunner" class="brand-mark" />
+        <span>CUERUNNER</span>
+      </a>
+      <nav class="top-nav" aria-label="Primary">
+        <a href="../guide.html">Guides</a>
+        <a href="../reference/index.html" aria-current="page">Reference</a>
+        <a href="../support.html">Support</a>
+        <a href="../interop.html">Other programs</a>
+        <a href="../reliability.html">Reliability</a>
+      </nav>
+      <a class="header-cta" href="../index.html#download">Download</a>
+    </div>
+  </header>
+
+  <main class="layout doc-layout">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="../reference/index.html">Reference</a>
+        <span aria-hidden="true">/</span>
+        <span>Scenes and the desk</span>
+      </nav>
+
+    <section class="panel reveal">
+      <h1>Scenes and the desk</h1>
+      <p class="doc-note">The whole of it, for looking things up. The short walkthrough is <a href="../guides/desk.html">Scenes and the desk</a>.</p>
+      <p class="doc-lede">
+        Who rides which fader, scene by scene, as a grid you can read from the back of the
+        room — and a cue that moves the desk to match.
+      </p>
+    </section>
+
+    <section class="panel reveal delay-1">
+      <h2>1. Tell Cuerunner about the desk</h2>
+      <p>
+        <strong>Cuerunner ▾ → Show Settings… → Channels</strong>. Pick how the desk is
+        reached — OSC, MIDI, or MIDI over TCP — and the address or port it answers on. A
+        MIDI-over-TCP desk is dialled at the port beside its address — 51325 is what an SQ
+        and an Avantis both serve their MIDI on. The line under it reads back exactly what
+        Cuerunner will send, so you can check it against the console's own documentation
+        before anything is live.
+      </p>
+      <div class="note">
+        An SQ is reached on a second port, and the two carry different facts. Its MIDI
+        service — 51325, or a MIDI port — takes the channel mutes. Its <strong>own control
+        service</strong> — TCP 51326 outbound, held open by Cuerunner with a keepalive
+        datagram to the desk's UDP 51324 and a ping on the socket — takes the membership,
+        and there is no other route that does: an SQ reached over a plain MIDI port can be
+        muted and assigned nothing. None of that is a setting: 51326 is the desk's own port,
+        and the cadence is Cuerunner's.
+      </div>
+      <figure class="figure">
+        <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: Show Settings on its Channels tab: the desk connection, the channel strips with a Count beside their heading, the faders the show drives with one beside theirs, and the rule under them that allows a channel to ride more than one fader.">
+          <img src="../assets/guide/19-show-settings.png" alt="Show Settings on its Channels tab: the desk connection, the channel strips with a Count beside their heading, the faders the show drives with one beside theirs, and the rule under them that allows a channel to ride more than one fader." width="820" height="1584" />
+        </button>
+        <div id="zoom-1" class="lightbox" popover>
+          <button type="button" class="lightbox-close" popovertarget="zoom-1" popovertargetaction="hide" aria-label="Close the enlarged picture">
+            <img class="lightbox-img" src="../assets/guide/19-show-settings.png" alt="Show Settings on its Channels tab: the desk connection, the channel strips with a Count beside their heading, the faders the show drives with one beside theirs, and the rule under them that allows a channel to ride more than one fader." loading="lazy" style="--max: 1640px; --ratio: 0.5177" />
+          </button>
+        </div>
+        <figcaption>The desk, the strips on the console and the faders the show drives, each list with its Count — and the rule under the faders.</figcaption>
+      </figure>
+      <p>
+        Then list the <strong>channels</strong> — the strips on the console, a name and a
+        number each — and the <strong>faders</strong> the show drives, each with its own
+        <strong>Count</strong> beside the heading: set it to the desk's size and the list is
+        that long at once, so a show set up too large is one press from the right size. The
+        two counts go different ways on the way down. A <strong>strip</strong> that goes
+        leaves every scene and unpatches whoever was on it: a placement naming a strip that
+        is gone is a cell nobody can read again, and a mic pointed at one opens nothing. A
+        <strong>fader</strong> that goes takes every scene's row for that place with it and
+        unpatches nobody — the mics stay where they are, and a fader grown back comes back
+        empty. Which channel rides which fader is not set up here: that is the scene's
+        decision, taken in the grid, so a chorus can ride one fader in one number and be
+        split across the stage in the next. A fader is its <strong>number</strong> — the
+        fourth fader of the show is its fourth fader in every scene, and the grid's rows are
+        named by that number — and each carries one <strong>desk number</strong>, for a desk
+        that counts its DCAs differently from the show. The row under it says how many
+        scenes put anything on it. Under the faders are the two rules the grid cannot
+        state for itself. <strong>Allow a channel to ride more than one fader</strong>: left
+        on, a strip rides as many faders as a scene places it on; switched off, the grid keeps
+        one fader per channel and a recall folds a leftover down to the lowest-numbered one.
+        <strong>Highest fader wins</strong>, on an SQ over the network: a desk adds every DCA a
+        channel is on, so a second fader at -inf silences it; with this on, the channel rides
+        only the highest of its faders and moves as they cross — so a lead on their own fader
+        and on the cast's stays where their own fader has them while the cast's comes up, and
+        lands on the cast's when theirs is pulled below it.
+        The line under the desk connection reads the desk's own ceiling back too, so a show
+        larger than the desk model states is named there, with the number, and sent as it is.
+      </p>
+      <div class="note">
+        Fields this tab used to carry are deleted rather than deprecated: a strip has no
+        fader select of its own, a fader has no <strong>name</strong> — one
+        <strong>desk number</strong> in place of the note and address overrides that used to
+        sit beside it — and a scene's row holds one thing rather than a list of them. A show
+        saved with any of those shapes is refused when it is opened, naming what the build
+        does not know, rather than converted — the strips, the faders and the placements are
+        set up again here and in the grid.
+      </div>
+    </section>
+
+    <section class="panel reveal delay-1">
+      <h2>2. Enter the cast</h2>
+      <p>
+        <strong>Cast</strong> is the people: a name, a part, the channel they are on and any
+        note you need. A performer is who they are for the whole show — the mic plot hands
+        them packs and the report names them the next morning — so this is where they are set
+        up and nothing else is. The groups they are opened in belong to the grid: build them
+        from the strips a row should carry, where you are standing when you decide who is in
+        the chorus.
+      </p>
+    </section>
+
+    <section class="panel reveal delay-2">
+      <h2>3. Build the scenes</h2>
+      <figure class="figure">
+        <button type="button" class="zoom" popovertarget="zoom-2" aria-label="Enlarge: The scenes view: the show's faders down the side and scenes across the top, each row holding one strip or one ensemble, which is the press that changes it.">
+          <img src="../assets/guide/18-scenes.png" alt="The scenes view: the show's faders down the side and scenes across the top, each row holding one strip or one ensemble, which is the press that changes it." width="1280" height="579" />
+        </button>
+        <div id="zoom-2" class="lightbox" popover>
+          <button type="button" class="lightbox-close" popovertarget="zoom-2" popovertargetaction="hide" aria-label="Close the enlarged picture">
+            <img class="lightbox-img" src="../assets/guide/18-scenes.png" alt="The scenes view: the show's faders down the side and scenes across the top, each row holding one strip or one ensemble, which is the press that changes it." loading="lazy" style="--max: 2560px; --ratio: 2.2107" />
+          </button>
+        </div>
+        <figcaption>The scenes view, mid-build.</figcaption>
+      </figure>
+      <p>
+        Switch the window to <strong>Scenes</strong> and unlock the <strong>padlock</strong>
+        in the grid’s top-left corner; the <strong>+</strong> after the last scene adds one.
+        The show’s <strong>faders</strong> run down the side — numbered, because that is
+        what the desk is told and what you reach for — and the scenes across the top. Each
+        row of a scene holds <strong>one thing</strong>: a strip, or an ensemble over several
+        of them. An empty row is a blank box — press it, type a name into the
+        <strong>filter</strong>, and pick the strip or the group. A row that holds something
+        is that name, using the whole cell: press it to put something else there, and the ✕
+        beside it to empty the row. A strip can ride several faders — a chorus master on one
+        and its members spread across others — unless Show Settings has that turned off
+        (Channels → Allow a channel to ride more than one fader), where putting a strip on a
+        row takes it off that scene's other rows.
+      </p>
+      <p>
+        Several strips on one fader is what an <strong>ensemble</strong> is for, and
+        <strong>Ensemble…</strong> — the last row of the box — is where one is built or
+        changed: name it, move the strips it should hold from <strong>Available</strong> to
+        <strong>In the ensemble</strong> with the two arrows, and press <strong>Create and
+        apply</strong>. The group is put on this row, and it is left there to put on other rows
+        and scenes with the same box. Opened from a row that already holds a group it edits that
+        group instead — <strong>Save</strong> changes it on every row that
+        holds it, because an ensemble is membership rather than a copy, and
+        <strong>Delete</strong> removes it and empties those rows. A group holds
+        <strong>strips</strong>, so any strip of the show can be moved across whether or not
+        anybody is cast on it — a rack of playback channels is a group like any other.
+        Lock the padlock again when you have finished.
+      </p>
+      <p>
+        A scene answers for every channel, not only for the ones it places: a channel it
+        leaves off every fader in that scene is closed by the recall. An ensemble's block
+        says which mics it opens in its title. The leftmost column,
+        <strong>Out</strong>, is a scene like any other that way — it places nothing,
+        so it closes every mic the show drives — and it is the one column that is never
+        edited. Columns are a fixed width — an eighteen-character scene name is what one is
+        measured for — so a show of two scenes reads the same as a show of twenty: what does
+        not fit across the window scrolls inside the grid.
+      </p>
+      <p>
+        The grid has two modes, and the <strong>padlock</strong> in its top-left corner is
+        the one press that changes them: shut, the show is being run and a stray click
+        changes nothing but which scene is recalled; open, cells and names are the show being
+        built and the presses that change it are drawn. Recalling is live in either mode:
+        press <strong>Recall</strong> on a scene and the desk moves. The column the desk is
+        on carries the running colour down its own header, so the grid always says where you
+        are.
+      </p>
+      <p>
+        A recall sends what has changed since the desk was last told, so the grid is safe to
+        press twice. What it cannot do is see the desk itself: a fader or a mute moved by hand
+        is invisible here, and the record of what has been sent lives for as long as the show
+        is open — reopening it is what starts the next recall from the whole scene.
+      </p>
+    </section>
+
+    <section class="panel reveal delay-2">
+      <h2>4. Put a scene in the cue list</h2>
+      <p>
+        Add a <strong>Scene</strong> cue (toolbar → More) and point it at a scene. GO now
+        moves the desk as part of the show.
+      </p>
+      <p>
+        A recall sends two facts and no others: the <strong>membership</strong> — the
+        channels the scene places on each fader, and the faders it takes them off — and then
+        each mic’s <strong>mute</strong>. The order matters twice over. The membership comes
+        first because it is what a mute is a state <em>of</em>: a channel the scene has just
+        placed and opened is opened on the fader it was put on. And a mic whose fader changes
+        keeps playing — it takes the new fader’s position and is never muted on the way
+        there. Neither fact names a channel outside the show’s own set: the strips Show
+        Settings → Channels lists are the boundary, and a mute carries the channel’s own
+        number and never a fader’s, because a fader is a control group and closing one is not
+        how a mic is silenced.
+      </p>
+      <p>
+        What goes out is only what changes, diffed against what Cuerunner last sent, and each
+        write is remembered as it lands. Mics an earlier recall already opened are left
+        alone, so a recall never bumps a live channel and a scene cue is safe to fire twice.
+        Nothing here can see a fader or a mute somebody moved by hand at the desk: a recall
+        sends only what has changed since Cuerunner last sent, so a channel it believes is
+        already closed cannot be closed from here. Reopening the show forgets that record, and
+        the next recall writes every channel the scene controls.
+      </p>
+      <p>
+        The membership goes over whatever route the show’s desk takes it on: an SQ reached
+        over MIDI over TCP has it written on its own control service, TCP 51326, and an
+        Avantis takes it as NRPN <code>40</code> on the desk link. A desk with no such route
+        — a note desk, an OSC desk, or an SQ reached over a plain MIDI port — reports the gap
+        and writes the mutes anyway rather than going quiet.
+      </p>
+      <div class="note">
+        A scene cue with no scene chosen does nothing rather than closing every mic on the
+        desk. That is deliberate: the dangerous reading of an empty scene is "close
+        everything", and it is never what anyone meant.
+      </div>
+    </section>
+
+    <section class="panel reveal delay-3">
+      <h2>5. Run it from the desk’s own keys</h2>
+      <p>
+        A console only reports a key press when the key is assigned to something the console
+        can name, so Cuerunner reads GO and BACK from two <strong>mute groups</strong> — or
+        from two <strong>MIDI notes</strong> beside them on the same Show Settings → Channels
+        tab. Assign the groups to two spare keys at the desk and pressing them walks the
+        show’s scenes — GO to the next, BACK to the one before, in the order the Scenes view
+        shows them.
+      </p>
+      <p>
+        A group’s key toggles the group, so the desk’s indicator stays lit — which is what
+        you want when the light itself is the cue that the show has moved. Where a press
+        only ever means “next cue”, set a soft key to <strong>MIDI Note</strong> instead
+        (<em>Setup → Surface → Soft Controls</em> on an SQ) and enter the number it
+        transmits as the <strong>GO note</strong>. That key sends the note only while it is
+        held, so the press steps the show once, the release does nothing, and nothing is
+        left lit at the desk. An SQ’s soft keys transmit from 48 upward, one per key.
+      </p>
+      <div class="note">
+        The note fields are offered on an SQ, whose own desk traffic Cuerunner cannot mistake
+        for a hand on a key. On an Avantis the mute groups <em>are</em> notes and its surface
+        keys latch, so the group route is the one to use there. Both routes arrive on the
+        desk link — MIDI over TCP on 51325, or a MIDI port — which is the same connection a
+        recall sends the mutes down; the SQ’s own control service on 51326 carries the
+        membership and nothing a key press produces.
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Cuerunner — show control for Windows, macOS and Linux. <a href="../guide.html">Guides</a> · <a href="../reference/index.html">Reference</a> · <a href="https://github.com/Huckcity/cuerunner">Source on GitHub</a> (MIT)</p>
+    <p class="seller">Cuerunner is provided by ALGD LTD, company number NI744090, 121 Glencam Road, Omagh, Tyrone, BT79 7HB, United Kingdom.</p>
+    <p class="seller asio-mark"><img src="../assets/asio-compatible.svg" alt="ASIO Compatible" /> ASIO is a registered trademark of Steinberg Media Technologies GmbH.</p>
+  </footer>
+</body>
+</html>
