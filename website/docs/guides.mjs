@@ -175,7 +175,7 @@ export const GUIDES = [
         unsaved, so Save As… makes it yours if you want to keep it.
       </p>
       <figure class="figure">
-        <a href="../assets/guide/01-window.png" target="_blank" rel="noreferrer">
+        <a href="../assets/guide/01-window.png">
           <img src="../assets/guide/01-window.png" alt="The Cuerunner window with the demo show loaded: the cue list on the left, the inspector on the right, the waveform below and the transport at the bottom." />
         </a>
         <figcaption>The demo show, ready to run.</figcaption>
@@ -424,7 +424,7 @@ export const GUIDES = [
         adds them where you dropped them.
       </p>
       <figure class="figure">
-        <a href="../assets/guide/02-cue-list.png" target="_blank" rel="noreferrer">
+        <a href="../assets/guide/02-cue-list.png">
           <img src="../assets/guide/02-cue-list.png" alt="The cue list: numbered rows with type icons, names, durations, pre-wait, post-wait and advance columns." />
         </a>
         <figcaption>One row per cue. The chevron on a group row opens it.</figcaption>
@@ -535,7 +535,7 @@ export const GUIDES = [
         <li><strong>Playlist</strong> — one child per GO. The group holds the show until a full pass is done, so a walk-in playlist of thirty cues is thirty presses.</li>
       </ul>
       <figure class="figure">
-        <a href="../assets/guide/07-timeline.png" target="_blank" rel="noreferrer">
+        <a href="../assets/guide/07-timeline.png">
           <img src="../assets/guide/07-timeline.png" alt="The timeline editor: a group's children laid out along a time axis with draggable offsets." />
         </a>
         <figcaption>A timeline group: drag a cue to change when it fires.</figcaption>
@@ -603,7 +603,7 @@ export const GUIDES = [
     <section class="panel reveal delay-1">
       <h2>The file, and what plays of it</h2>
       <figure class="figure shot-narrow">
-        <a href="../assets/guide/03-inspector-audio.png" target="_blank" rel="noreferrer">
+        <a href="../assets/guide/03-inspector-audio.png">
           <img src="../assets/guide/03-inspector-audio.png" alt="The Audio tab of the inspector: file, playback rate, trim, volume, pan and output routing." />
         </a>
         <figcaption>The Audio tab.</figcaption>
@@ -683,7 +683,7 @@ export const GUIDES = [
     <section class="panel reveal delay-2" id="slices-on-the-waveform">
       <h2>Slices, on the waveform</h2>
       <figure class="figure">
-        <a href="../assets/guide/20-slices.png" target="_blank" rel="noreferrer">
+        <a href="../assets/guide/20-slices.png">
           <img src="../assets/guide/20-slices.png" alt="The waveform of a sliced cue: a grip and a line at every marker, and along the top each slice's count — ×1, ×2, an amber ∞ over a tinted vamp, a struck-out skip over a hatched, dimmed bar. The vamp is playing: it is lit, says pass 2, and the header names the devamp that will release it." />
         </a>
         <figcaption>A sliced cue on the waveform, holding in its vamp.</figcaption>
@@ -1194,7 +1194,7 @@ export const GUIDES = [
     <section class="panel reveal delay-2">
       <h2>When something is wrong</h2>
       <figure class="figure">
-        <a href="../assets/guide/08-run-log.png" target="_blank" rel="noreferrer">
+        <a href="../assets/guide/08-run-log.png">
           <img src="../assets/guide/08-run-log.png" alt="The run log: timestamped lines with a level, showing a network cue that failed." />
         </a>
         <figcaption>The run log, with a failure in red.</figcaption>
@@ -1332,7 +1332,7 @@ export const GUIDES = [
         writing a single trigger.
       </p>
       <figure class="figure">
-        <a href="../assets/guide/12-show-monitor.png" target="_blank" rel="noreferrer">
+        <a href="../assets/guide/12-show-monitor.png">
           <img src="../assets/guide/12-show-monitor.png" alt="The show monitor: the services that are listening, what each is doing, and the devices they know about." />
         </a>
         <figcaption>The monitor: what is listening, and what it has heard.</figcaption>
@@ -1342,7 +1342,7 @@ export const GUIDES = [
     <section class="panel reveal delay-1">
       <h2>2. Give a cue a trigger</h2>
       <figure class="figure shot-narrow">
-        <a href="../assets/guide/14-triggers.png" target="_blank" rel="noreferrer">
+        <a href="../assets/guide/14-triggers.png">
           <img src="../assets/guide/14-triggers.png" alt="The Triggers tab: an OSC address, a MIDI note, and a show control command, each with a Learn button." />
         </a>
         <figcaption>The Triggers tab of a cue.</figcaption>
@@ -1490,7 +1490,7 @@ export const GUIDES = [
         and the cadence is Cuerunner's.
       </div>
       <figure class="figure">
-        <a href="../assets/guide/19-show-settings.png" target="_blank" rel="noreferrer">
+        <a href="../assets/guide/19-show-settings.png">
           <img src="../assets/guide/19-show-settings.png" alt="Show Settings on its Channels tab: the desk connection, the channel strips with a Count beside their heading, the faders the show drives with one beside theirs, and the rule under them that allows a channel to ride more than one fader." />
         </a>
         <figcaption>The desk, the strips on the console and the faders the show drives, each list with its Count — and the rule under the faders.</figcaption>
@@ -1549,7 +1549,7 @@ export const GUIDES = [
     <section class="panel reveal delay-2">
       <h2>3. Build the scenes</h2>
       <figure class="figure">
-        <a href="../assets/guide/18-scenes.png" target="_blank" rel="noreferrer">
+        <a href="../assets/guide/18-scenes.png">
           <img src="../assets/guide/18-scenes.png" alt="The scenes view: the show's faders down the side and scenes across the top, each row holding one strip or one ensemble, which is the press that changes it." />
         </a>
         <figcaption>The scenes view, mid-build.</figcaption>
@@ -1769,7 +1769,7 @@ export const GUIDES = [
     <section class="panel reveal delay-2">
       <h2>3. Read it during the show</h2>
       <figure class="figure">
-        <a href="../assets/guide/13-wireless.png" target="_blank" rel="noreferrer">
+        <a href="../assets/guide/13-wireless.png">
           <img src="../assets/guide/13-wireless.png" alt="The wireless panel: twelve packs with names, battery and RF bars, sorted with the pack in trouble at the top." />
         </a>
         <figcaption>Sorted by trouble, not by number.</figcaption>
@@ -1850,7 +1850,7 @@ export const GUIDES = [
     <section class="panel reveal delay-2">
       <h2>6. The report</h2>
       <figure class="figure">
-        <a href="../assets/guide/17-report.png" target="_blank" rel="noreferrer">
+        <a href="../assets/guide/17-report.png">
           <img src="../assets/guide/17-report.png" alt="The wireless report: each pack with its lowest battery, worst RF and any swaps during the session." />
         </a>
         <figcaption>What the session leaves behind.</figcaption>
@@ -1892,6 +1892,12 @@ export const GUIDES = [
 
     <section class="panel reveal delay-1">
       <h2>1. Patch the rig</h2>
+      <figure class="figure">
+        <a href="../assets/guide/21-lighting-patch.png">
+          <img src="../assets/guide/21-lighting-patch.png" alt="The Lighting view on its Patch tab: the form that adds fixtures, and four colour washes and two moving heads patched on universe 1, each with its address, its slots and an Identify button." />
+        </a>
+        <figcaption>Four washes and two moving heads, patched one after another on universe 1.</figcaption>
+      </figure>
       <p>
         The <strong>Lighting</strong> view, then <strong>Patch</strong>. Choose a type and a
         mode, a universe, and how many: <strong>Patch</strong> puts them one after another in
@@ -1939,6 +1945,12 @@ export const GUIDES = [
 
     <section class="panel reveal delay-2">
       <h2>3. Build a look and record it</h2>
+      <figure class="figure">
+        <a href="../assets/guide/22-lighting-faders.png">
+          <img src="../assets/guide/22-lighting-faders.png" alt="The Lighting view on its Faders tab: each fixture's parameters as faders, the washes set to a warm amber and the moving heads' dimmers up, with Record into cue and New Light cue above them." />
+        </a>
+        <figcaption>A look on the faders, ready for New Light cue.</figcaption>
+      </figure>
       <p>
         <strong>Faders</strong> has every fixture's parameters live, over whatever the cues
         are doing. Set the look by eye, then <strong>Record into cue</strong> (or
@@ -2011,7 +2023,7 @@ export const GUIDES = [
         the file is left alone — Cuerunner keeps the pins, not the script.
       </p>
       <figure class="figure">
-        <a href="../assets/guide/15-script.png" target="_blank" rel="noreferrer">
+        <a href="../assets/guide/15-script.png">
           <img src="../assets/guide/15-script.png" alt="The script panel: numbered lines of a script with a cue pinned to one of them." />
         </a>
         <figcaption>A cue pinned to the line it fires on.</figcaption>

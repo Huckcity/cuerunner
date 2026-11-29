@@ -2522,8 +2522,8 @@ describe('the release path the checks exist to refuse', () => {
   it('names a download surface that would render a state it cannot know', () => {
     const rendered = doctored(
       LIVE,
-      '<section id="download" class="panel reveal delay-3">',
-      '<section id="download" class="panel reveal delay-3"><script>fetch(\'./release.json\')</script>',
+      '<section id="download"',
+      '<script>fetch(\'./release.json\')</script><section id="download"',
       'index'
     )
     expect(cardProblems(rendered)).toEqual([expect.stringContaining('carries a script')])

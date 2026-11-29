@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cuerunner — show control for Windows, macOS and Linux</title>
-  <meta name="description" content="A cue stack for live shows: audio, MIDI, OSC, MSC and script cues, a native audio engine and sample-accurate timing. Free and open source on Windows, macOS and Linux." />
+  <title>Cuerunner — free sound and lighting cues for theatre, on Windows and Mac</title>
+  <meta name="description" content="Play your show's sound cues in order with one press of the space bar. Lights, mic scenes, radio mics and the script in the same list. Free and open source on Windows, macOS and Linux." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Cuerunner — show control for Windows, macOS and Linux" />
-  <meta property="og:description" content="A cue stack for live shows: audio, MIDI, OSC, MSC and script cues, a native audio engine and sample-accurate timing. Free and open source on Windows, macOS and Linux." />
+  <meta property="og:title" content="Cuerunner — your show's cues, in order. Press GO." />
+  <meta property="og:description" content="Free show software for theatre: sound cues, lighting, mic scenes and radio mics from one GO button. Windows, macOS and Linux." />
   <meta property="og:url" content="https://cuerunner.app/" />
   <meta property="og:image" content="https://cuerunner.app/assets/guide/01-window.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Cuerunner — QLab-style show control for Windows &amp; macOS" />
-  <meta name="twitter:description" content="Cross-platform QLab alternative: a free cue stack for audio, MIDI, OSC, fades and groups." />
+  <meta name="twitter:description" content="Free show software for theatre: sound cues, lighting, mic scenes and radio mics from one GO button." />
   <link rel="icon" href="./assets/logo-mark.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
+<body class="home">
   <div class="bg-grid" aria-hidden="true"></div>
 
   <header class="site-header">
@@ -36,70 +36,284 @@
     </div>
   </header>
 
-  <main id="top" class="layout">
-    <section class="hero panel reveal">
-      <img src="./assets/logo-horizontal.svg" alt="Cuerunner logo" class="hero-logo" />
-      <h1>Professional show control, built for Windows first.</h1>
-      <p>
-        A cue stack that runs the sound and drives the rig, fired from a keyboard, a footswitch,
-        a desk or another program — with the same showfile on Windows, macOS and Linux.
+  <main id="top" class="layout home-layout">
+    <section class="home-hero reveal">
+      <p class="eyebrow">Free show software for theatre · Windows and Mac</p>
+      <h1>Your show's cues, in order. <span class="go-word">Press GO.</span></h1>
+      <p class="lede">
+        Cuerunner plays the sound for your show — walk-in music, effects, scene changes, the
+        bows — one cue at a time, each time you press the space bar. Drag your sound files in,
+        set the volume and the fades, and you are ready for the tech.
       </p>
       <div class="hero-actions">
-        <a class="action action-primary" href="#download">Download for Windows</a>
-        <a class="action action-ghost" href="https://github.com/Huckcity/cuerunner">Source on GitHub</a>
+        <a class="action action-go" href="#download">Download free</a>
+        <a class="action action-ghost" href="./guides/first-show.html">Your first show in 10 minutes</a>
       </div>
-      <p class="hero-note">Free and open source under the MIT licence: every feature, on every machine, with no key.</p>
+      <p class="hero-note">Every feature, free, on every computer. No account, no licence key. Open source under the MIT licence.</p>
     </section>
 
-    <figure class="figure window-shot reveal delay-1">
-      <a href="./assets/guide/01-window.png" target="_blank" rel="noreferrer">
-        <img src="./assets/guide/01-window.png" alt="The Cuerunner window with the demo show open: cue list, cue inspector, timeline and the GO transport" />
-      </a>
-      <figcaption>The demo show, ready to run: the cue list, the inspector for the selected cue, and GO.</figcaption>
+    <figure class="figure annotated reveal delay-1">
+      <div class="annotated-frame">
+        <button type="button" class="zoom" popovertarget="shot-window" aria-label="Enlarge: the Cuerunner window with the demo show running">
+          <img src="./assets/guide/01-window.png" alt="The Cuerunner window with the demo show running: what is playing and what is next across the top, the cue list, the cue's settings on the right and the GO button at the bottom." />
+        </button>
+        <span class="marker" style="left: 26%; top: 8.4%" aria-hidden="true">1</span>
+        <span class="marker" style="left: 71%; top: 8.6%" aria-hidden="true">2</span>
+        <span class="marker" style="left: 32%; top: 39%" aria-hidden="true">3</span>
+        <span class="marker" style="left: 52.6%; top: 95.9%" aria-hidden="true">4</span>
+      </div>
+      <div id="shot-window" class="lightbox" popover>
+        <button type="button" class="lightbox-close" popovertarget="shot-window" popovertargetaction="hide" aria-label="Close the enlarged picture">
+          <img src="./assets/guide/01-window.png" alt="The Cuerunner window with the demo show running." loading="lazy" />
+        </button>
+      </div>
+      <ol class="legend">
+        <li><strong>Playing now</strong> — what is running, and how long it has left.</li>
+        <li><strong>Up next</strong> — exactly what the next GO will play.</li>
+        <li><strong>Your cue list</strong> — the running order, top to bottom.</li>
+        <li><strong>GO</strong> — or the space bar. <kbd>Esc</kbd> stops everything.</li>
+      </ol>
     </figure>
 
-    <section class="panel reveal delay-2">
-      <h2>What it does</h2>
-      <div class="cards three-col">
-        <article class="card">
-          <h3>Cue stack</h3>
-          <p>Audio, MIDI, OSC, show control, network, script, fade, wait, stop, group and devamp cues — with timelines, triggers and advance modes.</p>
-        </article>
-        <article class="card">
-          <h3>Timing</h3>
-          <p>Playback runs in a native engine, so the sound outlives the window: a renderer can die mid-show and the show keeps playing. The soak's own numbers are on the <a href="./reliability.html">reliability page</a>.</p>
-        </article>
-        <article class="card">
-          <h3>Showfile</h3>
-          <p>Deterministic saves with history in the file, compare and three-way merge between two people's copies, and one bundle that carries the media.</p>
-        </article>
-      </div>
-      <p class="note">
-        Every cue type, with its fields, is in the <a href="./reference/cue-types.html">reference</a>;
-        <a href="./guides/first-show.html">Your first show</a> builds one from nothing.
+    <section class="home-section reveal delay-2" aria-labelledby="steps-title">
+      <h2 id="steps-title">Three steps to your first show</h2>
+      <ol class="big-steps">
+        <li>
+          <h3>Drop in your sounds</h3>
+          <p>Drag your files onto the list — MP3, WAV, M4A, AIFF, FLAC or OGG. You get one cue per file, in the order you dropped them, named after the file.</p>
+        </li>
+        <li>
+          <h3>Make each cue right</h3>
+          <p>Set the volume, fade it in or out, loop the walk-in music until the house is in. No special sound card: the computer's headphone socket will do.</p>
+        </li>
+        <li>
+          <h3>Press GO</h3>
+          <p>The space bar plays the next cue. <kbd>Esc</kbd> stops everything. The bar along the top always says what is playing and what comes next.</p>
+        </li>
+      </ol>
+      <p class="for-who">
+        <span>Used for</span>
+        <span class="chip">School plays</span>
+        <span class="chip">Amateur and community theatre</span>
+        <span class="chip">Musicals</span>
+        <span class="chip">Panto</span>
+        <span class="chip">Dance shows</span>
+        <span class="chip">Churches and events</span>
+        <span class="chip">Fringe and touring</span>
       </p>
     </section>
 
-    <section class="panel reveal delay-3">
-      <h2>The dock</h2>
-      <div class="cards two-col">
-        <figure class="figure promo">
-          <a href="./assets/guide/13-wireless.png" target="_blank" rel="noreferrer">
-            <img src="./assets/guide/13-wireless.png" alt="The wireless panel: twelve packs with names, battery and RF bars, sorted with the pack in trouble at the top." />
-          </a>
-          <figcaption>Radio mics and packs: names, battery, RF — and the pack in trouble at the top.</figcaption>
+    <section class="feature reveal" aria-labelledby="lighting-title">
+      <div class="feature-text">
+        <p class="kicker kicker-amber">Lighting</p>
+        <h2 id="lighting-title">Lights and sound from the same GO</h2>
+        <p>
+          Add your lights, set a look on the on-screen faders, and record it into a cue. Now
+          one press fades the lights up and starts the music together. For a simple rig you
+          do not need a lighting desk at all.
+        </p>
+        <ul class="ticks">
+          <li>Sends sACN or Art-Net down a network cable to a DMX node, which drives your LED pars, dimmers and moving heads.</li>
+          <li>Built-in fixture types, or import the maker's own GDTF file.</li>
+          <li>Already have a lighting desk? Cuerunner can fire its cues instead.</li>
+          <li>Blackout and Release all are one click away.</li>
+        </ul>
+        <p><a href="./guides/lighting.html">Lighting from the cue list</a></p>
+      </div>
+      <div class="feature-media">
+        <figure class="figure shot-main">
+          <button type="button" class="zoom" popovertarget="shot-faders" aria-label="Enlarge: the Lighting view's faders">
+            <img src="./assets/guide/22-lighting-faders.png" alt="The Lighting view's faders: four colour washes set to a warm amber and two moving heads, ready to record into a Light cue." loading="lazy" />
+          </button>
+          <div id="shot-faders" class="lightbox" popover>
+            <button type="button" class="lightbox-close" popovertarget="shot-faders" popovertargetaction="hide" aria-label="Close the enlarged picture">
+              <img src="./assets/guide/22-lighting-faders.png" alt="The Lighting view's faders." loading="lazy" />
+            </button>
+          </div>
+          <figcaption>Set the look by eye, then New Light cue.</figcaption>
         </figure>
-        <figure class="figure promo">
-          <a href="./assets/guide/17-report.png" target="_blank" rel="noreferrer">
-            <img src="./assets/guide/17-report.png" alt="The wireless report: each pack with its lowest battery, worst RF and any swaps during the session." />
-          </a>
-          <figcaption>The report the session leaves behind: lowest battery, worst RF, every swap.</figcaption>
+        <figure class="figure shot-thumb">
+          <button type="button" class="zoom" popovertarget="shot-patch" aria-label="Enlarge: the lighting patch">
+            <img src="./assets/guide/21-lighting-patch.png" alt="The lighting patch: four washes and two moving heads on universe 1, each with its address and an Identify button." loading="lazy" />
+          </button>
+          <div id="shot-patch" class="lightbox" popover>
+            <button type="button" class="lightbox-close" popovertarget="shot-patch" popovertargetaction="hide" aria-label="Close the enlarged picture">
+              <img src="./assets/guide/21-lighting-patch.png" alt="The lighting patch." loading="lazy" />
+            </button>
+          </div>
+          <figcaption>Patch: pick a type, how many, done.</figcaption>
         </figure>
       </div>
     </section>
 
-    <section id="download" class="panel reveal delay-3">
-      <h2>Download</h2>
+    <section class="feature feature-flip reveal" aria-labelledby="scenes-title">
+      <div class="feature-text">
+        <p class="kicker kicker-blue">Mic scenes</p>
+        <h2 id="scenes-title">Who is on which fader, scene by scene</h2>
+        <p>
+          For musicals and big casts: a grid of every scene and every fader that you can read
+          from the back of the room. Change scene from a cue and your digital sound desk
+          follows, so the right mics are on the right faders when the number starts.
+        </p>
+        <ul class="ticks">
+          <li>Drives desks over OSC or MIDI, including Allen &amp; Heath SQ and Avantis.</li>
+          <li>The cast list and the mic plot in the same place: which pack each actor wears.</li>
+          <li>Group the principals or the ensemble and place them with one press.</li>
+        </ul>
+        <p><a href="./guides/desk.html">Scenes and the desk</a></p>
+      </div>
+      <div class="feature-media">
+        <figure class="figure shot-main">
+          <button type="button" class="zoom" popovertarget="shot-scenes" aria-label="Enlarge: the Scenes view">
+            <img src="./assets/guide/23-scenes-window.png" alt="The Scenes view: twelve faders down the side, the scenes Act One and Wedding across the top, and the performers placed on each fader." loading="lazy" />
+          </button>
+          <div id="shot-scenes" class="lightbox" popover>
+            <button type="button" class="lightbox-close" popovertarget="shot-scenes" popovertargetaction="hide" aria-label="Close the enlarged picture">
+              <img src="./assets/guide/23-scenes-window.png" alt="The Scenes view." loading="lazy" />
+            </button>
+          </div>
+          <figcaption>Two scenes from the demo show: Act One and Wedding.</figcaption>
+        </figure>
+        <figure class="figure shot-thumb">
+          <button type="button" class="zoom" popovertarget="shot-plot" aria-label="Enlarge: the mic plot">
+            <img src="./assets/guide/16-plot.png" alt="The mic plot: twelve radio packs, each with the performer wearing it." loading="lazy" />
+          </button>
+          <div id="shot-plot" class="lightbox" popover>
+            <button type="button" class="lightbox-close" popovertarget="shot-plot" popovertargetaction="hide" aria-label="Close the enlarged picture">
+              <img src="./assets/guide/16-plot.png" alt="The mic plot." loading="lazy" />
+            </button>
+          </div>
+          <figcaption>The mic plot: which pack, which performer.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="feature reveal" aria-labelledby="wireless-title">
+      <div class="feature-text">
+        <p class="kicker kicker-green">Radio mics</p>
+        <h2 id="wireless-title">Know a battery is going before the actor does</h2>
+        <p>
+          Every pack on one panel: who is wearing it, its battery and its signal. The pack in
+          trouble jumps to the top and raises an alarm, and the night ends with a report of
+          every low battery and every swap.
+        </p>
+        <ul class="ticks">
+          <li>Reads Sennheiser EW-DX receivers directly, and other systems through a simple file.</li>
+          <li>Try it with the built-in demo rack — no receivers needed.</li>
+        </ul>
+        <p><a href="./guides/wireless.html">Watching the radio mics</a></p>
+      </div>
+      <div class="feature-media">
+        <figure class="figure shot-main">
+          <button type="button" class="zoom" popovertarget="shot-wireless" aria-label="Enlarge: the wireless panel">
+            <img src="./assets/guide/13-wireless.png" alt="The wireless panel: twelve packs with names, battery and signal bars, sorted with the pack in trouble at the top." loading="lazy" />
+          </button>
+          <div id="shot-wireless" class="lightbox" popover>
+            <button type="button" class="lightbox-close" popovertarget="shot-wireless" popovertargetaction="hide" aria-label="Close the enlarged picture">
+              <img src="./assets/guide/13-wireless.png" alt="The wireless panel." loading="lazy" />
+            </button>
+          </div>
+          <figcaption>The pack in trouble at the top.</figcaption>
+        </figure>
+        <figure class="figure shot-thumb">
+          <button type="button" class="zoom" popovertarget="shot-report" aria-label="Enlarge: the wireless report">
+            <img src="./assets/guide/17-report.png" alt="The wireless report: each pack with its lowest battery, worst signal and any swaps during the session." loading="lazy" />
+          </button>
+          <div id="shot-report" class="lightbox" popover>
+            <button type="button" class="lightbox-close" popovertarget="shot-report" popovertargetaction="hide" aria-label="Close the enlarged picture">
+              <img src="./assets/guide/17-report.png" alt="The wireless report." loading="lazy" />
+            </button>
+          </div>
+          <figcaption>The report the night leaves behind.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="feature feature-flip reveal" aria-labelledby="script-title">
+      <div class="feature-text">
+        <p class="kicker kicker-amber">The script</p>
+        <h2 id="script-title">Your cues beside the script</h2>
+        <p>
+          Load the script as a text file and pin each cue to the line it goes on, then follow
+          along as you run. The same view can go on a tablet for the stage manager or the
+          director — it watches only, and cannot fire anything.
+        </p>
+        <p><a href="./guides/script.html">Following the script</a></p>
+      </div>
+      <div class="feature-media">
+        <figure class="figure shot-main">
+          <button type="button" class="zoom" popovertarget="shot-script" aria-label="Enlarge: the script panel">
+            <img src="./assets/guide/15-script.png" alt="The script panel: the play's lines numbered down the page, with cues pinned to the lines they go on." loading="lazy" />
+          </button>
+          <div id="shot-script" class="lightbox" popover>
+            <button type="button" class="lightbox-close" popovertarget="shot-script" popovertargetaction="hide" aria-label="Close the enlarged picture">
+              <img src="./assets/guide/15-script.png" alt="The script panel." loading="lazy" />
+            </button>
+          </div>
+          <figcaption>Cues pinned to their lines.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="home-section reveal" aria-labelledby="more-title">
+      <h2 id="more-title">Also in the box</h2>
+      <div class="cards three-col more-grid">
+        <article class="card">
+          <h3>Video and projection</h3>
+          <p>Video, pictures and text on a projector or a second screen, with crossfades and no black flash between cues. <a href="./guides/video.html">Video and outputs</a></p>
+        </article>
+        <article class="card">
+          <h3>Coming from QLab?</h3>
+          <p>Open a QLab workspace: the cues keep their numbers, names, colours, notes and timing, and a report says what did not come across exactly. <a href="./guides/qlab.html">Coming from QLab</a></p>
+        </article>
+        <article class="card">
+          <h3>The sound keeps playing</h3>
+          <p>Sound plays in an engine of its own, so even if the window crashes mid-show, the audience hears nothing go wrong. <a href="./reliability.html">Reliability</a></p>
+        </article>
+        <article class="card">
+          <h3>A backup computer</h3>
+          <p>A second machine follows the show and can pick it up mid-cue if the first one fails. <a href="./redundancy.html">A backup machine</a></p>
+        </article>
+        <article class="card">
+          <h3>GO from anywhere</h3>
+          <p>The space bar, a footswitch, MIDI, or a lighting or sound desk can all press GO. <a href="./guides/console.html">Firing cues from a console</a></p>
+        </article>
+        <article class="card">
+          <h3>Two people, one show</h3>
+          <p>Designer and operator working on separate copies? Compare the two and merge them, cue by cue. <a href="./guides/showfile.html">The show file</a></p>
+        </article>
+      </div>
+    </section>
+
+    <section class="home-section reveal" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions people ask</h2>
+      <div class="faq">
+        <details open>
+          <summary>Is it really free?</summary>
+          <p>Yes. Every feature, on every computer, with no licence key, no account and no paid tier. It is open source under the MIT licence, and the code is <a href="https://github.com/Huckcity/cuerunner">on GitHub</a>.</p>
+        </details>
+        <details>
+          <summary>I have never used show software. Is it hard?</summary>
+          <p>If you can drag a file and press the space bar, you can run a show. Open the demo show that comes with it to see a cue list that already works, then follow <a href="./guides/first-show.html">Your first show</a>: ten minutes, start to finish.</p>
+        </details>
+        <details>
+          <summary>What computer do I need?</summary>
+          <p>A Windows 10 or later PC (64-bit), or a Mac on macOS 12 or later. Any sound output works, from the headphone socket to a multi-channel audio interface. Linux builds are there too, marked experimental.</p>
+        </details>
+        <details>
+          <summary>Is it like QLab?</summary>
+          <p>It works the same way — a list of cues and a GO button — and it runs on Windows as well as on a Mac. You can open a QLab workspace in it directly.</p>
+        </details>
+        <details>
+          <summary>Where do I get help?</summary>
+          <p>The <a href="./guide.html">guides</a> walk through each job, and the <a href="./support.html">support page</a> says how to report a problem.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="download" class="panel home-download reveal" aria-labelledby="download-title">
+      <h2 id="download-title">Download Cuerunner</h2>
+      <p>Free. Install it, open the demo show, and press the space bar.</p>
       <div class="cards two-col">
         <article class="card download-card">
           <div class="platform-icon">
@@ -108,7 +322,8 @@
             </svg>
           </div>
           <h3>Windows</h3>
-          <a class="action action-ghost" href="https://pub.cuerunner.app/latest/Cuerunner-Setup.exe" aria-label="Download Windows installer">Download .exe</a>
+          <p class="download-floor">Windows 10 or later, 64-bit</p>
+          <a class="action action-go" href="https://pub.cuerunner.app/latest/Cuerunner-Setup.exe" aria-label="Download Windows installer">Download for Windows</a>
         </article>
         <article class="card download-card">
           <div class="platform-icon">
@@ -116,12 +331,13 @@
               <path d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76 0-103.7 40.8-165.9 40.8s-105-57.8-155.5-127.4C46 790.7 0 663 0 541.8c0-207.2 134.4-316.7 266.5-316.7 100.9 0 174.4 65.7 232.8 65.7 54.9 0 140.3-69.3 250.8-69.3zm-90.5-181.1c31.1-39.5 54.3-95.7 54.3-151.9 0-8.3-.6-16.7-2.1-24.4C698.2 15.3 633.3 41.5 592 89.3c-28.5 35.2-56.4 92-56.4 148.9 0 8.9 1.5 17.7 2.3 20.3 3.2.6 8.3 1.3 13.4 1.3 55.1 0 117.1-25.1 146.3-59z" fill="currentColor"/>
             </svg>
           </div>
-          <h3>macOS</h3>
-          <a class="action action-ghost" href="https://pub.cuerunner.app/latest/Cuerunner.dmg" aria-label="Download macOS build">Download .dmg</a>
+          <h3>Mac</h3>
+          <p class="download-floor">macOS 12 or later</p>
+          <a class="action action-go" href="https://pub.cuerunner.app/latest/Cuerunner.dmg" aria-label="Download macOS build">Download for Mac</a>
         </article>
       </div>
       <p class="note">
-        Windows 10+ (64-bit) or macOS 12+; Linux is a 64-bit AppImage, experimental:
+        Linux is a 64-bit AppImage, experimental:
         <a href="https://pub.cuerunner.app/latest/Cuerunner.AppImage">Download .AppImage</a>,
         or <a href="https://pub.cuerunner.app/latest/Cuerunner.deb">Download .deb</a> for Debian and Ubuntu.
         These links are the newest release's files: the
@@ -136,9 +352,9 @@
 
   <footer class="site-footer">
     <p>Cuerunner — show control for Windows, macOS and Linux. <a href="./guide.html">Guides</a> · <a href="./reference/index.html">Reference</a> · <a href="./support.html">Support</a></p>
-  
+
     <p class="seller">Cuerunner is provided by ALGD LTD, company number NI744090, 121 Glencam Road, Omagh, Tyrone, BT79 7HB, United Kingdom.</p>
-  
+
     <p class="seller asio-mark"><img src="./assets/asio-compatible.svg" alt="ASIO Compatible" /> ASIO is a registered trademark of Steinberg Media Technologies GmbH.</p>
   </footer>
 

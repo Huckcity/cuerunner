@@ -16,6 +16,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PAGES } from './docs/pages.mjs'
 import { SELLER_BLOCK } from './docs/contact.mjs'
+import { zoomable } from './docs/zoom.mjs'
 
 const site = path.dirname(fileURLToPath(import.meta.url))
 
@@ -84,7 +85,7 @@ ${nav}
   </header>
 
   <main class="layout doc-layout">
-${crumb}${page.body.trimEnd()}
+${crumb}${zoomable(page.body.trimEnd())}
   </main>
 
   <footer class="site-footer">
