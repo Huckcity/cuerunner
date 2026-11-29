@@ -5,6 +5,7 @@ import { createSocket } from 'dgram'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'fs'
 import path from 'path'
 import { workerDisplay } from './display.ts'
+import { keepOutputTail, launchFailure } from './launchFailure.ts'
 
 /** The shell's environment, with the unset entries Electron's launch type does not take removed. */
 function stringEnv(): Record<string, string> {
@@ -104,15 +105,20 @@ export async function launchApp(
     })
   }
 
+  // Kept on every launch, read only if this one never shows a window (launchFailure.ts).
+  const output = keepOutputTail(app.process())
+
   let page: Page
   try {
     page = await app.firstWindow()
     await page.waitForLoadState('domcontentloaded')
   } catch (error) {
+    // Read before the kill below, so the error says whether the app had already gone.
+    const failure = launchFailure(error, app.process(), output())
     // The caller never gets this app, so nothing else can close it, and a process left hanging
     // here holds the worker past its teardown limit and fails a run whose retry passed.
     app.process().kill('SIGKILL')
-    throw error
+    throw failure
   }
   return { app, page, userDataDir }
 }
