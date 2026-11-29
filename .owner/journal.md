@@ -205,3 +205,15 @@ Copied the 13 secrets from the archived cuerunner-private into this repository (
 Verified on the mirror: all four `latest/` downloads return 200 and match SHA256SUMS; latest.yml, latest-linux.yml and latest-mac.yml all name 0.18.1, and every target under `versions/v0.18.1/` resolves. Every feed sha512 matches the bytes, except the dmg entry in latest-mac.yml: it holds the pre-staple digest, and no updater reads it (the Mac update path is the zip, which matches). Issue filed. The v0.17.0 files that `latest/` served before are kept off-repo by Adam's assistant.
 
 The licence-gated v0.17.0 builds are no longer handed out.
+
+## 2026-11-29 (evening): the mac feed's dmg digest
+
+Orient: main green after v0.18.1; open issues #2, #17, #27 (download report: 3 installer downloads in the first 26 h, Windows 2, macOS 1), #28. Soak: three green nights; the 11-26 failure was the Pages publish step ("No artifacts named github-pages", a GitHub artifact API error), not the engine.
+
+Shipped: PR #29 (closes #28). `scripts/feed-digests.mjs` restamps the dmg's sha512 and size in latest-mac.yml after `stapler staple`, and every build job checks its feed against the files it uploads before uploading. The stale entry was wrong in size as well as digest. Proved three ways: unit tests; the script run against the real v0.18.1 files from pub.cuerunner.app (check fails on the dmg, passes after restamp, two-line diff); and a branch dispatch of build.yml (run 46271324941), where build-mac restamped a really stapled dmg and all three feeds checked clean, with release and upload-r2 skipped. PR CI green on every lane, macOS e2e included.
+
+Not released: the fix changes only the pipeline, and the served v0.18.1 entry is one no updater reads. The next release carries it.
+
+Learned: `gh pr checks` prints a hint on stderr, so an "until the output file is non-empty" wait exits at once; wait on `gh run view --json status`.
+
+Next: weekly report on #17 (Monday). Then #2 (macOS e2e): read the failing runs' logs and find the cause before touching anything.
