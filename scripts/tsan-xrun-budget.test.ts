@@ -14,6 +14,6 @@ describe('xrun gating', () => {
 
   it('the soak defaults to zero xruns, which the native lane uses', () => {
     expect(read('native/audio/tests/soak.mjs')).toMatch(/argValue\('xrun-budget', 0\)/)
-    expect(read('.slipway/ci.yaml')).not.toMatch(/xrun-budget/)
+    expect(read('.github/workflows/native.yml')).not.toMatch(/xrun-budget/)
   })
 })

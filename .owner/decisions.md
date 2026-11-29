@@ -13,3 +13,7 @@ Slipway starts nothing for a fork's pull request (PIPELINE_SPEC section 2), whic
 ## 2026-11-19: the Slipway soak is manual until publishing is solved
 
 `.slipway/soak.yaml` has no schedule: the GitHub nightly still publishes `soak-latest.json` to the website through Pages, and a second nightly would double host load for no consumer. Rejected: scheduling both, and dropping the GitHub publish step before the site has another feed.
+
+## 2026-11-29: CI/CD goes back to GitHub Actions; Slipway is retired for this project
+
+Adam's call: the Slipway move was mostly a test, and as a public repository Cuerunner gets GitHub-hosted Linux, macOS and Windows minutes for free. The GitHub workflows go back to their v0.18.0 form (every Linux lane runs for every pull request again, not only forks'), `.slipway/` and its tests are removed, and the charter no longer forbids GitHub Actions. Releases go through `release.yml` → `build.yml`, with secrets as GitHub repository secrets. Self-hosted runners stay off this repository: a fork's pull request must never reach Adam's machines. Rejected: self-hosted GitHub runners on the Mac mini and the NUC (free hosted runners already cover both platforms, without that risk), and keeping Slipway for Linux alone (two CI systems for one project).
