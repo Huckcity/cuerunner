@@ -1,0 +1,85 @@
+# The hosted Mac's e2e suite, several copies at once, on demand (#2).
+#
+# The Mac lane fails late in some long runs (every launch then times out waiting for a window)
+# and passes whole in others, so one run a pull request is a slow way to catch a failure and
+# read it. This runs the suite exactly as ci.yml's `e2e (macos)` job does, in up to five
+# parallel copies (a free account's macOS concurrency), and keeps every copy's test-results/
+# whether it passed or not: a passing copy's [host] lines are the baseline a failing one is
+# read against (e2e/host.reporter.ts).
+#
+# Dispatch only, from a branch or main: `gh workflow run e2e-mac-repeat.yml -f copies=4 --ref <branch>`.
+# GitHub-hosted runners only, like every lane here (scripts/public-runners.test.ts).
+# `scripts/mac-e2e-repeat.test.ts` holds this file to the CI lane it repeats; ci.yml's Mac lane
+# comment names this workflow as the way to read a failure.
+name: Mac e2e repeat
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      copies:
+        description: How many copies of the Mac suite to run at once
+        type: choice
+        options: ['1', '2', '3', '4', '5']
+        default: '4'
+
+jobs:
+  e2e:
+    name: e2e (macos, copy ${{ matrix.copy }})
+    runs-on: [macos-15]
+    # The same limit as ci.yml's e2e job.
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        copy: ${{ fromJSON('{"1":[1],"2":[1,2],"3":[1,2,3],"4":[1,2,3,4],"5":[1,2,3,4,5]}')[inputs.copies] }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Every failing Mac run so far broke 17-22 minutes after its job started, and from then on
+      # every launch timed out waiting for a window until the run ended. So each copy also
+      # records when the machine booted and how it is set to sleep, and afterwards the system's
+      # own log for the processes a GUI launch depends on. These "Host" steps are the only
+      # ones ci.yml's Mac lane does not have.
+      - name: Host before the suite
+        run: |
+          date -u; sysctl -n kern.boottime; uptime
+          pmset -g || true
+          pmset -g assertions || true
+
+      - run: npm ci --legacy-peer-deps
+
+      - name: E2E tests
+        run: npm run test:e2e
+
+      - name: Host after the suite
+        if: always()
+        run: |
+          date -u; uptime
+          pmset -g assertions || true
+          sysctl vm.swapusage kern.memorystatus_vm_pressure_level || true
+          mkdir -p test-results
+          # The window server, the login session, power management, audio and launchd,
+          # and anything that names the app: bounded to this job's window and to a size.
+          log show --style compact --last 50m --predicate \
+            'process == "WindowServer" OR process == "loginwindow" OR process == "powerd" OR process == "coreaudiod" OR process == "launchservicesd" OR eventMessage CONTAINS[c] "electron"' \
+            2>/dev/null | tail -n 20000 > test-results/host-log.txt || true
+          wc -l test-results/host-log.txt
+          # Crash and hang reports written during this job.
+          find ~/Library/Logs/DiagnosticReports -maxdepth 1 -type f -mmin -60 -print -exec cp {} test-results/ \; 2>/dev/null || true
+
+      # Always, not on failure only: the passing copies are the comparison.
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results-macos-copy-${{ matrix.copy }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
