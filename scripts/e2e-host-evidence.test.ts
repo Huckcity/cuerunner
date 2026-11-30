@@ -9,7 +9,11 @@ import { readFileSync } from 'fs'
 import HostReporter, {
   kindOf,
   listSuiteProcesses,
+  parseMeminfoSwap,
   parsePs,
+  parsePsi,
+  parseSwapUsage,
+  pressureName,
   summarise,
   takeSnapshot,
   type HostSnapshot
@@ -40,7 +44,8 @@ const LINUX_PS = `
 `
 
 function snapshotOf(processes: ReturnType<typeof parsePs> | null): HostSnapshot {
-  return { processes, freeBytes: 2 * 1024 ** 3, totalBytes: 14 * 1024 ** 3, diskFreeBytes: 40 * 1024 ** 3, load: [3.25, 2, 1.5] }
+  return { processes, freeBytes: 2 * 1024 ** 3, totalBytes: 14 * 1024 ** 3, diskFreeBytes: 40 * 1024 ** 3, load: [3.25, 2, 1.5],
+    swap: { usedBytes: 1.5 * 1024 ** 3, totalBytes: 3 * 1024 ** 3 }, pressure: 'warn' }
 }
 
 describe('reading the host', () => {
@@ -66,14 +71,36 @@ describe('reading the host', () => {
   it('counts them by kind, says how many were orphaned, and gives the headroom left', () => {
     expect(summarise(snapshotOf(parsePs(MAC_PS)))).toBe(
       'processes 8 (electron 3, engine 2, crashpad 1; orphaned 1; their rss 285 MiB), ' +
-        'memory free 2.0/14.0 GiB, disk free 40.0 GiB, load 3.3 2.0 1.5'
+        'memory free 2.0/14.0 GiB, swap used 1.5/3.0 GiB, pressure warn, disk free 40.0 GiB, load 3.3 2.0 1.5'
     )
   })
 
   it('says what it could not read rather than printing a zero', () => {
-    const line = summarise({ ...snapshotOf(null), diskFreeBytes: null })
+    const line = summarise({ ...snapshotOf(null), diskFreeBytes: null, swap: null, pressure: null })
     expect(line).toContain('processes unread')
     expect(line).toContain('disk unread')
+    expect(line).toContain('swap unread')
+    expect(line).toContain('pressure unread')
+  })
+
+  it("reads a Mac's swap and pressure level, which free memory cannot show", () => {
+    expect(parseSwapUsage('total = 2048.00M  used = 1023.25M  free = 1024.75M  (encrypted)\n')).toEqual({
+      usedBytes: 1023.25 * 1024 ** 2,
+      totalBytes: 2048 * 1024 ** 2
+    })
+    expect(parseSwapUsage('total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)')).toEqual({ usedBytes: 0, totalBytes: 0 })
+    expect(parseSwapUsage('nonsense')).toBeNull()
+    expect(['1\n', '2\n', '4\n', '3\n'].map(pressureName)).toEqual(['normal', 'warn', 'critical', null])
+  })
+
+  it("reads Linux's swap from meminfo and its memory stall share from the pressure file", () => {
+    const meminfo = 'MemTotal:       16000000 kB\nSwapTotal:       8388604 kB\nSwapFree:        8299924 kB\n'
+    expect(parseMeminfoSwap(meminfo)).toEqual({ usedBytes: (8388604 - 8299924) * 1024, totalBytes: 8388604 * 1024 })
+    expect(parseMeminfoSwap('MemTotal: 1 kB\n')).toBeNull()
+    expect(parsePsi('some avg10=1.25 avg60=0.50 avg300=0.10 total=9\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=1\n')).toBe(
+      'stalled 1.25% of 10 s'
+    )
+    expect(parsePsi('')).toBeNull()
   })
 
   it('lists the oldest first, so an orphan from an earlier test is at the top', () => {
@@ -88,6 +115,7 @@ describe('reading the host', () => {
     expect(snapshot.totalBytes).toBeGreaterThan(0)
     if (process.platform !== 'win32') expect(snapshot.processes?.length).toBeGreaterThan(0)
     expect(summarise(snapshot)).toMatch(/^processes /)
+    if (process.platform === 'linux' || process.platform === 'darwin') expect(snapshot.swap).not.toBeNull()
   })
 })
 

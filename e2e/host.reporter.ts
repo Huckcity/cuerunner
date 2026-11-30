@@ -17,7 +17,7 @@
 // names them all `chrome_crashpad`); a fresh runner has only the suite's.
 import { execFileSync } from 'child_process'
 import { freemem, loadavg, totalmem } from 'os'
-import { statfsSync } from 'fs'
+import { readFileSync, statfsSync } from 'fs'
 import type { FullResult, Reporter, TestCase, TestResult } from '@playwright/test/reporter'
 
 /** How many results apart the regular lines are: about twelve lines over the suite. */
@@ -73,6 +73,77 @@ export interface HostSnapshot {
   /** Null where the file system could not be asked. */
   diskFreeBytes: number | null
   load: number[]
+  /** Null where the swap could not be read. */
+  swap: { usedBytes: number; totalBytes: number } | null
+  /**
+   * The kernel's own word on memory pressure, which free memory is not: macOS counts its file
+   * cache as used, so a Mac reads near zero free all through a healthy run. On a Mac this is
+   * `kern.memorystatus_vm_pressure_level` by name; on Linux the share of the last ten seconds
+   * some task spent stalled on memory (`/proc/pressure/memory`). Null where neither is there.
+   */
+  pressure: string | null
+}
+
+const MiB = 1024 ** 2
+
+/** Reads macOS's `sysctl -n vm.swapusage`: `total = 2048.00M  used = 1023.25M  free = 1024.75M  (encrypted)`. */
+export function parseSwapUsage(output: string): { usedBytes: number; totalBytes: number } | null {
+  const scale: Record<string, number> = { K: 1024, M: MiB, G: 1024 ** 3 }
+  const field = (name: string): number | null => {
+    const match = new RegExp(`${name} = ([\\d.]+)([KMG])`).exec(output)
+    return match === null ? null : Number(match[1]) * scale[match[2]]
+  }
+  const totalBytes = field('total')
+  const usedBytes = field('used')
+  return totalBytes === null || usedBytes === null ? null : { usedBytes, totalBytes }
+}
+
+/** Reads the swap lines of Linux's `/proc/meminfo`, which are in KiB. */
+export function parseMeminfoSwap(meminfo: string): { usedBytes: number; totalBytes: number } | null {
+  const total = /^SwapTotal:\s+(\d+) kB/m.exec(meminfo)
+  const free = /^SwapFree:\s+(\d+) kB/m.exec(meminfo)
+  if (total === null || free === null) return null
+  return { usedBytes: (Number(total[1]) - Number(free[1])) * 1024, totalBytes: Number(total[1]) * 1024 }
+}
+
+/** macOS's pressure level, which the kernel gives as a number: 1, 2 or 4. */
+export function pressureName(level: string): string | null {
+  const names: Record<string, string> = { '1': 'normal', '2': 'warn', '4': 'critical' }
+  return names[level.trim()] ?? null
+}
+
+/** Linux's pressure stall line: `some avg10=1.25 avg60=…`, of which the ten-second share is kept. */
+export function parsePsi(text: string): string | null {
+  const match = /^some avg10=([\d.]+)/m.exec(text)
+  return match === null ? null : `stalled ${match[1]}% of 10 s`
+}
+
+function readSwapAndPressure(): Pick<HostSnapshot, 'swap' | 'pressure'> {
+  const sysctl = (name: string): string | null => {
+    try {
+      return execFileSync('sysctl', ['-n', name], { encoding: 'utf8', timeout: 5000 })
+    } catch {
+      return null
+    }
+  }
+  const file = (path: string): string | null => {
+    try {
+      return readFileSync(path, 'utf8')
+    } catch {
+      return null
+    }
+  }
+  if (process.platform === 'darwin') {
+    const swap = sysctl('vm.swapusage')
+    const level = sysctl('kern.memorystatus_vm_pressure_level')
+    return { swap: swap === null ? null : parseSwapUsage(swap), pressure: level === null ? null : pressureName(level) }
+  }
+  if (process.platform === 'linux') {
+    const meminfo = file('/proc/meminfo')
+    const psi = file('/proc/pressure/memory')
+    return { swap: meminfo === null ? null : parseMeminfoSwap(meminfo), pressure: psi === null ? null : parsePsi(psi) }
+  }
+  return { swap: null, pressure: null }
 }
 
 export function takeSnapshot(): HostSnapshot {
@@ -96,7 +167,7 @@ export function takeSnapshot(): HostSnapshot {
   } catch {
     diskFreeBytes = null
   }
-  return { processes, freeBytes: freemem(), totalBytes: totalmem(), diskFreeBytes, load: loadavg() }
+  return { processes, freeBytes: freemem(), totalBytes: totalmem(), diskFreeBytes, load: loadavg(), ...readSwapAndPressure() }
 }
 
 const GiB = 1024 ** 3
@@ -123,6 +194,12 @@ export function summarise(snapshot: HostSnapshot): string {
     )
   }
   parts.push(`memory free ${(snapshot.freeBytes / GiB).toFixed(1)}/${(snapshot.totalBytes / GiB).toFixed(1)} GiB`)
+  parts.push(
+    snapshot.swap === null
+      ? 'swap unread'
+      : `swap used ${(snapshot.swap.usedBytes / GiB).toFixed(1)}/${(snapshot.swap.totalBytes / GiB).toFixed(1)} GiB`
+  )
+  parts.push(`pressure ${snapshot.pressure ?? 'unread'}`)
   parts.push(snapshot.diskFreeBytes === null ? 'disk unread' : `disk free ${(snapshot.diskFreeBytes / GiB).toFixed(1)} GiB`)
   parts.push(`load ${snapshot.load.map(value => value.toFixed(1)).join(' ')}`)
   return parts.join(', ')
