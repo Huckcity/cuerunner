@@ -42,10 +42,37 @@ jobs:
         with:
           node-version: 24
 
+      # Every failing Mac run so far broke 17-22 minutes after its job started, and from then on
+      # every launch timed out waiting for a window until the run ended. So each copy also
+      # records when the machine booted and how it is set to sleep, and afterwards the system's
+      # own log for the processes a GUI launch depends on. These "Host" steps are the only
+      # ones ci.yml's Mac lane does not have.
+      - name: Host before the suite
+        run: |
+          date -u; sysctl -n kern.boottime; uptime
+          pmset -g || true
+          pmset -g assertions || true
+
       - run: npm ci --legacy-peer-deps
 
       - name: E2E tests
         run: npm run test:e2e
+
+      - name: Host after the suite
+        if: always()
+        run: |
+          date -u; uptime
+          pmset -g assertions || true
+          sysctl vm.swapusage kern.memorystatus_vm_pressure_level || true
+          mkdir -p test-results
+          # The window server, the login session, power management, audio and launchd,
+          # and anything that names the app: bounded to this job's window and to a size.
+          log show --style compact --last 50m --predicate \
+            'process == "WindowServer" OR process == "loginwindow" OR process == "powerd" OR process == "coreaudiod" OR process == "launchservicesd" OR eventMessage CONTAINS[c] "electron"' \
+            2>/dev/null | tail -n 20000 > test-results/host-log.txt || true
+          wc -l test-results/host-log.txt
+          # Crash and hang reports written during this job.
+          find ~/Library/Logs/DiagnosticReports -maxdepth 1 -type f -mmin -60 -print -exec cp {} test-results/ \; 2>/dev/null || true
 
       # Always, not on failure only: the passing copies are the comparison.
       - name: Upload test results

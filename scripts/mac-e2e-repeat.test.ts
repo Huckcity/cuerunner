@@ -24,11 +24,16 @@ function jobBlock(text: string, name: string): string {
   return next < 0 ? rest : rest.slice(0, next + 1)
 }
 
-/** A job's steps a Mac runs: each step's `uses:` or `run:`, leaving out Linux- and Windows-only steps and the uploads. */
+/**
+ * A job's steps a Mac runs: each step's `uses:` or `run:`, leaving out Linux- and Windows-only
+ * steps, the uploads, and the repeat's own `Host` diagnostics, which read the machine and run
+ * nothing of the suite.
+ */
 function macSteps(job: string): string[] {
   const steps = job.split(/\n {6}- /).slice(1)
   return steps
     .filter(step => !/if: runner\.os == '(Linux|Windows)'/.test(step))
+    .filter(step => !/^name: Host /.test(step))
     .filter(step => !/upload-artifact/.test(step))
     .map(step => {
       const action = /(?:^|\n)\s*(?:uses|run): (.+)/.exec(step)
@@ -59,6 +64,19 @@ describe('the Mac e2e repeat workflow', () => {
     expect(macSteps(repeatJob)).toEqual(macSteps(ciJob))
     const node = (job: string) => /node-version: (\S+)/.exec(job)?.[1]
     expect(node(repeatJob)).toBe(node(ciJob))
+  })
+
+  it('reads the host before and after the suite, the after even when the suite failed', () => {
+    const steps = repeatJob.split(/\n {6}- /).slice(1)
+    const before = steps.findIndex(step => /^name: Host before the suite/.test(step))
+    const suite = steps.findIndex(step => /run: npm run test:e2e/.test(step))
+    const after = steps.findIndex(step => /^name: Host after the suite/.test(step))
+    expect(before).toBeGreaterThanOrEqual(0)
+    expect(before).toBeLessThan(suite)
+    expect(after).toBeGreaterThan(suite)
+    expect(steps[after]).toMatch(/if: always\(\)/)
+    // What it reads goes where the upload takes it.
+    expect(steps[after]).toContain('test-results/host-log.txt')
   })
 
   it("keeps every copy's results, passing or not, under a name of its own", () => {
