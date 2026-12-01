@@ -65,8 +65,18 @@ test('recovers from a renderer crash with an explanation', async () => {
   try {
     // A crash, a reload and a React boot on a shared runner: generous on purpose, and
     // the failure path below says what was happening if it still runs out.
+    //
+    // The window must be served by a renderer that is not the one just killed. SIGKILL lands
+    // when the OS gets to it, and until Chromium notices, the dying renderer still answers
+    // with its toolbar and no banner: on a loaded Mac runner that read passed the poll and
+    // failed the banner check below, attempt and retry alike (#2's repeat runs).
     await expect.poll(
-      async () => readRecovered(app, "!!document.querySelector('.toolbar')"),
+      async () => {
+        const pid = await app.evaluate(({ BrowserWindow }) =>
+          BrowserWindow.getAllWindows()[0]?.webContents.getOSProcessId() ?? 0).catch(() => 0)
+        if (pid === 0 || pid === rendererPid) return false
+        return readRecovered(app, "!!document.querySelector('.toolbar')")
+      },
       { timeout: 60_000 }
     ).toBe(true)
   } catch (error) {
@@ -78,8 +88,12 @@ test('recovers from a renderer crash with an explanation', async () => {
     throw new Error(`${String(error)}\nwindow: ${state}\nmain process said:\n${mainLog.join('')}`)
   }
 
+  // The banner is the reloaded renderer's own: it reads the crash from main as it boots.
+  await expect.poll(
+    () => readRecovered(app, "document.querySelector('[data-kind=\"crash\"]')?.textContent ?? null"),
+    { timeout: 10_000 }
+  ).toContain('The interface stopped unexpectedly')
   const banner = await readRecovered(app, "document.querySelector('[data-kind=\"crash\"]')?.textContent ?? null")
-  expect(banner).toContain('The interface stopped unexpectedly')
   expect(banner).toContain('The workspace file on disk is untouched')
   expect(banner).toContain('was reloaded')
   // Which reason Electron reports depends on the platform ('killed' on macOS, 'crashed'
