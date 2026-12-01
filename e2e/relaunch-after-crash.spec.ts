@@ -59,9 +59,9 @@ test('a launch after main crashed opens its window, with no reopen-windows alert
 
   const first = await launchApp()
   const domain = await bundleId(first.app)
-  await expect
-    .poll(() => storedDefault(domain), { message: `${domain} ApplePersistenceIgnoreState` })
-    .toBe('1')
+  // Red proof only: no fix on this branch, so nothing to poll for; the crashes alone.
+  void domain
+  await new Promise((resolve) => setTimeout(resolve, 2000))
   await crashMain(first.app)
 
   // A second crash moments after launch, as on the runners, where it took one or two.
