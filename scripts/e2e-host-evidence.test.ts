@@ -5,7 +5,9 @@
 
 import { describe, expect, it } from 'vitest'
 import { spawn } from 'child_process'
-import { readFileSync } from 'fs'
+import { mkdtempSync, readFileSync } from 'fs'
+import { tmpdir } from 'os'
+import { join } from 'path'
 import HostReporter, {
   kindOf,
   listSuiteProcesses,
@@ -18,7 +20,7 @@ import HostReporter, {
   takeSnapshot,
   type HostSnapshot
 } from '../e2e/host.reporter'
-import { keepOutputTail, launchFailure } from '../e2e/launchFailure'
+import { keepOutputTail, launchFailure, mainThreadExcerpt, sampleHungApp } from '../e2e/launchFailure'
 
 // What `ps -axo pid=,ppid=,etime=,rss=,comm=` prints on a hosted Mac mid-run, abridged:
 // one live app with its helpers and engine, and an older app's engine and crashpad
@@ -198,5 +200,85 @@ describe('a launch that never shows a window', () => {
       proc.kill('SIGKILL')
       await ended(proc)
     }
+  })
+
+  it('names where a hung app is held when it has been sampled', async () => {
+    const proc = node('setTimeout(() => {}, 60000)')
+    try {
+      const sample = { file: 'test-results/launch-hangs/app-1.sample.txt', excerpt: '    2000 Thread_1   DispatchQueue_1: com.apple.main-thread  (serial)' }
+      const error = launchFailure(new Error('timeout'), proc, '', sample)
+      expect(error.message).toContain('it printed nothing\nIts stacks are in test-results/launch-hangs/app-1.sample.txt; the main thread was:\n')
+      expect(error.message).toContain('com.apple.main-thread')
+    } finally {
+      proc.kill('SIGKILL')
+      await ended(proc)
+    }
+  })
+})
+
+// The call graph of a `sample` report, abridged: the main thread held in a Mach message, and a
+// second thread after it.
+const SAMPLE_REPORT = `Analysis of sampling Electron (pid 32276) every 1 millisecond
+Process:         Electron [32276]
+
+Call graph:
+    1620 Thread_402911   DispatchQueue_1: com.apple.main-thread  (serial)
+    + 1620 start  (in dyld) + 6076  [0x18c2a0274]
+    +   1620 main  (in Electron) + 104  [0x102a1c6a8]
+    +     1620 ElectronMain  (in Electron Framework) + 128  [0x1067e2a00]
+    +       1620 mach_msg2_trap  (in libsystem_kernel.dylib) + 8  [0x18c5e1c34]
+    1620 Thread_402930: ThreadPoolServiceThread
+    + 1620 thread_start  (in libsystem_pthread.dylib) + 8  [0x18c61bb80]
+
+Total number in stack (recursive counted multiple, when >=5):
+`
+
+describe('sampling a launch that hung on a Mac', () => {
+  it("keeps the main thread's call graph and nothing of the other threads", () => {
+    const excerpt = mainThreadExcerpt(SAMPLE_REPORT)
+    expect(excerpt?.split('\n')).toHaveLength(5)
+    expect(excerpt).toMatch(/^ {4}1620 Thread_402911 .*com\.apple\.main-thread/)
+    expect(excerpt).toContain('mach_msg2_trap')
+    expect(excerpt).not.toContain('ThreadPoolServiceThread')
+    expect(mainThreadExcerpt('no call graph here')).toBeNull()
+  })
+
+  it('keeps the head and the tail of a deep stack, where it entered and where it is held', () => {
+    const deep = ['    9 Thread_1   DispatchQueue_1: com.apple.main-thread  (serial)']
+    for (let i = 0; i < 200; i++) deep.push(`    + 9 frame${i}  (in Electron Framework)`)
+    const excerpt = mainThreadExcerpt(deep.join('\n'), 20)?.split('\n') ?? []
+    expect(excerpt).toHaveLength(21)
+    expect(excerpt[0]).toContain('com.apple.main-thread')
+    expect(excerpt[5]).toBe('  … 181 lines …')
+    expect(excerpt[20]).toContain('frame199 ')
+  })
+
+  it('samples for two seconds into test-results and reads the report back', () => {
+    const calls: string[][] = []
+    const sample = sampleHungApp(32276, {
+      platform: 'darwin',
+      dir: mkdtempSync(join(tmpdir(), 'hang-')),
+      run: args => calls.push(args),
+      read: () => SAMPLE_REPORT
+    })
+    expect(calls).toHaveLength(1)
+    expect(calls[0].slice(0, 3)).toEqual(['32276', '2', '-mayDie'])
+    expect(calls[0][3]).toBe('-file')
+    expect(calls[0][4]).toMatch(/app-32276\.sample\.txt$/)
+    expect(sample?.file).toBe(calls[0][4])
+    expect(sample?.excerpt).toContain('mach_msg2_trap')
+  })
+
+  it('does nothing off a Mac, and gives up quietly if sampling fails, so the launch error survives', () => {
+    expect(sampleHungApp(1, { platform: 'linux', run: () => { throw new Error('should not run') } })).toBeNull()
+    expect(sampleHungApp(1, { platform: 'darwin', dir: mkdtempSync(join(tmpdir(), 'hang-')), run: () => { throw new Error('sample: permission denied') } })).toBeNull()
+  })
+
+  it('is called by the launch helper, before the hung app is killed', () => {
+    const helpers = readFileSync('e2e/helpers.ts', 'utf8')
+    const sampled = helpers.indexOf('sampleHungApp(proc.pid')
+    const killed = helpers.indexOf("kill('SIGKILL')", sampled)
+    expect(sampled).toBeGreaterThan(0)
+    expect(killed).toBeGreaterThan(sampled)
   })
 })

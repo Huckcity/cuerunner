@@ -5,7 +5,7 @@ import { createSocket } from 'dgram'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'fs'
 import path from 'path'
 import { workerDisplay } from './display.ts'
-import { keepOutputTail, launchFailure } from './launchFailure.ts'
+import { keepOutputTail, launchFailure, sampleHungApp } from './launchFailure.ts'
 
 /** The shell's environment, with the unset entries Electron's launch type does not take removed. */
 function stringEnv(): Record<string, string> {
@@ -113,8 +113,12 @@ export async function launchApp(
     page = await app.firstWindow()
     await page.waitForLoadState('domcontentloaded')
   } catch (error) {
-    // Read before the kill below, so the error says whether the app had already gone.
-    const failure = launchFailure(error, app.process(), output())
+    // Read before the kill below, so the error says whether the app had already gone, and
+    // where an app that is still there is held (macOS only: launchFailure.ts).
+    const proc = app.process()
+    const alive = proc.exitCode === null && proc.signalCode === null && proc.pid !== undefined
+    const sample = alive ? sampleHungApp(proc.pid as number) : null
+    const failure = launchFailure(error, proc, output(), sample)
     // The caller never gets this app, so nothing else can close it, and a process left hanging
     // here holds the worker past its teardown limit and fails a run whose retry passed.
     app.process().kill('SIGKILL')
