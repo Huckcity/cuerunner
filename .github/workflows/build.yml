@@ -57,8 +57,7 @@ jobs:
 
   test-e2e:
     runs-on: [macos-15]
-    # Advisory, as in ci.yml: the Linux tests gate a release until the hosted Mac is stable.
-    continue-on-error: true
+    # Blocking, as in ci.yml: the Mac e2e gates a release (#2 is fixed).
     steps:
       - uses: actions/checkout@v7
 

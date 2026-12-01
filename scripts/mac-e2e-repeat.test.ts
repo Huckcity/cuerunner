@@ -86,3 +86,21 @@ describe('the Mac e2e repeat workflow', () => {
     expect(upload).toMatch(/name: .*\$\{\{ matrix\.copy \}\}/)
   })
 })
+
+// #2 is fixed (src/main/safety/windowRestore.ts, e2e/relaunch-after-crash.spec.ts), so the Mac
+// e2e gates a merge and a release like every other lane. A failure there is a bug to read with
+// the repeat workflow, not a lane to wave through.
+describe('the Mac e2e lanes', () => {
+  const build = code('.github/workflows/build.yml')
+
+  it("block a pull request: ci.yml's e2e job lets no platform fail without failing the run", () => {
+    expect(ciJob).not.toMatch(/continue-on-error/)
+  })
+
+  it("block a release: build.yml's Mac e2e may not fail quietly, and the builds wait on it", () => {
+    const testE2e = jobBlock(build, 'test-e2e')
+    expect(testE2e).toMatch(/runs-on: \[macos-15\]/)
+    expect(testE2e).not.toMatch(/continue-on-error/)
+    expect(build).toMatch(/needs: \[ test, test-e2e \]/)
+  })
+})
