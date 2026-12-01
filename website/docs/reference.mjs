@@ -1393,6 +1393,10 @@ await rig.blackout()</code></div>
               <td>The window crashed and was recovered. The show itself kept playing — the engine is in another process. The banner carries the error; the log has the rest.</td>
             </tr>
             <tr>
+              <td>Cuerunner quit unexpectedly on a Mac</td>
+              <td>Open it again: it comes straight back to its window, where the window last was. macOS's "reopen windows?" alert, which would hold the launch until someone clicks it, is turned off for Cuerunner. The crash dump is listed in the problem report (Support).</td>
+            </tr>
+            <tr>
               <td>The cue list looks empty after opening a show</td>
               <td>Every group is collapsed. <strong>Expand</strong> in the toolbar opens the top level.</td>
             </tr>

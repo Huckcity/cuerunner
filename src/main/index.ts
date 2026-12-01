@@ -10,6 +10,7 @@ import { playbackSafety, recentEngineEvents } from './safety/runtime'
 import { installPlaybackDevHarness } from './safety/devHarness'
 import { midiFiles } from './midi/midiFileRuntime'
 import { keepAwake, keepAwakeHeld } from './safety/keepAwake'
+import { ignoreSavedWindowState } from './safety/windowRestore'
 import { refuseNavigation } from './safety/navigation'
 import { placeWindow, readWindowState, saveWindowState } from './windowState'
 import { FILE_MENU, fileMenuItemId, type MenuAction } from '../shared/fileMenu'
@@ -71,6 +72,10 @@ process.on('unhandledRejection', (reason) => {
 // it left, so a crash is something the operator can attach on request — the app still tells
 // nobody anything on its own. Started before `ready`, as Electron requires.
 crashReporter.start({ uploadToServer: false, compress: true })
+
+// A relaunch after a crash opens straight onto the show: no "reopen windows?" alert from
+// macOS holding the window back (src/main/safety/windowRestore.ts).
+ignoreSavedWindowState()
 
 // Menu accelerators swallow the keystroke before the renderer sees it, so the
 // renderer decides whether the action belongs to a focused text field or to the
