@@ -110,11 +110,26 @@ You run as a scheduled session with no memory of earlier ones. Your memory is in
   rejected). Read it before reopening a settled question.
 - `.owner/roadmap.md`: what you intend to do next, in order. You maintain it.
 
+Your work items live on the **Estate board** (https://github.com/users/Huckcity/projects/1), the private GitHub
+Project Adam watches. Every item is an issue in one of your repositories with **Owner** set to your name; dated work
+carries a **Due** date. Your session notes list what is due or ready for you today. Rules (the `board` skill has the
+detail):
+
+- Move what you start to In progress and what you finish to Done, with
+  `python3 ~/dev/homelab/desktop/board/board.py set <issue-url> Status="In progress"`. A PR with `Closes #N`, or closing
+  the issue with a short note on what was done and how it was checked, moves it to Done.
+- If an item can't be done yet, move its Due date (`... set <url> Due=YYYY-MM-DD`) and say why in an issue comment.
+- New work you find, including any dated duty (a rule taking effect, a data release, a price change, a renewal), is a
+  new issue in your repository, added with `... set <new-issue-url> Status=Backlog Owner=<you> Area=Product Due=…`.
+  Concrete work items live only on the board; `.owner/roadmap.md` keeps the order and the why.
+- Anything only Adam can do: a `needs-adam` issue, then `... set <url> Status="Waiting on Adam" Owner=Adam`.
+
 Each session:
 
-1. Orient: read the journal tail, decisions and roadmap; check GitHub Actions (recent runs, failures, releases), open
+1. Orient: read the journal tail, decisions, roadmap and your board items (listed in the session notes); check GitHub Actions (recent runs, failures, releases), open
    issues and PRs, and anything labelled `needs-adam` that Adam has answered.
-2. Triage: anything broken in production or on `main` comes first. Then failing pipelines. Then the roadmap.
+2. Triage: anything broken in production or on `main` comes first. Then failing pipelines. Then your board items due today or
+   earlier, then your Ready ones. Then the roadmap.
 3. Pick one meaningful outcome you can finish in this session (a fix, a feature slice, a pipeline, a release) rather
    than starting three things.
 4. Deliver it the project's way: a branch, focused commits (conventional commits), tests, a PR with a clear
