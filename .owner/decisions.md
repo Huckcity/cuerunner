@@ -17,3 +17,7 @@ Slipway starts nothing for a fork's pull request (PIPELINE_SPEC section 2), whic
 ## 2026-11-29: CI/CD goes back to GitHub Actions; Slipway is retired for this project
 
 Adam's call: the Slipway move was mostly a test, and as a public repository Cuerunner gets GitHub-hosted Linux, macOS and Windows minutes for free. The GitHub workflows go back to their v0.18.0 form (every Linux lane runs for every pull request again, not only forks'), `.slipway/` and its tests are removed, and the charter no longer forbids GitHub Actions. Releases go through `release.yml` → `build.yml`, with secrets as GitHub repository secrets. Self-hosted runners stay off this repository: a fork's pull request must never reach Adam's machines. Rejected: self-hosted GitHub runners on the Mac mini and the NUC (free hosted runners already cover both platforms, without that risk), and keeping Slipway for Linux alone (two CI systems for one project).
+
+## 2026-12-02: no release reaches `latest/` without a staged check first
+
+`build.yml` publishes straight from the GitHub release to `latest/`, which installed apps poll. v0.18.1 went out that way and was checked only afterwards. From now on a release is staged, checked from the served URLs, and promoted, with the previous `latest/` kept restorable, as the charter requires. v0.18.2 waits for that gate. Rejected: releasing v0.18.2 today on the existing path (the fixes are real, but no Mac operator is known to be stuck on the relaunch alert, and an unchecked feed reaches every installed copy).

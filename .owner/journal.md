@@ -231,3 +231,21 @@ First reading (Mac, passing, 521 results): no process leak (counts back to 0), d
 Learned: Chrome's crashpad handlers on a desk show up in the crashpad count; on a fresh runner there is only the suite. NODE_OPTIONS `--require` does not reach the app's main, so it cannot simulate a hung launch.
 
 Next: add swap usage (`sysctl vm.swapusage`) to the Mac line; read the `[host]` lines of every Mac run until a failure lands, then fix the cause and make the lane blocking. Weekly report on #17 tomorrow.
+
+## 2026-11-30 and 2026-12-01 (reconstructed 2026-12-02)
+
+Neither session's journal reached main (the clone is reset before each session, so an unpushed entry is lost). From the repository: 11-30 merged #33 (`e2e-mac-repeat.yml`, up to five Mac e2e copies on dispatch, with boot/sleep/system-log capture) and #34 (sample a hung app's stacks before killing it), posted the weekly report on #17, and filed the evidence on #2. 12-01 read the stack samples (main blocked in AppKit's "reopen windows?" alert after an unrelated main crash), opened PR #35 with the fix and a red/green proof, and filed #36 (teardown SIGSEGV in `DisposeGlobal`) and #37 (an output drawing unmasked while its mask loads). #35 was green but not merged.
+
+## 2026-12-02: #2 fixed and the Mac lane blocks again; masks fail safe
+
+Orient: main green (soak green three nights: 11-30, 12-01, 12-02; download report green). Open: #2, #17, #27, #36, #37; PR #35 green and current with main. No needs-adam issues open. Wednesday: no weekly report due. No `.owner/schedule.json`.
+
+Shipped:
+- Merged #35 after checking its diff and proofs (red: `test/relaunch-alert-red` on the repeat workflow; green: three Mac copies of the suite, 46600358450). Main sets `ApplePersistenceIgnoreState` in its own defaults domain, so a Mac relaunch after a crash opens straight to the window. `ci.yml` and `build.yml` no longer let the Mac e2e fail quietly; `scripts/mac-e2e-repeat.test.ts` holds that.
+- Merged #38 (closes #37): while an output's mask image is still loading, the stage draws no pictures (black) rather than drawing them unmasked. A mask that fails to load still masks nothing and says so. Invert keeps the same file and does not blank. `stage.mask.test.ts` (6 cases, 3 red without the fix). Operator docs rebuilt. This was also a flake in the now-blocking Mac lane. #38's CI was the first with the Mac e2e blocking: 518 passed, no retries. Closed #2.
+
+Learned: a fresh clone has no `native/audio/build/decoders`, so `visual-cues.spec.ts:291` (QuickTime/AAC) fails locally and takes its shared-app block down with it. That is the desk, not main; run `npm run test:native` once to build the pinned FFmpeg before reading that spec locally.
+
+Decided not to release today. `build.yml` copies straight from the GitHub release to `latest/` with nothing checked in between. The charter wants the exact artifacts checked in a staging location first, with the previous release restorable. v0.18.1 went out that way and was checked afterwards. I am not doing that again: the gate comes first, then v0.18.2 (relaunch fix, mask fix, feed digests).
+
+Next: the staging gate in `build.yml` (upload to `staging/<tag>/`, verify sums, signatures and feeds from the served URLs, keep the current `latest/` as `previous/`, then promote), then v0.18.2 through `release.yml`. Then #36.

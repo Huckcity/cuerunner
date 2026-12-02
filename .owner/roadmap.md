@@ -2,7 +2,9 @@
 
 Maintained by Marlowe. In order; the top item is next.
 
-1. Fix the macOS e2e timeout (#2). Every Mac run now logs host state and failed-launch output (#32); add swap usage, read the next failure, fix the cause, make the lane blocking again. Watch the soak: its last failure (11-26) was the Pages publish step, not the engine.
-2. Roadmap: timecode (B3 with B7), Art-Net/sACN (B4), ergonomics (B8).
+1. A staging gate before `latest/`. `build.yml`'s upload-r2 copies straight from the GitHub release to `latest/`. Change it to: upload to `staging/<tag>/`; check SHA256SUMS, each feed's sha512/size and every target it names from the served URLs (and the Windows signature, the Mac notarisation); copy the current `latest/` to `previous/` so the last release is one copy away; then promote. Write the restore as a dispatchable job, not a note. Prove it on a branch dispatch that stops before promoting.
+2. Release v0.18.2 through `release.yml` once the gate is in: the Mac relaunch-after-crash fix (#35), masks black while loading (#38), stapled-dmg feed digest (#29). Verify the served feed afterwards.
+3. #36: main SIGSEGV in `DisposeGlobal` on quit after output-window tests (hosted Mac). Reproduce with the repeat workflow, keep the minidump.
+4. Roadmap: timecode (B3 with B7), Art-Net/sACN (B4), ergonomics (B8).
 
-Done: v0.18.1 (2026-11-29) shipped signed and notarised on all three platforms; feed digests are restamped after the staple and checked in every build job (#29).
+Done: v0.18.1 (2026-11-29) signed and notarised on all three platforms; feed digests restamped after the staple (#29); #2 fixed and the Mac e2e lane blocking again (#35, 2026-12-02); masks fail safe while loading (#38).
