@@ -273,10 +273,10 @@ jobs:
     # A hosted Mac took 17 minutes on one run and passed 30 on the next, and the first run after
     # the FFmpeg helper's flags change builds it from source.
     timeout-minutes: 45
-    # Advisory on a Mac for now (#2): on a hosted Mac the last tests of a long run have timed out in
-    # runs that otherwise pass, and most runs pass whole. The cause is not known yet;
-    # e2e-mac-repeat.yml runs this lane several times at once to catch a failure and read it.
-    continue-on-error: ${{ matrix.label == 'macos' }}
+    # Blocking on every platform. The Mac lane was advisory while #2 was open: after a main-process
+    # crash, macOS held every later launch on its "reopen windows?" alert. Main turns AppKit's window
+    # restoration off (src/main/safety/windowRestore.ts), and e2e/relaunch-after-crash.spec.ts holds
+    # it. If the Mac fails again, e2e-mac-repeat.yml runs this lane several times at once to read why.
     strategy:
       fail-fast: false
       matrix:

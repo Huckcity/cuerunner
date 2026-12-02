@@ -1,8 +1,8 @@
 # The hosted Mac's e2e suite, several copies at once, on demand (#2).
 #
-# The Mac lane fails late in some long runs (every launch then times out waiting for a window)
-# and passes whole in others, so one run a pull request is a slow way to catch a failure and
-# read it. This runs the suite exactly as ci.yml's `e2e (macos)` job does, in up to five
+# A Mac failure that comes only in some runs is slow to catch one pull request at a time. This is
+# how #2 was read: after a main-process crash, macOS held every later launch on its "reopen
+# windows?" alert, and only several copies at once showed it often enough to sample. This runs the suite exactly as ci.yml's `e2e (macos)` job does, in up to five
 # parallel copies (a free account's macOS concurrency), and keeps every copy's test-results/
 # whether it passed or not: a passing copy's [host] lines are the baseline a failing one is
 # read against (e2e/host.reporter.ts).
