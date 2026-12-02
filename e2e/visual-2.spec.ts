@@ -288,6 +288,8 @@ for (const renderer of ['webgl', 'canvas'] as const) {
       await fire(page, 0)
       const left = { x: Math.floor(size.width * 0.25), y: Math.floor(size.height / 2) }
       const right = { x: Math.floor(size.width * 0.75), y: Math.floor(size.height / 2) }
+      // No picture is drawn until the mask is read (#37), so the first magenta comes masked:
+      // the right half must be black in that same frame, not a moment later.
       await until(async () => near(await pixel(stage, left.x, left.y), MAGENTA, 6))
       expect(near(await pixel(stage, right.x, right.y), BLACK, 6)).toBe(true)
       // The mirror shows the same pictures, and the source's mask with them.
