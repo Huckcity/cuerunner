@@ -110,6 +110,8 @@ interface MaskState {
   mask: OutputMask
   image: HTMLImageElement
   drawable: Drawable
+  /** Its image is still being read: the output draws no pictures until it knows what to hide. */
+  loading: boolean
 }
 
 export class Stage {
@@ -154,7 +156,7 @@ export class Stage {
     }
     if (this.mask !== null) this.host.release('__mask')
     const image = createImage(mediaUrl(mask.filePath))
-    const state: MaskState = { mask, image, drawable: { element: image, width: 0, height: 0, version: 0, ready: false } }
+    const state: MaskState = { mask, image, drawable: { element: image, width: 0, height: 0, version: 0, ready: false }, loading: true }
     this.mask = state
     image.decode().then(() => {
       if (this.mask !== state) return
@@ -162,9 +164,11 @@ export class Stage {
       state.drawable.height = image.naturalHeight
       state.drawable.version++
       state.drawable.ready = true
+      state.loading = false
       this.host.maskStatus?.(null)
     }).catch(() => {
       // A mask that cannot be read masks nothing: the output says so rather than going black.
+      state.loading = false
       if (this.mask === state) this.host.maskStatus?.(mask.filePath)
     })
   }
@@ -538,6 +542,12 @@ export class Stage {
       progress: dissolveProgress(this.dissolve.firstFrameMs, this.dissolve.durationMs, this.layers.get(this.dissolve.incoming)?.heldAt ?? now)
     })
     const toItems = (list: PlanLayer[]): DrawItem[] => list.map(entry => items.get(entry.cueId)).filter((item): item is DrawItem => item !== undefined)
+    // A mask hides part of the room. Until its image is read the stage cannot know which part, so
+    // the pictures wait in black rather than going out unmasked: on a window that has just opened
+    // or reloaded mid-show, the first frames would otherwise show what the mask is there to hide.
+    // Timing runs on (a video keeps its place); only the drawing waits. The overlays are the
+    // operator's (timer, test pattern) and are never masked, so they still draw.
+    const masked = this.mask?.loading === true
 
     const overlays: DrawItem[] = []
     const timer = this.timerItem(now)
@@ -552,7 +562,9 @@ export class Stage {
       })
     }
     return {
-      plan: plan.kind === 'single'
+      plan: masked
+        ? { kind: 'single', draws: [] }
+        : plan.kind === 'single'
         ? { kind: 'single', draws: toItems(plan.draws) }
         : { kind: 'dissolve', before: toItems(plan.before), after: toItems(plan.after), progress: plan.progress },
       overlays,

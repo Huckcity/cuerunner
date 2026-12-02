@@ -920,8 +920,9 @@ export const TOPICS = [
         reads</strong> set so, and turned round with <strong>Invert</strong>. Draw it on the test
         pattern's grid to mask a set piece or a proscenium. The mask is stretched to the output
         and pinned with the picture; the timer and test pattern are drawn over it. A mirror with
-        no mask of its own shows its source's. A mask that cannot be read is said on the output
-        and the pictures are drawn unmasked.
+        no mask of its own shows its source's. While the mask's file is still being read (as an
+        output opens, or after it recovers), the output stays black rather than show what the mask
+        hides. A mask that cannot be read is said on the output and the pictures are drawn unmasked.
       </p>
     </section>
 
