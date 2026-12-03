@@ -269,7 +269,10 @@ describe('the verifier reads a staged release back over HTTP', () => {
   })
 })
 
-describe('promotion, the snapshot and the way back', () => {
+// These run scripts/mirror-r2.sh, a POSIX shell script the release lanes run on Ubuntu, against
+// a stub `aws` that is itself a bash script: a Windows runner has neither, and the script is not
+// meant to run there (the same reason release-path.test.ts skips its mirror cases on win32).
+describe.skipIf(process.platform === 'win32')('promotion, the snapshot and the way back', () => {
   it('serves the checked release as latest/, with the sums written last', async () => {
     const staged = stageRelease('0.18.2')
     const { calls } = await promoteRelease(staged, '0.18.2')
