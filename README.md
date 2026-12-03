@@ -720,25 +720,34 @@ GitHub Actions workflows in `.github/workflows/`:
     release notes, appended to `semantic-release`'s own body: the notes name every installer
     signed, signed and notarised, or unsigned, and say that a venue machine refuses an
     unsigned one
-  - Nothing publishes from a ref that is not a tag: a dispatch from a branch packages and
-    stops there. A build that linked the SDK with no recorded agreement withholds its
-    installer (`native/audio/third_party/ASIO-AGREEMENT.md`), and the same list the notes are
-    composed from is what the release page carries and what the R2 mirror copies — the mirror
-    removes every `latest/` name it writes that this release did not publish, so a withheld
-    installer's card answers `404` rather than an earlier release's file under this release's
-    name
+  - Nothing publishes from a ref that is not a tag: a dispatch from a branch packages, composes
+    the notes and runs the whole mirror path as a dry run under `staging/<run>/` in the bucket,
+    which `clean-staging` removes afterwards. A build that linked the SDK with no recorded
+    agreement withholds its installer (`native/audio/third_party/ASIO-AGREEMENT.md`), and the
+    same list the notes are composed from is what the release page carries and what the R2
+    mirror copies
   - Each surface publishes the digests of what it carries, composed from those bytes rather
     than typed: the release page attaches a `SHA256SUMS` beside the assets the notes list, and
-    the mirror writes its own as it copies, at `pub.cuerunner.app/latest/SHA256SUMS`. A sums
-    file is a way to check a download, not a signature
-  - Uploads that list to R2 (Cloudflare) and GitHub Releases: the `pub.cuerunner.app/latest/`
-    files the site's download cards point at, with the digests the cards link beside them
-  - Serves the update feed the app checks: each platform's `latest*.yml` goes to `latest/`,
-    rewritten so every file it names is this release's own copy under `versions/<tag>/` (the
-    macOS zip is copied there only), and a feed is published only beside the installer it
-    offers — a withheld Windows installer has no `latest.yml` either. The SHA-512 in a feed is
-    electron-builder's digest of the bytes, which the app checks a download against before
-    installing anything
+    the mirror writes its own as it copies, served at `pub.cuerunner.app/latest/SHA256SUMS`. A
+    sums file is a way to check a download, not a signature
+  - Nothing reaches `pub.cuerunner.app/latest/` — what every installed copy polls and every
+    download card links — before it has been read back from the served URLs. `stage` writes
+    the release under its own `versions/<tag>/` only: the installers under the names the cards
+    link, the macOS update zip, the sums, and each platform's `latest*.yml` rewritten so every
+    file it names is this release's own copy, and a feed only beside the installer it offers.
+    `verify-staged` downloads it all from the mirror (`scripts/mirror.mjs`): each card matches
+    `SHA256SUMS`, each feed offers this version, and every file it offers is this release's copy
+    with the feed's SHA-512 and size, which the app checks a download against before installing
+    anything. `verify-windows` checks the served installer's Authenticode signature and
+    `verify-mac` the served dmg's stapled ticket and Gatekeeper's verdict on the app in the dmg
+    and in the update zip
+  - `promote` checks the staged release once more and keeps those downloaded bytes, keeps what
+    `latest/` served under `previous/<tag>/` with a `MANIFEST` of digests, serves the checked
+    bytes as `latest/` (`scripts/mirror-r2.sh`: a card name this release does not carry is
+    removed, so a withheld installer's card answers `404`; the sums go last), and reads
+    `latest/` back. If that fails, the job puts `previous/<tag>/` back on its own and stays red.
+    `restore-latest.yml` does the same by hand: `gh workflow run restore-latest.yml -f
+    tag=<tag>` undoes that tag's promotion
 - **`release.yml`**: Semantic versioning with `semantic-release` — run it by hand from
   `main` (Actions → Release → Run workflow). Merging to `main` publishes nothing on its
   own, so a release happens only when it is meant to. Cutting the tag is not enough on its

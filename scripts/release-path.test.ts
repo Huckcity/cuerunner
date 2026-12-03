@@ -72,6 +72,7 @@ const GUARD_JOB = 'test'
 const COMPOSE_STEP = 'Compose the state section and the file list'
 const PUBLISH_STEP = 'Publish the release'
 const MIRROR_STEP = 'Upload to R2'
+const STAGE_ROOT_STEP = 'Decide where this run stages'
 
 /**
  * One packaging job's recording: the step that states what it built, and the outputs the release
@@ -1092,21 +1093,20 @@ function dispatchProblems(reading: Reading): string[] {
  * packaging jobs would publish from a run whose recording is missing. It must not test the
  * triggering event either: the packaging run this repository starts is a `workflow_dispatch` for
  * the tag, and a gate that asked for a `release` event would publish nothing from it.
+ *
+ * A branch dispatch runs the whole path as a dry run, so the ref is tested in the two places
+ * that decide what users see: the step that publishes the release page, and the stage job's
+ * choice of root, which is the bucket's own only for a tag and `staging/<run>/` otherwise.
  */
 function publishGateProblems(reading: Reading): string[] {
   const problems: string[] = []
-  for (const name of ['release', 'upload-r2']) {
+  for (const name of ['release', 'stage', 'promote']) {
     const job = jobOrNull(reading.build, BUILD, name)
     if (job === null) {
       problems.push(`${BUILD} declares no \`${name}\` job, and this guard holds its publication gate`)
       continue
     }
     const condition = jobValue(job, 'if')
-    if (!/github\.ref_type\s*==\s*'tag'/.test(condition)) {
-      problems.push(
-        `${BUILD}:${job.line}'s \`${name}\` job publishes on any ref: its \`if:\` is \`${condition || '(nothing)'}\`, which does not test \`github.ref_type == 'tag'\``
-      )
-    }
     if (!/success\(\)/.test(condition)) {
       problems.push(
         `${BUILD}:${job.line}'s \`${name}\` job's \`if:\` drops \`success()\`, which a job-level condition replaces: it would run after a packaging job failed and publish a release whose notes rest on a state that never arrived`
@@ -1115,6 +1115,36 @@ function publishGateProblems(reading: Reading): string[] {
     if (/github\.event_name/.test(condition)) {
       problems.push(
         `${BUILD}:${job.line}'s \`${name}\` job's \`if:\` gates on \`github.event_name\`, and the run that packages this repository's releases is the \`workflow_dispatch\` \`release.yml\` starts: the release would publish nothing`
+      )
+    }
+  }
+  const release = jobOrNull(reading.build, BUILD, 'release')
+  const publish = release === null ? null : stepOrNull(release, PUBLISH_STEP)
+  if (release !== null && publish === null) {
+    problems.push(`${BUILD}:${release.line}'s \`release\` job runs no \`${PUBLISH_STEP}\` step, and this guard holds its gate`)
+  } else if (publish !== null) {
+    if (!/github\.ref_type\s*==\s*'tag'/.test(publish.if)) {
+      problems.push(
+        `${BUILD}:${publish.line}'s \`${PUBLISH_STEP}\` step publishes on any ref: its \`if:\` is \`${publish.if || '(nothing)'}\`, which does not test \`github.ref_type == 'tag'\``
+      )
+    }
+    if (/github\.event_name/.test(publish.if)) {
+      problems.push(
+        `${BUILD}:${publish.line}'s \`${PUBLISH_STEP}\` step gates on \`github.event_name\`, and the run that packages this repository's releases is the \`workflow_dispatch\` \`release.yml\` starts: the release would publish nothing`
+      )
+    }
+  }
+  const stage = jobOrNull(reading.build, BUILD, 'stage')
+  const where = stage === null ? null : stepOrNull(stage, STAGE_ROOT_STEP)
+  if (stage !== null) {
+    if (where === null) {
+      problems.push(`${BUILD}:${stage.line}'s \`stage\` job runs no \`${STAGE_ROOT_STEP}\` step, so nothing keeps a branch dispatch off the mirror users read`)
+    } else if (
+      where.env.REF_TYPE !== '${{ github.ref_type }}' ||
+      !/if \[ "\$REF_TYPE" = tag \]; then[\s\S]*?root=''[\s\S]*?else\s+root="staging\//.test(commands(where.run))
+    ) {
+      problems.push(
+        `${BUILD}:${where.line}'s \`${STAGE_ROOT_STEP}\` step does not stage at the bucket's root for a tag ref alone, so a branch dispatch could write the mirror users read`
       )
     }
   }
@@ -1264,19 +1294,19 @@ function asioProblems(reading: Reading): string[] {
  */
 function mirrorProblems(reading: Reading): string[] {
   const problems: string[] = []
-  const job = jobOrNull(reading.build, BUILD, 'upload-r2')
+  const job = jobOrNull(reading.build, BUILD, 'stage')
   if (job === null) {
-    problems.push(`${BUILD} declares no \`upload-r2\` job, and the download host the site points at is filled from it`)
+    problems.push(`${BUILD} declares no \`stage\` job, and the download host the site points at is filled from it`)
     return problems
   }
   if (!needsOf(job).includes('release')) {
     problems.push(
-      `${BUILD}:${job.line}'s \`upload-r2\` job does not wait on \`release\`, so the mirror could copy artifacts the release page never carried`
+      `${BUILD}:${job.line}'s \`stage\` job does not wait on \`release\`, so the mirror could copy artifacts the release page never carried`
     )
   }
   const upload = stepOrNull(job, MIRROR_STEP)
   if (upload === null) {
-    problems.push(`${BUILD}:${job.line}'s \`upload-r2\` job runs no \`${MIRROR_STEP}\` step, so nothing fills the download host`)
+    problems.push(`${BUILD}:${job.line}'s \`stage\` job runs no \`${MIRROR_STEP}\` step, so nothing fills the download host`)
     return problems
   }
   if (upload.env.FILES !== '${{ needs.release.outputs.mirror }}') {
@@ -1304,11 +1334,11 @@ function mirrorProblems(reading: Reading): string[] {
  * guard cannot read is a loud failure, not a pass with nothing to hold the cards to.
  */
 function mirrorNames(reading: Reading): string[] {
-  const job = jobOrNull(reading.build, BUILD, 'upload-r2')
+  const job = jobOrNull(reading.build, BUILD, 'stage')
   const step = job === null ? null : stepOrNull(job, MIRROR_STEP)
   if (step === null) {
     throw new Error(
-      `release path: ${BUILD}'s \`upload-r2\` job runs no \`${MIRROR_STEP}\` step, so the names it writes cannot be read and the site's links cannot be held to them`
+      `release path: ${BUILD}'s \`stage\` job runs no \`${MIRROR_STEP}\` step, so the names it writes cannot be read and the site's links cannot be held to them`
     )
   }
   const declared = /(?:^|\n)\s*NAMES='([^']*)'/.exec(step.run)?.[1] ?? ''
@@ -1419,8 +1449,13 @@ function releaseStatements(reading: Reading): Statement[] {
     },
     {
       file: CHECKLIST,
-      says: 'the mirror is checked at the user-facing host the site\'s cards point at',
-      patterns: [/pub\.cuerunner\.app/, /curl -sI/]
+      says: 'the mirror is checked at the user-facing host the site\'s cards point at, the way a user\'s machine reads it',
+      patterns: [/pub\.cuerunner\.app/, /node scripts\/mirror\.mjs verify/]
+    },
+    {
+      file: CHECKLIST,
+      says: 'a release on the mirror is undone by `restore-latest.yml`, which puts back what `latest/` served before',
+      patterns: [/gh workflow run restore-latest\.yml -f tag=/, /previous\/<tag>\//]
     },
     {
       file: CHECKLIST,
@@ -1460,8 +1495,13 @@ function releaseStatements(reading: Reading): Statement[] {
     },
     {
       file: README,
-      says: 'the mirror serves only what the release published: it removes the `latest/` names this release did not publish, so a withheld installer\'s card is a 404 the notes explain',
-      patterns: [/removes every `latest\/`/, /404/]
+      says: 'the mirror serves only what the release published: a card name this release does not carry is removed from `latest/`, so a withheld installer\'s card is a 404 the notes explain',
+      patterns: [/card name this release does not carry is\s+removed/, /404/]
+    },
+    {
+      file: README,
+      says: 'nothing reaches `latest/` before it has been read back from the served URLs, and a failed read-back puts the previous `latest/` back',
+      patterns: [/before it has been read back from the served URLs/, /puts `previous\/<tag>\/` back/]
     },
     {
       file: README,
@@ -1720,13 +1760,13 @@ function compose(script: string, scenario: Scenario): Composed {
   return composed
 }
 
-/** The mirror's command, as the upload-r2 job runs it. */
+/** The mirror's command, as the stage job runs it. */
 function mirrorScript(reading: Reading): string {
-  const job = jobOf(reading.build, BUILD, 'upload-r2')
+  const job = jobOf(reading.build, BUILD, 'stage')
   const step = stepOrNull(job, MIRROR_STEP)
   if (step === null || step.run === '') {
     throw new Error(
-      `release path: ${BUILD}'s \`upload-r2\` job runs no \`${MIRROR_STEP}\` step whose command this guard can read, so the mirror cannot be run`
+      `release path: ${BUILD}'s \`stage\` job runs no \`${MIRROR_STEP}\` step whose command this guard can read, so the mirror cannot be run`
     )
   }
   return step.run
@@ -1740,6 +1780,8 @@ interface Mirrored {
   sums: string[]
   /** The feeds as the mirror rewrote them before serving them, by the name it wrote them under. */
   served: Record<string, string>
+  /** What the step handed the jobs after it, as `$GITHUB_OUTPUT` lines. */
+  outputs: string
   errors: string
 }
 
@@ -1778,6 +1820,8 @@ function mirror(script: string, files: string[], refuse = '', feed: string[] = [
   fs.writeFileSync(path.join(directory, 'SHA256SUMS'), 'a previous run wrote this line\n')
   const log = path.join(directory, 'aws.log')
   fs.writeFileSync(log, '')
+  const outputs = path.join(directory, 'github-output')
+  fs.writeFileSync(outputs, '')
   const run = spawnSync('bash', ['mirror.sh'], {
     cwd: directory,
     encoding: 'utf-8',
@@ -1789,7 +1833,9 @@ function mirror(script: string, files: string[], refuse = '', feed: string[] = [
       FEED: feed.join('\n'),
       R2_BUCKET: 'bucket',
       R2_ENDPOINT: 'https://example.r2.cloudflarestorage.com',
-      TAG: 'v0.14.0'
+      STAGE: 'versions/v0.14.0',
+      LABEL: 'v0.14.0',
+      GITHUB_OUTPUT: outputs
     }
   })
   const copies: Array<{ from: string; to: string }> = []
@@ -1809,6 +1855,7 @@ function mirror(script: string, files: string[], refuse = '', feed: string[] = [
     removals,
     sums: fs.readFileSync(path.join(directory, 'SHA256SUMS'), 'utf-8').split('\n').filter((line) => line !== ''),
     served,
+    outputs: fs.readFileSync(outputs, 'utf-8'),
     errors: `${run.stdout ?? ''}${run.stderr ?? ''}`
   }
   fs.rmSync(directory, { recursive: true, force: true })
@@ -2051,47 +2098,38 @@ describe.skipIf(process.platform === 'win32')('the notes the composer writes', (
 describe.skipIf(process.platform === 'win32')('the mirror the composed list fills', () => {
   const script = mirrorScript(LIVE)
 
-  it('copies exactly the files the notes were composed from, under the names the site links', () => {
+  it('stages exactly the files the notes were composed from, under the names the site links, and nowhere else', () => {
     const composed = compose(composerScript(LIVE), UNSIGNED)
-    const { status, copies, removals, errors } = mirror(script, composed.mirror, '', composed.feed)
+    const { status, copies, removals, outputs, errors } = mirror(script, composed.mirror, '', composed.feed)
     expect(status, `the mirror exited ${status}: ${errors}`).toBe(0)
+    // Only the release's own folder: `latest/` is the promote job's, after the read-back.
     expect(copies.map((copy) => copy.to)).toEqual([
       's3://bucket/versions/v0.14.0/Cuerunner-Setup.exe',
-      's3://bucket/latest/Cuerunner-Setup.exe',
       's3://bucket/versions/v0.14.0/Cuerunner.dmg',
-      's3://bucket/latest/Cuerunner.dmg',
       's3://bucket/versions/v0.14.0/Cuerunner.AppImage',
-      's3://bucket/latest/Cuerunner.AppImage',
       's3://bucket/versions/v0.14.0/Cuerunner.deb',
-      's3://bucket/latest/Cuerunner.deb',
       's3://bucket/versions/v0.14.0/Cuerunner-mac.zip',
       's3://bucket/versions/v0.14.0/latest.yml',
-      's3://bucket/latest/latest.yml',
       's3://bucket/versions/v0.14.0/latest-mac.yml',
-      's3://bucket/latest/latest-mac.yml',
       's3://bucket/versions/v0.14.0/latest-linux.yml',
-      's3://bucket/latest/latest-linux.yml',
-      's3://bucket/latest/SHA256SUMS'
+      's3://bucket/versions/v0.14.0/SHA256SUMS'
     ])
     expect(copies.map((copy) => copy.from)).toEqual([
       'artifacts/Cuerunner-windows/Cuerunner Setup 0.14.0.exe',
-      'artifacts/Cuerunner-windows/Cuerunner Setup 0.14.0.exe',
-      'artifacts/Cuerunner-mac/Cuerunner-0.14.0.dmg',
       'artifacts/Cuerunner-mac/Cuerunner-0.14.0.dmg',
       'artifacts/Cuerunner-linux/Cuerunner-0.14.0.AppImage',
-      'artifacts/Cuerunner-linux/Cuerunner-0.14.0.AppImage',
-      'artifacts/Cuerunner-linux-deb/cuerunner_0.14.0_amd64.deb',
       'artifacts/Cuerunner-linux-deb/cuerunner_0.14.0_amd64.deb',
       'artifacts/Cuerunner-mac-update/Cuerunner-0.14.0-universal-mac.zip',
       'feed-latest.yml',
-      'feed-latest.yml',
       'feed-latest-mac.yml',
-      'feed-latest-mac.yml',
-      'feed-latest-linux.yml',
       'feed-latest-linux.yml',
       'SHA256SUMS'
     ])
-    expect(removals, 'a release that published every name still removed one').toEqual([])
+    expect(removals, 'staging removed something').toEqual([])
+    // The lists the verify and promote jobs read, by the names this step wrote.
+    expect(outputs).toBe(
+      'cards=Cuerunner-Setup.exe Cuerunner.dmg Cuerunner.AppImage Cuerunner.deb\nfeeds=latest.yml latest-mac.yml latest-linux.yml\n'
+    )
   })
 
   it('serves each feed pointing at the copies this release wrote, digests and notes untouched', () => {
@@ -2125,8 +2163,8 @@ describe.skipIf(process.platform === 'win32')('the mirror the composed list fill
     )
     expect(status).not.toBe(0)
     expect(errors).toMatch(/offers cuerunner_0\.14\.0_amd64\.deb, which this run did not write/)
-    expect(copies.map((copy) => copy.to)).not.toContain('s3://bucket/latest/latest-linux.yml')
-    expect(copies.map((copy) => copy.to)).not.toContain('s3://bucket/latest/SHA256SUMS')
+    expect(copies.map((copy) => copy.to)).not.toContain('s3://bucket/versions/v0.14.0/latest-linux.yml')
+    expect(copies.map((copy) => copy.to)).not.toContain('s3://bucket/versions/v0.14.0/SHA256SUMS')
   })
 
   it('writes the digests of the bytes it copied, under the names it wrote them by', () => {
@@ -2144,55 +2182,40 @@ describe.skipIf(process.platform === 'win32')('the mirror the composed list fill
     ])
   })
 
-  it('mirrors no installer the notes name withheld, and removes the name its card points at', () => {
+  it('stages no installer the notes name withheld, and no feed offering it', () => {
+    // Removing the name its card points at is the promotion's work (scripts/mirror-r2.sh, held
+    // by scripts/mirror-gate.test.ts): staging writes only this release's own folder.
     const withheld = compose(composerScript(LIVE), WITHHELD)
-    const { status, copies, removals } = mirror(script, withheld.mirror, '', withheld.feed)
+    const { status, copies, removals, outputs } = mirror(script, withheld.mirror, '', withheld.feed)
     expect(status).toBe(0)
     expect(copies.some((copy) => copy.to.endsWith('Cuerunner-Setup.exe'))).toBe(false)
-    // And no feed offers it: the app is offered what this release published, and nothing else.
     expect(copies.some((copy) => copy.to.endsWith('/latest.yml'))).toBe(false)
-    expect(copies).toHaveLength(12)
-    expect(removals).toEqual(['s3://bucket/latest/Cuerunner-Setup.exe'])
+    expect(copies).toHaveLength(7)
+    expect(removals).toEqual([])
+    expect(outputs).toContain('cards=Cuerunner.dmg Cuerunner.AppImage Cuerunner.deb\n')
   })
 
-  it('removes every name the list it was handed does not carry', () => {
+  it('stages only the names the list it was handed carries', () => {
     const { status, copies, removals } = mirror(script, ['artifacts/Cuerunner-linux/Cuerunner-0.14.0.AppImage'])
     expect(status).toBe(0)
     expect(copies.map((copy) => copy.to)).toEqual([
       's3://bucket/versions/v0.14.0/Cuerunner.AppImage',
-      's3://bucket/latest/Cuerunner.AppImage',
-      's3://bucket/latest/SHA256SUMS'
+      's3://bucket/versions/v0.14.0/SHA256SUMS'
     ])
-    expect(removals).toEqual([
-      's3://bucket/latest/Cuerunner-Setup.exe',
-      's3://bucket/latest/Cuerunner.dmg',
-      's3://bucket/latest/Cuerunner.deb'
-    ])
-  })
-
-  it('stops at a refused removal, rather than reading a refusal as a removal that happened', () => {
-    // The token that refuses `DeleteObject`: the step fails, and the names after the refused one
-    // are left alone rather than reported as removed — which is what `set -eu` and the docs'
-    // "a refusal fails the step" rest on.
-    const { status, removals, errors } = mirror(
-      script,
-      ['artifacts/Cuerunner-linux/Cuerunner-0.14.0.AppImage'],
-      's3://bucket/latest/Cuerunner-Setup.exe'
-    )
-    expect(status, `the mirror exited ${status}: ${errors}`).not.toBe(0)
-    expect(removals).toEqual(['s3://bucket/latest/Cuerunner-Setup.exe'])
+    expect(removals).toEqual([])
   })
 
   it('publishes no sums file when a copy failed', () => {
-    // The sums upload runs after every copy, so a copy the CLI refuses has to leave
-    // `latest/SHA256SUMS` unwritten rather than carrying a short list of digests.
+    // The sums upload runs after every copy, so a copy the CLI refuses has to leave the staged
+    // SHA256SUMS unwritten rather than carrying a short list of digests: the verify jobs read
+    // it first, and a release with no sums is one they refuse.
     const composed = compose(composerScript(LIVE), UNSIGNED)
-    const { status, copies, errors } = mirror(script, composed.mirror, 's3://bucket/latest/Cuerunner.AppImage', composed.feed)
+    const { status, copies, errors } = mirror(script, composed.mirror, 's3://bucket/versions/v0.14.0/Cuerunner.AppImage', composed.feed)
     expect(status, `the mirror exited ${status}: ${errors}`).not.toBe(0)
     expect(copies.map((copy) => copy.to), 'the refused copy was never attempted').toContain(
-      's3://bucket/latest/Cuerunner.AppImage'
+      's3://bucket/versions/v0.14.0/Cuerunner.AppImage'
     )
-    expect(copies.map((copy) => copy.to)).not.toContain('s3://bucket/latest/SHA256SUMS')
+    expect(copies.map((copy) => copy.to)).not.toContain('s3://bucket/versions/v0.14.0/SHA256SUMS')
   })
 
   it('refuses a file it cannot place under a name the site links', () => {
@@ -2246,8 +2269,8 @@ describe('the release path the checks exist to refuse', () => {
   it('names a publishing gate that would skip the run this repository starts', () => {
     const eventGated = doctored(
       LIVE,
-      "    if: github.ref_type == 'tag' && success()\n    runs-on: [ubuntu-24.04]\n    # The lists the release page",
-      "    if: github.ref_type == 'tag' && github.event_name == 'release' && success()\n    runs-on: [ubuntu-24.04]\n    # The lists the release page"
+      "        if: github.ref_type == 'tag'\n        uses: softprops/action-gh-release",
+      "        if: github.ref_type == 'tag' && github.event_name == 'release'\n        uses: softprops/action-gh-release"
     )
     expect(publishGateProblems(eventGated)).toEqual([
       expect.stringContaining('gates on `github.event_name`')
@@ -2382,19 +2405,26 @@ describe('the release path the checks exist to refuse', () => {
   it('names publication that no longer waits on the tag ref', () => {
     const onBranch = doctored(
       LIVE,
-      "    if: github.ref_type == 'tag' && success()\n    runs-on: [ubuntu-24.04]\n    # The lists the release page",
-      "    if: github.ref_type == 'branch' && success()\n    runs-on: [ubuntu-24.04]\n    # The lists the release page"
+      "        if: github.ref_type == 'tag'\n        uses: softprops/action-gh-release",
+      "        if: github.ref_type == 'branch'\n        uses: softprops/action-gh-release"
     )
     expect(publishGateProblems(onBranch)).toEqual([
       expect.stringContaining("which does not test `github.ref_type == 'tag'`")
     ])
   })
 
+  it('names a stage that writes the mirror users read from a branch', () => {
+    const anyRef = doctored(LIVE, '          else\n            root="staging/$RUN_ID/"', '          else\n            root=\'\'')
+    expect(publishGateProblems(anyRef)).toEqual([
+      expect.stringContaining("does not stage at the bucket's root for a tag ref alone")
+    ])
+  })
+
   it('names a gate that dropped the jobs it needs by testing the ref', () => {
     const forgotten = doctored(
       LIVE,
-      "    if: github.ref_type == 'tag' && success()\n    runs-on: [ubuntu-24.04]\n    # The lists the release page",
-      "    if: github.ref_type == 'tag'\n    runs-on: [ubuntu-24.04]\n    # The lists the release page"
+      "    if: success()\n    runs-on: [ubuntu-24.04]\n    # The lists the release page",
+      "    if: always()\n    runs-on: [ubuntu-24.04]\n    # The lists the release page"
     )
     expect(publishGateProblems(forgotten)).toEqual([expect.stringContaining('drops `success()`')])
   })
@@ -2530,7 +2560,7 @@ describe('the release path the checks exist to refuse', () => {
   })
 
   it('names a mirror that does not wait on the release it copies', () => {
-    const earlier = doctored(LIVE, '  upload-r2:\n    needs: release\n', '  upload-r2:\n')
+    const earlier = doctored(LIVE, '  stage:\n    needs: release\n', '  stage:\n')
     expect(mirrorProblems(earlier)).toEqual([
       expect.stringContaining('does not wait on `release`')
     ])

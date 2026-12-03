@@ -81,56 +81,37 @@ its artifacts are.
       installer's state, and that the Windows, macOS and Linux installers on the release page and
       in `latest/` are exactly the files that section accounts for, with the `SHA256SUMS` the
       section names sitting beside them on the page.
-- [ ] **Check that the mirror the site's cards point at serves them.** `pub.cuerunner.app` is
-      the public download host, and nothing in the pipeline can see it from the inside:
+- [ ] **Check that the gate ran.** Nothing reaches `latest/` until the packaging run's
+      `verify-staged`, `verify-windows` and `verify-mac` jobs have read the staged release back
+      from `pub.cuerunner.app/versions/<tag>/`, and `promote` reads `latest/` back after serving
+      it: a green `promote` is that check passing, against the served URLs, for every card, sums
+      line, feed entry and signature. Read its last step's log rather than assuming it. A red
+      `verify-*` means nothing reached users: fix the cause and dispatch `build.yml` for the tag
+      again. A red `promote` has already put the previous `latest/` back (its last step says so);
+      check that with the read-back below.
+- [ ] **Read the mirror the way a user's machine does, from outside the pipeline:**
 
       ```bash
-      curl -sI https://pub.cuerunner.app/latest/Cuerunner-Setup.exe
-      curl -sI https://pub.cuerunner.app/latest/Cuerunner.dmg
-      curl -sI https://pub.cuerunner.app/latest/Cuerunner.AppImage
-      curl -sI https://pub.cuerunner.app/latest/Cuerunner.deb
-      curl -sI https://pub.cuerunner.app/latest/SHA256SUMS
+      node scripts/mirror.mjs verify --base https://pub.cuerunner.app/latest/ \
+        --feed-base https://pub.cuerunner.app/latest/ \
+        --targets https://pub.cuerunner.app/versions/<tag>/ --version <version> \
+        --cards "Cuerunner-Setup.exe Cuerunner.dmg Cuerunner.AppImage Cuerunner.deb" \
+        --feeds "latest.yml latest-mac.yml latest-linux.yml" --bust "$(date +%s)"
       ```
 
-      The five names are the mirror's, not the notes' build names: the cards link these, and a
-      release whose Windows installer the ASIO gate withheld has no
-      `latest/Cuerunner-Setup.exe` at all. Each of the four file names has to answer `200` when
-      the notes list its installer as published, and `404` when they list it as withheld — not a
-      `200` with an earlier release's file behind it, which is the state the mirror now rules out
-      by deleting each name it writes that this release did not copy. `latest/SHA256SUMS` always
-      answers `200`: it is the one file the mirror composes rather than copies, naming the digest
-      of each file it wrote under the name the cards link. Check the served bytes against it:
-
-      ```bash
-      curl -s https://pub.cuerunner.app/latest/Cuerunner.dmg | sha256sum
-      ```
-
-      The digest that prints has to be the one `latest/SHA256SUMS` carries for `Cuerunner.dmg`;
-      the release page attaches a `SHA256SUMS` of its own, and that one names the assets as that
-      page carries them (`Cuerunner Setup 0.14.0.exe` and the like), so the two files are not
-      interchangeable — check a download against the list that sits beside it. Deleting needs
-      the R2 token to permit delete: a red `upload-r2` whose log shows a refused `aws s3 rm`
-      means the token lost that permission, and the earlier release's file is still standing at
-      the name a card serves until the token is granted it again and the job is re-run. A `404`
-      for a published name, a `200` for a withheld one, or a missing `SHA256SUMS` after a green
-      packaging run points at the R2 bucket or its public hostname — the `R2_*` secrets and
-      Cloudflare's side — rather than at this pipeline, and is to be reported rather than worked
-      around.
-- [ ] **Check the update feed the installed apps read.** The feeds are what every copy of the
-      app checks against once a day, so they are checked as a download is:
-
-      ```bash
-      curl -s https://pub.cuerunner.app/latest/latest.yml
-      curl -s https://pub.cuerunner.app/latest/latest-mac.yml
-      curl -s https://pub.cuerunner.app/latest/latest-linux.yml
-      ```
-
-      Each has to carry this release's `version:`, and every `url:` and `path:` in it has to read
-      `../versions/<tag>/…` — this release's own copy — and answer `200` when fetched against
-      `latest/`. A release whose Windows installer was withheld leaves `latest.yml` offering the
-      previous release, which is still a file that exists; that is expected, not a fault.
-      Nothing here installs anything: an installed copy downloads only when its operator asks,
-      and never while its show is running.
+      A release whose Windows installer the ASIO gate withheld has no `latest/Cuerunner-Setup.exe`
+      and leaves `latest.yml` offering the previous release, so drop both names from that
+      command. The release page attaches a `SHA256SUMS` of its own naming the assets as that page
+      carries them (`Cuerunner Setup 0.14.0.exe` and the like): check a download against the list
+      that sits beside it. A `404` for a published name or a refused `aws s3` call in the log
+      points at the R2 bucket, its token or its public hostname — the `R2_*` secrets and
+      Cloudflare's side — and is to be reported rather than worked around. Nothing here installs
+      anything: an installed copy downloads only when its operator asks, and never while its show
+      is running.
+- [ ] **To undo a release on the mirror**, `gh workflow run restore-latest.yml -f tag=<tag>`
+      puts back what `latest/` served before that tag was promoted (`previous/<tag>/`), checked
+      against its `MANIFEST` before and after. The installers stay under `versions/`, so the
+      restored feeds still point at files that exist. The release page is not touched.
 
 **Whether anyone is downloading is reported for you, from the host rather than the app.**
 `download-report.yml` runs daily and, when the window has counts, comments them on the standing
@@ -145,10 +126,10 @@ the app sends nothing itself; only request paths and country codes are read.
 - [ ] **A release page with no assets means no packaging run happened, or the one that ran
       failed before its publishing jobs.** Check `gh run list --workflow=build.yml --limit 2` for
       a run against the tag before announcing anything, and read a red run as the cause: a run
-      that failed before `release` and `upload-r2` leaves the release page and `latest/` exactly
-      as they were. A run that reached the mirror and failed in it is the other case — the page
-      may already carry the release while `latest/` holds part of it — so re-run that job (or
-      dispatch `build.yml` for the tag again) rather than assuming nothing landed.
+      that failed before `release` leaves the release page and `latest/` exactly as they were,
+      and one that failed before `promote` leaves `latest/` as it was. A `promote` that failed
+      part-way puts the previous `latest/` back on its own; dispatch `build.yml` for the tag
+      again once the cause is fixed (the snapshot it took first is kept, not overwritten).
       **A re-cut leaves one duplicate to remove.** The recovery — delete the empty release and
       the tag, dispatch `release.yml` again — makes `@semantic-release/changelog` write the
       version's entry a second time from the same commit range, and it prepends rather than
