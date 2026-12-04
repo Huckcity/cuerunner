@@ -819,8 +819,12 @@ describe('a dial that reaches nothing', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
     let dials = 0
     try {
+      // Only the desk's own port counts: if the second dial reaches anything, the session it
+      // opens dials the leave port through the same connector, and that is not a third attempt.
+      // Nothing listens here, yet a hosted Windows runner did answer once (#43): 51321 is inside
+      // Windows' dynamic port range, so a connect can be handed its own port as its source.
       const { engine: session, statuses } = engine((host, port) => {
-        dials += 1
+        if (port === NATIVE_TCP_PORT) dials += 1
         if (dials === 1) throw new Error('getaddrinfo ENOTFOUND the-desk')
         return createConnection({ host, port })
       })
