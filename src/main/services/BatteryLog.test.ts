@@ -24,9 +24,14 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
 })
 
-/** The write is real disk I/O the fake clock cannot advance, so wait for the file itself. */
-async function written(path: string): Promise<void> {
-  for (let tries = 0; tries < 200; tries += 1) {
+/**
+ * The write is real disk I/O the fake clock cannot advance, so wait for the file itself, bounded
+ * by real elapsed time (`Date` is not faked here): a count of loop turns ran out on a loaded
+ * hosted Mac before its disk answered (#42).
+ */
+async function written(path: string, timeoutMs = 5000): Promise<void> {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
     if (await access(path).then(() => true, () => false)) return
     await new Promise(resolve => setImmediate(resolve))
   }
