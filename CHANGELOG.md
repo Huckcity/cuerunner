@@ -1,3 +1,12 @@
+## [0.18.2](https://github.com/Huckcity/cuerunner/compare/v0.18.1...v0.18.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* **build:** restamp the stapled dmg in latest-mac.yml and check every feed's digests ([e512279](https://github.com/Huckcity/cuerunner/commit/e51227969b4637cb774144bea99581022e3ed527)), closes [#28](https://github.com/Huckcity/cuerunner/issues/28)
+* **main:** turn off AppKit window restoration so a relaunch after a crash is not held by an alert ([#2](https://github.com/Huckcity/cuerunner/issues/2)) ([394e6b0](https://github.com/Huckcity/cuerunner/commit/394e6b02c2c60e4ffe02adb589dbecbf6cb1c62e))
+* **output:** keep an output's pictures black while its mask image loads ([#37](https://github.com/Huckcity/cuerunner/issues/37)) ([8f07ecb](https://github.com/Huckcity/cuerunner/commit/8f07ecb491af06adb0fc6949d2a6dd812cd0fbad))
+
 ## [0.18.1](https://github.com/Huckcity/cuerunner/compare/v0.18.0...v0.18.1) (2026-11-29)
 
 
