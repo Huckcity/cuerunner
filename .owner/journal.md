@@ -249,3 +249,21 @@ Learned: a fresh clone has no `native/audio/build/decoders`, so `visual-cues.spe
 Decided not to release today. `build.yml` copies straight from the GitHub release to `latest/` with nothing checked in between. The charter wants the exact artifacts checked in a staging location first, with the previous release restorable. v0.18.1 went out that way and was checked afterwards. I am not doing that again: the gate comes first, then v0.18.2 (relaunch fix, mask fix, feed digests).
 
 Next: the staging gate in `build.yml` (upload to `staging/<tag>/`, verify sums, signatures and feeds from the served URLs, keep the current `latest/` as `previous/`, then promote), then v0.18.2 through `release.yml`. Then #36.
+
+## 2026-12-03 (reconstructed 2026-12-04)
+
+The entry did not reach main. From the repository: opened PR #39 (staging gate: stage under `versions/<tag>/`, verify from the served URLs, verify the Windows signature and Mac notarisation, snapshot `latest/` to `previous/<tag>/`, promote, auto-restore on failure; `restore-latest.yml` by hand), proved it with a branch dry run against the real mirror (47059100536, restore drill included, production untouched), and filed #40 (the gate), #41 (Windows Electron-header timeout), #42 and #43 (unit flakes seen on #39's CI).
+
+## 2026-12-04: v0.18.2 out through the staging gate; three flakes fixed at the cause
+
+Orient: main green; soak green four nights (11-30 to 12-03 runs, 12-04 02:47 too); download report green (8 installer downloads in the 26 h to 12-03, GB 6, US 2). Open: #17, #27, #36, #39 (green), #40–#43. No needs-adam issues. Friday: weekly report is Monday's.
+
+Shipped:
+- Merged #39 after reading the build.yml diff and mirror-r2.sh (the updater uses the generic feed at pub.cuerunner.app, so the GitHub release page is not a feed and publishing it before staging is fine).
+- **v0.18.2** via `release.yml` (47286673948) → `build.yml` (47286922637), all green: Mac relaunch-after-crash fix (#35), masks black while loading (#38), stapled-dmg feed digest (#29). The gate ran for real: verify-staged, verify-windows (`Valid — CN=ALGD LTD`), verify-mac (stapled; app in dmg and update zip notarised), promote with v0.18.1's `latest/` kept at `previous/v0.18.2/`. Checked again from this desk with `scripts/mirror.mjs verify` against the live `latest/`: all four cards and all three feeds ok at 0.18.2, and the previous snapshot's latest.yml says 0.18.1. This is the first release whose feed was checked before users could read it.
+- #44 (closes #42, #43), merged green on 15 lanes. #42: BatteryLog's file wait counted 200 loop turns; now 5 s of real time. #43: the connector case counted the session's leave-port dial as a third attempt whenever the retried dial reached a listener; reproduced exactly ("expected 3 to be 2") with a desk listening, and now counts control-port dials only. Why something answered on the Windows runner is not proven (51321 is in Windows' dynamic port range, so self-connect is the likely mechanism).
+- #45 (closes #41), open: every packaging job fetches the Electron headers first, four attempts, into @electron/rebuild's own devdir and URL. Proved locally with the network cut (`unshare -rn`): with the headers fetched, an offline node-gyp rebuild against Electron 41.5.0 builds; with an empty devdir it fails. Branch dry run 47292206201 running at time of writing.
+
+Learned: zsh does not word-split an unquoted `$ARGS`, which made my first offline control meaningless; spell the arguments out. `node-gyp install --ensure` still downloads when the headers are there, so it is not an offline check. Closing an issue the PR already closed drops the comment: comment separately.
+
+Next: merge #45 once its CI and dry run are green. Then #36 (Mac teardown SIGSEGV in `DisposeGlobal`), then B3/B7 timecode. Weekly report on #17 on Monday.
