@@ -1,0 +1,52 @@
+name: Restore latest
+
+# Puts back the `latest/` a release replaced. Every promotion (build.yml's promote job) first keeps
+# what `latest/` served under `previous/<tag>/`, with a MANIFEST of each file's digest; this
+# downloads that snapshot, checks it against the MANIFEST, serves it as `latest/` through the same
+# script the promotion uses, and reads `latest/` back against the MANIFEST. The installers stay
+# where they are under `versions/`, so the restored feeds point at files that are still there.
+#
+#   gh workflow run restore-latest.yml -f tag=v0.18.2    # undo v0.18.2's promotion
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release whose promotion to undo (e.g. v0.18.2); latest/ goes back to what it served before it
+        required: true
+        type: string
+
+# The build's group: a restore and a promotion must never write `latest/` at the same time.
+concurrency:
+  group: build-latest
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  restore:
+    runs-on: [ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Put previous/<tag>/ back as latest/
+        env:
+          TAG: ${{ inputs.tag }}
+          PUB_URL: https://pub.cuerunner.app/
+          BUST: ${{ github.run_id }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          R2_BUCKET: ${{ secrets.R2_BUCKET_NAME }}
+        run: |
+          set -eu
+          if ! [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$TAG is not a release tag"
+            exit 1
+          fi
+          bash scripts/mirror-r2.sh restore "previous/$TAG" latest

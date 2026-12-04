@@ -14,6 +14,10 @@ concurrency:
   group: build-latest
   cancel-in-progress: false
 
+# The download mirror's public address: every check of what users are served reads it here.
+env:
+  PUB_URL: https://pub.cuerunner.app/
+
 jobs:
   # A release runs on GitHub-hosted runners, like every workflow here. Its secrets are not given
   # to a fork's pull request, and only someone with write access can start this workflow.
@@ -596,12 +600,12 @@ jobs:
 
   release:
     needs: [ build-windows, build-mac, build-linux ]
-    # Nothing publishes from a ref that is not a tag: a dispatch from a branch may package —
-    # that is how this path is exercised without publishing — but it can neither manufacture a
-    # release nor overwrite `latest/`. `success()` stays in the condition on purpose: a
-    # packaging job that failed leaves its recording unset, and a release composed without one
-    # would be a page its own notes cannot describe.
-    if: github.ref_type == 'tag' && success()
+    # The lists are composed on every run, so a dispatch from a branch exercises the composer
+    # and hands the mirror's dry run the same lists a release would; only the publish step below
+    # is held to a tag ref, so a branch can never manufacture a release. `success()` stays in the
+    # condition on purpose: a packaging job that failed leaves its recording unset, and a
+    # release composed without one would be a page its own notes cannot describe.
+    if: success()
     runs-on: [ubuntu-24.04]
     # The lists the release page and the R2 mirror each read, composed once, below.
     outputs:
@@ -804,6 +808,8 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Publish the release
+        # A tag ref only: a branch dispatch composes and stops here.
+        if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v3
         with:
           # Appended, not written: semantic-release owns the body — the commits since the last
@@ -814,25 +820,79 @@ jobs:
           files: ${{ steps.notes.outputs.files }}
           fail_on_unmatched_files: true
 
-  upload-r2:
+
+  # The download mirror, in four steps, so nothing reaches `latest/` — which every installed copy
+  # polls and every download card links — before it has been read back from the served URLs:
+  #
+  #   stage      writes the release under its own `versions/<tag>/`, which nothing links yet;
+  #   verify-*   read it back from pub.cuerunner.app: the sums and every feed's digests on Linux,
+  #              the Windows signature on Windows, the notarisation ticket and Gatekeeper's
+  #              verdict on a Mac;
+  #   promote    keeps what `latest/` served under `previous/<tag>/`, serves the checked bytes as
+  #              `latest/`, reads `latest/` back, and puts the previous one back if that fails;
+  #   restore-latest.yml puts `previous/<tag>/` back by hand, through the same script.
+  #
+  # A tag stages at the bucket's root. A branch dispatch stages the same way under
+  # `staging/<run>/` — its own `versions/`, `latest/` and `previous/` — so the whole path,
+  # promotion and a restore drill included, runs against the real mirror without touching what
+  # users read, and `clean-staging` removes it afterwards.
+  stage:
     needs: release
-    # The same gate as the release job's, for the same reason: `latest/` is what the site's
-    # download cards point at, and a branch dispatch must not overwrite it.
-    if: github.ref_type == 'tag' && success()
+    if: success()
     runs-on: [ubuntu-24.04]
+    outputs:
+      root: ${{ steps.where.outputs.root }}
+      label: ${{ steps.where.outputs.label }}
+      version: ${{ steps.where.outputs.version }}
+      cards: ${{ steps.stage.outputs.cards }}
+      feeds: ${{ steps.stage.outputs.feeds }}
     steps:
+      - uses: actions/checkout@v7
+
       - uses: actions/download-artifact@v8
         with:
           path: artifacts
 
+      # The one place a run decides whether it writes the mirror users read: the root is the
+      # bucket's own only for a tag ref, and a tag's version has to be the one the build packaged,
+      # which is what every feed will carry.
+      - name: Decide where this run stages
+        id: where
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -eu
+          version=$(node -p "require('./package.json').version")
+          if [ "$REF_TYPE" = tag ]; then
+            if [ "$REF_NAME" != "v$version" ]; then
+              echo "::error::the tag $REF_NAME is not the packaged version $version, so its feeds would offer a version the tag does not name"
+              exit 1
+            fi
+            root=''
+            label="$REF_NAME"
+          else
+            root="staging/$RUN_ID/"
+            label="v$version"
+          fi
+          {
+            printf 'root=%s\n' "$root"
+            printf 'label=%s\n' "$label"
+            printf 'version=%s\n' "$version"
+          } >> "$GITHUB_OUTPUT"
+          echo "staging under ${root}versions/$label/"
+
       - name: Upload to R2
+        id: stage
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: auto
           R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
           R2_BUCKET: ${{ secrets.R2_BUCKET_NAME }}
-          TAG: ${{ github.ref_name }}
+          STAGE: ${{ steps.where.outputs.root }}versions/${{ steps.where.outputs.label }}
+          LABEL: ${{ steps.where.outputs.label }}
           FILES: ${{ needs.release.outputs.mirror }}
           FEED: ${{ needs.release.outputs.feed }}
         run: |
@@ -841,11 +901,12 @@ jobs:
           # here on purpose: a `find artifacts -name '*.exe'` would be a second list, and a
           # second list is how the mirror comes to carry an installer the release withheld.
           #
-          # The site's download cards name these three files, so the mirror keeps its own names
+          # The site's download cards name these files, so the mirror keeps its own names
           # whatever the build called them; one universal dmg, because the stapler validates
           # the file that ships rather than one architecture of two. The names are declared once,
-          # as suffix→name pairs: the copy loop's `case` resolves a file through them and the
-          # removals below read the same pairs, so a rename cannot land on one half alone.
+          # as suffix→name pairs, and scripts/mirror-r2.sh — which promotes them to `latest/` and
+          # removes the ones a release does not carry — holds the same names
+          # (scripts/mirror-gate.test.ts).
           NAMES='exe=Cuerunner-Setup.exe dmg=Cuerunner.dmg AppImage=Cuerunner.AppImage deb=Cuerunner.deb'
 
           # The update files no card links, declared the same way: the macOS zip a Mac replaces
@@ -858,6 +919,10 @@ jobs:
           # run copied.
           : > SHA256SUMS
 
+          # Everything is written under this release's own folder and nowhere else: nothing links
+          # it until the promote job serves it as `latest/`, after it has been read back. A
+          # version's name never changes meaning, so it may be cached for as long as a client
+          # likes; nothing else in this repository (or at the mirror) sets a caching header.
           published=''
           while IFS= read -r file; do
             [ -n "$file" ] || continue
@@ -871,15 +936,8 @@ jobs:
               echo "::error::$file is published under a name this mirror cannot place"
               exit 1
             fi
-            # A version's own name never changes meaning, so it may be cached for as long as a
-            # client likes; `latest/` is the name every card hands out and it is overwritten by
-            # the next release, so it is short-lived. Both are stated by the copy: nothing else
-            # in this repository (or at the mirror) sets a caching header, and a CDN in front of
-            # the bucket keeps whatever it was first told.
-            aws s3 cp "$file" "s3://$R2_BUCKET/versions/$TAG/$name" \
+            aws s3 cp "$file" "s3://$R2_BUCKET/$STAGE/$name" \
               --cache-control "public, max-age=31536000, immutable" --endpoint-url "$R2_ENDPOINT"
-            aws s3 cp "$file" "s3://$R2_BUCKET/latest/$name" \
-              --cache-control "public, max-age=300" --endpoint-url "$R2_ENDPOINT"
             # The user's digests, composed from the bytes just copied and under the name this
             # mirror wrote them by: the file a card hands out is the file these lines name, and a
             # file the copy did not reach fails here rather than leaving a short list.
@@ -888,32 +946,16 @@ jobs:
             published="$published $name"
           done <<< "$FILES"
 
-          # Every name this mirror writes that the list did not carry stops being served here: a
-          # release that withheld an installer must not leave an earlier release's file standing
-          # under this release's name for a card to hand out, and the 404 is what the notes
-          # explain. A key this step does not write — an older name the bucket still holds — is
-          # neither copied nor removed. S3's DELETE answers success for a key that is not there,
-          # so this needs no listing and a name no release ever published is not an error; the
-          # token has to permit delete, and a refusal fails the step rather than leaving the
-          # earlier release's file in place.
-          for pair in $NAMES; do
-            name="${pair#*=}"
-            case " $published " in
-              *" $name "*) continue ;;
-            esac
-            aws s3 rm "s3://$R2_BUCKET/latest/$name" --endpoint-url "$R2_ENDPOINT"
-          done
-
-          # The update feed, after every installer it can name is in place. A file a feed offers
-          # is copied under this release's own `versions/` folder only — never `latest/`, which the
-          # next release overwrites while a machine may be halfway through downloading it — and
-          # each feed is rewritten so every file it names is that copy, by the name this mirror
-          # wrote it under, before it is served from `latest/`, where the app looks. The SHA-512 a
-          # feed carries is electron-builder's digest of the bytes, which a copy does not change,
-          # so the app checks what it downloads against the build that made it. A feed naming a
-          # file this run did not write fails here rather than offering a 404. The release notes
-          # inside a feed are left as they are: only the entries above them name files.
+          # The update feed, after every installer it can name is in place. Each feed is rewritten
+          # so every file it names is this release's own copy, by the name this mirror wrote it
+          # under, relative to the `latest/` the feed will be served from: never a `latest/` name,
+          # which the next release overwrites while a machine may be halfway through downloading
+          # it. The SHA-512 a feed carries is electron-builder's digest of the bytes, which a copy
+          # does not change, so the app checks what it downloads against the build that made it.
+          # A feed naming a file this run did not write fails here rather than offering a 404.
+          # The release notes inside a feed are left as they are: only the entries name files.
           written=" $published "
+          served_feeds=''
           : > feeds.txt
           while IFS= read -r file; do
             [ -n "$file" ] || continue
@@ -933,19 +975,19 @@ jobs:
               echo "::error::$file is in the update feed under a name this mirror cannot place"
               exit 1
             fi
-            aws s3 cp "$file" "s3://$R2_BUCKET/versions/$TAG/$name" \
+            aws s3 cp "$file" "s3://$R2_BUCKET/$STAGE/$name" \
               --cache-control "public, max-age=31536000, immutable" --endpoint-url "$R2_ENDPOINT"
             written="$written$name "
           done <<< "$FEED"
 
-          # Where a file a feed names was written: `../versions/<tag>/<name>`, relative to the
+          # Where a file a feed names was written: `../versions/<label>/<name>`, relative to the
           # `latest/` the feed is served from, or nothing when this run wrote no such name.
           placed() {
             for pair in $NAMES $UPDATES; do
               case "$1" in
                 *."${pair%%=*}")
                   case "$written" in
-                    *" ${pair#*=} "*) printf '../versions/%s/%s\n' "$TAG" "${pair#*=}"; return 0 ;;
+                    *" ${pair#*=} "*) printf '../versions/%s/%s\n' "$LABEL" "${pair#*=}"; return 0 ;;
                   esac
                   ;;
               esac
@@ -980,16 +1022,226 @@ jobs:
                 printf '%s\n' "$line" >> "$served"
               fi
             done < "$file"
-            aws s3 cp "$served" "s3://$R2_BUCKET/versions/$TAG/$(basename "$file")" \
+            aws s3 cp "$served" "s3://$R2_BUCKET/$STAGE/$(basename "$file")" \
               --cache-control "public, max-age=31536000, immutable" --endpoint-url "$R2_ENDPOINT"
-            aws s3 cp "$served" "s3://$R2_BUCKET/latest/$(basename "$file")" \
-              --cache-control "public, max-age=300" --endpoint-url "$R2_ENDPOINT"
+            served_feeds="$served_feeds $(basename "$file")"
           done < feeds.txt
 
-          # Last, so that the served digests and the served names agree: a refused removal fails
-          # the step above with the previous release's `latest/SHA256SUMS` still standing beside
-          # the name it does not match, rather than a new sums file naming files this run deleted.
-          # The digests are read by whoever checks a download, so they carry `latest/`'s own
-          # short lifetime rather than a version's.
-          aws s3 cp SHA256SUMS "s3://$R2_BUCKET/latest/SHA256SUMS" \
-            --cache-control "public, max-age=300" --endpoint-url "$R2_ENDPOINT"
+          # Last: the sums file is what the verify jobs read first, and it names only files this
+          # run has already written.
+          aws s3 cp SHA256SUMS "s3://$R2_BUCKET/$STAGE/SHA256SUMS" \
+            --cache-control "public, max-age=31536000, immutable" --endpoint-url "$R2_ENDPOINT"
+
+          {
+            printf 'cards=%s\n' "${published# }"
+            printf 'feeds=%s\n' "${served_feeds# }"
+          } >> "$GITHUB_OUTPUT"
+
+  # The sums and every feed, read back from the served URLs: each card has the digest SHA256SUMS
+  # gives it, each feed offers this version, and every file a feed offers — resolved from the
+  # `latest/` it will be served from — is this release's own copy with the feed's SHA-512 and
+  # size. This is where v0.18.1's stale dmg digest (#28) would have stopped a release.
+  verify-staged:
+    needs: stage
+    runs-on: [ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Read the staged release back from the mirror
+        env:
+          ROOT: ${{ needs.stage.outputs.root }}
+          LABEL: ${{ needs.stage.outputs.label }}
+          VERSION: ${{ needs.stage.outputs.version }}
+          CARDS: ${{ needs.stage.outputs.cards }}
+          FEEDS: ${{ needs.stage.outputs.feeds }}
+        run: |
+          node scripts/mirror.mjs verify \
+            --base "${PUB_URL}${ROOT}versions/$LABEL/" \
+            --feed-base "${PUB_URL}${ROOT}latest/" \
+            --targets "${PUB_URL}${ROOT}versions/$LABEL/" \
+            --version "$VERSION" --cards "$CARDS" --feeds "$FEEDS" --bust "$GITHUB_RUN_ID"
+
+  # The installer a Windows card hands out, downloaded from the mirror and checked the way a venue
+  # machine checks it. An unsigned build or a withheld installer has nothing to check, and the
+  # release notes already say which it is.
+  verify-windows:
+    needs: [ stage, build-windows ]
+    runs-on: [windows-2025]
+    steps:
+      - name: Check the served installer's signature
+        shell: pwsh
+        env:
+          BASE: ${{ env.PUB_URL }}${{ needs.stage.outputs.root }}versions/${{ needs.stage.outputs.label }}/
+          CARDS: ${{ needs.stage.outputs.cards }}
+          CERTIFICATE: ${{ needs.build-windows.outputs.certificate }}
+          TRUSTED_SIGNING_PUBLISHER: ${{ vars.TRUSTED_SIGNING_PUBLISHER }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          if (-not ((" $env:CARDS ").Contains(' Cuerunner-Setup.exe '))) {
+            Write-Host 'This release publishes no Windows installer; nothing to check.'
+            exit 0
+          }
+          if ($env:CERTIFICATE -ne 'yes') {
+            Write-Host 'This installer is unsigned, as the release notes say; nothing to check.'
+            exit 0
+          }
+          $bust = "?mirror=$env:GITHUB_RUN_ID"
+          Invoke-WebRequest -Uri "$($env:BASE)Cuerunner-Setup.exe$bust" -OutFile Cuerunner-Setup.exe
+          Invoke-WebRequest -Uri "$($env:BASE)SHA256SUMS$bust" -OutFile SHA256SUMS
+          $line = Get-Content SHA256SUMS | Where-Object { $_ -match '^[0-9a-f]{64}  Cuerunner-Setup\.exe$' }
+          if (-not $line) { throw 'SHA256SUMS names no Cuerunner-Setup.exe' }
+          $expected = $line.Substring(0, 64)
+          $actual = (Get-FileHash Cuerunner-Setup.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "the served installer has sha256 $actual; SHA256SUMS says $expected" }
+          $signature = Get-AuthenticodeSignature (Resolve-Path Cuerunner-Setup.exe).Path
+          Write-Host "Cuerunner-Setup.exe: $($signature.Status) — $($signature.SignerCertificate.Subject)"
+          if ($signature.Status -ne 'Valid') { throw "the served installer is not validly signed: $($signature.Status)" }
+          if (-not $signature.SignerCertificate.Subject.Contains($env:TRUSTED_SIGNING_PUBLISHER)) {
+            throw "the served installer is signed by $($signature.SignerCertificate.Subject), not by $env:TRUSTED_SIGNING_PUBLISHER"
+          }
+
+  # The dmg a Mac card hands out and the zip a Mac updates from, downloaded from the mirror: the
+  # dmg carries its stapled ticket, and the app inside each passes `codesign` and Gatekeeper.
+  verify-mac:
+    needs: [ stage, build-mac ]
+    runs-on: [macos-15]
+    steps:
+      - name: Check the served dmg and update zip
+        env:
+          BASE: ${{ env.PUB_URL }}${{ needs.stage.outputs.root }}versions/${{ needs.stage.outputs.label }}/
+          CARDS: ${{ needs.stage.outputs.cards }}
+          CERTIFICATE: ${{ needs.build-mac.outputs.certificate }}
+          NOTARISED: ${{ needs.build-mac.outputs.notarised }}
+        run: |
+          set -eu
+          case " $CARDS " in
+            *' Cuerunner.dmg '*) ;;
+            *) echo 'This release publishes no dmg; nothing to check.'; exit 0 ;;
+          esac
+          if [ "$CERTIFICATE" != yes ]; then
+            echo 'This build is unsigned, as the release notes say; nothing to check.'
+            exit 0
+          fi
+          if [ "$NOTARISED" != yes ]; then
+            echo '::error::build-mac recorded a certificate without notarisation, which no release publishes'
+            exit 1
+          fi
+          bust="?mirror=$GITHUB_RUN_ID"
+          curl -fsS --retry 3 -o Cuerunner.dmg "${BASE}Cuerunner.dmg$bust"
+          curl -fsS --retry 3 -o Cuerunner-mac.zip "${BASE}Cuerunner-mac.zip$bust"
+          curl -fsS --retry 3 -o SHA256SUMS "${BASE}SHA256SUMS$bust"
+          grep -E '^[0-9a-f]{64}  Cuerunner\.dmg$' SHA256SUMS | shasum -a 256 -c -
+          xcrun stapler validate Cuerunner.dmg
+          mount=$(mktemp -d)
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" Cuerunner.dmg
+          app=$(find "$mount" -maxdepth 1 -name '*.app' -type d | head -1)
+          [ -n "$app" ] || { echo '::error::the served dmg holds no app'; exit 1; }
+          codesign --verify --deep --strict --verbose=2 "$app"
+          spctl --assess --type execute --verbose=2 "$app"
+          hdiutil detach "$mount"
+          # The zip's digest is the mac feed's, which verify-staged checks; here it is what is
+          # inside that counts, because that is the app a Mac replaces itself with.
+          unpacked=$(mktemp -d)
+          ditto -x -k Cuerunner-mac.zip "$unpacked"
+          app=$(find "$unpacked" -maxdepth 1 -name '*.app' -type d | head -1)
+          [ -n "$app" ] || { echo '::error::the served update zip holds no app'; exit 1; }
+          codesign --verify --deep --strict --verbose=2 "$app"
+          spctl --assess --type execute --verbose=2 "$app"
+
+  promote:
+    needs: [ stage, verify-staged, verify-windows, verify-mac ]
+    if: success()
+    runs-on: [ubuntu-24.04]
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      R2_BUCKET: ${{ secrets.R2_BUCKET_NAME }}
+      ROOT: ${{ needs.stage.outputs.root }}
+      LABEL: ${{ needs.stage.outputs.label }}
+      VERSION: ${{ needs.stage.outputs.version }}
+      CARDS: ${{ needs.stage.outputs.cards }}
+      FEEDS: ${{ needs.stage.outputs.feeds }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Checked again here, immediately before it is served, and these downloaded bytes — not
+      # the runner's build output — are the ones uploaded as `latest/`.
+      - name: Read the staged release back and keep its bytes
+        run: |
+          node scripts/mirror.mjs verify \
+            --base "${PUB_URL}${ROOT}versions/$LABEL/" \
+            --feed-base "${PUB_URL}${ROOT}latest/" \
+            --targets "${PUB_URL}${ROOT}versions/$LABEL/" \
+            --version "$VERSION" --cards "$CARDS" --feeds "$FEEDS" \
+            --keep checked --bust "$GITHUB_RUN_ID-promote"
+
+      # What users read now, kept whole before anything replaces it. It always reads the real
+      # `latest/` (a dry run only reads it), and writes under this run's root.
+      - name: Keep the latest/ this release replaces
+        env:
+          BUST: ${{ github.run_id }}-snapshot
+        run: bash scripts/mirror-r2.sh snapshot latest "${ROOT}previous/$LABEL"
+
+      - name: Promote
+        id: promote
+        run: bash scripts/mirror-r2.sh promote checked "${ROOT}latest"
+
+      - name: Read latest/ back
+        run: |
+          node scripts/mirror.mjs verify \
+            --base "${PUB_URL}${ROOT}latest/" \
+            --feed-base "${PUB_URL}${ROOT}latest/" \
+            --targets "${PUB_URL}${ROOT}versions/$LABEL/" \
+            --version "$VERSION" --cards "$CARDS" --feeds "$FEEDS" --bust "$GITHUB_RUN_ID-promoted"
+
+      # A promotion that wrote anything and then failed, or that `latest/` does not read back as,
+      # is undone at once: users keep what they had, and the run stays red.
+      - name: Put the previous latest/ back
+        if: failure() && steps.promote.outcome != 'skipped'
+        env:
+          BUST: ${{ github.run_id }}-restore
+        run: |
+          echo "::error::the promotion of $LABEL failed; restoring ${ROOT}previous/$LABEL/ to ${ROOT}latest/"
+          bash scripts/mirror-r2.sh restore "${ROOT}previous/$LABEL" "${ROOT}latest"
+
+      # A dry run proves the way back as well as the way forward: the snapshot of the real
+      # `latest/` goes back over the dry run's own `latest/` and is matched file for file.
+      - name: Restore drill
+        if: needs.stage.outputs.root != ''
+        env:
+          BUST: ${{ github.run_id }}-drill
+        run: bash scripts/mirror-r2.sh restore "${ROOT}previous/$LABEL" "${ROOT}latest"
+
+  # A dry run's `staging/<run>/` is removed whether it got as far as promoting or not. The prefix
+  # is checked to be a staging one before anything recursive runs against the bucket.
+  clean-staging:
+    needs: [ stage, promote ]
+    if: always() && needs.stage.result == 'success' && needs.stage.outputs.root != ''
+    runs-on: [ubuntu-24.04]
+    steps:
+      - name: Remove this dry run's staging
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          R2_BUCKET: ${{ secrets.R2_BUCKET_NAME }}
+          ROOT: ${{ needs.stage.outputs.root }}
+        run: |
+          set -eu
+          case "$ROOT" in
+            staging/[0-9]*/) ;;
+            *) echo "::error::$ROOT is not a dry run's staging prefix; nothing is removed"; exit 1 ;;
+          esac
+          aws s3 rm "s3://$R2_BUCKET/$ROOT" --recursive --endpoint-url "$R2_ENDPOINT"
