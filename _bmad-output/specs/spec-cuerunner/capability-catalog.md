@@ -67,7 +67,7 @@ Common fields, with defaults: Number (text, not a position — inserting never r
 
 ## Platforms and requirements
 
-- Windows 10+, macOS 12+, or 64-bit Linux (experimental AppImage; MIDI needs `libasound2-dev` at build time).
+- Windows 10+, macOS 13+, or 64-bit Linux (experimental AppImage; MIDI needs `libasound2-dev` at build time).
 - Two or more cores (four comfortable, and what the project is tested on), 8 GB RAM, any disk, no GPU required.
 - The decoded-audio cache is bounded (512 MB / 100 files); a file whose decoded form exceeds 32 MB streams from disk.
 - Distribution: Windows NSIS, macOS DMG, Linux AppImage, released to the download host and GitHub Releases; nothing publishes on merge.

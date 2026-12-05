@@ -1,6 +1,11 @@
 #!/usr/bin/env node
 // Verifies and repairs the Electron binary after npm install.
 //
+// Since Electron 42 the electron package has no postinstall: it downloads its binary the first
+// time it is required. This fetches it at install instead, so a test run or a packaging job never
+// starts with a 100 MB download, and a download that fails is reported at install, not mid-run.
+// What follows is the history from before 42, which still describes the repair path.
+//
 // npm runs a dependency's install scripts before the root postinstall, so on Node 26
 // Electron's own postinstall extracts its zip before `scripts/postinstall.js` has patched
 // fd-slicer — and that extraction stalls without saying so, leaving `dist/` partial and no
@@ -105,7 +110,8 @@ function ensureElectronBinary(opts = {}) {
 
   if (state.state === 'missing-path-file') {
     log('  node_modules/electron/path.txt is missing.')
-    log('  The Electron postinstall did not run or the download failed.')
+    log('  Since Electron 42 the package fetches its binary on first use, not on install;')
+    log('  fetching it now, so a first test or build run does not stop to download it.')
   } else {
     log(`  path.txt exists but the binary was not found.`)
     log('  The Electron ZIP extraction may have failed or was interrupted.')
