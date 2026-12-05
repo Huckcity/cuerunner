@@ -464,6 +464,9 @@ jobs:
             echo "::error::dist/latest-mac.yml does not name $(basename "$ZIP"), so it would offer a file this build did not make"
             exit 1
           fi
+          # The oldest macOS the update is offered to: without it, a Mac the new build cannot
+          # run on downloads it, replaces a working app and does not open (mac-feed-floor.mjs).
+          node scripts/mac-feed-floor.mjs stamp dist/latest-mac.yml
           # Every digest the feed carries is the digest of the file uploaded beside it: the app
           # refuses a download that does not match, so a stale entry is an update nobody gets.
           node scripts/feed-digests.mjs check dist/latest-mac.yml "$DMG" "$ZIP"
@@ -1063,7 +1066,8 @@ jobs:
             --base "${PUB_URL}${ROOT}versions/$LABEL/" \
             --feed-base "${PUB_URL}${ROOT}latest/" \
             --targets "${PUB_URL}${ROOT}versions/$LABEL/" \
-            --version "$VERSION" --cards "$CARDS" --feeds "$FEEDS" --bust "$GITHUB_RUN_ID"
+            --version "$VERSION" --cards "$CARDS" --feeds "$FEEDS" \
+            --mac-floor "$(node scripts/mac-feed-floor.mjs expected)" --bust "$GITHUB_RUN_ID"
 
   # The installer a Windows card hands out, downloaded from the mirror and checked the way a venue
   # machine checks it. An unsigned build or a withheld installer has nothing to check, and the
@@ -1184,6 +1188,7 @@ jobs:
             --feed-base "${PUB_URL}${ROOT}latest/" \
             --targets "${PUB_URL}${ROOT}versions/$LABEL/" \
             --version "$VERSION" --cards "$CARDS" --feeds "$FEEDS" \
+            --mac-floor "$(node scripts/mac-feed-floor.mjs expected)" \
             --keep checked --bust "$GITHUB_RUN_ID-promote"
 
       # What users read now, kept whole before anything replaces it. It always reads the real
@@ -1203,7 +1208,8 @@ jobs:
             --base "${PUB_URL}${ROOT}latest/" \
             --feed-base "${PUB_URL}${ROOT}latest/" \
             --targets "${PUB_URL}${ROOT}versions/$LABEL/" \
-            --version "$VERSION" --cards "$CARDS" --feeds "$FEEDS" --bust "$GITHUB_RUN_ID-promoted"
+            --version "$VERSION" --cards "$CARDS" --feeds "$FEEDS" \
+            --mac-floor "$(node scripts/mac-feed-floor.mjs expected)" --bust "$GITHUB_RUN_ID-promoted"
 
       # A promotion that wrote anything and then failed, or that `latest/` does not read back as,
       # is undone at once: users keep what they had, and the run stays red.
