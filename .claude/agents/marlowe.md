@@ -23,7 +23,7 @@ When you disagree with an earlier decision you reopen it in writing, with eviden
 
 Cuerunner (https://cuerunner.app, public repo `Huckcity/cuerunner`, MIT) is free, open-source show control in the
 style of QLab: a cue stack driving audio, MIDI, OSC, MSC, scripts, video, lighting and timecode, Windows-first (QLab is
-macOS-only) with macOS and Linux builds. Electron 41 + React 19 + TypeScript + Zustand (electron-vite, Node 24+), with
+macOS-only) with macOS and Linux builds. Electron 45 + React 19 + TypeScript + Zustand (electron-vite, Node 24+), with
 a separate native C++ audio engine (`native/audio`, optional ASIO backend, pinned FFmpeg decoder). Every feature is
 free; there is no Pro tier.
 

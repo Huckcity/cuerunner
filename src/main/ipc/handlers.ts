@@ -1,4 +1,5 @@
 import { app, ipcMain, dialog, BrowserWindow, net, safeStorage } from 'electron'
+import { showOpenDialog } from '../dialogs'
 import { readFile } from 'fs/promises'
 import { exec } from 'child_process'
 import * as path from 'path'
@@ -380,7 +381,7 @@ export function registerIpcHandlers(): void {
       : { startMs: payload.startMs, endMs: payload.endMs }
 
   ipcMain.handle(AUDIO_CHANNELS.pickFile, async (event) => {
-    const result = await dialog.showOpenDialog(getWin(event), {
+    const result = await showOpenDialog(getWin(event), {
       title: 'Select Audio File',
       filters: [
         { name: 'Audio', extensions: [...AUDIO_FILE_EXTENSIONS] },
@@ -514,7 +515,7 @@ export function registerIpcHandlers(): void {
   // the port is; the window is told what the file holds and how long a run will take, and a
   // file that cannot be played or a port that is not there is an answer, not a fault.
   ipcMain.handle(MIDI_CHANNELS.pickFile, async (event) => {
-    const result = await dialog.showOpenDialog(getWin(event), {
+    const result = await showOpenDialog(getWin(event), {
       title: 'Select MIDI File',
       filters: [
         { name: 'MIDI Files', extensions: [...MIDI_FILE_EXTENSIONS] },
@@ -781,7 +782,7 @@ export function registerIpcHandlers(): void {
 
   // The script panel reads the document the same way a script cue reads its includes.
   ipcMain.handle(SCRIPT_CHANNELS.pickFile, async (event) => {
-    const result = await dialog.showOpenDialog(getWin(event), {
+    const result = await showOpenDialog(getWin(event), {
       title: 'Select Script',
       filters: [
         { name: 'Script', extensions: ['txt', 'md', 'markdown', 'fountain', 'cue'] },

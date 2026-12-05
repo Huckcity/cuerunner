@@ -8,12 +8,14 @@
 // the CDN serves, never what the runner holds, because the served bytes are the ones that ship.
 //
 //   node scripts/mirror.mjs verify --base <url> --feed-base <url> --targets <url> --version <v>
-//                                  --cards <a,b> --feeds <x,y> [--keep <dir>] [--bust <token>]
+//                                  --cards <a,b> --feeds <x,y> [--mac-floor <darwin>] [--keep <dir>]
+//                                  [--bust <token>]
 //     `<base>SHA256SUMS` names exactly --cards, and each card served under <base> has that
 //     digest. Each feed in --feeds is served under <base>, carries --version, and every file it
 //     offers, resolved against --feed-base (where the app reads the feed from), lies under
 //     --targets and has the SHA-512 and size the feed gives it. --keep writes the checked cards,
 //     feeds and sums file to <dir> by name: those bytes, and no others, are what gets promoted.
+//     --mac-floor also requires `latest-mac.yml` to carry that `minimumSystemVersion`.
 //
 //   node scripts/mirror.mjs snapshot --base <url> --names <a,b> --out <dir> [--bust <token>]
 //     Downloads every name in --names that <base> serves into <dir> and writes <dir>/MANIFEST,
@@ -36,6 +38,7 @@ import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
 
 import { checkFeed, parseFeed } from './feed-digests.mjs'
+import { checkFloor } from './mac-feed-floor.mjs'
 
 const RETRIES = 3
 
@@ -114,7 +117,7 @@ function fetcher(bust) {
 }
 
 /** Every way the release staged under `base` disagrees with itself; empty when none. */
-export async function verify({ base, feedBase, targets, version, cards, feeds, keep, bust, log = console.log }) {
+export async function verify({ base, feedBase, targets, version, cards, feeds, macFloor, keep, bust, log = console.log }) {
   base = slash(base)
   feedBase = slash(feedBase)
   targets = slash(targets)
@@ -163,6 +166,10 @@ export async function verify({ base, feedBase, targets, version, cards, feeds, k
       const text = readFileSync(served.file, 'utf8')
       const said = /^version:\s*['"]?([^'"\s]+)['"]?\s*$/m.exec(text)?.[1]
       if (said !== version) problems.push(`${feed} offers version ${said ?? '(none)'}, not ${version}`)
+      // A Mac feed without the floor offers the update to Macs it will not open on (mac-feed-floor.mjs).
+      const floorProblem = macFloor && feed === 'latest-mac.yml' ? checkFloor(text, macFloor) : null
+      if (floorProblem !== null) problems.push(`${feed} ${floorProblem}`)
+      else if (macFloor && feed === 'latest-mac.yml') log(`ok  ${feed}  minimumSystemVersion ${macFloor}`)
       const { entries } = parseFeed(text)
       const digests = new Map()
       for (const entry of entries) {
@@ -268,6 +275,7 @@ async function main(argv) {
       version: parsed.version,
       cards: list(parsed.cards),
       feeds: list(parsed.feeds),
+      macFloor: parsed['mac-floor'],
       keep: parsed.keep,
       bust: parsed.bust
     })

@@ -111,7 +111,11 @@ export async function launchApp(
   let page: Page
   try {
     page = await app.firstWindow()
-    await page.waitForLoadState('domcontentloaded')
+    // From Electron 45 the window is handed over while it still holds its empty initial
+    // document (url ''), which is already loaded. The app's own page replaces it a few
+    // milliseconds later, and a spec that read the page first had its context destroyed by
+    // that navigation. So wait for the app's own page: from disk, or from the dev server.
+    await page.waitForURL(/^(file|https?):/, { waitUntil: 'domcontentloaded' })
   } catch (error) {
     // Read before the kill below, so the error says whether the app had already gone, and
     // where an app that is still there is held (macOS only: launchFailure.ts).
