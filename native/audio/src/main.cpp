@@ -25,6 +25,11 @@
 #include <thread>
 #include <vector>
 
+#ifndef _WIN32
+#include <dirent.h>
+#include <unistd.h>
+#endif
+
 namespace {
 
 ws::SocketServer* g_server = nullptr;
@@ -160,9 +165,50 @@ bool parseArgs(int argc, char** argv, ws::EngineOptions& engine, std::string& so
   return true;
 }
 
+#ifndef _WIN32
+// Every descriptor above stdio that the engine did not open itself, closed before it opens any.
+//
+// The app spawns the engine from Electron's main process with stdin, stdout and stderr only, but
+// a POSIX child inherits every descriptor its parent had open without close-on-exec. Electron's
+// main has dozens: resource packs, GPU caches, and the sockets of the renderer's IPC channel.
+// While the engine held a copy of a renderer's channel, a renderer that died was never seen to
+// die. Its socket stayed open, so Electron fired no render-process-gone, and the window was not
+// reloaded, the crash was not explained and the engine was not told to silence. That was seen on
+// Linux with Electron 45: the killed renderer was a zombie a minute later, and the window still
+// reported it as alive. The engine opens its own socket by path and needs nothing inherited.
+void closeInheritedDescriptors() {
+#if defined(__linux__)
+  const char* listing = "/proc/self/fd";
+#else
+  const char* listing = "/dev/fd";
+#endif
+  std::vector<int> inherited;
+  if (DIR* dir = opendir(listing)) {
+    const int own = dirfd(dir);
+    while (dirent* entry = readdir(dir)) {
+      char* end = nullptr;
+      const long fd = std::strtol(entry->d_name, &end, 10);
+      if (end == entry->d_name || *end != '\0') continue;
+      if (fd > 2 && fd != own) inherited.push_back(static_cast<int>(fd));
+    }
+    closedir(dir);
+  } else {
+    // No listing to read: every number up to the limit, which is slower and just as thorough.
+    long limit = sysconf(_SC_OPEN_MAX);
+    if (limit < 0 || limit > 65536) limit = 65536;
+    for (long fd = 3; fd < limit; ++fd) inherited.push_back(static_cast<int>(fd));
+  }
+  for (const int fd : inherited) close(fd);
+}
+#endif
+
 }  // namespace
 
 int main(int argc, char** argv) {
+#ifndef _WIN32
+  // First, before anything here opens a descriptor of its own (closeInheritedDescriptors says why).
+  closeInheritedDescriptors();
+#endif
 #ifdef _WIN32
   // A path arrives from the app as UTF-8, and this engine opens files with the C runtime's
   // narrow functions — `fopen`, `stat`, and the decoders' own `*_init_file`. On Windows

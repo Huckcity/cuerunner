@@ -162,11 +162,26 @@ async function startDesk(options: DeskOptions = {}): Promise<Desk> {
     return bound.promise
   }
 
-  await Promise.all([
+  // Every bind is waited out before a failure is thrown: a desk half bound would otherwise keep
+  // its TCP listeners after the UDP bind was refused, and a later case's dial to nowhere would
+  // reach them (a hosted Windows runner did exactly that).
+  const binds = await Promise.allSettled([
     ...names.map((name, at) => listening(control[at], NATIVE_TCP_PORT, name)),
     ...names.map((name, at) => listening(leave[at], NATIVE_LEAVE_PORT, name)),
     ...names.map((name, at) => boundKeepalive(keepalives[at], name))
   ])
+  const refused = binds.find(bind => bind.status === 'rejected')
+  if (refused !== undefined) {
+    await Promise.all([...control, ...leave].map(server => new Promise<void>(done => server.close(() => done()))))
+    for (const socket of keepalives) {
+      try {
+        socket.close()
+      } catch {
+        // Never bound, so there is nothing to close.
+      }
+    }
+    throw refused.reason
+  }
 
   return {
     received,
@@ -274,15 +289,28 @@ function engine(connect?: (host: string, port: number) => Socket): { engine: SqN
 // The fake desk has to listen on the desk's own ports, and Windows can reserve a block of ports
 // that happens to hold them (a hosted runner did): nothing on that machine can bind them, which
 // says nothing about this code, so these cases skip there rather than fail.
-const portReserved = async (port: number): Promise<boolean> => {
+// TCP and UDP are reserved separately, and the keepalive's UDP port is one of the three: a
+// runner that reserved UDP 51324 alone failed every case here with `bind EACCES`.
+const portReserved = async (port: number, protocol: 'tcp' | 'udp'): Promise<boolean> => {
   if (process.platform !== 'win32') return false
-  const probe = createServer()
   const answer = Promise.withResolvers<boolean>()
-  probe.once('error', (error: NodeJS.ErrnoException) => answer.resolve(error.code === 'EACCES'))
-  probe.listen(port, '127.0.0.1', () => probe.close(() => answer.resolve(false)))
+  const refused = (error: NodeJS.ErrnoException): void => answer.resolve(error.code === 'EACCES')
+  if (protocol === 'tcp') {
+    const probe = createServer()
+    probe.once('error', refused)
+    probe.listen(port, '127.0.0.1', () => probe.close(() => answer.resolve(false)))
+  } else {
+    const probe = createSocket('udp4')
+    probe.once('error', refused)
+    probe.bind(port, '127.0.0.1', () => probe.close(() => answer.resolve(false)))
+  }
   return answer.promise
 }
-const portsReserved = (await Promise.all([NATIVE_TCP_PORT, NATIVE_LEAVE_PORT].map(portReserved))).includes(true)
+const portsReserved = (await Promise.all([
+  portReserved(NATIVE_TCP_PORT, 'tcp'),
+  portReserved(NATIVE_LEAVE_PORT, 'tcp'),
+  portReserved(NATIVE_KEEPALIVE_PORT, 'udp')
+])).includes(true)
 
 beforeEach(({ skip }) => {
   if (portsReserved) skip()
