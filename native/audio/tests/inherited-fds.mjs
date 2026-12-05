@@ -1,0 +1,121 @@
+#!/usr/bin/env node
+/**
+ * The engine keeps no descriptor it was handed by accident.
+ *
+ * The app spawns the engine from Electron's main process, and a POSIX child inherits every
+ * descriptor its parent had open without close-on-exec. Electron's main has dozens of them,
+ * including the sockets of a renderer's IPC channel. While the engine held one of those, a
+ * renderer that died was never seen to die, and the app's crash recovery never ran. The engine
+ * now closes everything above stdio as it starts (main.cpp, closeInheritedDescriptors).
+ *
+ * This hands the engine a descriptor beyond stdio, as the app's parent would by accident: an
+ * open file as fd 3, and one end of a socket pair as fd 4. Once the engine is listening, it must
+ * hold neither, and the other end of the pair must read end-of-file, because no copy of its peer
+ * is left open. Linux reads the descriptors from /proc and macOS from lsof. Windows does not
+ * inherit a handle that was not made inheritable, so there is nothing to test there.
+ *
+ *   node native/audio/tests/inherited-fds.mjs [--binary path]
+ */
+import { execFileSync, spawn } from 'node:child_process'
+import { closeSync, existsSync, mkdtempSync, openSync, readdirSync, readlinkSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer, connect } from 'node:net'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+if (process.platform === 'win32') {
+  console.log('inherited-fds — skipped: Windows passes a child only the handles made inheritable')
+  process.exit(0)
+}
+
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+const arg = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined)
+const binary = arg('--binary') ?? process.env.CUERUNNER_AUDIO_BIN ?? join(repoRoot, 'native', 'audio', 'build', 'cuerunner-audio')
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
+
+const workDir = mkdtempSync(join(tmpdir(), 'cuerunner-inherited-fds-'))
+const marker = join(workDir, 'inherited-marker.txt')
+writeFileSync(marker, 'a file the engine was never meant to have\n')
+const socketPath = join(workDir, 'engine.sock')
+
+/** A connected socket pair, as two Node sockets, with the raw descriptor of the first end. */
+async function socketPair() {
+  const pairPath = join(workDir, 'pair.sock')
+  const server = createServer()
+  const accepted = new Promise((done) => server.once('connection', done))
+  await new Promise((done) => server.listen(pairPath, done))
+  const near = connect(pairPath)
+  await new Promise((done) => near.once('connect', done))
+  const far = await accepted
+  server.close()
+  return { near, far, nearFd: near._handle.fd }
+}
+
+/** What the process holds open, by name: /proc on Linux, lsof on macOS. */
+function openNames(pid) {
+  if (process.platform === 'linux') {
+    return readdirSync(`/proc/${pid}/fd`).map((fd) => {
+      try {
+        return `${fd} ${readlinkSync(`/proc/${pid}/fd/${fd}`)}`
+      } catch {
+        return `${fd} ?`
+      }
+    })
+  }
+  const out = execFileSync('lsof', ['-a', '-p', String(pid), '-d', '3-9999', '-Fn'], { encoding: 'utf8' })
+  return out.split('\n').filter((line) => line.startsWith('n')).map((line) => line.slice(1))
+}
+
+let failures = 0
+const check = (ok, message) => {
+  if (ok) console.log(`  ok    ${message}`)
+  else {
+    console.log(`  FAIL  ${message}`)
+    failures += 1
+  }
+}
+
+const fileFd = openSync(marker, 'r')
+const { near, far, nearFd } = await socketPair()
+let farEnded = false
+far.on('end', () => {
+  farEnded = true
+})
+far.on('error', () => {})
+far.resume()
+
+const child = spawn(binary, ['--socket', socketPath, '--backend', 'silent'], {
+  stdio: ['ignore', 'pipe', 'pipe', fileFd, nearFd]
+})
+child.stdout.resume()
+child.stderr.resume()
+
+try {
+  const deadline = Date.now() + 8000
+  while (!existsSync(socketPath)) {
+    if (child.exitCode !== null) throw new Error(`the engine exited with ${child.exitCode} before it listened`)
+    if (Date.now() > deadline) throw new Error('the engine did not listen within 8 s')
+    await sleep(25)
+  }
+  // Our own copies go, so the only copy of the pair's near end that could be left is the engine's.
+  closeSync(fileFd)
+  near.destroy()
+
+  const names = openNames(child.pid)
+  check(!names.some((name) => name.includes('inherited-marker.txt')), 'the engine holds no copy of the file it was handed as fd 3')
+
+  const endBy = Date.now() + 2000
+  while (!farEnded && Date.now() < endBy) await sleep(25)
+  check(farEnded, 'the far end of the pair reads end-of-file: no copy of its peer is left open in the engine')
+} catch (error) {
+  console.log(`  FAIL  ${error.message}`)
+  failures += 1
+} finally {
+  child.kill('SIGTERM')
+  await new Promise((done) => (child.exitCode !== null ? done() : child.once('exit', done)))
+  far.destroy()
+  rmSync(workDir, { recursive: true, force: true })
+}
+
+console.log(failures === 0 ? 'inherited-fds: passed' : `inherited-fds: ${failures} failed`)
+process.exit(failures === 0 ? 0 : 1)
