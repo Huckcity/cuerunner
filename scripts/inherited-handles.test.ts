@@ -28,10 +28,13 @@ describe('where inherited-fds.mjs runs', () => {
     expect(body.indexOf('node scripts/ensure-native.mjs')).toBeLessThan(body.indexOf('node native/audio/tests/inherited-fds.mjs'))
   })
 
-  it('tests Windows rather than skipping it', () => {
+  it('tests Windows rather than skipping it, behind a handle that cannot be asked about', () => {
     const test = read('native/audio/tests/inherited-fds.mjs')
-    expect(test).toContain("if (process.platform === 'win32') process.exit(await windowsCase())")
+    expect(test).toContain("if (process.platform === 'win32') process.exit(process.argv.includes('--windows-child') ? await windowsCase() : await windowsParent())")
     expect(test).not.toMatch(/win32[^\n]*\n[^\n]*skipped/)
+    // The child's stdin is a synchronous pipe end with a read in progress, as main's was (#53).
+    expect(test).toContain("stdio: ['pipe', 'pipe', 'inherit']")
+    expect(test).toContain(`new Worker("require('node:fs').readSync(0, Buffer.alloc(1))", { eval: true })`)
   })
 })
 
@@ -45,7 +48,18 @@ describe('the engine at startup', () => {
 
   it('closes Mojo pipes only on Windows, by name', () => {
     expect(main).toContain('return name.find(L"\\\\mojo.") != std::wstring_view::npos;')
+    expect(main).toMatch(/return isMojoPipeName\(std::wstring_view\(info->FileName, [^\n]*\)\);/)
+  })
+
+  it('asks only about what it inherited, and never waits on a handle that does not answer', () => {
     const scan = main.slice(main.indexOf('void closeInheritedMojoPipes() {'))
-    expect(scan.slice(0, scan.indexOf('\n}\n'))).toMatch(/if \(isMojoPipeName\([^\n]*\)\) CloseHandle\(handle\);/)
+    const body = scan.slice(0, scan.indexOf('\n}\n'))
+    expect(body).toContain('if (!(flags & HANDLE_FLAG_INHERIT)) continue;')
+    expect(body).toContain('if (handle == stdio[0] || handle == stdio[1] || handle == stdio[2]) continue;')
+    // Each question on a thread of its own, given 250 ms; only the scan closes, and only on a
+    // timely yes.
+    expect(body).toContain('const bool mojo = isMojoPipe(handle);')
+    expect(body).toMatch(/wait_for\(hold, std::chrono::milliseconds\(250\), \[&\] \{ return answer->given; \}\) &&\s+answer->mojo\) \{\s+CloseHandle\(handle\);/)
+    expect(body.match(/CloseHandle\(/g)).toHaveLength(1)
   })
 })

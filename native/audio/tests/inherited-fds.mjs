@@ -18,7 +18,10 @@
  * of a renderer's Mojo channel, while Chromium launched it (#53). There the engine closes only
  * Mojo pipes (main.cpp, closeInheritedMojoPipes). This hands it two inherited pipe ends: one named
  * as Chromium names a Mojo channel, whose far end must read end-of-file, and one named otherwise,
- * which must be left alone.
+ * which must be left alone. And first, as main did, a handle that cannot be asked about: main's
+ * stdin, a pipe opened for synchronous I/O with a read in progress, which held the first version
+ * of the engine's scan for good, short of the Mojo handle. So the Windows case runs in a child of
+ * this script whose stdin is such a pipe, with a worker blocked reading it.
  *
  *   node native/audio/tests/inherited-fds.mjs [--binary path]
  */
@@ -34,7 +37,7 @@ const arg = (name) => (process.argv.includes(name) ? process.argv[process.argv.i
 const binary = arg('--binary') ?? process.env.CUERUNNER_AUDIO_BIN ?? join(repoRoot, 'native', 'audio', 'build', 'cuerunner-audio')
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 
-if (process.platform === 'win32') process.exit(await windowsCase())
+if (process.platform === 'win32') process.exit(process.argv.includes('--windows-child') ? await windowsCase() : await windowsParent())
 
 const workDir = mkdtempSync(join(tmpdir(), 'cuerunner-inherited-fds-'))
 const marker = join(workDir, 'inherited-marker.txt')
@@ -124,11 +127,41 @@ console.log(failures === 0 ? 'inherited-fds: passed' : `inherited-fds: ${failure
 process.exit(failures === 0 ? 0 : 1)
 
 /**
- * Windows: an inherited Mojo pipe end is closed, and an inherited pipe of any other name is not.
+ * Windows, the parent: runs the case in a child whose stdin is a pipe libuv opened for synchronous
+ * I/O (a child's end of a stdio pipe is), and which the engine will inherit, as it inherited main's.
  *
- * @returns {Promise<number>} the exit code
+ * @returns {Promise<number>} the child's exit code
+ */
+async function windowsParent() {
+  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), '--windows-child', ...process.argv.slice(2)], {
+    stdio: ['pipe', 'pipe', 'inherit']
+  })
+  const exited = new Promise((done) => child.once('exit', (exitCode) => done(exitCode ?? 1)))
+  // The child's last line is its summary; the byte after it ends the blocked read, so the child's
+  // worker, and with it the child, can finish. Bounded, so a child that never says it is done
+  // still ends the test.
+  let said = ''
+  child.stdout.on('data', (chunk) => {
+    process.stdout.write(chunk)
+    said += chunk
+    if (/inherited-fds: (passed|\d+ failed)/.test(said)) child.stdin.end('x')
+  })
+  const timer = setTimeout(() => child.kill(), 60_000)
+  const code = await exited
+  clearTimeout(timer)
+  return code
+}
+
+/**
+ * Windows, the case: with a read in progress on this process's stdin, so any query on that handle
+ * waits, an inherited Mojo pipe end is closed and an inherited pipe of any other name is not.
+ *
+ * @returns {Promise<number>} the exit code (the blocked worker goes with the process)
  */
 async function windowsCase() {
+  const { Worker } = await import('node:worker_threads')
+  new Worker("require('node:fs').readSync(0, Buffer.alloc(1))", { eval: true })
+  await sleep(300)
   const tag = `${process.pid}.${Date.now()}`
   /** A connected pair over a named pipe called `name`, as two Node sockets. */
   async function pipePair(name) {

@@ -32,7 +32,9 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#include <condition_variable>
 #include <cstdint>
+#include <mutex>
 #include <string_view>
 #endif
 
@@ -213,6 +215,16 @@ bool isMojoPipeName(std::wstring_view name) {
   return name.find(L"\\mojo.") != std::wstring_view::npos;
 }
 
+// Whether `handle` is one end of a Mojo channel. It can block: a query on a handle opened for
+// synchronous I/O waits while another process sharing that handle is inside a call on it.
+bool isMojoPipe(HANDLE handle) {
+  if (GetFileType(handle) != FILE_TYPE_PIPE) return false;
+  alignas(FILE_NAME_INFO) unsigned char buffer[sizeof(FILE_NAME_INFO) + 512 * sizeof(WCHAR)];
+  if (!GetFileInformationByHandleEx(handle, FileNameInfo, buffer, sizeof buffer)) return false;
+  const auto* info = reinterpret_cast<const FILE_NAME_INFO*>(buffer);
+  return isMojoPipeName(std::wstring_view(info->FileName, info->FileNameLength / sizeof(WCHAR)));
+}
+
 // Every end of a Chromium Mojo channel the engine inherited, closed; nothing else is touched.
 //
 // The Windows form of closeInheritedDescriptors (#53). libuv starts every child with handle
@@ -221,31 +233,57 @@ bool isMojoPipeName(std::wstring_view name) {
 // includes one end of the new process's Mojo channel. The app spawns the engine as the window's
 // renderer launches, and on a hosted Windows runner with Electron 45 the engine held a renderer's
 // channel in 4 runs of 8. A renderer that then died was never seen to die: no render-process-gone,
-// no reload, no explanation, and the engine not told to silence. Only Mojo pipes are closed. The
-// engine's own pipe and its stdio pipes have other names, and anything else it inherited is left
-// as it was.
+// no reload, no explanation, and the engine not told to silence.
 //
-// On a thread of its own, because a query on a handle opened for synchronous I/O waits while
-// another process sharing that handle is inside a call on it. Engine startup waits for nothing
-// of Electron's: the scan takes microseconds, and only matters once a renderer has died.
+// Only what was inherited is looked at, which is what carries the inherit flag (the engine opens
+// nothing inheritable), apart from stdio; and of that, only Mojo pipes are closed. A query on one
+// of main's synchronous handles can wait for as long as main is inside a call on it: one did, on
+// every run, and held the first version of this scan short of the Mojo handle. So each handle is
+// asked about on a thread of its own and given 250 ms; a handle that does not answer is left as it
+// is, and its thread with it. All of it runs beside startup, which waits for none of it.
 void closeInheritedMojoPipes() {
   std::thread([] {
+    const HANDLE stdio[] = {GetStdHandle(STD_INPUT_HANDLE), GetStdHandle(STD_OUTPUT_HANDLE),
+                            GetStdHandle(STD_ERROR_HANDLE)};
     DWORD expected = 0;
     if (!GetProcessHandleCount(GetCurrentProcess(), &expected)) expected = 0;
-    // Handle values are multiples of four. Stop once every handle that existed at the start has
-    // been seen, with room for the ones the engine opens meanwhile, or at a value no table reaches.
+    std::vector<HANDLE> inherited;
+    // Handle values are multiples of four. Stop once every handle there was has been seen, with
+    // room for the engine's own opened meanwhile, or at a value no table this size reaches.
     DWORD seen = 0;
-    for (uintptr_t value = 4; value < (uintptr_t{1} << 24) && seen < expected + 256; value += 4) {
+    for (uintptr_t value = 4; value < (uintptr_t{1} << 20) && seen < expected + 512; value += 4) {
       HANDLE handle = reinterpret_cast<HANDLE>(value);
       DWORD flags = 0;
       if (!GetHandleInformation(handle, &flags)) continue;
       ++seen;
-      if (GetFileType(handle) != FILE_TYPE_PIPE) continue;
-      alignas(FILE_NAME_INFO) unsigned char buffer[sizeof(FILE_NAME_INFO) + 512 * sizeof(WCHAR)];
-      if (!GetFileInformationByHandleEx(handle, FileNameInfo, buffer, sizeof buffer)) continue;
-      const auto* info = reinterpret_cast<const FILE_NAME_INFO*>(buffer);
-      if (isMojoPipeName(std::wstring_view(info->FileName, info->FileNameLength / sizeof(WCHAR)))) CloseHandle(handle);
+      if (!(flags & HANDLE_FLAG_INHERIT)) continue;
+      if (handle == stdio[0] || handle == stdio[1] || handle == stdio[2]) continue;
+      inherited.push_back(handle);
     }
+    struct Answer {
+      std::mutex lock;
+      std::condition_variable ready;
+      bool given = false;
+      bool mojo = false;
+    };
+    DWORD closed = 0;
+    for (HANDLE handle : inherited) {
+      auto answer = std::make_shared<Answer>();
+      std::thread([answer, handle] {
+        const bool mojo = isMojoPipe(handle);
+        std::lock_guard<std::mutex> hold(answer->lock);
+        answer->mojo = mojo;
+        answer->given = true;
+        answer->ready.notify_one();
+      }).detach();
+      std::unique_lock<std::mutex> hold(answer->lock);
+      if (answer->ready.wait_for(hold, std::chrono::milliseconds(250), [&] { return answer->given; }) &&
+          answer->mojo) {
+        CloseHandle(handle);
+        ++closed;
+      }
+    }
+    if (closed > 0) std::fprintf(stderr, "[cuerunner-audio] let go of %lu inherited Mojo pipe(s)\n", closed);
   }).detach();
 }
 #endif
