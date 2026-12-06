@@ -1,8 +1,9 @@
 import { app } from 'electron'
 import { randomUUID } from 'crypto'
-import { copyFile, mkdir, readFile, rename, rm, stat, writeFile } from 'fs/promises'
+import { copyFile, mkdir, readFile, rm, stat, writeFile } from 'fs/promises'
 import { basename, dirname, join } from 'path'
 import { isRefusal, Refusal } from '../ipc/refusal'
+import { replaceFile } from '../replaceFile'
 import { hasCueList, type Workspace } from '../../shared/workspace'
 import type { FileFingerprint } from './WorkspaceManager'
 
@@ -176,7 +177,9 @@ export async function writeFileAtomically(filePath: string, contents: string): P
     await copyFile(filePath, `${filePath}.bak`).catch(() => {
       // Nothing to back up on a first save.
     })
-    await rename(tempPath, filePath)
+    // Retried while someone briefly holds the file (Windows: a scanner, the indexer): a bare
+    // rename refused the operator's save the first time Defender looked at it.
+    await replaceFile(tempPath, filePath)
   } catch (error) {
     await rm(tempPath, { force: true })
     throw error

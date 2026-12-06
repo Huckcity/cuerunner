@@ -67,6 +67,15 @@ describe('.slipway/ci.yaml', () => {
     }
   })
 
+  it("sends Chromium straight to SwiftShader on the NUC, whose service session has no GPU it can use", () => {
+    // Without it Chromium's hardware try died at every launch and GPU cases lost their WebGL to
+    // the fallback on Electron 41 and 45 alike; with it, no GPU process died (diag-gl, 6 Dec 2026).
+    expect(job(ci, 'e2e-windows')).toMatch(/\n {6}CUERUNNER_E2E_GL: swiftshader\n/)
+    const helpers = read('e2e/helpers.ts')
+    expect(helpers).toContain("env['CUERUNNER_E2E_GL'] === 'swiftshader' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []")
+    expect(helpers).toMatch(/'--ozone-platform=x11',\n {6}\.\.\.softwareGl\(\),/)
+  })
+
   it('never hosts an ASIO driver on the NUC: hosting one plays a tone through its speakers', () => {
     const windows = job(ci, 'e2e-windows')
     expect(windows).toMatch(/asio-smoke\.mjs --report test-results\/asio-lane\.json --no-driver "/)

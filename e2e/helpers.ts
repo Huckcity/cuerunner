@@ -16,6 +16,18 @@ function stringEnv(): Record<string, string> {
   return env
 }
 
+/**
+ * Chromium sent straight to SwiftShader, where the lane says the machine has no GPU Chromium can
+ * use (`CUERUNNER_E2E_GL=swiftshader`). The NUC's runner is a Windows service: in session 0
+ * Chromium's try at the hardware GPU dies at every launch (exit 34) and what it falls back to is a
+ * race, which a GPU case lost on Electron 41 and 45 alike. Sent to SwiftShader the GPU process
+ * never died and every GPU case passed (Slipway diag-gl run_01M95S030BPVB13T53T32HTYQE). The
+ * Linux container draws in software the same way.
+ */
+export function softwareGl(env: NodeJS.ProcessEnv = process.env): string[] {
+  return env['CUERUNNER_E2E_GL'] === 'swiftshader' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []
+}
+
 // Every instance gets its own user-data directory: recent files, window state and
 // recovery snapshots live there, and tests that write them must not leak into the
 // instances running alongside them. Pass the same directory back in to relaunch an
@@ -66,6 +78,7 @@ export async function launchApp(
       // this, the window goes to the runner's Xvfb, or to the desk's own X server for a
       // headed run a developer asked to watch.
       '--ozone-platform=x11',
+      ...softwareGl(),
       ...(options.args ?? [])
     ],
     env: {

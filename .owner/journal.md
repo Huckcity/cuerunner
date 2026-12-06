@@ -310,3 +310,54 @@ Later the same session (interim 2):
 - The NUC's Windows e2e flake was a **product bug**, now #59/#60. If a masked output was reconfigured while its mask image was still being read, it stayed black for good, with its cue showing. Any change did it: a rename, a mirror picked beside it, an invert. #37 replaced the mask state with a copy, and the read under way, which knows its state by identity, finished into nothing. A 25-copy diagnosis on the NUC (`diag-nuc`, no retries) failed 2 of 25 with every pixel of the Stage window black while its mirror was magenta. With the one-line fix it passed 25 of 25. Software rendering on the NUC makes the decode slow enough to hit the race.
 - Merged #54 (three-way proof convincing: unfixed and first-fix red, fixed 8/8; every lane green after a re-run of the Mac e2e, which had timed out at 45 min on GitHub's hosted Mac) and #52 (green on all lanes once #56 was in). #53 closes with #54.
 - Slipway proofs so far: soak-proof (8 shards across both Linux runners, faults, fan-in) green; Linux packaging green after the feed check was handed the .deb too (build.yml does); unsigned Windows installer green on the NUC (4m27s); records green; the final ci-proof at the port branch's head (main, #60 and the port) is running.
+
+## 2026-12-06 (manual session, close): CI is on Slipway's self-hosted pools
+
+**Shipped:**
+- **#61, merged.** Every pull-request lane runs on Slipway, and the repository `ci` pipeline is enabled from main. Proof that it works for real: #47's update started all 15 jobs from the pull request, and `records` started beside it. GitHub skipped its fork-only lanes.
+  - Final proof at #61's head (ci-proof `run_01M95NHKZEB1D1RWSCHJ3EZ1DQ`), all 15 green:
+    - linux pool (adam-desktop, ubox): typecheck, unit 24/26, electron-install 24/26, e2e-linux 16m23s, integration, native, native-tsan;
+    - Mac mini: unit 24/26, 1m20s each;
+    - NUC: unit 24/26, ~4m20s each, and e2e-windows 15m49s with 516 passed, no flaky, and the #54 inherited-handles test passing.
+  - Every Mac and Windows sweep found nothing left running.
+- **Also proven on Slipway:**
+  - soak (8 shards, faults, fan-in);
+  - Linux packages;
+  - the unsigned Windows installer on the NUC;
+  - records.
+- **Manual and enabled on Slipway, never run there:** soak, package, integration-hardware and integration-vendor. The last two need a desk and the Eos software.
+- **#60, merged (closes #59).** A masked output went black for good if it was reconfigured while its mask image loaded. Found by the NUC lane, proven there at 2 of 25 failing without the fix and 25 of 25 passing with it.
+- **#54 merged** (closes #53), with the three-way proof posted on it. **#52 merged.**
+- **#47 brought up to date with main.** Its MIDI-in-Electron steps moved to Slipway's electron-install job, which now installs Chromium's libraries, since Electron loads them even when it runs as Node. Its CI is running on Slipway now.
+- **#58** has the packaging proof. The release itself stays `release.yml` → `build.yml` on GitHub-hosted runners.
+
+**Disabled on Slipway:** the inline proof pipelines (probe-hosts, ci-proof, soak-proof, package-proof, package-linux-proof, records-proof, diag-nuc).
+
+**Blocked, and on whom:**
+- #57 (Adam): a GUI session for CI on the Mac mini. Until then the Mac e2e stays on GitHub's hosted Mac, which still times out at 45 min now and then; #54's first run did.
+- #58 (Adam): the signing and publishing secrets, so the release can move to Slipway.
+- No release was cut, and `pub.cuerunner.app/latest/` was not touched.
+
+**Two denials by the auto-mode classifier, both right:**
+- narrowing the public-runners label check to `self-hosted` alone. It was loosening, and the token-delimited label regex replaced it.
+- resetting and force-pushing to regroup commits. The deletions stayed in 90d6290, as #61 says.
+
+**Learned:**
+- The NUC's runner is a Windows service (session 0). Chromium's GPU process dies at every launch (exit 34) and the windows draw in software. The app logs the GPU loss as an error, which is right, and specs must not assume an empty log.
+- Slow software decoding on the NUC turns timing races into failures. That is a feature of the lane: it found a real show-stopper the hosted runner never hit.
+- Slipway posts commit statuses for any run at a pull request's head SHA, inline proofs included. A pipeline file pushed on a branch registers as "repo (branch only)" and runs for that branch's pull requests before it reaches main.
+- `git fetch origin <branch>` does not move `origin/main`. Merge only after a full fetch; I nearly merged a stale main into #47.
+- npm on Windows splits a quoted `--grep "two words"`, so use a regex with no spaces (`--grep=masks.*GPU`).
+
+**Next:**
+- #47 green on Slipway (Windows on the NUC), then merge.
+- v0.19.0 through the gate. The release still runs on GitHub.
+- #49 dependency alerts.
+- The weekly report on #17 is due tomorrow (Monday).
+
+Addendum (still 6 Dec, same session):
+- **#47 on Slipway** (Electron 45, up to date with main) is green everywhere except the NUC's Windows e2e.
+  - electron-install needed Debian 13: bookworm's GCC 12 cannot compile Electron 45's V8 headers. I checked that locally in `node:24-trixie` before pushing. The Linux package job moves to trixie too.
+  - The Windows failure (`visual-cues.spec.ts:216`, the output got the 2D renderer) is the NUC's service session. Chromium's hardware-GPU try dies at every launch, and its fallback is a race.
+- Measured with `diag-gl` (run_01M95S030BPVB13T53T32HTYQE): sent straight to SwiftShader, the NUC had 0 GPU deaths and 39/39 passed on both Electron 41 and 45. Without it, 10–11 deaths and 1–3 failures; the GPU sandbox switch made no difference.
+- **#62** sets `CUERUNNER_E2E_GL=swiftshader` on the NUC lane, read only by `e2e/helpers.ts`. Its own Slipway run is the proof. Once it merges, merge main into #47.
