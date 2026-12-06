@@ -55,6 +55,11 @@ jobs:
 
       - run: npm ci --legacy-peer-deps
 
+      # ci.yml's Mac lane runs this before its suite (#53); a copy here is that lane, step for step.
+      - name: The engine keeps nothing it inherited
+        shell: bash
+        run: node scripts/ensure-native.mjs && node native/audio/tests/inherited-fds.mjs
+
       - name: E2E tests
         run: npm run test:e2e
 

@@ -11,8 +11,17 @@
  * This hands the engine a descriptor beyond stdio, as the app's parent would by accident: an
  * open file as fd 3, and one end of a socket pair as fd 4. Once the engine is listening, it must
  * hold neither, and the other end of the pair must read end-of-file, because no copy of its peer
- * is left open. Linux reads the descriptors from /proc and macOS from lsof. Windows does not
- * inherit a handle that was not made inheritable, so there is nothing to test there.
+ * is left open. Linux reads the descriptors from /proc and macOS from lsof.
+ *
+ * Windows inherits only handles marked inheritable, but libuv starts every child with inheritance
+ * on and no list, so the engine got whatever Electron's main had marked at that instant: one end
+ * of a renderer's Mojo channel, while Chromium launched it (#53). There the engine closes only
+ * Mojo pipes (main.cpp, closeInheritedMojoPipes). This hands it two inherited pipe ends: one named
+ * as Chromium names a Mojo channel, whose far end must read end-of-file, and one named otherwise,
+ * which must be left alone. And first, as main did, a handle that cannot be asked about: main's
+ * stdin, a pipe opened for synchronous I/O with a read in progress, which held the first version
+ * of the engine's scan for good, short of the Mojo handle. So the Windows case runs in a child of
+ * this script whose stdin is such a pipe, with a worker blocked reading it.
  *
  *   node native/audio/tests/inherited-fds.mjs [--binary path]
  */
@@ -23,15 +32,12 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-if (process.platform === 'win32') {
-  console.log('inherited-fds — skipped: Windows passes a child only the handles made inheritable')
-  process.exit(0)
-}
-
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const arg = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined)
 const binary = arg('--binary') ?? process.env.CUERUNNER_AUDIO_BIN ?? join(repoRoot, 'native', 'audio', 'build', 'cuerunner-audio')
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
+
+if (process.platform === 'win32') process.exit(process.argv.includes('--windows-child') ? await windowsCase() : await windowsParent())
 
 const workDir = mkdtempSync(join(tmpdir(), 'cuerunner-inherited-fds-'))
 const marker = join(workDir, 'inherited-marker.txt')
@@ -119,3 +125,97 @@ try {
 
 console.log(failures === 0 ? 'inherited-fds: passed' : `inherited-fds: ${failures} failed`)
 process.exit(failures === 0 ? 0 : 1)
+
+/**
+ * Windows, the parent: runs the case in a child whose stdin is a pipe libuv opened for synchronous
+ * I/O (a child's end of a stdio pipe is), and which the engine will inherit, as it inherited main's.
+ *
+ * @returns {Promise<number>} the child's exit code
+ */
+async function windowsParent() {
+  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), '--windows-child', ...process.argv.slice(2)], {
+    stdio: ['pipe', 'pipe', 'inherit']
+  })
+  const exited = new Promise((done) => child.once('exit', (exitCode) => done(exitCode ?? 1)))
+  // The child's last line is its summary; the byte after it ends the blocked read, so the child's
+  // worker, and with it the child, can finish. Bounded, so a child that never says it is done
+  // still ends the test.
+  let said = ''
+  child.stdout.on('data', (chunk) => {
+    process.stdout.write(chunk)
+    said += chunk
+    if (/inherited-fds: (passed|\d+ failed)/.test(said)) child.stdin.end('x')
+  })
+  const timer = setTimeout(() => child.kill(), 60_000)
+  const code = await exited
+  clearTimeout(timer)
+  return code
+}
+
+/**
+ * Windows, the case: with a read in progress on this process's stdin, so any query on that handle
+ * waits, an inherited Mojo pipe end is closed and an inherited pipe of any other name is not.
+ *
+ * @returns {Promise<number>} the exit code (the blocked worker goes with the process)
+ */
+async function windowsCase() {
+  const { Worker } = await import('node:worker_threads')
+  new Worker("require('node:fs').readSync(0, Buffer.alloc(1))", { eval: true })
+  await sleep(300)
+  const tag = `${process.pid}.${Date.now()}`
+  /** A connected pair over a named pipe called `name`, as two Node sockets. */
+  async function pipePair(name) {
+    const path = `\\\\.\\pipe\\${name}`
+    const server = createServer()
+    const accepted = new Promise((done) => server.once('connection', done))
+    await new Promise((done) => server.listen(path, done))
+    const near = connect(path)
+    await new Promise((done) => near.once('connect', done))
+    const far = await accepted
+    server.close()
+    let ended = false
+    far.on('end', () => { ended = true })
+    far.on('error', () => {})
+    far.resume()
+    return { near, far, ended: () => ended }
+  }
+  const mojo = await pipePair(`mojo.${tag}.4242`)
+  const other = await pipePair(`cuerunner-inherited-other-${tag}`)
+  const socketPath = `\\\\.\\pipe\\cuerunner-inherited-${tag}`
+  const child = spawn(binary.endsWith('.exe') ? binary : `${binary}.exe`, ['--socket', socketPath, '--backend', 'silent'], {
+    stdio: ['ignore', 'pipe', 'pipe', mojo.near, other.near]
+  })
+  let said = ''
+  child.stdout.on('data', (chunk) => { said += chunk })
+  child.stderr.on('data', (chunk) => { said += chunk })
+  let failures = 0
+  const check = (ok, message) => {
+    console.log(`  ${ok ? 'ok  ' : 'FAIL'}  ${message}`)
+    if (!ok) failures += 1
+  }
+  try {
+    const deadline = Date.now() + 8000
+    while (!said.includes('listening on')) {
+      if (child.exitCode !== null) throw new Error(`the engine exited with ${child.exitCode} before it listened: ${said.trim()}`)
+      if (Date.now() > deadline) throw new Error('the engine did not listen within 8 s')
+      await sleep(25)
+    }
+    // Our own copies go, so the only copy of each near end that could be left is the engine's.
+    mojo.near.destroy()
+    other.near.destroy()
+    const endBy = Date.now() + 3000
+    while (!mojo.ended() && Date.now() < endBy) await sleep(25)
+    check(mojo.ended(), 'the far end of an inherited Mojo pipe reads end-of-file: the engine let go of its end')
+    check(!other.ended(), 'an inherited pipe of another name is left open: the engine closes Mojo pipes only')
+  } catch (error) {
+    console.log(`  FAIL  ${error.message}`)
+    failures += 1
+  } finally {
+    child.kill()
+    await new Promise((done) => (child.exitCode !== null ? done() : child.once('exit', done)))
+    mojo.far.destroy()
+    other.far.destroy()
+  }
+  console.log(failures === 0 ? 'inherited-fds: passed' : `inherited-fds: ${failures} failed`)
+  return failures === 0 ? 0 : 1
+}
