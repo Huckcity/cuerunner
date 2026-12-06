@@ -66,6 +66,7 @@ export async function launchApp(
       // this, the window goes to the runner's Xvfb, or to the desk's own X server for a
       // headed run a developer asked to watch.
       '--ozone-platform=x11',
+      ...(process.env.DIAG_GL_ARGS ?? '').split(' ').filter(Boolean),
       ...(options.args ?? [])
     ],
     env: {
