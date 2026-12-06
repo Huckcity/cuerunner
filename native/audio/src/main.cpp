@@ -28,6 +28,12 @@
 #ifndef _WIN32
 #include <dirent.h>
 #include <unistd.h>
+#else
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <cstdint>
+#include <string_view>
 #endif
 
 namespace {
@@ -200,6 +206,48 @@ void closeInheritedDescriptors() {
   }
   for (const int fd : inherited) close(fd);
 }
+#else
+// Whether a pipe's name, as GetFileInformationByHandleEx gives it (`\LOCAL\mojo.2476.6136.118…`
+// for Chromium's), is one end of a Mojo channel.
+bool isMojoPipeName(std::wstring_view name) {
+  return name.find(L"\\mojo.") != std::wstring_view::npos;
+}
+
+// Every end of a Chromium Mojo channel the engine inherited, closed; nothing else is touched.
+//
+// The Windows form of closeInheritedDescriptors (#53). libuv starts every child with handle
+// inheritance on and no list of the handles meant, so the engine inherits whatever Electron's main
+// has marked inheritable at that instant. While Chromium launches a process of its own, that
+// includes one end of the new process's Mojo channel. The app spawns the engine as the window's
+// renderer launches, and on a hosted Windows runner with Electron 45 the engine held a renderer's
+// channel in 4 runs of 8. A renderer that then died was never seen to die: no render-process-gone,
+// no reload, no explanation, and the engine not told to silence. Only Mojo pipes are closed. The
+// engine's own pipe and its stdio pipes have other names, and anything else it inherited is left
+// as it was.
+//
+// On a thread of its own, because a query on a handle opened for synchronous I/O waits while
+// another process sharing that handle is inside a call on it. Engine startup waits for nothing
+// of Electron's: the scan takes microseconds, and only matters once a renderer has died.
+void closeInheritedMojoPipes() {
+  std::thread([] {
+    DWORD expected = 0;
+    if (!GetProcessHandleCount(GetCurrentProcess(), &expected)) expected = 0;
+    // Handle values are multiples of four. Stop once every handle that existed at the start has
+    // been seen, with room for the ones the engine opens meanwhile, or at a value no table reaches.
+    DWORD seen = 0;
+    for (uintptr_t value = 4; value < (uintptr_t{1} << 24) && seen < expected + 256; value += 4) {
+      HANDLE handle = reinterpret_cast<HANDLE>(value);
+      DWORD flags = 0;
+      if (!GetHandleInformation(handle, &flags)) continue;
+      ++seen;
+      if (GetFileType(handle) != FILE_TYPE_PIPE) continue;
+      alignas(FILE_NAME_INFO) unsigned char buffer[sizeof(FILE_NAME_INFO) + 512 * sizeof(WCHAR)];
+      if (!GetFileInformationByHandleEx(handle, FileNameInfo, buffer, sizeof buffer)) continue;
+      const auto* info = reinterpret_cast<const FILE_NAME_INFO*>(buffer);
+      if (isMojoPipeName(std::wstring_view(info->FileName, info->FileNameLength / sizeof(WCHAR)))) CloseHandle(handle);
+    }
+  }).detach();
+}
 #endif
 
 }  // namespace
@@ -208,6 +256,9 @@ int main(int argc, char** argv) {
 #ifndef _WIN32
   // First, before anything here opens a descriptor of its own (closeInheritedDescriptors says why).
   closeInheritedDescriptors();
+#else
+  // First, so a renderer's channel is let go of as early as possible (closeInheritedMojoPipes).
+  closeInheritedMojoPipes();
 #endif
 #ifdef _WIN32
   // A path arrives from the app as UTF-8, and this engine opens files with the C runtime's
