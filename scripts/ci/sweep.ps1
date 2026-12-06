@@ -9,9 +9,21 @@ $ErrorActionPreference = 'Continue'
 if (-not $env:SLIPWAY_WORKSPACE) { throw 'sweep runs inside a Slipway job' }
 $ws = $env:SLIPWAY_WORKSPACE
 
+# The sweep and everything above it (the step's shell, the runner) are never this job's leftovers,
+# whatever their command lines say.
+$all = @(Get-CimInstance Win32_Process)
+$mine = @{}
+# CIM's ids are UInt32 and $PID is Int32, which a hashtable keeps apart: every id is an [int] here.
+$at = [int]$PID
+while ($at -gt 0 -and -not $mine.ContainsKey($at)) {
+  $mine[$at] = $true
+  $parent = $all | Where-Object { [int]$_.ProcessId -eq $at } | Select-Object -First 1
+  $at = if ($parent) { [int]$parent.ParentProcessId } else { 0 }
+}
+
 function Left {
   Get-CimInstance Win32_Process | Where-Object {
-    $_.ProcessId -ne $PID -and (
+    -not $mine.ContainsKey([int]$_.ProcessId) -and (
       ($_.ExecutablePath -and $_.ExecutablePath.StartsWith($ws, [StringComparison]::OrdinalIgnoreCase)) -or
       ($_.CommandLine -and $_.CommandLine.IndexOf($ws, [StringComparison]::OrdinalIgnoreCase) -ge 0))
   }

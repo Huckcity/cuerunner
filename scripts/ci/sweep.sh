@@ -9,9 +9,22 @@
 set -uo pipefail
 : "${SLIPWAY_WORKSPACE:?sweep runs inside a Slipway job}"
 
+# The sweep and everything above it (the step's shell, the runner) are never this job's leftovers,
+# whatever their command lines say.
+mine=" $$ "
+pid=$$
+while [ "$pid" -gt 1 ] 2>/dev/null; do
+  pid="$(ps -o ppid= -p "$pid" | tr -d ' ')"
+  [ -n "$pid" ] || break
+  mine="$mine$pid "
+done
+
+# The path reaches awk through its environment, not its arguments: an argument would put the path
+# on awk's own command line, and the sweep would find itself.
 left() {
-  ps -axo pid=,command= | awk -v ws="$SLIPWAY_WORKSPACE" -v me="$$" '
-    { pid = $1; $1 = ""; if (pid != me && index($0, ws) > 0) print pid "\t" substr($0, 2) }'
+  ps -axo pid=,command= | SWEEP_MINE="$mine" awk '
+    { pid = $1; $1 = ""
+      if (index(ENVIRON["SWEEP_MINE"], " " pid " ") == 0 && index($0, ENVIRON["SLIPWAY_WORKSPACE"]) > 0) print pid "\t" substr($0, 2) }'
 }
 
 found="$(left)"

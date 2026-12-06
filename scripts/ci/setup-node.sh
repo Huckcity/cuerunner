@@ -45,6 +45,17 @@ version="${file#node-}"
 version="${version%-"$platform".tar.gz}"
 home="$cache/node/$version-$platform"
 
+# The macOS runner takes more than one job at a time, so two jobs can want the same Node at once: one
+# fetches it under a lock (mkdir is atomic) while the other waits, and a lock left by a job that died
+# is broken after ten minutes.
+lock="$cache/tmp/lock-$version-$platform"
+waited=0
+until mkdir "$lock" 2>/dev/null; do
+  if [ -n "$(find "$lock" -maxdepth 0 -mmin +10 2>/dev/null)" ]; then rm -rf "$lock"; continue; fi
+  [ "$waited" -ge 600 ] && { echo "setup-node: waited 10 minutes for $lock" >&2; exit 1; }
+  sleep 5; waited=$((waited + 5))
+done
+trap 'rm -rf "$lock"' EXIT
 if [ ! -x "$home/bin/node" ]; then
   echo "setup-node: fetching $file"
   partial="$cache/tmp/$file.$$"
@@ -59,11 +70,13 @@ if [ ! -x "$home/bin/node" ]; then
   rm -rf "$unpack" && mkdir -p "$unpack"
   tar -xzf "$partial" -C "$unpack"
   rm -f "$partial"
+  # Half a Node (a job killed mid-move) is not a Node: only a complete tree is moved into place.
   rm -rf "$home"
-  # A rename, so a job never sees half a Node.
   mv "$unpack/node-$version-$platform" "$home"
   rm -rf "$unpack"
 fi
+rm -rf "$lock"
+trap - EXIT
 
 # npm's cache grows with every lockfile it has seen; past 4 GiB it starts again.
 npm_cache="$cache/npm"

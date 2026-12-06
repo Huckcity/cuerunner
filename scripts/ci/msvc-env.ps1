@@ -3,7 +3,12 @@
 # what ci.yml's "Set up MSVC" and "Locate the ASIO SDK" steps do, for a runner that has no `cmd`
 # shell and writes $SLIPWAY_ENV / $SLIPWAY_PATH instead of $GITHUB_ENV / $GITHUB_PATH.
 #
-#   pwsh -File scripts/ci/msvc-env.ps1
+#   pwsh -File scripts/ci/msvc-env.ps1 [-NoAsio]
+#
+# -NoAsio builds without the SDK even where the machine has one: an installer that links it is
+# withheld until native/audio/third_party/ASIO-AGREEMENT.md records Steinberg's agreement, so a
+# packaging job makes the installer that can ship.
+param([switch]$NoAsio)
 $ErrorActionPreference = 'Stop'
 if (-not $env:SLIPWAY_ENV -or -not $env:SLIPWAY_PATH) { throw 'msvc-env runs inside a Slipway job' }
 
@@ -31,7 +36,12 @@ Write-Host "MSVC from $install"
 # SDK): a runner with an SDK builds with ASIO, one without builds without it and says so.
 $asio = $env:CUERUNNER_ASIO_SDK
 if (-not $asio -and (Test-Path 'C:\asio-sdk\ASIOSDK\common\asio.h')) { $asio = 'C:\asio-sdk\ASIOSDK' }
-if ($asio) {
+if ($NoAsio) {
+  # scripts/asio-sdk.mjs reads this variable and nothing else, so an empty one is an SDK-less build
+  # even on a machine whose own environment names one.
+  Add-Content -Encoding utf8 -Path $env:SLIPWAY_ENV -Value 'CUERUNNER_ASIO_SDK='
+  Write-Host 'Building without the ASIO SDK (-NoAsio), whatever this machine has'
+} elseif ($asio) {
   Add-Content -Encoding utf8 -Path $env:SLIPWAY_ENV -Value "CUERUNNER_ASIO_SDK=$asio"
   Write-Host "Using the ASIO SDK at $asio"
 } else {
