@@ -44,4 +44,4 @@ jobs:
         shell: pwsh
         run: '"CUERUNNER_AUDIO_BIN=$env:RUNNER_TEMP\cuerunner-no-such-engine" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV'
       - name: Renderer crash, eight times
-        run: npm run test:e2e -- e2e/reliability.spec.ts --grep "renderer crash" --repeat-each 8 --retries 0
+        run: npm run test:e2e -- e2e/reliability.spec.ts --grep=recovers --repeat-each=8 --retries=0
