@@ -200,6 +200,10 @@ jobs:
     timeout: 60m
     env:
       CUERUNNER_AUDIO_BACKEND: silent
+      # The runner is a service, so Chromium has no GPU it can use: its try at the hardware GPU dies
+      # at every launch and the fallback is a race a GPU case can lose. The suite sends it straight to
+      # SwiftShader instead (e2e/helpers.ts softwareGl), as the Linux container draws in software.
+      CUERUNNER_E2E_GL: swiftshader
     steps:
       - uses: slipway/checkout@v1
       - name: Node 24 in the runner's cache
