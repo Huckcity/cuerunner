@@ -144,7 +144,10 @@ jobs:
     matrix:
       node: ["24", "26"]
     container:
-      image: node:${{ matrix.node }}-bookworm
+      # Debian 13: this lane compiles `midi` against Electron's own V8 headers, and Electron 45's
+      # do not compile with bookworm's GCC 12 (GitHub's ubuntu-24.04 has GCC 13). The other lanes
+      # build only for Node and stay on bookworm.
+      image: node:${{ matrix.node }}-trixie
     steps:
       - uses: slipway/checkout@v1
       - name: ALSA headers
