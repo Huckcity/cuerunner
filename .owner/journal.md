@@ -293,3 +293,15 @@ Learned:
 - `/tmp/*.md` from yesterday's session held its unrecorded decision (now in decisions.md).
 
 Next: finish #54 (read the three-way proof, merge), merge main into #47 and require its Windows lane green, merge #56 and #52, then release v0.19.0 through the gate and check the served `latest-mac.yml` floor. Weekly report on #17 tomorrow.
+
+## 2026-12-06 (manual session, interim): CI moving to Slipway's self-hosted pools
+
+Adam's decision of today (decisions.md 2026-12-06) reverses 2026-11-29: CI runs on Slipway, on his linux (desktop, ubox), macos (Mac mini) and windows (NUC) pools. Work is on `ci/slipway-self-hosted` (no PR yet); this entry is pushed early in case the session stops.
+
+Done so far:
+- Decision recorded, charter rewritten, `scripts/public-runners.test.ts` rewritten to the new rule: no GitHub job names a self-hosted label (every `runs-on` a hosted image); every Slipway job names exactly one of the three pools, never the hosted one; Mac and Windows jobs pin the silent audio backend, end with a sweep, and install nothing system-wide.
+- `.slipway/ci.yaml`: 15 jobs (typecheck, unit-test on linux/macos/windows x Node 24/26, electron-install, e2e linux/windows, integration, native, native-tsan). Node and the npm/Electron caches live in the runner's cache dir (`scripts/ci/setup-node.{sh,ps1}`), MSVC is found per job (`msvc-env.ps1`), and each Mac/Windows job ends by killing anything still running from its workspace (`sweep.{sh,ps1}`).
+- Also ported: soak (manual; the GitHub night keeps publishing), package (Linux AppImage/deb and the unsigned Windows installer, feed digests and SHA256SUMS, publishes nothing), records, integration-hardware and integration-vendor (manual).
+- GitHub keeps the Linux lanes for fork PRs only, the macOS e2e (#57: the Mac runner lives in Adam's own login session, so an e2e there opens windows on his screen), the signed release (#58 lists the secrets Slipway would need) and Pages.
+- Proof run ci-proof `run_01M95JV5QXVAF9438S3DBW1W0Y`: green on linux (typecheck, unit 24/26, electron-install, e2e 15m47s, integration, native, native-tsan) and macos (unit 24/26, ~1.5 min each). Windows e2e: 514 passed, one real spec failure (the NUC's service session loses Chromium's GPU process at every launch, the app logs it, and `failure-reporting.spec.ts:46` assumed an empty log; fixed spec-side), one flake in the GPU mask case being repeated on the NUC now.
+- #54: the three-way diag (47627140549) is red for the unfixed engine, red for the first fix, green for the redesign with 8/8 renderer recoveries. Its only non-green lane is a cancelled Mac e2e.

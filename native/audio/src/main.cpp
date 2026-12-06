@@ -28,6 +28,14 @@
 #ifndef _WIN32
 #include <dirent.h>
 #include <unistd.h>
+#else
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <condition_variable>
+#include <cstdint>
+#include <mutex>
+#include <string_view>
 #endif
 
 namespace {
@@ -200,6 +208,84 @@ void closeInheritedDescriptors() {
   }
   for (const int fd : inherited) close(fd);
 }
+#else
+// Whether a pipe's name, as GetFileInformationByHandleEx gives it (`\LOCAL\mojo.2476.6136.118…`
+// for Chromium's), is one end of a Mojo channel.
+bool isMojoPipeName(std::wstring_view name) {
+  return name.find(L"\\mojo.") != std::wstring_view::npos;
+}
+
+// Whether `handle` is one end of a Mojo channel. It can block: a query on a handle opened for
+// synchronous I/O waits while another process sharing that handle is inside a call on it.
+bool isMojoPipe(HANDLE handle) {
+  if (GetFileType(handle) != FILE_TYPE_PIPE) return false;
+  alignas(FILE_NAME_INFO) unsigned char buffer[sizeof(FILE_NAME_INFO) + 512 * sizeof(WCHAR)];
+  if (!GetFileInformationByHandleEx(handle, FileNameInfo, buffer, sizeof buffer)) return false;
+  const auto* info = reinterpret_cast<const FILE_NAME_INFO*>(buffer);
+  return isMojoPipeName(std::wstring_view(info->FileName, info->FileNameLength / sizeof(WCHAR)));
+}
+
+// Every end of a Chromium Mojo channel the engine inherited, closed; nothing else is touched.
+//
+// The Windows form of closeInheritedDescriptors (#53). libuv starts every child with handle
+// inheritance on and no list of the handles meant, so the engine inherits whatever Electron's main
+// has marked inheritable at that instant. While Chromium launches a process of its own, that
+// includes one end of the new process's Mojo channel. The app spawns the engine as the window's
+// renderer launches, and on a hosted Windows runner with Electron 45 the engine held a renderer's
+// channel in 4 runs of 8. A renderer that then died was never seen to die: no render-process-gone,
+// no reload, no explanation, and the engine not told to silence.
+//
+// Only what was inherited is looked at, which is what carries the inherit flag (the engine opens
+// nothing inheritable), apart from stdio; and of that, only Mojo pipes are closed. A query on one
+// of main's synchronous handles can wait for as long as main is inside a call on it: one did, on
+// every run, and held the first version of this scan short of the Mojo handle. So each handle is
+// asked about on a thread of its own and given 250 ms; a handle that does not answer is left as it
+// is, and its thread with it. All of it runs beside startup, which waits for none of it.
+void closeInheritedMojoPipes() {
+  std::thread([] {
+    const HANDLE stdio[] = {GetStdHandle(STD_INPUT_HANDLE), GetStdHandle(STD_OUTPUT_HANDLE),
+                            GetStdHandle(STD_ERROR_HANDLE)};
+    DWORD expected = 0;
+    if (!GetProcessHandleCount(GetCurrentProcess(), &expected)) expected = 0;
+    std::vector<HANDLE> inherited;
+    // Handle values are multiples of four. Stop once every handle there was has been seen, with
+    // room for the engine's own opened meanwhile, or at a value no table this size reaches.
+    DWORD seen = 0;
+    for (uintptr_t value = 4; value < (uintptr_t{1} << 20) && seen < expected + 512; value += 4) {
+      HANDLE handle = reinterpret_cast<HANDLE>(value);
+      DWORD flags = 0;
+      if (!GetHandleInformation(handle, &flags)) continue;
+      ++seen;
+      if (!(flags & HANDLE_FLAG_INHERIT)) continue;
+      if (handle == stdio[0] || handle == stdio[1] || handle == stdio[2]) continue;
+      inherited.push_back(handle);
+    }
+    struct Answer {
+      std::mutex lock;
+      std::condition_variable ready;
+      bool given = false;
+      bool mojo = false;
+    };
+    DWORD closed = 0;
+    for (HANDLE handle : inherited) {
+      auto answer = std::make_shared<Answer>();
+      std::thread([answer, handle] {
+        const bool mojo = isMojoPipe(handle);
+        std::lock_guard<std::mutex> hold(answer->lock);
+        answer->mojo = mojo;
+        answer->given = true;
+        answer->ready.notify_one();
+      }).detach();
+      std::unique_lock<std::mutex> hold(answer->lock);
+      if (answer->ready.wait_for(hold, std::chrono::milliseconds(250), [&] { return answer->given; }) &&
+          answer->mojo) {
+        CloseHandle(handle);
+        ++closed;
+      }
+    }
+    if (closed > 0) std::fprintf(stderr, "[cuerunner-audio] let go of %lu inherited Mojo pipe(s)\n", closed);
+  }).detach();
+}
 #endif
 
 }  // namespace
@@ -208,6 +294,9 @@ int main(int argc, char** argv) {
 #ifndef _WIN32
   // First, before anything here opens a descriptor of its own (closeInheritedDescriptors says why).
   closeInheritedDescriptors();
+#else
+  // First, so a renderer's channel is let go of as early as possible (closeInheritedMojoPipes).
+  closeInheritedMojoPipes();
 #endif
 #ifdef _WIN32
   // A path arrives from the app as UTF-8, and this engine opens files with the C runtime's

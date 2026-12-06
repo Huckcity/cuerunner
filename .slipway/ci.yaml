@@ -214,6 +214,13 @@ jobs:
       - name: Make sure Electron's binary arrived
         shell: pwsh
         run: node scripts/ci/ensure-electron-binary.cjs
+      # The native lane runs on Linux only, so this is where the engine proves on Windows that it
+      # keeps nothing it inherited from Electron's main by accident: a renderer's Mojo pipe, which
+      # left a killed renderer unnoticed (#53). The suite's renderer-crash test depends on it.
+      # GitHub's Mac e2e lane runs the same test for the descriptors of #51.
+      - name: The engine keeps nothing it inherited
+        shell: pwsh
+        run: node scripts/ensure-native.mjs && node native/audio/tests/inherited-fds.mjs
       - name: E2E tests
         shell: pwsh
         run: npm run test:e2e

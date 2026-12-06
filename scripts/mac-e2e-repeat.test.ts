@@ -61,7 +61,7 @@ describe('the Mac e2e repeat workflow', () => {
   })
 
   it("runs the suite with the Mac lane's own steps and Node", () => {
-    expect(macSteps(repeatJob)).toEqual(['actions/checkout@v7', 'actions/setup-node@v7', 'npm ci --legacy-peer-deps', 'npm run test:e2e'])
+    expect(macSteps(repeatJob)).toEqual(['actions/checkout@v7', 'actions/setup-node@v7', 'npm ci --legacy-peer-deps', 'node scripts/ensure-native.mjs && node native/audio/tests/inherited-fds.mjs', 'npm run test:e2e'])
     expect(macSteps(repeatJob)).toEqual(macSteps(ciJob))
     const node = (job: string) => /node-version: (\S+)/.exec(job)?.[1]
     expect(node(repeatJob)).toBe(node(ciJob))

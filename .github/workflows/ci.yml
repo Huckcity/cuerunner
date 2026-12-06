@@ -176,6 +176,14 @@ jobs:
 
       - run: npm ci --legacy-peer-deps
 
+      # The native lane runs on Linux only, so this is where the engine proves on macOS that it
+      # keeps nothing it inherited from Electron's main by accident: the descriptors #51 closes.
+      # The suite's renderer-crash test depends on it. The Windows e2e lane on Slipway runs the
+      # same test for the Mojo pipes of #53.
+      - name: The engine keeps nothing it inherited
+        shell: bash
+        run: node scripts/ensure-native.mjs && node native/audio/tests/inherited-fds.mjs
+
       - name: E2E tests
         run: npm run test:e2e
 
