@@ -194,6 +194,11 @@ async function typeInto(page: Page, label: string, value: string, nth = 0): Prom
 }
 
 test.describe('on the GPU', () => {
+  // One app for the whole block, and the cases build on each other's rows: a case that fails
+  // leaves the next ones nothing to click. In order, then, and a retry runs the block again
+  // from its first case rather than the rest of it against a fresh app with no rows (#55).
+  test.describe.configure({ mode: 'serial' })
+
   let app: ElectronApplication
   let page: Page
   let output: Page
@@ -302,13 +307,23 @@ test.describe('on the GPU', () => {
     await page.locator('.btn-go').click()
     await until(async () => near(await centre(output), RED), 10_000)
     // The sound is a voice while the picture plays; the probe after it ends names the reason
-    // if the engine could not read it.
-    // Asked while the picture plays, and not waited on before the picture is: the engine's
-    // answer can take longer than the red second of the file does.
-    const voices = engineCues(app)
+    // if the engine could not read it. Asked every 50 ms from the first red frame, and not
+    // waited on before the green second, which a slow answer could step over. One answer read
+    // at the first red frame found no voice on a loaded Mac runner (#55), so how long the voice
+    // took to be seen is recorded with the result.
+    const voiceSeenAfter = (async (): Promise<number | null> => {
+      const from = Date.now()
+      while (Date.now() - from < 5_000) {
+        if ((await engineCues(app).catch(() => [])).length === 1) return Date.now() - from
+        await new Promise(resolve => setTimeout(resolve, 50))
+      }
+      return null
+    })()
     await until(async () => near(await centre(output), GREEN), 10_000)
     await expectDecodes(page, RED_GREEN_MOV)
-    expect((await voices).length).toBe(1)
+    const seenAfter = await voiceSeenAfter
+    expect(seenAfter, 'the movie played without its sound ever being an engine voice').not.toBeNull()
+    test.info().annotations.push({ type: 'voice', description: `an engine voice ${seenAfter} ms after the first red frame` })
     await until(async () => near(await centre(output), BLACK, 8), 10_000)
     // Out of the way of the rows the cases after this one count on.
     await row.click()
