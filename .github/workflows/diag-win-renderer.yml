@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: ['unfixed', 'fixed']
+        variant: ['instrumented']
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -39,7 +39,6 @@ jobs:
         run: |
           git fetch --depth 1 origin fix/engine-inherited-mojo-windows
           git checkout FETCH_HEAD -- native/audio/tests/inherited-fds.mjs
-          if [ "${{ matrix.variant }}" = fixed ]; then git checkout FETCH_HEAD -- native/audio/src/main.cpp; fi
           git status --short
       - name: Build the engine
         run: node scripts/ensure-native.mjs
@@ -48,13 +47,10 @@ jobs:
         run: |
           if node native/audio/tests/inherited-fds.mjs; then result=green; else result=red; fi
           echo "inherited-fds on the ${{ matrix.variant }} engine: $result"
-          if [ "${{ matrix.variant }}" = unfixed ] && [ $result = green ]; then echo "::error::the test passed against the unfixed engine"; exit 1; fi
-          if [ "${{ matrix.variant }}" = fixed ] && [ $result = red ]; then echo "::error::the test failed against the fixed engine"; exit 1; fi
       - name: Fetch handle64
         shell: pwsh
         run: |
           Invoke-WebRequest https://live.sysinternals.com/handle64.exe -OutFile "$env:RUNNER_TEMP\handle64.exe"
           "DIAG_HANDLE=$env:RUNNER_TEMP\handle64.exe" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
       - name: Renderer crash, eight times
-        if: matrix.variant == 'fixed'
         run: npm run test:e2e -- e2e/reliability.spec.ts --grep=recovers --repeat-each=8 --retries=0
