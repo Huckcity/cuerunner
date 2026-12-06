@@ -261,6 +261,16 @@ jobs:
             }
           "
 
+      # `midi` built for the Electron the app ships, the packager's way, and loaded in it. No
+      # other PR lane does this (`npm ci` builds it for Node, and the e2e lanes run without MIDI),
+      # so Electron 45 broke the release build twice with every lane here green: node-abi had no
+      # ABI for it, then nan did not compile against its V8. scripts/midi-in-electron.mjs.
+      - name: Fetch the Electron headers
+        run: node scripts/electron-headers.mjs
+
+      - name: MIDI builds and loads in the shipped Electron
+        run: node scripts/midi-in-electron.mjs
+
   # The app ships for Windows, macOS and Linux, so the interface is exercised on all
   # three. The Windows lane matters most of all — it is the platform the product is for.
   # `label` is the lane's name (the job's,
