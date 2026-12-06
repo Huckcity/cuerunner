@@ -1,0 +1,128 @@
+/* The cues that are seen: pictures on a screen, and lights. See picture*.tsx. */
+
+/* ── In a sentence ───────────────────────────────────────────────────────── */
+
+/* The words of a text cue, typed where they stand in the sentence. */
+.rd-pc-words { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 6px; padding: 8px 11px; min-height: 40px; max-height: 240px; field-sizing: content; resize: vertical; font: 600 16px/1.45 var(--rd-ui); color: var(--rd-ink); background: var(--rd-wash); border: 1px solid var(--rd-rule); border-radius: 9px; }
+.rd-pc-words::placeholder { color: var(--rd-faint); font-weight: 500; }
+.rd-pc-words:focus { background: var(--rd-page); }
+.rd-sentence-sub .rd-pc-words { font-size: 14.5px; }
+
+/* A word that still has to be chosen, or names something that is gone. */
+
+/* The cross that takes a sentence out again. */
+
+/* The number a move is known by, on the stage and on its sentence. */
+.rd .rd-pc-stop { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 7px; border-radius: 50%; font-size: 11.5px; font-weight: 700; line-height: 1; color: var(--rd-soft); box-shadow: inset 0 0 0 1.5px var(--rd-rule); vertical-align: 1px; }
+.rd .rd-pc-stop:hover { color: var(--rd-blue); box-shadow: inset 0 0 0 1.5px var(--rd-blue); }
+.rd .rd-pc-stop[data-on='true'] { background: var(--rd-blue); color: var(--rd-page); box-shadow: none; }
+
+/* ── The picture of the screen ───────────────────────────────────────────── */
+
+.rd-pc-stage { position: relative; display: flex; flex-direction: column; align-items: center; padding: 20px; overflow: hidden; background: radial-gradient(120% 90% at 50% 0%, var(--rd-lift) 0%, var(--rd-page) 78%); }
+.rd-pc-screen { position: relative; background: #000; box-shadow: 0 0 0 1px color-mix(in srgb, var(--rd-ink) 26%, transparent); }
+.rd-pc-clip { position: absolute; inset: 0; overflow: hidden; }
+.rd-pc-pic { position: absolute; overflow: hidden; }
+.rd-pc-pic-in { position: absolute; }
+.rd-pc-media { display: block; width: 100%; height: 100%; object-fit: fill; pointer-events: none; user-select: none; }
+.rd-pc-none { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12.5px; font-weight: 600; color: var(--rd-faint); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--rd-ink) 9%, transparent) 0 7px, transparent 7px 14px); }
+
+.rd-pc-frame { position: absolute; box-shadow: 0 0 0 1.5px var(--rd-blue); cursor: move; touch-action: none; }
+.rd-pc-frame:focus-visible { outline: 2px solid var(--rd-ink); outline-offset: 3px; }
+.rd-pc-handle { position: absolute; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 3px; background: var(--rd-page); box-shadow: inset 0 0 0 2px var(--rd-blue); cursor: nwse-resize; touch-action: none; }
+.rd-pc-handle:hover { background: var(--rd-blue); }
+.rd-pc-knob { border-radius: 50%; cursor: grab; }
+.rd .rd-pc-ghost { position: absolute; padding: 0; border: 1.5px dashed color-mix(in srgb, var(--rd-ink) 45%, transparent); }
+.rd .rd-pc-ghost:hover { border-color: var(--rd-blue); }
+.rd-pc-ghost span { position: absolute; left: 3px; top: 2px; padding: 0 5px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1.5; color: var(--rd-ink); background: color-mix(in srgb, var(--rd-page) 78%, transparent); }
+.rd-pc-said { margin: 10px 0 -6px; font-size: 12.5px; line-height: 1.4; text-align: center; color: var(--rd-warn); }
+
+/* The whole file, with the part that is kept. */
+.rd-pc-whole { position: relative; background: #000; }
+.rd-pc-shade { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.rd-pc-shade i { position: absolute; box-shadow: 0 0 0 999px rgba(5, 7, 14, 0.7); }
+.rd-pc-kept { position: absolute; box-shadow: 0 0 0 1.5px var(--rd-blue); cursor: move; touch-action: none; }
+.rd-pc-kept i { position: absolute; background: var(--rd-blue); border-radius: 3px; touch-action: none; }
+.rd-pc-kept i[data-edge='top'], .rd-pc-kept i[data-edge='bottom'] { left: 50%; width: 30px; height: 6px; margin-left: -15px; cursor: ns-resize; }
+.rd-pc-kept i[data-edge='left'], .rd-pc-kept i[data-edge='right'] { top: 50%; width: 6px; height: 30px; margin-top: -15px; cursor: ew-resize; }
+.rd-pc-kept i[data-edge='top'] { top: -3px; } .rd-pc-kept i[data-edge='bottom'] { bottom: -3px; }
+.rd-pc-kept i[data-edge='left'] { left: -3px; } .rd-pc-kept i[data-edge='right'] { right: -3px; }
+.rd-pc-kept i[data-edge*='-'] { width: 11px; height: 11px; }
+.rd-pc-kept i[data-edge^='top-'] { top: -5px; } .rd-pc-kept i[data-edge^='bottom-'] { bottom: -5px; }
+.rd-pc-kept i[data-edge$='-left'] { left: -5px; } .rd-pc-kept i[data-edge$='-right'] { right: -5px; }
+.rd-pc-kept i[data-edge='top-left'], .rd-pc-kept i[data-edge='bottom-right'] { cursor: nwse-resize; }
+.rd-pc-kept i[data-edge='top-right'], .rd-pc-kept i[data-edge='bottom-left'] { cursor: nesw-resize; }
+
+/* Under an instrument: what can be done with it, and what it says. */
+.rd-pc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--rd-rule); min-height: 26px; }
+.rd-pc-foot:empty { display: none; }
+.rd-pc-gap { flex: 1; }
+.rd-pc-facts { font-size: 12.5px; color: var(--rd-soft); font-variant-numeric: tabular-nums; }
+.rd .rd-pc-chip { height: 26px; padding: 0 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--rd-soft); box-shadow: inset 0 0 0 1px var(--rd-rule); white-space: nowrap; }
+.rd .rd-pc-chip:hover:not(:disabled) { color: var(--rd-ink); box-shadow: inset 0 0 0 1px var(--rd-faint); }
+.rd .rd-pc-chip[data-on='true'] { background: var(--rd-blue-wash); color: var(--rd-blue); box-shadow: none; }
+.rd .rd-pc-chip-warn { color: var(--rd-warn); background: var(--rd-warn-wash); box-shadow: none; }
+.rd-pc-foot .rd-slide { flex: 1; min-width: 0; font-size: 12.5px; color: var(--rd-ink); padding: 0; }
+.rd-pc-foot .rd-slide input { flex: 1; min-width: 60px; width: auto; }
+.rd-pc-seek { flex: 1; min-width: 80px; accent-color: var(--rd-ok); }
+
+/* ── Editors that open under a word ──────────────────────────────────────── */
+
+.rd-pc-crop { display: grid; grid-template-columns: auto auto; gap: 4px 10px; align-items: center; padding: 2px 4px; }
+.rd-pc-crop label { display: contents; }
+.rd-pc-crop .rd-num-edit input { width: 64px; }
+
+.rd-pc-fonts button { font-size: 15px; }
+.rd-pc-fonts .rd-text-edit { margin-top: 4px; }
+.rd-pc-fonts .rd-text-edit input { width: 200px; }
+
+.rd-pc-ink { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 50%; box-shadow: 0 0 0 1px color-mix(in srgb, var(--rd-ink) 35%, transparent); vertical-align: -1px; }
+.rd-pc-inks { display: grid; grid-template-columns: repeat(6, 26px); gap: 7px; padding: 4px; }
+.rd .rd-pc-inks button { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rd-ink) 30%, transparent); }
+.rd .rd-pc-inks button[data-on='true'] { box-shadow: 0 0 0 2px var(--rd-lift), 0 0 0 4px var(--rd-blue); }
+.rd-pc-inks input[type='color'] { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: conic-gradient(#ff3b30, #ffd60a, #34c759, #32d5ff, #3b6cff, #ff5fa2, #ff3b30); cursor: pointer; }
+.rd-pc-inks input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
+.rd-pc-inks input[type='color']::-webkit-color-swatch { border: 0; border-radius: 50%; opacity: 0; }
+
+/* Nine places on a screen. */
+.rd-pc-nine { display: grid; grid-template-columns: repeat(3, 34px); gap: 4px; padding: 6px; border-radius: 8px; background: var(--rd-wash); }
+.rd .rd-pc-nine button { height: 22px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--rd-rule); background: var(--rd-lift); }
+.rd .rd-pc-nine button:hover { box-shadow: inset 0 0 0 1.5px var(--rd-blue); }
+.rd .rd-pc-nine button[data-on='true'] { background: var(--rd-blue); box-shadow: none; }
+
+/* The shape of a fade. */
+.rd-pc-shape { display: inline-flex; flex-direction: column; gap: 6px; }
+.rd-pc-glyph, .rd-pc-wave { display: inline-block; height: 13px; margin-right: 8px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.rd-pc-glyph { width: 20px; }
+.rd-pc-wave { width: 32px; }
+.rd-tok > .rd-pc-wave { width: 26px; height: 11px; margin-right: 5px; vertical-align: -1px; }
+.rd-pc-plot { display: block; border-radius: 8px; background: var(--rd-wash); box-shadow: inset 0 0 0 1px var(--rd-rule); overflow: visible; touch-action: none; }
+.rd-pc-plot-even { stroke: var(--rd-rule); stroke-dasharray: 3 4; }
+.rd-pc-plot-curve { fill: none; stroke: var(--rd-blue); stroke-width: 2; }
+.rd-pc-plot-arm { stroke: var(--rd-faint); }
+.rd-pc-plot-handle { fill: var(--rd-lift); stroke: var(--rd-blue); stroke-width: 2; cursor: grab; }
+
+/* What is on stage after a light cue: light, what of it, how much, and where it came from. */
+.rd-pc-sheet { display: grid; grid-template-columns: auto auto auto auto; gap: 0 12px; max-height: 250px; overflow-y: auto; padding: 2px 6px; font-size: 13.5px; }
+.rd-pc-sheet > span { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; padding: 4px 0; border-top: 1px solid var(--rd-rule); }
+.rd-pc-sheet > span:first-child { border-top: 0; }
+.rd-pc-sheet b { font-weight: 600; }
+.rd-pc-sheet span span { color: var(--rd-soft); font-variant-numeric: tabular-nums; }
+.rd-pc-sheet em { font-style: normal; color: var(--rd-faint); }
+
+/* Which channel of a video's sound goes to which output. */
+.rd-pc-grid-scroll { overflow-x: auto; padding: 10px 12px 12px; }
+.rd-pc-grid { border-collapse: separate; border-spacing: 3px; }
+.rd-pc-grid th { font-size: 11.5px; font-weight: 600; color: var(--rd-faint); font-variant-numeric: tabular-nums; }
+.rd-pc-grid tbody th { text-align: left; padding-right: 8px; white-space: nowrap; color: var(--rd-soft); }
+.rd-pc-grid td { padding: 0; }
+.rd .rd-pc-grid button { display: block; width: 26px; height: 26px; border-radius: 6px; background: var(--rd-wash); box-shadow: inset 0 0 0 1px var(--rd-rule); position: relative; }
+.rd .rd-pc-grid button:hover { box-shadow: inset 0 0 0 1.5px var(--rd-faint); }
+.rd-pc-grid button i { position: absolute; inset: 4px; border-radius: 3px; background: var(--rd-blue); }
+.rd .rd-pc-grid button[data-chosen='true'] { box-shadow: inset 0 0 0 2px var(--rd-ink); }
+
+/* How the cue's last run went. */
+.rd-pc-ran { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 0 2px; font-size: 13px; line-height: 1.45; color: var(--rd-soft); overflow-wrap: anywhere; }
+.rd-pc-ran i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--rd-ok); }
+.rd-pc-ran[data-failed='true'] { color: var(--rd-ink); }
+.rd-pc-ran[data-failed='true'] i { background: var(--rd-bad); }

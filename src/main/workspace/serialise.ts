@@ -174,5 +174,12 @@ export function serialiseWorkspace(
     // a workspace-relative route can describe has no business on disk (AD-10).
     return { ...cue, filePath: media.path, media }
   })
-  return JSON.stringify(savedShape({ ...workspace, cues }), null, 2)
+  // The script is a file beside the show as the audio is, and is written the same way: by its
+  // route from the show's folder when it lives there, so the show opens on another machine
+  // with its script still found.
+  const held = workspace.showSettings
+  const showSettings = held && held.script && held.script.path !== '' && isAbsolute(held.script.path)
+    ? { ...held, script: { ...held.script, path: storedMediaPath(held.script.path, workspaceDir) } }
+    : held
+  return JSON.stringify(savedShape({ ...workspace, showSettings, cues }), null, 2)
 }

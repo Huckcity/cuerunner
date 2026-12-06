@@ -5,7 +5,8 @@ import {
   faderLabel,
   highestWinsActive,
   membershipWrite,
-  ridesWrite
+  ridesWrite,
+  takesAssignment
 } from '../utils/desk'
 import { sendDeskMessage, type DeskSendResult } from './deskSend'
 import { sceneChanges, type DeskChange, type DeskState } from '../utils/scenes'
@@ -224,7 +225,10 @@ async function writeChanges(
     // failure: there is nothing to fail, and the record is left alone.
     if (send === null) continue
     if ('error' in send) {
-      outcome.refusals.push(`${where}: ${send.error}`)
+      // A desk with no assignment message at all is not refusing anything: the fader a
+      // channel sits on is a fact of this app's grid, and the mute is the whole recall. Only
+      // a desk that does take assignments can have a gap worth a line in the log.
+      if (write.kind === 'mute' || takesAssignment(show.desk)) outcome.refusals.push(`${where}: ${send.error}`)
       continue
     }
     attempts.push({ write, message: send.message })

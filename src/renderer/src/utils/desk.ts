@@ -299,6 +299,19 @@ export function channelMutes(channelIndex: number, desk: DeskSettings): ChannelM
 }
 
 /**
+ * Whether this show's desk can be told which fader a channel is on at all. OSC, the app's own
+ * note arrangement and an SQ on a MIDI port have no such message, and never will for this show:
+ * a recall there is mutes and nothing else, which is the whole of what that desk was set up to
+ * take.
+ */
+export function takesAssignment(desk: DeskSettings): boolean {
+  if (desk.kind !== 'midi' && desk.kind !== 'midi-tcp') return false
+  if (desk.profile === 'avantis') return true
+  // An SQ takes its assignment on its own control service, which a MIDI port does not reach.
+  return desk.profile === 'sq' && desk.kind === 'midi-tcp'
+}
+
+/**
  * A fader's membership write: placing one channel on it, or taking the channel off.
  *
  * Each profile has its own route, and the two that have one could hardly be less alike —

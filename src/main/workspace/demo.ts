@@ -49,6 +49,17 @@ export async function materialiseDemoAssets(
     cue.filePath = destination
   }
 
+  // The script beside the show comes out with it, for the same reason the audio does: the
+  // window opens the demo with no path of its own, so a relative route has nothing to be
+  // relative to.
+  const script = workspace.showSettings?.script
+  if (script && script.path !== '' && !isAbsolute(script.path)) {
+    const destination = join(destDir, basename(script.path))
+    await mkdir(destDir, { recursive: true })
+    await copyFile(join(sourceDir, script.path), destination)
+    script.path = destination
+  }
+
   return workspace
 }
 

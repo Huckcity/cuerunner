@@ -1,0 +1,28 @@
+/* What a cue's details are made of. See parts.tsx. */
+.rd-lines { background: var(--rd-page); border: 1px solid var(--rd-rule); border-radius: 12px; padding: 4px 16px; }
+.rd-line { margin: 0; padding: 9px 0 8px; font-size: 15px; line-height: 1.9; }
+.rd-line + .rd-line { border-top: 1px solid var(--rd-rule); }
+.rd-line[data-dim='true'] { color: var(--rd-soft); }
+.rd-adder { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 0 2px; color: var(--rd-faint); }
+.rd-adder > .rd-ico { width: 14px; height: 14px; margin-right: 2px; }
+.rd .rd-adder button { padding: 3px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--rd-soft); }
+.rd .rd-adder .rd-adder-open { display: inline-flex; align-items: center; gap: 7px; padding-left: 2px; color: var(--rd-faint); }
+.rd-adder-open .rd-ico { width: 14px; height: 14px; }
+.rd .rd-adder button:hover { background: var(--rd-blue-wash); color: var(--rd-blue); }
+.rd-instrument { border-radius: 12px; overflow: hidden; background: var(--rd-page); color: var(--rd-ink); border: 1px solid var(--rd-rule); }
+
+/* How the last run went. */
+.rd-ran { display: flex; align-items: baseline; gap: 9px; margin: 0; padding: 0 4px; font-size: 13.5px; line-height: 1.5; color: var(--rd-soft); overflow-wrap: anywhere; }
+.rd-ran .rd-lampdot { transform: translateY(-1px); }
+.rd-ran[data-failed='true'] { color: var(--rd-bad); }
+.rd-ran b { font-weight: 700; }
+.rd-ran-back { margin: 0; padding: 12px 14px; max-height: 180px; overflow: auto; font: 13px/1.5 var(--rd-mono, ui-monospace, monospace); color: var(--rd-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* The cross that takes a sentence out, a word still to be chosen, and a fact to look at. */
+.rd-line:has(> .rd-drop) { position: relative; padding-right: 24px; }
+.rd .rd-drop { position: absolute; right: -6px; top: 13px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: var(--rd-faint); }
+.rd .rd-drop:hover { color: var(--rd-bad); background: var(--rd-wash); }
+.rd-drop .rd-ico { width: 12px; height: 12px; }
+.rd .rd-tok:has(> .rd-unset) { background: var(--rd-warn-wash); color: var(--rd-warn); }
+.rd-warn { color: var(--rd-warn); font-weight: 600; }
+.rd-warn .rd-ico { display: inline-block; width: 15px; height: 15px; vertical-align: -2px; margin-right: 7px; }

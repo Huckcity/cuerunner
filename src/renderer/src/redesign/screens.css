@@ -1,0 +1,74 @@
+/* The projectors and TVs the show puts pictures on. See Screens.tsx. */
+
+.rd-sn-first { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 6px; }
+.rd-sn-first .rd-btn { height: 38px; padding: 0 16px !important; font-size: 14.5px !important; }
+
+.rd-sn-add { position: relative; }
+.rd-sn-add .rd-menu { left: auto; right: 0; min-width: 240px; }
+
+.rd-sn-cards { display: flex; flex-direction: column; gap: 14px; }
+.rd-sn-card { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); gap: 22px; align-items: start; padding: 16px; border: 1px solid var(--rd-rule); border-radius: 14px; background: var(--rd-page); }
+.rd-dark .rd-sn-card { background: var(--rd-wash); }
+.rd-sn-card[data-trouble='true'] { border-color: var(--rd-warn); }
+
+/* The picture is set into the page dark in either room, like the waveform: it is what the
+   audience sees. */
+.rd-sn-view { position: relative; max-height: 220px; width: 100%; border-radius: 9px; overflow: hidden; background: var(--rd-sn-black); display: grid; place-items: center; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rd-sn-chalk) 8%, transparent); }
+.rd-sn-view img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.rd-sn-view span { color: var(--rd-sn-dim); font-size: 13px; }
+.rd-sn-view em { position: absolute; left: 8px; bottom: 8px; font-style: normal; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--rd-sn-mark); color: var(--rd-sn-mark-ink); }
+
+.rd-sn-facts { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rd-sn-card .rd-say { font-size: 17.5px; }
+.rd-sn-main { font-weight: 600; }
+.rd-sn-end { white-space: nowrap; font-weight: 400; }
+.rd-sn-card .rd-tok-pop { font-weight: 400; }
+.rd-sn-warn { margin: 0; display: flex; align-items: center; gap: 9px; padding: 7px 8px 7px 12px; border-radius: 10px; background: var(--rd-warn-wash); font-weight: 600; text-align: left; }
+.rd-sn-warn > .rd-ico { color: var(--rd-warn); flex: none; }
+.rd-sn-warn > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rd-sn-bar { margin: -10px 0; }
+.rd-sn-acts { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.rd-sn-acts > span { flex: 1; }
+
+/* A word's editor that is more than a list: a size's presets over its two numbers, a clock's
+   nine places, a curve's slider over what it is for. */
+.rd-sn-size { display: flex; flex-direction: column; gap: 6px; }
+.rd-sn-size .rd-num-edit { padding: 4px 6px 2px; border-top: 1px solid var(--rd-rule); color: var(--rd-soft); }
+.rd-sn-places { display: grid; grid-template-columns: repeat(3, 30px); grid-auto-rows: 20px; gap: 3px; padding: 5px; border-radius: 7px; background: var(--rd-wash); border: 1px solid var(--rd-rule); }
+.rd .rd-sn-places button { border-radius: 4px; background: var(--rd-lift); box-shadow: inset 0 0 0 1px var(--rd-rule); }
+.rd .rd-sn-places button:hover { box-shadow: inset 0 0 0 1.5px var(--rd-blue); }
+.rd .rd-sn-places button[data-on='true'] { background: var(--rd-blue); box-shadow: none; }
+.rd-sn-curve { display: flex; flex-direction: column; gap: 4px; width: 250px; white-space: normal; }
+.rd-sn-curve small { color: var(--rd-soft); font-size: 13px; line-height: 1.4; padding: 0 4px 2px; }
+
+/* Lining a screen up: its picture drawn large, a handle on each corner and each edge. The
+   handles are drawn to be seen over any picture, so they keep their own colours in both rooms. */
+.rd-sn-card { --rd-sn-black: #05070e; --rd-sn-dim: #6a7491; --rd-sn-mark: #ffb729; --rd-sn-mark-ink: #1b1400; --rd-sn-chalk: #ffffff; }
+.rd-sn-card[data-lining='true'] { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.rd-sn-card[data-lining='true'] > .rd-say { line-height: 1.5; }
+.rd-sn-stage { display: grid; place-items: center; padding: 34px; border-radius: 11px; background: var(--rd-sn-black); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rd-sn-chalk) 8%, transparent); user-select: none; }
+.rd-sn-shot { position: relative; width: min(100%, calc(400px * var(--rd-sn-shape))); aspect-ratio: var(--rd-sn-shape); display: grid; place-items: center; }
+.rd-sn-shot > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+.rd-sn-shot > span { color: var(--rd-sn-dim); font-size: 13px; }
+/* The screen's own edge, where the picture would reach left alone. */
+.rd-sn-frame { position: absolute; outline: 1px dashed color-mix(in srgb, var(--rd-sn-chalk) 34%, transparent); }
+.rd-sn-frame > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.rd-sn-quad { fill: none; stroke: var(--rd-sn-chalk); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: 0.85; }
+.rd-sn-band { fill: var(--rd-sn-mark); opacity: 0.1; }
+.rd-sn-soft { fill: none; stroke: var(--rd-sn-mark); stroke-width: 1.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+g[data-on='true'] > .rd-sn-band { opacity: 0.2; }
+
+.rd .rd-sn-h { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--rd-sn-black); border: 2.5px solid var(--rd-sn-chalk); box-shadow: 0 0 0 1.5px var(--rd-sn-black), 0 2px 6px rgba(0, 0, 0, 0.6); cursor: grab; touch-action: none; }
+.rd .rd-sn-h::before { content: ''; position: absolute; inset: -11px; border-radius: 50%; }
+.rd .rd-sn-h:active { cursor: grabbing; }
+.rd .rd-sn-h[data-kind='edge'] { border-radius: 5px; border-width: 2px; }
+.rd .rd-sn-h[data-edge='left'], .rd .rd-sn-h[data-edge='right'] { width: 10px; height: 30px; margin: -15px 0 0 -5px; cursor: ew-resize; }
+.rd .rd-sn-h[data-edge='top'], .rd .rd-sn-h[data-edge='bottom'] { width: 30px; height: 10px; margin: -5px 0 0 -15px; cursor: ns-resize; }
+.rd .rd-sn-h:hover { border-color: var(--rd-sn-mark); }
+.rd .rd-sn-h[data-on='true'] { background: var(--rd-sn-mark); border-color: var(--rd-sn-mark-ink); box-shadow: 0 0 0 2px var(--rd-sn-mark), 0 2px 6px rgba(0, 0, 0, 0.6); }
+.rd .rd-sn-h:focus-visible { outline: 2px solid var(--rd-sn-mark); outline-offset: 3px; }
+.rd-sn-keys { color: var(--rd-faint); font-size: 14px; }
+
+@media (max-width: 900px) {
+  .rd-sn-card { grid-template-columns: minmax(0, 1fr); }
+}

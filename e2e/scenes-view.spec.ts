@@ -496,16 +496,16 @@ test('editing a cell moves the scene, and the desk is told only when asked', asy
     expect(desk.received).toHaveLength(12)
 
     // The press that moves the room: the strip that left the row is closed by its own
-    // number, the one that took its place is opened by its own — and the membership the row
-    // now carries is reported as a gap, because a desk that takes a note on and a note off
-    // has no assignment for Cuerunner to write.
+    // number, the one that took its place is opened by its own. The membership the row now
+    // carries goes nowhere and is not called a gap: a desk that takes a note on and a note
+    // off has no assignment for Cuerunner to write.
     await page.locator('.matrix-scene:not([data-all-closed]) .matrix-recall').click()
     await expect.poll(() => desk.received.length).toBe(14)
     expect(desk.received[12]).toEqual({ address: '/dca/2/on', args: [1] })
     expect(desk.received[13]).toEqual({ address: '/dca/1/on', args: [0] })
+    // An OSC desk has no assignment message at all, so the log does not call the fader a gap.
     await openLogPanel(page)
-    await expect(page.locator('.log-panel')).toContainText('Cannot be told to this desk')
-    await expect(page.locator('.log-panel')).toContainText('OSC takes no assignment')
+    await expect(page.locator('.log-panel')).not.toContainText('Cannot be told to this desk')
 
     // The mutes are done — a second press changes nothing on the wire — but the placement
     // is still owed: an OSC desk takes no assignment, so the record never learns it and

@@ -1,0 +1,69 @@
+/* What every page of the Build room is made of. See page.tsx. */
+
+.rd-page { flex: 1; min-height: 0; overflow-y: auto; background: var(--rd-page); }
+.rd-page-in { max-width: 980px; margin: 0 auto; padding: 30px 40px 60px; display: flex; flex-direction: column; gap: 26px; }
+.rd-page[data-wide='true'] .rd-page-in { max-width: none; }
+
+/* The opening sentence. It is the page's headline and its status at once. */
+.rd-lead { display: flex; align-items: baseline; gap: 14px; }
+.rd-lead p { flex: 1; margin: 0; font-size: 25px; font-weight: 700; line-height: 1.6; letter-spacing: -0.012em; text-wrap: pretty; }
+.rd-lead > .rd-lampdot { width: 12px; height: 12px; transform: translateY(-2px); }
+.rd-lead-aside { flex: none; display: flex; gap: 8px; align-self: center; }
+.rd-lead .rd-tok-pop { font-weight: 400; letter-spacing: 0; }
+
+.rd-lampdot { flex: none; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--rd-faint); }
+.rd-lampdot[data-level='ok'] { background: var(--rd-ok); }
+.rd-lampdot[data-level='look'] { background: var(--rd-warn); }
+.rd-lampdot[data-level='broken'] { background: var(--rd-bad); }
+.rd-lampdot[data-level='off'] { background: none; box-shadow: inset 0 0 0 1.5px var(--rd-faint); }
+.rd-dark .rd-lampdot[data-level='ok'] { box-shadow: 0 0 8px var(--rd-ok); }
+
+.rd-part { display: flex; flex-direction: column; gap: 10px; }
+.rd-part-h { display: flex; align-items: center; gap: 12px; min-height: 30px; }
+.rd-part-h h3 { flex: 1; margin: 0; font-size: 12.5px; font-weight: 700; color: var(--rd-soft); }
+
+/* A plain sentence in the body of a page, with pressable words. */
+.rd-say { margin: 0; font-size: 16.5px; line-height: 1.95; }
+.rd-say-soft { color: var(--rd-soft); font-size: 14px; line-height: 1.5; margin: 0; }
+
+.rd-rows { display: flex; flex-direction: column; border-top: 1px solid var(--rd-rule); }
+.rd-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 9px 2px; border-bottom: 1px solid var(--rd-rule); }
+.rd-row[data-lamp='true'] { grid-template-columns: 9px minmax(0, 1fr) auto; }
+.rd-row-say { font-size: 16px; line-height: 1.9; min-width: 0; }
+.rd-row-say small { display: block; font-size: 13px; line-height: 1.4; color: var(--rd-soft); margin: -3px 0 4px; overflow-wrap: anywhere; }
+.rd-row-acts { display: flex; align-items: center; gap: 8px; }
+.rd-row[data-dim='true'] .rd-row-say { color: var(--rd-soft); }
+
+.rd .rd-link { color: var(--rd-blue); font-weight: 600; }
+.rd .rd-link:hover { text-decoration: underline; }
+.rd-btn-danger { color: var(--rd-bad) !important; }
+.rd-btn[data-on='true'] { background: var(--rd-ink) !important; color: var(--rd-page) !important; border-color: var(--rd-ink) !important; }
+
+/* An on/off switch, for the settings that are just that. */
+.rd .rd-switch { width: 38px; height: 22px; border-radius: 999px; background: color-mix(in srgb, var(--rd-faint) 45%, var(--rd-page)); position: relative; flex: none; transition: background 0.12s; }
+.rd .rd-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(20, 26, 43, 0.3); transition: transform 0.12s; }
+.rd .rd-switch[aria-checked='true'] { background: var(--rd-ok); }
+.rd .rd-switch[aria-checked='true']::after { transform: translateX(16px); }
+
+.rd-range { accent-color: var(--rd-blue); }
+
+.rd-blank { margin: auto; padding: 60px 20px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.rd-blank > .rd-ico { width: 34px; height: 34px; color: var(--rd-faint); }
+.rd-blank h2 { margin: 0; font-size: 25px; font-weight: 700; letter-spacing: -0.012em; }
+.rd-blank p { margin: 0; color: var(--rd-soft); font-size: 15px; }
+.rd-page:has(.rd-blank) .rd-page-in { min-height: 100%; }
+
+/* The rarely needed. */
+
+/* A sheet over the right of the window. */
+.rd-sheet { width: min(520px, 92vw); height: 100%; display: flex; flex-direction: column; background: var(--rd-page); border-left: 1px solid var(--rd-rule); box-shadow: var(--rd-shadow); position: relative; }
+.rd-sheet > header { flex: none; display: flex; align-items: center; gap: 12px; padding: 22px 18px 14px 24px; }
+.rd-sheet > header > .rd-ico:first-child { width: 28px; height: 28px; color: var(--rd-soft); }
+.rd-sheet > header[data-tone='warn'] > .rd-ico:first-child { color: var(--rd-warn); }
+.rd-sheet > header[data-tone='ok'] > .rd-ico:first-child { color: var(--rd-ok); }
+.rd-sheet h2 { flex: 1; margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.015em; }
+.rd-sheet-body { flex: 1; overflow-y: auto; padding: 4px 24px 28px; display: flex; flex-direction: column; gap: 22px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rd .rd-switch, .rd .rd-switch::after { transition: none; }
+}

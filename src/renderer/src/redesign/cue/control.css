@@ -1,0 +1,72 @@
+/* The cues that act on other cues or run logic. See control.tsx and control-*.tsx. */
+
+/* A word still to be chosen reads in the warning colour, like a file not yet picked. */
+
+/* The cues to act on. */
+.rd-cc-targets { width: 290px; gap: 6px; }
+.rd-cc-targets .rd-pick-list { min-width: 0; max-height: 300px; }
+.rd-cc-targets button { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.rd-cc-targets button b { flex: none; min-width: 30px; }
+.rd-cc-targets button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rd-cc-targets button svg { flex: none; width: 14px; height: 14px; color: var(--rd-faint); }
+.rd-cc-targets button[data-on='true'] svg { color: inherit; }
+.rd-cc-targets em { font-style: normal; font-size: 12.5px; padding-top: 8px; }
+.rd-cc-find { font: 500 14px var(--rd-ui); color: var(--rd-ink); background: var(--rd-page); border: 1px solid var(--rd-rule); border-radius: 7px; padding: 5px 9px; }
+.rd-cc-find::placeholder { color: var(--rd-faint); }
+.rd .rd-pick .rd-cc-quiet { color: var(--rd-soft); }
+
+/* A sentence that can be taken away again has a small cross at its end. */
+
+/* An editor with a line of help, or with quick answers, under its field. */
+.rd-cc-note, .rd-cc-typed, .rd-cc-level { display: flex; flex-direction: column; gap: 4px; }
+.rd-cc-note { width: 270px; white-space: normal; }
+.rd-cc-typed { width: 290px; }
+.rd-cc-typed .rd-text-edit { display: flex; }
+.rd-cc-typed .rd-text-edit input { flex: 1; min-width: 0; width: auto; }
+.rd-cc-typed .rd-pick button { overflow: hidden; text-overflow: ellipsis; }
+.rd-cc-note em { font-style: normal; font-size: 13px; color: var(--rd-soft); padding: 0 4px 2px; }
+.rd-cc-typed .rd-pick { border-top: 1px solid var(--rd-rule); padding-top: 4px; }
+.rd .rd-cc-level button { align-self: flex-start; padding: 5px 8px; border-radius: 7px; color: var(--rd-blue); font-weight: 600; }
+.rd .rd-cc-level button:hover { background: var(--rd-blue-wash); }
+
+/* The shapes a fade can follow, each drawn beside its words. */
+.rd-cc-curves button { display: flex; align-items: center; gap: 10px; }
+.rd-cc-curves svg { flex: none; width: 36px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--rd-soft); }
+.rd-cc-curves button[data-on='true'] svg { color: inherit; }
+
+/* A drawn curve, set into the panel like a meter. */
+.rd-cc-plot { padding: 16px 18px 8px; }
+.rd-cc-plot svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: none; }
+.rd-cc-plot-line { stroke: var(--rd-rule); stroke-width: 1; stroke-dasharray: 3 4; }
+.rd-cc-plot-arm { stroke: var(--rd-faint); stroke-width: 1; }
+.rd-cc-plot-path { fill: none; stroke: var(--rd-blue); stroke-width: 2.5; stroke-linecap: round; }
+.rd-cc-plot-handle { fill: var(--rd-ink); stroke: var(--rd-page); stroke-width: 2; cursor: grab; }
+.rd-cc-plot-handle:active { cursor: grabbing; fill: var(--rd-blue); }
+.rd-cc-plot-foot { display: flex; justify-content: space-between; padding-top: 8px; font-size: 12.5px; color: var(--rd-faint); }
+
+/* What is typed at length: a script, a request's body, and what came back. */
+.rd-cc-code, .rd-cc-back {
+  display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 12px 14px; border: 0; background: transparent; color: var(--rd-ink);
+  font: 13.5px/1.55 var(--rd-clockface); tab-size: 2; white-space: pre; overflow: auto;
+}
+.rd-cc-code { min-height: 92px; max-height: 420px; resize: vertical; field-sizing: content; }
+.rd-cc-code-tall { min-height: 190px; }
+.rd-cc-code::placeholder { color: var(--rd-faint); }
+.rd .rd-cc-code:focus-visible { outline: 0; box-shadow: inset 3px 0 0 var(--rd-blue); }
+.rd-cc-back { max-height: 180px; color: var(--rd-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+.rd-cc-code-head { display: flex; align-items: center; justify-content: space-between; padding: 7px 12px 0 14px; font-size: 12.5px; font-weight: 600; color: var(--rd-faint); }
+.rd .rd-cc-code-head .rd-drop { position: static; }
+.rd-cc-calls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 8px 12px; border-top: 1px solid var(--rd-rule); font-size: 12.5px; color: var(--rd-faint); }
+.rd-cc-calls span { margin-right: 4px; }
+.rd .rd-cc-calls button { padding: 3px 9px; border-radius: 999px; font: 600 12.5px var(--rd-clockface); color: var(--rd-soft); background: var(--rd-wash); }
+.rd .rd-cc-calls button:hover, .rd .rd-cc-calls button[data-on='true'] { color: var(--rd-blue); background: var(--rd-blue-wash); }
+.rd-cc-call { margin: 0; padding: 2px 14px 12px; font-size: 13.5px; line-height: 1.6; color: var(--rd-soft); }
+.rd-cc-call code { font: 12.5px var(--rd-clockface); color: var(--rd-ink); overflow-wrap: anywhere; }
+
+/* How the last run went. */
+.rd-cc-ran { display: flex; align-items: baseline; gap: 9px; margin: 0; padding: 0 4px; font-size: 13.5px; line-height: 1.5; color: var(--rd-soft); overflow-wrap: anywhere; }
+.rd-cc-ran .rd-lampdot { transform: translateY(-1px); }
+.rd-cc-ran[data-failed='true'] { color: var(--rd-bad); }
+.rd-cc-ran b { font-weight: 700; }
+
+.rd-cc-acts { display: flex; flex-wrap: wrap; gap: 8px; }

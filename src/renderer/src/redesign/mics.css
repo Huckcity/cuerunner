@@ -1,0 +1,155 @@
+/* Mics: who has one, down the side; the scenes across; a dot where a mic is on. See Mics.tsx. */
+
+.rd-mx { display: flex; flex-direction: column; gap: 18px; }
+
+/* What the desk holds at this moment. */
+.rd-mx-now { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border: 1px solid var(--rd-rule); border-radius: 12px; background: var(--rd-wash); }
+.rd-mx-now p { flex: 1; margin: 0; font-size: 15.5px; min-width: 0; }
+.rd-mx-now b { font-weight: 700; }
+
+.rd-mx-note { display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 8px 8px 14px; border-radius: 10px; background: var(--rd-warn-wash); color: var(--rd-warn); font-size: 14px; }
+.rd-mx-note span { flex: 1; color: var(--rd-ink); }
+.rd-mx-note > .rd-ico { width: 18px; height: 18px; }
+
+/* The grid. It scrolls sideways under the names, which stay where they are. */
+.rd-mx-scroll { overflow-x: auto; border: 1px solid var(--rd-rule); border-radius: 14px; background: var(--rd-page); }
+.rd-mx-grid { display: grid; width: max-content; min-width: 100%; }
+.rd-mx-row { display: contents; }
+
+.rd-mx-corner, .rd-mx-who { position: sticky; left: 0; z-index: 2; background: var(--rd-page); border-right: 1px solid var(--rd-rule); }
+.rd-mx-corner { display: flex; align-items: flex-end; padding: 10px 12px 10px 46px; }
+.rd-mx-who { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 8px 0 14px; border-top: 1px solid var(--rd-rule); }
+.rd-mx-n { flex: none; width: 22px; text-align: right; font-family: var(--rd-clockface); font-size: 12.5px; font-weight: 600; color: var(--rd-faint); display: grid; justify-items: end; }
+.rd-mx-n .rd-ico { width: 14px; height: 14px; }
+.rd-mx-who-label { font-size: 12.5px; font-weight: 700; color: var(--rd-soft); padding-left: 46px; }
+
+.rd-mx-inline { flex: 1; min-width: 0; width: 100%; font: 500 15.5px var(--rd-ui); color: var(--rd-ink); background: none; border: 1px solid transparent; border-radius: 7px; padding: 5px 7px; margin-left: -7px; text-overflow: ellipsis; }
+.rd-mx-inline[data-bold='true'] { font-weight: 700; margin-left: 0; }
+.rd-mx-inline::placeholder { color: var(--rd-faint); font-weight: 400; }
+.rd-mx-inline:hover { border-color: var(--rd-rule); }
+.rd-mx-inline:focus { background: var(--rd-lift); border-color: var(--rd-blue); outline: none; }
+
+/* The way in to the cast, at the head of the names. */
+.rd .rd-mx-cast, .rd .rd-mx-send { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px 0 8px; border: 1px solid var(--rd-rule); border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--rd-soft); background: var(--rd-lift); }
+.rd-mx-cast .rd-ico, .rd-mx-send .rd-ico { width: 13px; height: 13px; }
+.rd .rd-mx-cast:hover, .rd .rd-mx-send:hover:not(:disabled) { color: var(--rd-ink); border-color: var(--rd-faint); }
+
+/* Who wears the mic, where their name is not already the mic's. */
+.rd .rd-mx-wearer, .rd .rd-mx-members-of { flex: none; max-width: 46%; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: var(--rd-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-mx-wearer .rd-ico { width: 13px; height: 13px; }
+.rd .rd-mx-wearer:hover, .rd .rd-mx-members-of:hover { background: var(--rd-blue-wash); color: var(--rd-blue); }
+.rd .rd-mx-members-of { background: var(--rd-wash); }
+.rd .rd-mx-members-of[data-empty='true'] { background: var(--rd-warn-wash); color: var(--rd-warn); }
+
+/* A scene, at the head of its column. */
+.rd-mx-head { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 10px 8px 10px; border-left: 1px solid var(--rd-rule); min-width: 0; }
+.rd-mx-head:nth-child(2) { border-left: 0; }
+.rd-mx-head-name { display: flex; align-items: center; gap: 2px; }
+.rd .rd-mx-drop { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; color: var(--rd-faint); opacity: 0; }
+.rd-mx-drop .rd-ico { width: 13px; height: 13px; }
+.rd-mx-head:hover .rd-mx-drop, .rd-mx-head:focus-within .rd-mx-drop, .rd-mx-who:hover .rd-mx-drop, .rd-mx-who:focus-within .rd-mx-drop { opacity: 1; }
+.rd .rd-mx-drop:hover { color: var(--rd-bad); background: var(--rd-wash); }
+.rd .rd-mx-send { align-self: flex-start; margin-left: 1px; }
+.rd .rd-mx-send[data-behind='true'] { color: var(--rd-warn); background: var(--rd-warn-wash); border-color: transparent; }
+.rd-mx-onnow { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 10px; margin-left: 1px; font-size: 12.5px; font-weight: 700; color: var(--rd-ok); }
+.rd-mx-head-add { align-items: flex-start; justify-content: center; padding-left: 14px; }
+
+/* The column the desk is in is lit, head to foot. */
+.rd-mx-head[data-now='true'], .rd-mx-cell[data-now='true'] { background: color-mix(in srgb, var(--rd-ok) 9%, transparent); }
+
+.rd-mx-cell { display: grid; place-items: center; min-height: 46px; border-top: 1px solid var(--rd-rule); border-left: 1px solid var(--rd-rule); }
+.rd-mx-who + .rd-mx-cell { border-left: 0; }
+.rd-mx-fill { border-top: 1px solid var(--rd-rule); border-left: 1px solid var(--rd-rule); }
+
+/* On or off. The whole cell is the target; the dot is what is read. */
+.rd .rd-mx-dot { width: 100%; height: 100%; min-height: 46px; display: grid; place-items: center; }
+.rd-mx-dot::after { content: ''; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--rd-rule); transition: transform 0.1s; }
+.rd-mx-dot:hover::after { box-shadow: inset 0 0 0 1.5px var(--rd-blue); }
+.rd-mx-dot[aria-checked='true']::after { background: var(--rd-ink); box-shadow: none; }
+.rd-mx-cell[data-now='true'] .rd-mx-dot[aria-checked='true']::after { background: var(--rd-ok); }
+.rd-mx-dot[aria-checked='true']:hover::after { transform: scale(0.86); }
+.rd-mx-dot[data-group='true']::after { background: none; box-shadow: inset 0 0 0 5px var(--rd-ink); }
+.rd-mx-cell[data-now='true'] .rd-mx-dot[data-group='true']::after { background: none; box-shadow: inset 0 0 0 5px var(--rd-ok); }
+.rd .rd-mx-dot:focus-visible { outline-offset: -3px; }
+
+/* On a desk that is told which DCA a mic is on, the DCA is said beside the dot. */
+.rd-mx-cell[data-dcas='true'] { grid-template-columns: 50px minmax(0, 1fr); justify-items: start; }
+.rd .rd-mx-dca { height: 24px; padding: 0 8px; border-radius: 7px; background: var(--rd-wash); color: var(--rd-soft); font-family: var(--rd-clockface); font-size: 12.5px; font-weight: 600; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.rd .rd-mx-cell[data-now='true'] .rd-mx-dca { background: color-mix(in srgb, var(--rd-ok) 12%, var(--rd-page)); color: var(--rd-ink); }
+.rd .rd-mx-cell .rd-mx-dca[data-soft='true'] { background: none; color: var(--rd-faint); }
+.rd .rd-mx-cell .rd-mx-dca:hover, .rd .rd-mx-cell .rd-mx-dca[data-open='true'] { background: var(--rd-blue-wash); color: var(--rd-blue); box-shadow: 0 0 0 1.5px var(--rd-blue); }
+.rd .rd-mx-cell .rd-mx-dca[data-warn='true'] { background: var(--rd-warn-wash); color: var(--rd-warn); }
+
+.rd-mx-row-add .rd-mx-who, .rd-mx-row-add .rd-mx-cell, .rd-mx-row-add .rd-mx-fill { min-height: 44px; }
+.rd-mx-row-add .rd-mx-n { color: var(--rd-blue); }
+.rd-mx-row-group .rd-mx-n { color: var(--rd-soft); }
+.rd-mx-row-group .rd-mx-n .rd-ico { width: 16px; height: 16px; }
+
+/* The cues that send each scene. */
+.rd-mx-row-cues .rd-mx-who, .rd-mx-row-cues .rd-mx-cell, .rd-mx-row-cues .rd-mx-fill { background: var(--rd-wash); }
+.rd-mx-cues { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px; padding: 8px 6px; }
+.rd .rd-mx-cue { min-width: 28px; height: 24px; padding: 0 8px; display: inline-grid; place-items: center; border-radius: 7px; background: var(--rd-blue-wash); color: var(--rd-blue); font-family: var(--rd-clockface); font-size: 12.5px; font-weight: 600; }
+.rd .rd-mx-cue:hover { box-shadow: 0 0 0 1.5px var(--rd-blue); }
+.rd .rd-mx-cue-add { background: none; color: var(--rd-faint); padding: 0; }
+.rd-mx-cue-add .rd-ico { width: 14px; height: 14px; }
+.rd .rd-mx-cue-add:hover { background: var(--rd-blue-wash); color: var(--rd-blue); box-shadow: none; }
+
+/* Under the grid: how many inputs, and the two things that are added rarely. */
+.rd-mx-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; }
+.rd-mx-foot p { margin: 0; }
+/* The foot is the last thing on the page, so what its word opens goes up. */
+.rd-mx-foot .rd-tok-pop { top: auto; bottom: calc(100% + 6px); }
+.rd .rd-mx-more { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; color: var(--rd-soft); }
+.rd-mx-more .rd-ico { width: 14px; height: 14px; }
+.rd .rd-mx-more:hover { color: var(--rd-ink); }
+.rd .rd-mx-warn { color: var(--rd-warn); }
+
+/* What a DCA word opens: the desk's DCAs and who is on each in this scene. */
+.rd-mx-pop { position: fixed; z-index: 70; max-height: calc(100vh - 16px); overflow-y: auto; padding: 8px; background: var(--rd-lift); border: 1px solid var(--rd-rule); border-radius: 11px; box-shadow: var(--rd-shadow); font-size: 14px; line-height: 1.4; }
+.rd-mx-faders { display: flex; flex-direction: column; gap: 1px; min-width: 236px; }
+.rd-mx-faders p { margin: 2px 10px 6px; font-size: 12.5px; font-weight: 700; color: var(--rd-soft); }
+.rd-mx-fader { display: flex; align-items: center; gap: 2px; }
+.rd .rd-mx-fader > button:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 7px; text-align: left; }
+.rd-mx-fader b { flex: none; width: 52px; font-family: var(--rd-clockface); font-size: 13px; font-weight: 600; }
+.rd-mx-fader span { flex: 1; min-width: 0; color: var(--rd-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-mx-fader .rd-ico { width: 15px; height: 15px; }
+.rd .rd-mx-fader > button:first-child:hover:not(:disabled) { background: var(--rd-wash); }
+.rd .rd-mx-fader[data-on='true'] > button:first-child { background: var(--rd-blue-wash); color: var(--rd-blue); }
+.rd-mx-fader[data-shared='true'] span { color: var(--rd-ink); font-weight: 600; }
+.rd .rd-mx-fader > button:disabled { opacity: 0.5; cursor: default; }
+.rd .rd-mx-fader[data-shared='true'] > button:disabled { opacity: 1; background: var(--rd-wash); }
+.rd-mx-fader[data-there='false'] span { color: var(--rd-warn); }
+.rd .rd-mx-also { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: var(--rd-faint); }
+.rd .rd-mx-also:hover { background: var(--rd-blue-wash); color: var(--rd-blue); }
+
+/* Inside an open word: a field or a run of numbers, and a line that says what it is. */
+.rd-mx-edit { display: flex; flex-direction: column; gap: 6px; white-space: normal; width: 272px; }
+.rd-mx-edit em, .rd-mx-hint { display: block; font-style: normal; font-size: 13px; font-weight: 400; color: var(--rd-soft); padding: 0 4px 2px; white-space: normal; }
+.rd-mx-edit-row { display: flex; align-items: center; gap: 6px; padding: 0 0 0 10px; font-weight: 600; }
+.rd-mx-edit .rd-pick { min-width: 0; }
+.rd-mx-nums { display: grid; grid-template-columns: repeat(8, 30px); gap: 4px; padding: 2px 4px; }
+.rd .rd-mx-nums button { height: 28px; border-radius: 7px; font-family: var(--rd-clockface); font-size: 13px; font-weight: 600; }
+.rd .rd-mx-nums button:hover { background: var(--rd-wash); }
+.rd .rd-mx-nums button[data-on='true'] { background: var(--rd-blue-wash); color: var(--rd-blue); }
+.rd .rd-mx-typed input { width: 260px; }
+.rd .rd-mx-typed[data-wide='true'] input { width: 340px; }
+
+/* In the sheets. */
+.rd-mx-quiet { margin: 0; }
+.rd .rd-mx-quiet .rd-tok-add { display: inline-flex; align-items: center; gap: 7px; vertical-align: baseline; padding: 4px 6px; margin-left: -6px; border-radius: 7px; font-size: 13.5px; font-weight: 600; line-height: 1.4; color: var(--rd-soft); }
+.rd-mx-quiet .rd-tok-add .rd-ico { width: 14px; height: 14px; }
+.rd-mx-members { display: flex; flex-wrap: wrap; gap: 8px; }
+.rd-mx-members i { font-style: normal; font-family: var(--rd-clockface); font-size: 12px; opacity: 0.55; }
+.rd .rd-mx-remove { align-self: flex-start; }
+[data-stand='true'] > .rd-row { background: var(--rd-blue-wash); margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: 9px; }
+
+/* A name that is typed to add someone or something: the empty page's one field, and the cast's. */
+.rd-mx-first, .rd-mx-field { font: 500 17px var(--rd-ui); color: var(--rd-ink); background: var(--rd-lift); border: 1px solid var(--rd-rule); border-radius: 10px; padding: 10px 14px; }
+.rd-mx-first { width: min(340px, 80vw); text-align: center; margin-top: 6px; }
+.rd-mx-field { width: 100%; font-size: 15.5px; }
+.rd-mx-first::placeholder, .rd-mx-field::placeholder { color: var(--rd-faint); }
+.rd-mx-first:focus, .rd-mx-field:focus { border-color: var(--rd-blue); outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-mx-dot::after { transition: none; }
+}

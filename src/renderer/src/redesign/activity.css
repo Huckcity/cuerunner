@@ -1,0 +1,28 @@
+/* Is everything all right, and what happened. See Activity.tsx. */
+
+.rd .rd-ac-all { font-size: 13.5px; margin-left: auto; }
+
+.rd-ac-bar { display: flex; align-items: center; gap: 6px; }
+.rd-ac-bar .rd-say { flex: 1; }
+.rd-ac-search { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; margin-right: 6px; border: 1px solid var(--rd-rule); border-radius: 8px; color: var(--rd-faint); background: var(--rd-page); }
+.rd-ac-search:focus-within { border-color: var(--rd-blue); color: var(--rd-blue); }
+.rd-ac-search input { width: 150px; border: 0; background: none; font: inherit; color: var(--rd-ink); }
+.rd .rd-ac-search input:focus-visible { outline: none; }
+.rd-ac-search input::placeholder { color: var(--rd-faint); }
+
+.rd-ac-logwrap { position: relative; }
+.rd-ac-log { height: clamp(240px, 46vh, 560px); overflow-y: auto; border: 1px solid var(--rd-rule); border-radius: 12px; background: var(--rd-wash); padding: 6px 0; }
+.rd-ac-none { margin: 0; padding: 18px 16px; color: var(--rd-soft); }
+.rd-ac-line { display: grid; grid-template-columns: 16px 62px minmax(90px, 190px) minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 3px 14px; font-size: 13.5px; line-height: 1.5; }
+.rd-ac-line > .rd-ico { width: 14px; height: 14px; align-self: center; color: var(--rd-bad); }
+.rd-ac-line time { color: var(--rd-faint); font-family: var(--rd-clockface); font-size: 12.5px; }
+.rd-ac-line b { font-weight: 600; color: var(--rd-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-ac-line > span:last-child { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.rd-ac-line em { font-style: normal; font-weight: 700; color: var(--rd-soft); margin-left: 8px; }
+.rd-ac-line[data-problem='true'] { background: color-mix(in srgb, var(--rd-bad) 9%, transparent); }
+.rd-ac-line[data-problem='true'] b { color: var(--rd-bad); }
+
+.rd .rd-ac-latest {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 7px;
+  height: 32px; padding: 0 15px 0 11px; border-radius: 999px; background: var(--rd-ink); color: var(--rd-page); font-weight: 700; box-shadow: var(--rd-shadow);
+}

@@ -1,0 +1,84 @@
+/* Settings as sentences, and each connection's own set-up. See Settings.tsx and Settings*.tsx. */
+.rd-st-what { color: var(--rd-soft); }
+.rd-st-guard { display: flex; flex-direction: column; gap: 4px; white-space: normal; width: 260px; }
+.rd-st-guard em { font-style: normal; font-size: 13px; color: var(--rd-soft); padding: 0 4px 2px; }
+[data-page='settings'] .rd-row-acts { gap: 16px; }
+/* A connection's sentence opens its set-up, as its "Set up" does. */
+.rd-st-press { display: block; cursor: pointer; }
+.rd-st-press:hover b { color: var(--rd-blue); }
+
+/* How it stands: the first line of a set-up, with its switch. */
+.rd-st-standing { display: grid; grid-template-columns: 11px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--rd-wash); }
+.rd-st-standing > .rd-lampdot { width: 11px; height: 11px; }
+.rd-st-standing p { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.45; }
+.rd-st-standing small { display: block; font-size: 13px; font-weight: 400; line-height: 1.4; color: var(--rd-soft); overflow-wrap: anywhere; margin-top: 1px; }
+.rd-st-standing[data-level='broken'] { background: color-mix(in srgb, var(--rd-bad) 10%, var(--rd-page)); }
+.rd-st-standing[data-level='look'] { background: var(--rd-warn-wash); }
+
+.rd-st-caution { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--rd-warn-wash); color: var(--rd-warn); }
+.rd-st-caution p { margin: 0; color: var(--rd-ink); line-height: 1.45; overflow-wrap: anywhere; }
+.rd-st-caution > .rd-ico { width: 19px; height: 19px; }
+
+/* Inside a set-up the rows are a little smaller, and a part's rows sit close under its name. */
+.rd-sheet:has(.rd-st-standing) .rd-row-say { font-size: 15.5px; }
+.rd-sheet:has(.rd-st-standing) .rd-part { gap: 6px; }
+.rd-sheet:has(.rd-st-standing) .rd-part-h { min-height: 24px; }
+.rd-sheet-body > .rd-st-add { margin-top: -12px; }
+
+/* The clauses a set-up could have. */
+.rd-st-add { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 0 2px; color: var(--rd-faint); }
+.rd-st-add > .rd-ico { width: 14px; height: 14px; margin-right: 2px; }
+.rd .rd-st-add button { padding: 3px 9px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--rd-soft); }
+.rd .rd-st-add button:hover { background: var(--rd-blue-wash); color: var(--rd-blue); }
+.rd-st-drop { width: 26px; height: 26px; }
+.rd-st-drop .rd-ico { width: 14px; height: 14px; }
+
+/* A typed word, and a list to choose from, each with a line of help under it. */
+.rd-st-typed, .rd-st-choice { display: flex; flex-direction: column; gap: 5px; white-space: normal; }
+.rd-st-typed { width: 276px; }
+.rd-st-typed[data-narrow='true'] { width: 216px; }
+.rd-st-typed-num { width: max-content; max-width: 216px; }
+.rd-st-typed .rd-text-edit, .rd-st-typed .rd-text-edit input { width: 100%; box-sizing: border-box; }
+.rd-st-typed .rd-num-edit input[type='number'] { width: 92px; }
+.rd-st-typed input[aria-invalid='true'] { border-color: var(--rd-bad); }
+.rd-st-typed em, .rd-st-choice em { font-style: normal; font-size: 13px; line-height: 1.4; color: var(--rd-soft); padding: 0 4px 2px; }
+.rd-st-typed em[data-wrong='true'] { color: var(--rd-bad); }
+.rd-st-choice { min-width: 230px; max-width: 320px; }
+.rd-st-choice .rd-pick button { white-space: normal; overflow-wrap: anywhere; }
+.rd-st-choice em { padding: 0 10px 4px; }
+.rd-st-many button { display: flex; align-items: center; gap: 9px; }
+.rd-st-many i { flex: none; width: 15px; height: 15px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--rd-faint); }
+.rd-st-many button[data-on='true'] i { background: var(--rd-blue); box-shadow: none; position: relative; }
+.rd-st-many button[data-on='true'] i::after { content: ''; position: absolute; left: 3.5px; top: 4px; width: 7px; height: 3.5px; border-left: 2px solid var(--rd-page); border-bottom: 2px solid var(--rd-page); transform: rotate(-45deg); }
+.rd-st-time input[type='time'] { width: 128px; }
+
+/* Tablet view: the address to scan or type. */
+.rd-st-join { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 16px; align-items: center; padding: 14px; border: 1px solid var(--rd-rule); border-radius: 12px; }
+.rd-st-qr { width: 148px; height: 148px; border-radius: 8px; display: block; }
+.rd-st-join > div { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.rd-st-join p { margin: 0; color: var(--rd-soft); line-height: 1.4; }
+.rd-st-join code { font-family: var(--rd-clockface); font-size: 15.5px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; user-select: all; }
+
+/* Backup machine: where the pair stands. */
+.rd-st-pair { display: flex; flex-direction: column; gap: 7px; padding: 12px 14px; border: 1px solid var(--rd-rule); border-radius: 12px; }
+.rd-st-pair p { margin: 0; display: grid; grid-template-columns: 9px minmax(0, 1fr); align-items: baseline; gap: 10px; line-height: 1.45; overflow-wrap: anywhere; }
+.rd-st-pair small { font-size: 13px; color: var(--rd-soft); padding-left: 19px; overflow-wrap: anywhere; }
+.rd-st-take { align-self: flex-start; height: 36px; padding: 0 16px !important; margin-top: 4px; }
+
+/* Timecode: the clock as it reads now. */
+.rd-st-clock { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px 13px; border: 1px solid var(--rd-rule); border-radius: 12px; background: var(--rd-wash); }
+.rd-st-clock-face { display: flex; align-items: baseline; gap: 14px; }
+.rd-st-clock-face b { font-family: var(--rd-clockface); font-size: 32px; font-weight: 600; line-height: 1.15; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
+.rd-st-clock-face span { font-weight: 700; color: var(--rd-soft); }
+.rd-st-clock[data-state='locked'] .rd-st-clock-face span { color: var(--rd-ok); }
+.rd-st-clock[data-state='freewheel'] .rd-st-clock-face span { color: var(--rd-warn); }
+.rd-st-clock[data-state='lost'] .rd-st-clock-face span { color: var(--rd-bad); }
+.rd-st-clock[data-state='waiting'] .rd-st-clock-face b, .rd-st-clock[data-state='lost'] .rd-st-clock-face b { color: var(--rd-faint); }
+.rd-st-clock p { margin: 0; display: flex; align-items: center; gap: 7px; font-size: 13.5px; color: var(--rd-soft); overflow-wrap: anywhere; }
+.rd-st-clock p .rd-ico { width: 14px; height: 14px; }
+
+/* Updates. */
+.rd-st-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px; }
+.rd-st-acts .rd-btn { height: 34px; }
+.rd-st-progress { height: 6px; border-radius: 3px; background: var(--rd-wash); overflow: hidden; }
+.rd-st-progress i { display: block; height: 100%; background: var(--rd-blue); }

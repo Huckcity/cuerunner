@@ -1,0 +1,94 @@
+/* The File menu's sheets: history, compare, merge result, report a problem, QLab. See FileSheets.tsx. */
+
+/* The sentence a sheet opens with. */
+.rd-fs-lead { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.45; letter-spacing: -0.008em; text-wrap: pretty; overflow-wrap: anywhere; }
+.rd-fs-lead-more { font-weight: 400; color: var(--rd-soft); }
+
+.rd-fs-part { display: flex; flex-direction: column; gap: 10px; }
+.rd-fs-part h3, .rd-fs-day h3, .rd-fs-table h3 { margin: 0; font-size: 12.5px; font-weight: 700; color: var(--rd-soft); }
+.rd-fs-part .rd-say { line-height: 1.75; }
+.rd-fs-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.rd-fs-acts .rd-btn { height: 34px; }
+.rd-fs-hint { font-size: 13px; color: var(--rd-soft); min-width: 0; flex: 1 1 160px; }
+.rd-fs-status { margin: 0; font-size: 14px; color: var(--rd-soft); overflow-wrap: anywhere; }
+.rd-fs-error { margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 14px; background: color-mix(in srgb, var(--rd-bad) 10%, var(--rd-page)); color: var(--rd-bad); overflow-wrap: anywhere; }
+.rd-fs-gone { color: var(--rd-faint); }
+
+/* A list of things said about cues: the cue, then what there is to say. */
+.rd-fs-notes { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rd-rule); }
+.rd-fs-notes li { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 0; border-bottom: 1px solid var(--rd-rule); font-size: 15px; }
+.rd-fs-notes li > span { font-size: 13.5px; line-height: 1.45; color: var(--rd-soft); overflow-wrap: anywhere; }
+.rd-fs-notes .rd-link { text-align: left; }
+
+/* ── History ─────────────────────────────────────────────────────────────── */
+.rd-fs-day { display: flex; flex-direction: column; gap: 6px; }
+.rd-fs-day > ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rd-rule); }
+.rd-fs-moment { border-bottom: 1px solid var(--rd-rule); }
+.rd .rd-fs-moment-h { display: grid; grid-template-columns: 52px minmax(0, 1fr) 16px; align-items: baseline; gap: 10px; width: 100%; padding: 10px 2px; text-align: left; font-size: 15.5px; line-height: 1.45; }
+.rd .rd-fs-moment-h:disabled { opacity: 1; }
+.rd .rd-fs-moment-h:not(:disabled):hover { background: var(--rd-wash); }
+.rd-fs-moment-h time { font-family: var(--rd-clockface); font-size: 13.5px; color: var(--rd-soft); }
+.rd-fs-moment-h small { display: block; font-size: 13px; color: var(--rd-soft); }
+.rd-fs-moment-h .rd-ico { width: 14px; height: 14px; color: var(--rd-faint); align-self: center; transition: transform 0.12s; }
+.rd-fs-moment[data-open='true'] .rd-fs-moment-h .rd-ico { transform: rotate(90deg); }
+.rd-fs-lines { list-style: none; margin: 0; padding: 0 2px 12px 64px; display: flex; flex-direction: column; gap: 5px; font-size: 14.5px; line-height: 1.45; color: var(--rd-soft); overflow-wrap: anywhere; }
+.rd-fs-lines b { color: var(--rd-ink); font-weight: 600; }
+.rd-fs-foot { padding-top: 2px; }
+
+/* ── Report a problem ────────────────────────────────────────────────────── */
+.rd-fs-what { flex: none; min-height: 112px; resize: vertical; font: 400 15.5px/1.5 var(--rd-ui); color: var(--rd-ink); background: var(--rd-page); border: 1px solid var(--rd-rule); border-radius: 10px; padding: 10px 12px; }
+.rd-fs-what::placeholder { color: var(--rd-faint); }
+.rd-fs-what:focus-visible { outline: 2px solid var(--rd-blue); outline-offset: -1px; }
+.rd-fs-report { flex: 1 1 0; min-height: 220px; display: flex; flex-direction: column; gap: 8px; }
+.rd-fs-report pre { flex: 1; min-height: 0; margin: 0; overflow: auto; padding: 12px 14px; border-radius: 10px; background: var(--rd-wash); border: 1px solid var(--rd-rule); font: 400 12px/1.55 var(--rd-clockface); color: var(--rd-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ── QLab ────────────────────────────────────────────────────────────────── */
+.rd-fs-host { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; white-space: normal; }
+.rd-fs-host em { font-style: normal; font-size: 13px; color: var(--rd-soft); padding: 0 4px; }
+.rd-fs-host .rd-link { padding: 0 4px 2px; font-size: 13.5px; }
+.rd-fs-host .rd-text-edit input { width: 280px; }
+.rd-fs-host[data-short='true'] .rd-text-edit input { width: 96px; }
+.rd-fs-pass { width: 130px; height: 30px; font: 500 14px var(--rd-ui); color: var(--rd-ink); background: var(--rd-page); border: 1px solid var(--rd-rule); border-radius: 8px; padding: 0 9px; }
+.rd-fs-fine, .rd-fs-missing > .rd-say { margin: 0; display: flex; align-items: baseline; gap: 10px; font-size: 16px; font-weight: 600; }
+.rd-fs-missing { padding: 12px 14px; border-radius: 12px; background: var(--rd-warn-wash); }
+.rd-fs-missing .rd-fs-notes, .rd-fs-missing .rd-fs-notes li { border-color: color-mix(in srgb, var(--rd-warn) 22%, transparent); }
+.rd-fs-types { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr); column-gap: 12px; border-top: 1px solid var(--rd-rule); font-size: 14.5px; }
+.rd-fs-types li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--rd-rule); }
+.rd-fs-types b { font-family: var(--rd-clockface); font-weight: 600; text-align: right; min-width: 22px; }
+.rd-fs-types em { font-style: normal; color: var(--rd-warn); }
+.rd-fs-became { display: inline-flex; align-items: center; gap: 7px; color: var(--rd-soft); }
+.rd-fs-became svg { width: 15px; height: 15px; }
+
+/* ── Compare: two sides, so it is wide and stands in the middle ───────────── */
+.rd-veil.rd-fs-veil { justify-content: center; align-items: center; padding: 28px; }
+.rd-fs-compare { width: min(1040px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--rd-page); border: 1px solid var(--rd-rule); border-radius: 16px; box-shadow: var(--rd-shadow); position: relative; overflow: hidden; }
+.rd-fs-compare[data-bare='true'] { width: min(520px, 100%); }
+.rd-fs-compare > header { flex: none; display: flex; align-items: flex-start; gap: 12px; padding: 22px 18px 6px 28px; }
+.rd-fs-compare h2 { flex: 1; margin: 0; font-size: 23px; font-weight: 800; line-height: 1.5; letter-spacing: -0.012em; text-wrap: pretty; overflow-wrap: anywhere; }
+.rd-fs-compare-sub { padding: 0 28px 14px; min-height: 8px; }
+.rd-fs-compare-bare { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 10px 28px 26px; }
+.rd-fs-compare-bare .rd-btn { height: 36px; }
+.rd-fs-table { flex: 1; min-height: 0; overflow-y: auto; padding: 0 28px 26px; }
+.rd-fs-table section { display: flex; flex-direction: column; }
+.rd-fs-table h3 { padding: 18px 0 6px; border-bottom: 1px solid var(--rd-rule); }
+.rd-fs-cols, .rd .rd-fs-diff { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1.1fr) minmax(0, 1.1fr) 16px; align-items: start; width: 100%; text-align: left; }
+.rd-fs-cols { position: sticky; top: 0; z-index: 1; padding: 8px 0; background: var(--rd-page); border-bottom: 1px solid var(--rd-rule); font-size: 13px; font-weight: 700; color: var(--rd-soft); }
+.rd-fs-cols span { grid-row: 1; padding-right: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd .rd-fs-diff { padding: 9px 0; border-bottom: 1px solid var(--rd-rule); font-size: 15px; line-height: 1.45; }
+.rd button.rd-fs-diff:hover { background: var(--rd-wash); }
+.rd-fs-diff-name { font-weight: 700; padding-right: 16px; overflow-wrap: anywhere; }
+.rd-fs-diff-lines { grid-column: 2 / 5; display: grid; grid-template-columns: subgrid; row-gap: 4px; min-width: 0; }
+.rd-fs-diff-line { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; min-width: 0; }
+.rd-fs-diff[data-wide='true'] .rd-fs-diff-name { grid-column: 1 / 3; }
+.rd-fs-diff[data-wide='true'] .rd-fs-diff-lines { grid-column: 3 / 5; }
+.rd-fs-diff-line > * { padding-right: 16px; overflow-wrap: anywhere; min-width: 0; }
+.rd-fs-diff-line i { font-style: normal; color: var(--rd-soft); }
+.rd-fs-diff-line em { justify-self: start; font-style: normal; font-weight: 600; padding: 1px 7px; margin-left: -7px; border-radius: 6px; background: var(--rd-blue-wash); color: var(--rd-blue); }
+.rd-fs-diff-line s { text-decoration: none; color: var(--rd-faint); }
+.rd-fs-diff-whole { grid-column: 2 / -1; color: var(--rd-soft); }
+.rd-fs-diff[data-wide='true'] .rd-fs-diff-whole { grid-column: 1 / -1; }
+.rd-fs-diff > .rd-ico { grid-column: 5; width: 14px; height: 14px; color: var(--rd-faint); margin-top: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-fs-moment-h .rd-ico { transition: none; }
+}

@@ -1,0 +1,187 @@
+/* The Lights page. See Lights.tsx. */
+
+/* The rig is drawn on a dark stage whichever room the page is in: light is only seen
+   against the dark. Inside it the redesign's tokens take their dark-room values. */
+.rd-lx-stage {
+  --rd-page: #05070e;  --rd-desk: #05070e;  --rd-wash: #0c111f;  --rd-lift: #141b30;
+  --rd-ink: #eef1fa;  --rd-soft: #a7b0c9;  --rd-faint: #6a7491;  --rd-rule: #1d2640;
+  --rd-blue: #86a2ff;  --rd-blue-wash: #131c3a;
+  --rd-warn: #ffb729;  --rd-warn-wash: rgba(255, 183, 41, 0.12);  --rd-ok: #2bd46c;  --rd-bad: #ff6f64;
+  --rd-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+  display: flex; flex-direction: column;
+  color: var(--rd-ink);
+  background: radial-gradient(120% 80% at 50% 0%, #0e1428 0%, #05070e 72%);
+  border: 1px solid #1d2640; border-radius: 16px;
+}
+
+.rd-lx-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 14px 0; }
+.rd .rd-lx-chip { height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--rd-rule); font-size: 13px; font-weight: 600; color: var(--rd-soft); }
+.rd .rd-lx-chip:hover { color: var(--rd-ink); border-color: var(--rd-faint); }
+.rd .rd-lx-chip[data-on='true'] { background: var(--rd-blue-wash); color: var(--rd-blue); border-color: transparent; }
+.rd .rd-lx-chip-new { display: inline-flex; align-items: center; gap: 5px; padding: 0 11px 0 8px; border-style: dashed; color: var(--rd-faint); }
+.rd-lx-chip-new .rd-ico { width: 13px; height: 13px; }
+/* A group: its name selects its lights, and the arrow beside it opens the group itself. */
+.rd-lx-group { display: inline-flex; align-items: center; height: 28px; border: 1px solid var(--rd-rule); border-radius: 999px; }
+.rd-lx-group:hover { border-color: var(--rd-faint); }
+.rd .rd-lx-group .rd-lx-chip { height: 26px; border: 0; padding: 0 4px 0 12px; }
+.rd .rd-lx-group .rd-lx-chip-more { display: grid; place-items: center; padding: 0 8px 0 3px; color: var(--rd-faint); }
+.rd .rd-lx-group .rd-lx-chip-more:hover, .rd .rd-lx-group .rd-lx-chip-more[data-open='true'] { color: var(--rd-ink); }
+.rd-lx-chip-more .rd-ico { width: 12px; height: 12px; }
+.rd-lx-group[data-on='true'] { background: var(--rd-blue-wash); border-color: transparent; }
+.rd .rd-lx-group[data-on='true'] .rd-lx-chip { background: none; color: var(--rd-blue); }
+.rd-lx-group[data-changing='true'] { border-color: var(--rd-blue); }
+.rd-lx-popwrap { display: inline-flex; }
+.rd-lx-groupedit { display: flex; flex-direction: column; gap: 6px; }
+[data-page='lights'] .rd-text-edit input { width: 200px; }
+.rd-lx-groupedit .rd-pick { border-top: 1px solid var(--rd-rule); padding-top: 5px; }
+.rd-lx-gap { flex: 1; }
+.rd-lx-blackout { display: inline-flex; align-items: center; gap: 9px; margin-left: 8px; font-size: 13.5px; font-weight: 600; color: var(--rd-soft); }
+.rd .rd-lx-blackout .rd-switch[aria-checked='true'] { background: var(--rd-warn); }
+.rd-lx-stage[data-blackout='true'] .rd-lx-blackout { color: var(--rd-warn); }
+.rd-lx-dark { margin: 12px 14px 0; padding: 8px 12px; border-radius: 10px; background: var(--rd-warn-wash); color: var(--rd-warn); font-weight: 600; font-size: 14px; }
+
+.rd-lx-rig { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 4px; padding: 18px 14px 10px; }
+.rd .rd-lx-light { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 16px 6px 10px; border-radius: 12px; }
+.rd .rd-lx-light:hover { background: rgba(255, 255, 255, 0.045); }
+.rd .rd-lx-light[data-on='true'] { background: rgba(134, 162, 255, 0.13); box-shadow: inset 0 0 0 1.5px var(--rd-blue); }
+.rd-lx-lens { position: relative; width: 46px; height: 46px; margin-bottom: 16px; border-radius: 50%; }
+/* The pool of light under a lens that is lit. */
+.rd-lx-lens::after { content: ''; position: absolute; left: 50%; top: calc(100% + 6px); width: 68px; height: 12px; margin-left: -34px; border-radius: 50%; background: var(--pool); opacity: calc(var(--lit) * 0.55); filter: blur(7px); }
+.rd-lx-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 600; }
+.rd-lx-level { font-size: 11.5px; color: var(--rd-soft); font-variant-numeric: tabular-nums; }
+/* Its address clashes with another light's, or it is a kind the show has lost. */
+.rd-lx-light[data-warn='true'] .rd-lx-lens { outline: 2px dashed var(--rd-warn); outline-offset: 4px; }
+.rd-lx-light[data-warn='true'] .rd-lx-name { color: var(--rd-warn); }
+/* Held by hand, over whatever the cues are doing. */
+.rd-lx-light[data-held='true']::after { content: ''; position: absolute; top: 9px; right: 11px; width: 7px; height: 7px; border-radius: 50%; background: var(--rd-warn); }
+
+.rd-lx-hand { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 18px; min-height: 64px; padding: 12px 16px; border-top: 1px solid var(--rd-rule); }
+.rd-lx-hand > .rd-lx-hint { grid-column: 1 / span 2; }
+.rd-lx-hand > .rd-lx-who { justify-self: start; }
+.rd-lx-hand > .rd-lx-acts { grid-column: 3; }
+/* Brightness and colour, which wrap between the light's name and what is done to it. */
+.rd-lx-set { grid-column: 2; display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; min-width: 0; }
+.rd-lx-hint { color: var(--rd-soft); }
+.rd .rd-lx-who { display: inline-flex; align-items: center; gap: 6px; padding: 3px 7px 3px 9px; font-size: 15px; }
+.rd-lx-who .rd-ico { width: 13px; height: 13px; transition: transform 0.12s; }
+.rd-lx-who[data-open='true'] .rd-ico { transform: rotate(180deg); }
+.rd-lx-bright { display: inline-flex; align-items: center; gap: 10px; color: var(--rd-soft); }
+.rd-lx-bright input { width: 176px; accent-color: #ffd97a; }
+.rd-lx-bright output { width: 44px; color: var(--rd-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.rd-lx-swatches { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.rd .rd-lx-swatch { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); }
+.rd .rd-lx-swatch:hover { transform: scale(1.1); }
+.rd .rd-lx-swatch[data-on='true'] { box-shadow: 0 0 0 2px #05070e, 0 0 0 4px var(--rd-ink); }
+.rd-lx-custom { position: relative; width: 26px; height: 26px; border-radius: 50%; overflow: hidden; cursor: pointer; background: conic-gradient(#ff3b30, #ffcc00, #34c759, #32d4de, #2f6bff, #c13bff, #ff3b30); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); }
+.rd-lx-custom input { position: absolute; inset: -8px; width: 42px; height: 42px; opacity: 0; cursor: pointer; }
+.rd-lx-custom:focus-within { outline: 2px solid var(--rd-blue); outline-offset: 2px; }
+.rd-lx-acts { display: inline-flex; align-items: center; gap: 8px; }
+.rd-lx-hint b { color: var(--rd-ink); }
+
+/* The channels a light has beyond its brightness and colour. */
+.rd-lx-channels { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px 22px; flex-wrap: wrap; }
+.rd-lx-channel { display: inline-flex; align-items: center; gap: 9px; font-size: 13.5px; color: var(--rd-soft); }
+.rd-lx-channel > span { font-weight: 600; }
+.rd-lx-channel input { width: 132px; }
+.rd-lx-channel output { min-width: 40px; color: var(--rd-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.rd-lx-channel[data-held='true'] > span { color: var(--rd-warn); }
+
+/* What the selected lights are, and the numbers they are being sent. */
+.rd-lx-about { display: flex; flex-direction: column; border-top: 1px solid var(--rd-rule); padding: 2px 16px 6px; }
+.rd-lx-fact { display: flex; flex-direction: column; gap: 6px; padding: 9px 0 12px; }
+.rd-lx-fact + .rd-lx-fact { border-top: 1px solid var(--rd-rule); }
+.rd-lx-fact .rd-say { font-size: 15.5px; }
+.rd-lx-sent { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.rd-lx-sent-say { font-size: 13px; color: var(--rd-soft); }
+.rd-lx-sent[data-stopped='true'] .rd-lx-sent-say { color: var(--rd-warn); font-weight: 600; }
+.rd-lx-cells { display: flex; flex-wrap: wrap; gap: 4px; }
+.rd-lx-cell { position: relative; display: grid; grid-template-columns: auto auto; align-items: baseline; gap: 0 8px; min-width: 66px; padding: 4px 8px 6px; border-radius: 7px; background: var(--rd-wash); overflow: hidden; }
+.rd-lx-cell i { font-style: normal; font-size: 11.5px; color: var(--rd-faint); font-variant-numeric: tabular-nums; }
+.rd-lx-cell b { justify-self: end; font-family: var(--rd-clockface); font-size: 14px; font-weight: 600; }
+.rd-lx-cell em { grid-column: 1 / -1; font-style: normal; font-size: 11.5px; color: var(--rd-soft); white-space: nowrap; }
+.rd-lx-cell u { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--rd-ok); }
+.rd-lx-cell[data-zero='true'] b { color: var(--rd-faint); }
+.rd-lx-cell[data-spare='true'] em { color: var(--rd-faint); }
+
+/* Adding lights, as a sentence. */
+.rd-lx-add { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+.rd-lx-add .rd-say { text-align: left; color: var(--rd-ink); font-size: 16.5px; }
+.rd-blank .rd-lx-add { justify-content: center; }
+.rd-lx-err { flex-basis: 100%; color: var(--rd-bad); font-size: 13.5px; font-weight: 600; }
+.rd-lx-add-note { flex-basis: 100%; color: var(--rd-soft); font-size: 13.5px; }
+/* The kinds of light there are to add; one made here or opened from a file can be forgotten. */
+.rd-lx-kinds { display: flex; flex-direction: column; min-width: 230px; }
+.rd-lx-kind { display: flex; align-items: center; gap: 2px; }
+.rd-lx-kind > button:first-child { flex: 1; }
+.rd-pick .rd-lx-kind-x { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; color: var(--rd-faint); }
+.rd-pick .rd-lx-kind-x:hover:not(:disabled) { color: var(--rd-bad); }
+.rd-lx-kind-x .rd-ico { width: 12px; height: 12px; }
+.rd-lx-kinds > .rd-pick:last-child { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--rd-rule); }
+.rd-pick .rd-lx-kind-new { display: flex; align-items: center; gap: 7px; color: var(--rd-blue); font-weight: 600; }
+.rd-lx-kind-new .rd-ico { width: 13px; height: 13px; }
+/* A kind of light made here, from the channels in its manual. */
+.rd-lx-newkind { flex-basis: 100%; display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 14px; border: 1px solid var(--rd-rule); border-radius: 12px; background: var(--rd-wash); text-align: left; }
+.rd-lx-chans { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rd-lx-chan { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 5px 0 10px; border-radius: 8px; background: var(--rd-lift); border: 1px solid var(--rd-rule); font-size: 14px; font-weight: 600; }
+.rd-lx-chan i { font-style: normal; font-size: 12px; color: var(--rd-faint); font-variant-numeric: tabular-nums; }
+.rd .rd-lx-chan > button { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; color: var(--rd-faint); }
+.rd .rd-lx-chan > button:hover { color: var(--rd-bad); background: var(--rd-wash); }
+.rd-lx-chan > button .rd-ico { width: 11px; height: 11px; }
+.rd .rd-lx-chan-add { padding: 0 11px 0 8px; border: 1px dashed var(--rd-faint); background: none; color: var(--rd-blue); }
+.rd-lx-chan-add .rd-ico { width: 13px; height: 13px; }
+.rd-lx-chanpick { display: grid; grid-template-columns: 1fr 1fr; min-width: 250px; }
+.rd-lx-chanpick .rd-text-edit { grid-column: 1 / -1; margin-top: 5px; padding: 7px 4px 2px; border-top: 1px solid var(--rd-rule); }
+.rd-lx-chanpick .rd-text-edit input { width: 100%; }
+.rd-lx-newkind-acts { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 14px; color: var(--rd-soft); }
+.rd-lx-newkind-acts .rd-icon-btn { margin-left: auto; }
+
+.rd-lx-trouble { display: flex; flex-direction: column; gap: 4px; margin-top: -14px; }
+.rd-lx-trouble p { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; color: var(--rd-warn); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.rd-lx-trouble .rd-ico { width: 16px; height: 16px; }
+.rd-lx-trouble .rd-btn { color: var(--rd-ink); margin-left: 4px; }
+
+.rd-lx-note { display: flex; align-items: center; gap: 8px; margin: -10px 0 0; font-size: 14.5px; color: var(--rd-soft); }
+.rd-lx-note .rd-ico { color: var(--rd-ok); }
+.rd-lx-note .rd-link { margin-left: 4px; }
+
+/* What is held by hand, and what can be done with it. It stays in view while the page scrolls. */
+.rd-lx-held { position: sticky; bottom: 12px; z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: -10px; padding: 11px 12px 11px 16px; border-radius: 14px; background: var(--rd-lift); border: 1px solid var(--rd-standby); box-shadow: var(--rd-shadow); }
+.rd-lx-held > i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--rd-standby); }
+.rd-lx-held p { flex: 1; min-width: 220px; margin: 0; font-size: 15px; font-weight: 600; }
+
+/* It sits at the foot of the page, so what opens from it opens upwards. */
+.rd-lx-held .rd-lx-pop { top: auto; bottom: calc(100% + 6px); }
+.rd-lx-held .rd-btn .rd-ico { width: 12px; height: 12px; }
+
+/* How the lights are reached. See LightsReach.tsx. */
+.rd-lx-hinted { display: flex; flex-direction: column; gap: 4px; width: 250px; white-space: normal; }
+.rd-lx-hinted em, .rd-lx-boxes em { font-style: normal; font-size: 13px; color: var(--rd-soft); padding: 0 4px 2px; }
+.rd-lx-to { display: flex; flex-direction: column; gap: 6px; min-width: 230px; }
+.rd-lx-to .rd-text-edit input { width: 100%; }
+.rd-lx-to .rd-text-edit { display: flex; }
+.rd-lx-boxes { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-top: 7px; border-top: 1px solid var(--rd-rule); }
+.rd .rd-lx-boxes > .rd-link { padding: 2px 6px; font-size: 13.5px; }
+.rd-lx-boxes .rd-pick { align-self: stretch; }
+.rd-lx-boxes .rd-pick small { display: block; font-size: 12px; color: var(--rd-faint); }
+.rd .rd-lx-eye[data-on='true'] { color: var(--rd-blue) !important; background: var(--rd-blue-wash) !important; }
+.rd-lx-heard { padding: 8px 2px 12px; border-bottom: 1px solid var(--rd-rule); }
+.rd-lx-heard p { margin: 0 0 8px; font-size: 13.5px; color: var(--rd-soft); }
+.rd-lx-heard-grid { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px; max-height: 300px; overflow-y: auto; }
+.rd-lx-heard-grid span { display: flex; flex-direction: column; align-items: center; padding: 1px 0 2px; border-radius: 4px; background: var(--rd-wash); font-family: var(--rd-clockface); font-size: 11.5px; font-weight: 600; line-height: 1.25; }
+.rd-lx-heard-grid i { font-style: normal; font-family: var(--rd-ui); font-size: 9.5px; font-weight: 400; color: var(--rd-faint); }
+.rd-lx-heard-grid span[data-zero='true'] { color: var(--rd-faint); font-weight: 400; }
+.rd-lx-heard-grid span[data-zero='false'] { background: var(--rd-blue-wash); color: var(--rd-blue); }
+[data-page='lights'] .rd-sheet .rd-row-acts { gap: 6px; }
+[data-page='lights'] .rd-sheet .rd-tok:not(.rd-tok-add) { white-space: nowrap; }
+[data-page='lights'] .rd-sheet .rd-adder { margin-top: -10px; }
+
+/* A look as dots of its colours, inside the word that opens it. */
+.rd-lx-dots { display: inline-flex; gap: 3px; margin-right: 7px; vertical-align: -1px; }
+.rd-lx-dots i { width: 11px; height: 11px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(20, 26, 43, 0.3); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .rd .rd-lx-swatch { transition: transform 0.1s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rd-lx-who .rd-ico { transition: none; }
+}

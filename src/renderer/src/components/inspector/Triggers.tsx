@@ -64,7 +64,7 @@ export function describeTrigger(trigger: CueTrigger): string {
 }
 
 /** The trigger a learning session is looking for, or null when the event is not one. */
-function triggerFromEvent(learning: 'osc' | 'midi' | 'msc', event: ShowEvent): CueTrigger | null {
+export function triggerFromEvent(learning: 'osc' | 'midi' | 'msc', event: ShowEvent): CueTrigger | null {
   if (learning === 'osc') {
     return event.kind === 'osc'
       ? { id: crypto.randomUUID(), kind: 'osc', address: event.address }

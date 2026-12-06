@@ -49,7 +49,10 @@ import { useTileKeys } from './hooks/useTileKeys'
 import { useUpdates } from './hooks/useUpdates'
 import { UpdateNotice } from './components/update/UpdateNotice'
 import { WhatsNewDialog } from './components/update/WhatsNewDialog'
+import { Redesign } from './redesign/Redesign'
 import './App.css'
+
+const CLASSIC_KEY = 'cuerunner.classic'
 
 // Store-backed notice bar: save and open failures land here, where a packaged build
 // can actually show them.
@@ -121,6 +124,9 @@ export function App() {
   activeIsCartRef.current = activeIsCart
   // The cart (F6): the list as a wall of buttons. Show mode, when it is on, is in front of it.
   const [cartMode, toggleCartMode] = useCartMode(() => {
+    // The redesigned window answers F6 itself (it flips the list in view), so the classic view's
+    // own switch is left as it was.
+    if (!classicRef.current) return true
     if (!activeIsCartRef.current) return false
     setCartAsRows(rows => !rows)
     return true
@@ -128,6 +134,17 @@ export function App() {
   const cartShown = (activeIsCart ? !cartAsRows : cartMode) && !showMode && view === 'cues'
   // Updates follow the show: main is told whether it is running, in Show Mode, a file.
   useUpdates(showMode)
+
+  // The redesigned window is the one this branch opens in; the classic one is a menu item away.
+  const [classic, setClassic] = useState(() => {
+    try { return localStorage.getItem(CLASSIC_KEY) === 'true' } catch { return false }
+  })
+  const classicRef = useRef(classic)
+  classicRef.current = classic
+  const chooseClassic = (next: boolean): void => {
+    try { localStorage.setItem(CLASSIC_KEY, String(next)) } catch { /* the default is fine */ }
+    setClassic(next)
+  }
 
   const timelineGroupCue = selected?.type === 'group' && (selected as GroupCue).mode === 'timeline'
     ? selected as GroupCue
@@ -184,8 +201,32 @@ export function App() {
     return off
   }, [])
 
+  const dialogs = (
+    <>
+      {settingsTab !== null && <SettingsDialog initialTab={settingsTab} onClose={closeSettings} />}
+      {showSettingsTab !== null && <ShowSettings />}
+      {changesTab !== null && <ChangesDialog initialTab={changesTab} onClose={closeChanges} />}
+      {reportOpen && <ReportDialog onClose={closeReport} />}
+      {mergeReport !== null && (
+        <MergeReportDialog report={mergeReport} onClose={() => setMergeReport(null)} />
+      )}
+      <QLabImportHost />
+    </>
+  )
+
+  if (!classic) {
+    return (
+      <Redesign
+        showMode={showMode}
+        toggleShowMode={toggleShowMode}
+        onClassic={() => chooseClassic(true)}
+      />
+    )
+  }
+
   return (
     <div className={shellClass}>
+      <button className="classic-leave" onClick={() => chooseClassic(false)}>New design</button>
       <CrashNotice />
       <RecoveryNotice />
       <NoticeHost />
@@ -225,14 +266,7 @@ export function App() {
         onToggleTimeline={() => setTimelineExpanded(e => !e)}
       />
       <TransportBar onShowStrip={setDockTab} />
-      {settingsTab !== null && <SettingsDialog initialTab={settingsTab} onClose={closeSettings} />}
-      {showSettingsTab !== null && <ShowSettings />}
-      {changesTab !== null && <ChangesDialog initialTab={changesTab} onClose={closeChanges} />}
-      {reportOpen && <ReportDialog onClose={closeReport} />}
-      {mergeReport !== null && (
-        <MergeReportDialog report={mergeReport} onClose={() => setMergeReport(null)} />
-      )}
-      <QLabImportHost />
+      {dialogs}
     </div>
   )
 }
