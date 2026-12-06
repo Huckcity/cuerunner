@@ -1,0 +1,36 @@
+# The records lane on Slipway (port of .github/workflows/records.yml, which now runs for forks only):
+# everything the code lanes deliberately do not run. The ledger, the story records, the architecture
+# and planning documents cannot break a build, but they can break a guard: the suites under
+# `scripts/` read them as text. One Linux container, one job, no engine build and no Electron.
+# Pull requests from forks start nothing on Slipway (PIPELINE_SPEC section 2).
+version: 1
+name: records
+description: The record-reading suites under scripts/, for changes to the records and the prose
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '_bmad-output/**'
+      - 'README.md'
+      - 'AGENTS.md'
+      - 'ENGINE-REVIEW-2-AND-ROADMAP.md'
+      - '.github/RELEASE_CHECKLIST.md'
+  manual: {}
+concurrency:
+  group: records-${{ git.ref }}
+  cancel_in_progress: true
+jobs:
+  - name: records
+    runs_on: [linux, x64, docker]
+    container:
+      image: node:24-bookworm
+    timeout: 20m
+    steps:
+      - uses: slipway/checkout@v1
+      - name: ALSA headers
+        run: apt-get update -qq && apt-get install -y -qq libasound2-dev
+      - run: npm ci --legacy-peer-deps
+      # No `npm test`: its pretest hook builds the C++ engine, and no document can change what that
+      # build produces. These are the suites that open the records.
+      - name: The records, read by the suites that hold them
+        run: npx vitest run scripts/

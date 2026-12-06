@@ -1,4 +1,6 @@
-# The records lane: everything the code lanes deliberately do not run.
+# The records lane: everything the code lanes deliberately do not run. For a fork's pull request
+# only: the repository's own branches run it on Slipway (.slipway/records.yaml), which starts
+# nothing for a fork (decisions 2026-12-06).
 #
 # `ci.yml` is scoped to paths that can move what it builds — the engine, the app, the site, the
 # installer. This workflow takes the rest: the ledger, the story records, the architecture and
@@ -38,6 +40,7 @@ concurrency:
 
 jobs:
   records:
+    if: github.event.pull_request.head.repo.full_name != github.repository
     runs-on: [ubuntu-24.04]
     steps:
       - uses: actions/checkout@v7

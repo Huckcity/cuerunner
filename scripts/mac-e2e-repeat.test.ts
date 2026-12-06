@@ -51,7 +51,8 @@ describe('the Mac e2e repeat workflow', () => {
   })
 
   it("runs on the hosted Mac that ci.yml's Mac lane uses, with the same time limit", () => {
-    const macRunner = /- runner: (\[macos-[^\]]+\])\n\s+label: macos/.exec(ciJob)?.[1]
+    // ci.yml's `e2e` job is the Mac lane alone since the other platforms moved to Slipway.
+    const macRunner = /\n {4}runs-on: (\[macos-[^\]]+\])\n/.exec(ciJob)?.[1]
     expect(macRunner).toBeDefined()
     expect(repeatJob).toContain(`runs-on: ${macRunner}`)
     const limit = (job: string) => /timeout-minutes: (\d+)/.exec(job)?.[1]
@@ -60,7 +61,7 @@ describe('the Mac e2e repeat workflow', () => {
   })
 
   it("runs the suite with the Mac lane's own steps and Node", () => {
-    expect(macSteps(repeatJob)).toEqual(['actions/checkout@v7', 'actions/setup-node@v7', 'npm ci --legacy-peer-deps', 'npm run test:e2e'])
+    expect(macSteps(repeatJob)).toEqual(['actions/checkout@v7', 'actions/setup-node@v7', 'npm ci --legacy-peer-deps', 'node scripts/ensure-native.mjs && node native/audio/tests/inherited-fds.mjs', 'npm run test:e2e'])
     expect(macSteps(repeatJob)).toEqual(macSteps(ciJob))
     const node = (job: string) => /node-version: (\S+)/.exec(job)?.[1]
     expect(node(repeatJob)).toBe(node(ciJob))

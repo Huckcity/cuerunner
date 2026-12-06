@@ -1,0 +1,114 @@
+# The lane that checks a peer against a real desk: an SQ or an Avantis on a network the runner can
+# reach, and, when a console is on a cable, the one end-to-end MIDI Show Control case no peer here
+# can carry (INTEGRATION-HARNESS.md §2, §3 G2, §10 M3). Moved from .github/workflows on 2026-12-06:
+# a GitHub workflow may not name a self-hosted runner (scripts/public-runners.test.ts), and this one
+# needs a machine on the desk's network.
+#
+# Nothing schedules this, deliberately: a desk is not on a runner, so a run names the one it is about
+# and somebody is standing in front of it. The two cases that need a hand rely on that (a key press
+# and a console's GO are events, not settings).
+#
+# The spec skips itself without DESK_HOST/DESK_PROFILE and the console case without MSC_HOST, so an
+# unprovisioned run reports skipped with its reasons. The first step is the other half of that
+# honesty: a run naming a desk nobody can reach fails there, with the address and what to check.
+# The job runs in a container on ubox, which reaches the desk's network through the host; a console's
+# MIDI cable is a device of the host and not of the container, so a run that names `msc_host` fails at
+# its own check until the runner passes the ALSA sequencer through.
+version: 1
+name: integration-hardware
+description: The harness against a real SQ or Avantis desk (and an MSC console on a cable), dispatched by hand
+on:
+  manual:
+    inputs:
+      desk_host: { type: string, required: true, description: "The desk to test against, as host:port (an SQ and an Avantis both serve their MIDI on 51325)" }
+      desk_profile: { type: choice, options: [sq, avantis], default: sq, description: Which range is at that address }
+      desk_channel: { type: string, default: "", description: "The desk's own MIDI channel, 1-16 as its Utility screen shows it; blank takes the range's default (1 for an SQ, 12 for an Avantis)" }
+      msc_host: { type: string, default: "", description: "The MIDI input port a console transmitting MIDI Show Control appears as; blank leaves the show control case skipped" }
+      msc_device_id: { type: string, default: "127", description: The console's MSC device ID (127 is the all-call) }
+      msc_format: { type: string, default: all, description: The MSC command format the console sends }
+      msc_command: { type: string, default: go, description: The MSC command the case waits for }
+      msc_cue: { type: string, default: "", description: "The cue number the console sends, if any" }
+      msc_cue_list: { type: string, default: "", description: "The cue list the console sends, if any" }
+concurrency:
+  group: integration-hardware
+  cancel_in_progress: false
+jobs:
+  - name: hardware
+    # A machine on the desk's network; a desk elsewhere is a run on a runner that can reach it, and
+    # this label list is the one thing that changes.
+    runs_on: [linux, x64, docker, ubox]
+    container:
+      image: node:24-bookworm
+    timeout: 45m
+    steps:
+      - uses: slipway/checkout@v1
+      - name: System packages
+        run: apt-get update -qq && apt-get install -y -qq libasound2-dev build-essential xvfb
+      - name: Chromium runtime libraries
+        run: npx --yes playwright install-deps
+      - name: Hand the workspace to the node user
+        run: chown -R node:node .
+      - name: Install dependencies
+        run: runuser -u node -- npm ci --legacy-peer-deps
+      - name: The desk this run names answers
+        env:
+          DESK_HOST: ${{ inputs.desk_host }}
+        run: |
+          node -e "
+            const { createConnection } = require('node:net')
+            const said = process.env.DESK_HOST ?? ''
+            const cut = said.lastIndexOf(':')
+            const host = cut > 0 ? said.slice(0, cut) : ''
+            const saidPort = cut > 0 ? said.slice(cut + 1) : ''
+            const port = Number(saidPort)
+            if (host === '' || !/^[0-9]+$/.test(saidPort) || !(port > 0 && port < 65536)) {
+              console.error('::error::desk_host must be host:port (an SQ and an Avantis both serve their MIDI on 51325), and this run was given ' + JSON.stringify(said))
+              process.exitCode = 1
+            } else {
+              const socket = createConnection({ host, port })
+              const fail = (message) => { console.error('::error::' + message); process.exitCode = 1; socket.destroy() }
+              socket.once('connect', () => { console.log('the desk at ' + host + ':' + port + ' answered'); socket.destroy() })
+              socket.once('error', (error) => fail('nothing answered at ' + host + ':' + port + ' (' + error.message + '): the desk has to be on a network this runner is on, with its MIDI-over-TCP service up (INTEGRATION-HARNESS.md §10 M3)'))
+              socket.setTimeout(10000, () => fail('nothing answered at ' + host + ':' + port + ' in 10 s: the desk has to be on a network this runner is on, with its MIDI-over-TCP service up (INTEGRATION-HARNESS.md §10 M3)'))
+            }
+          "
+      - name: The console this run names is a port on this machine
+        env:
+          MSC_HOST: ${{ inputs.msc_host }}
+        run: |
+          runuser -u node -- node -e "
+            if (!process.env.MSC_HOST) {
+              console.log('no console named: the show control case reports itself skipped')
+            } else {
+              let midi
+              try { midi = require('midi') } catch (error) {
+                console.error('::error::the console cable is named but the native MIDI module did not load (' + error.message + ')')
+                process.exitCode = 1
+              }
+              if (midi) {
+                const input = new midi.Input()
+                const names = Array.from({ length: input.getPortCount() }, (_, index) => input.getPortName(index))
+                input.closePort()
+                if (!names.includes(process.env.MSC_HOST)) {
+                  console.error('::error::no MIDI input port named ' + JSON.stringify(process.env.MSC_HOST) + ' on this runner: it has ' + JSON.stringify(names) + '. A console transmits on a cable, so msc_host has to be the port that cable appears as (INTEGRATION-HARNESS.md §10 M3).')
+                  process.exitCode = 1
+                } else {
+                  console.log('found the console cable ' + process.env.MSC_HOST)
+                }
+              }
+            }
+          "
+      - name: Integration (hardware)
+        env:
+          DESK_HOST: ${{ inputs.desk_host }}
+          DESK_PROFILE: ${{ inputs.desk_profile }}
+          DESK_MIDI_CHANNEL: ${{ inputs.desk_channel }}
+          MSC_HOST: ${{ inputs.msc_host }}
+          MSC_DEVICE_ID: ${{ inputs.msc_device_id }}
+          MSC_FORMAT: ${{ inputs.msc_format }}
+          MSC_COMMAND: ${{ inputs.msc_command }}
+          MSC_CUE: ${{ inputs.msc_cue }}
+          MSC_CUE_LIST: ${{ inputs.msc_cue_list }}
+        run: runuser -u node -- npm run test:integration -- --grep "@hardware"
+    artifacts:
+      - { name: integration-hardware-results, path: test-results/**, when: always, retention: 14d }

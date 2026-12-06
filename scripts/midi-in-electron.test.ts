@@ -59,10 +59,23 @@ describe('scripts/midi-in-electron.mjs', () => {
   })
 })
 
-describe('the electron-install lane', () => {
-  const ci = read('.github/workflows/ci.yml')
-  const lane = ci.slice(ci.indexOf('\n  electron-install:'), ci.indexOf('\n  e2e:'))
+// Slipway runs the lane for the repository's own pull requests and GitHub for a fork's
+// (decisions 2026-12-06): both copies build and load it.
+const lanes: Array<[string, string]> = [
+  ['.slipway/ci.yaml', (() => {
+    const ci = read('.slipway/ci.yaml')
+    const start = ci.indexOf('\n  - name: electron-install\n')
+    return ci.slice(start, ci.indexOf('\n  - name: ', start + 1))
+  })()],
+  ['.github/workflows/ci.yml', (() => {
+    const ci = read('.github/workflows/ci.yml')
+    const start = ci.indexOf('\n  electron-install:\n')
+    const next = ci.slice(start + 1).search(/\n {2}[a-z0-9-]+:\n/)
+    return ci.slice(start, start + 1 + next)
+  })()]
+]
 
+describe.each(lanes)('the electron-install lane in %s', (_file, lane) => {
   it('fetches the headers, then builds and loads midi in Electron, after npm ci', () => {
     const install = lane.indexOf('npm ci')
     const headers = lane.indexOf('run: node scripts/electron-headers.mjs')

@@ -688,25 +688,43 @@ npm run local-ci
 
 ## CI/CD
 
-Every lane runs on GitHub-hosted runners. **Do not register a self-hosted runner on this
-repository:** a fork's pull request runs the workflow files in that pull request, which can name
-any runner label. The two lanes that need real hardware (`integration-vendor.yml` and
-`integration-hardware.yml`) only start by hand, and wait for a maintainer to attach a machine for
-that run and remove it afterwards. `scripts/public-runners.test.ts` holds the workflow files to
-this.
+Pull-request CI runs on Slipway (app.slipway.systems), on the maintainer's own self-hosted pools:
+Linux in containers (`.slipway/*.yaml`, `runs_on: [linux, x64, docker]`), the Mac mini
+(`[macos, arm64, mac-mini]`) and a Windows NUC (`[windows, x64, win-ci]`). Slipway starts nothing
+for a pull request from a fork, so a stranger's code never reaches those machines; GitHub runs the
+Linux lanes for a fork's pull request instead, on its hosted runners. **Do not register a
+self-hosted runner on this repository's GitHub Actions:** a fork's pull request runs the workflow
+files in that pull request, which can name any runner label. `scripts/public-runners.test.ts`
+holds both halves: no GitHub workflow names a self-hosted label, and every Slipway job names one
+of the three pools and never the slipway-hosted one.
 
-GitHub Actions workflows in `.github/workflows/`:
+Slipway pipelines in `.slipway/`:
 
-- **`ci.yml`**: Runs on pull requests
-  - Typecheck and the Electron-install contract on Ubuntu, on Node 24 (LTS) and 26 (current)
-  - Unit tests on all three platforms — Windows, macOS and Linux — on both Node majors: the
-    suite is mostly the main process (the workspace and its atomic write, the audio wire, the
-    redundancy service), which is where a platform shows up. The release tooling's own tests
-    and the `chmod`-based refusal cases state their platform, because they need a POSIX shell
-    or a mode that makes a write fail
-  - E2E tests on Windows, macOS, and Linux (Ubuntu under Xvfb)
+- **`ci.yaml`**: Runs on pull requests (and by hand)
+  - Typecheck and the Electron-install contract in Linux containers, on Node 24 (LTS) and 26
+    (current)
+  - Unit tests on all three platforms — Linux, the Mac mini and the Windows NUC — on both Node
+    majors: the suite is mostly the main process (the workspace and its atomic write, the audio
+    wire, the redundancy service), which is where a platform shows up. The release tooling's own
+    tests and the `chmod`-based refusal cases state their platform, because they need a POSIX
+    shell or a mode that makes a write fail
+  - E2E tests on Linux (under Xvfb) and on Windows (the runner's own service session, never a
+    person's desktop)
   - Integration tests on Linux: Cuerunner against the protocol peers for the console and the
     desk (no vendor software, no hardware)
+  - The native engine's acceptance suite, a minute of soak, and the engine under ThreadSanitizer
+  - The Mac mini and the NUC are people's machines: a job there fetches Node into the runner's
+    own cache (`scripts/ci/setup-node.*`), installs nothing system-wide, runs the audio engine
+    silent, and ends by stopping anything it left running (`scripts/ci/sweep.*`)
+- **`records.yaml`**: the suites under `scripts/` that read the records, for changes to the
+  records and the prose
+- **`integration-vendor.yaml`** and **`integration-hardware.yaml`**: the lanes that need real
+  console software (ETCnomad on the NUC) or a real desk on the network; started by hand
+
+GitHub Actions workflows in `.github/workflows/`, on GitHub-hosted runners:
+
+- **`ci.yml`**: Runs on pull requests: the Linux lanes for a fork's pull request only, and the
+  macOS E2E lane for every pull request, until the Mac mini has a GUI session of its own for CI
 - **`build.yml`**: Runs when a release is published, or manually
   - Tests, then builds the Windows (NSIS), macOS (DMG, and the zip a Mac updates itself from)
     and Linux (AppImage and `.deb`) installers, each with electron-builder's `latest*.yml` update
