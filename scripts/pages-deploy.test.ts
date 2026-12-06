@@ -3,6 +3,8 @@
 // "Deployment failed, try again later", the final status deploy-pages reports after GitHub's own
 // retries), with every shard green, so a red night stopped meaning the engine. These hold the
 // second attempt: only after a failed first, after a wait, and with the job still red if it fails.
+// A re-run of the job could not stand in for it: the re-run uploads a second `github-pages`
+// artifact and deploy-pages refuses a run holding two, so the artifact is named per attempt.
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'fs'
 import path from 'path'
@@ -22,7 +24,7 @@ describe.each(['.github/workflows/soak.yml', '.github/workflows/deploy-website.y
   const steps = deploySteps(workflow)
 
   it('lets a failed first deployment through to a second', () => {
-    expect(steps).toMatch(/- name: Deploy to GitHub Pages\n {8}id: deployment\n {8}continue-on-error: true\n {8}uses: actions\/deploy-pages@v\d+\n/)
+    expect(steps).toMatch(/- name: Deploy to GitHub Pages\n {8}id: deployment\n {8}continue-on-error: true\n {8}uses: actions\/deploy-pages@v\d+\n {8}with:\n {10}artifact_name: github-pages-\$\{\{ github\.run_attempt \}\}\n/)
   })
 
   it('waits, then deploys again only when the first failed, with nothing to excuse a second failure', () => {
@@ -33,8 +35,15 @@ describe.each(['.github/workflows/soak.yml', '.github/workflows/deploy-website.y
     expect(steps.slice(wait, again)).toContain("if: steps.deployment.outcome == 'failure'")
     expect(steps.slice(wait, again)).toMatch(/run: sleep \d+/)
     const second = steps.slice(again)
-    expect(second).toMatch(/^- name: Deploy to GitHub Pages \(second attempt\)\n {8}id: deployment-again\n {8}if: steps\.deployment\.outcome == 'failure'\n {8}uses: actions\/deploy-pages@v\d+\n/)
+    expect(second).toMatch(/^- name: Deploy to GitHub Pages \(second attempt\)\n {8}id: deployment-again\n {8}if: steps\.deployment\.outcome == 'failure'\n {8}uses: actions\/deploy-pages@v\d+\n {8}with:\n {10}artifact_name: github-pages-\$\{\{ github\.run_attempt \}\}\n/)
     expect(second).not.toContain('continue-on-error')
+  })
+
+  it('uploads one artifact per run attempt, under the name both deployments read', () => {
+    const uploads = workflow.match(/uses: actions\/upload-pages-artifact@v\d+\n {8}with:\n {10}name: (.+)\n/g) ?? []
+    expect(uploads).toHaveLength(1)
+    expect(uploads[0]).toContain('name: github-pages-${{ github.run_attempt }}')
+    expect(workflow.match(/artifact_name: github-pages-\$\{\{ github\.run_attempt \}\}/g)).toHaveLength(2)
   })
 
   it('names the page whichever attempt deployed it', () => {

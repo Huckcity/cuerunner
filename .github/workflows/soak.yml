@@ -200,8 +200,12 @@ jobs:
 
       - uses: actions/configure-pages@v6
 
+      # Named for the attempt: a re-run of this job uploads again, and deploy-pages refuses a run
+      # holding two artifacts of the name it is given ("Multiple artifacts named github-pages",
+      # the re-run of 6 Dec's soak publish).
       - uses: actions/upload-pages-artifact@v5
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: website
 
       # GitHub's Pages service fails a deployment now and then for reasons of its own: "Deployment
@@ -213,6 +217,8 @@ jobs:
         id: deployment
         continue-on-error: true
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
 
       - name: Wait before deploying again
         if: steps.deployment.outcome == 'failure'
@@ -222,3 +228,5 @@ jobs:
         id: deployment-again
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
