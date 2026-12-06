@@ -1,0 +1,113 @@
+# The packaging half of a release on Slipway (port of build.yml's build-linux and build-windows, less
+# the signing), proven on the self-hosted pools: the Linux AppImage and .deb in a container, the
+# Windows NSIS installer on the NUC. Manual, and it publishes nothing: the feed at
+# pub.cuerunner.app/latest/ reaches users' machines, and the signed release stays on GitHub
+# (release.yml -> build.yml) until the signing and publishing secrets move to Slipway (needs-adam).
+# Each job checks its electron-builder feed names its installer with that installer's own SHA-512,
+# records SHA256SUMS, and keeps all of it as run artifacts.
+#
+# Not here: the macOS build. electron-builder mounts disk images and looks for a signing identity in
+# the login keychain, and the Mac mini's runner runs inside Adam's own login session.
+# Pull requests from forks start nothing on Slipway (PIPELINE_SPEC section 2).
+version: 1
+name: package
+description: Build the Linux and Windows packages unsigned, check each feed against its installer, record SHA256SUMS
+on:
+  manual: {}
+jobs:
+  - name: linux
+    runs_on: [linux, x64, docker]
+    container:
+      image: node:24-bookworm
+    timeout: 45m
+    cache:
+      # Literal key, see ci.yaml and slipway-systems/slipway#375; follows FFMPEG_VERSION by hand.
+      - key: ffmpeg-decoder-8.1.2
+        paths: [native/audio/build/decoders]
+    steps:
+      - uses: slipway/checkout@v1
+      - name: System packages
+        run: apt-get update -qq && apt-get install -y -qq libasound2-dev build-essential
+      - name: Hand the workspace to the node user
+        run: chown -R node:node .
+      - name: Install dependencies
+        run: runuser -u node -- npm ci --legacy-peer-deps
+      # Four attempts at the headers @electron/rebuild needs, before the packager asks for them (#41).
+      - name: Fetch the Electron headers
+        run: runuser -u node -- node scripts/electron-headers.mjs
+      - name: Build and package
+        run: runuser -u node -- npm run dist:linux
+      # `midi` is optional: a runner that cannot build it ships an app with no MIDI in it (v0.16.0).
+      - name: The packaged app carries the MIDI module
+        run: runuser -u node -- node scripts/verify-packaged-midi.mjs dist
+      - name: Name the artifacts and record SHA256SUMS
+        run: |
+          cd dist
+          test -n "$(find . -maxdepth 1 -name '*.AppImage')" || { echo "no AppImage in dist/"; exit 1; }
+          test -n "$(find . -maxdepth 1 -name '*.deb')" || { echo "no .deb in dist/"; exit 1; }
+          sha256sum *.AppImage *.deb > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          cat SHA256SUMS
+      # The feed the app checks a download against: it must name this AppImage, with its SHA-512.
+      - name: The feed names this AppImage and its SHA-512
+        run: |
+          appi=$(basename "$(find dist -maxdepth 1 -name '*.AppImage' | head -n1)")
+          test -f dist/latest-linux.yml || { echo "electron-builder wrote no dist/latest-linux.yml"; exit 1; }
+          grep -qF "url: $appi" dist/latest-linux.yml || { echo "latest-linux.yml does not name $appi"; exit 1; }
+          node scripts/feed-digests.mjs check dist/latest-linux.yml "dist/$appi"
+          cat dist/latest-linux.yml
+    artifacts:
+      - { name: linux-packages, path: [dist/*.AppImage, dist/*.deb, dist/SHA256SUMS, dist/latest-linux.yml], when: success, retention: 30d }
+
+  - name: windows
+    runs_on: [windows, x64, win-ci]
+    timeout: 60m
+    env:
+      CUERUNNER_AUDIO_BACKEND: silent
+    steps:
+      - uses: slipway/checkout@v1
+      # -OwnHome: the packager's tools cache under the home (~/.electron-gyp, electron-builder's
+      # NSIS), which on the NUC is Adam's profile; this keeps them in the runner's cache instead.
+      - name: Node 24 in the runner's cache
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/ci/setup-node.ps1 -Major 24 -OwnHome
+      # -NoAsio: an installer that links Steinberg's SDK is withheld until the agreement is recorded
+      # (native/audio/third_party/ASIO-AGREEMENT.md), so this builds the one that can ship.
+      - name: MSVC, without the ASIO SDK
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/ci/msvc-env.ps1 -NoAsio
+      - name: Install dependencies
+        shell: pwsh
+        run: npm ci --legacy-peer-deps
+      - name: Make sure Electron's binary arrived
+        shell: pwsh
+        run: node scripts/ci/ensure-electron-binary.cjs
+      - name: Fetch the Electron headers
+        shell: pwsh
+        run: node scripts/electron-headers.mjs
+      # Unsigned: Azure Trusted Signing's credentials are GitHub repository secrets, not Slipway's.
+      - name: Build and package
+        shell: pwsh
+        run: npm run dist:win
+      - name: The packaged app carries the MIDI module
+        shell: pwsh
+        run: node scripts/verify-packaged-midi.mjs dist
+      - name: The feed names this installer and its SHA-512
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $installer = Get-ChildItem dist\*.exe | Select-Object -First 1
+          if (-not $installer) { throw 'no installer was built in dist\' }
+          if (-not (Test-Path dist\latest.yml)) { throw 'electron-builder wrote no dist\latest.yml beside the installer' }
+          if (-not (Select-String -Path dist\latest.yml -SimpleMatch -Quiet -Pattern "url: $($installer.Name)")) { throw "dist\latest.yml does not name $($installer.Name)" }
+          node scripts/feed-digests.mjs check dist/latest.yml $installer.FullName
+          $sum = (Get-FileHash -Algorithm SHA256 $installer.FullName).Hash.ToLowerInvariant()
+          "$sum  $($installer.Name)" | Set-Content -Encoding ascii dist\SHA256SUMS
+          Get-Content dist\SHA256SUMS
+          Get-Content dist\latest.yml
+      - name: Leave nothing running
+        if: always()
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/ci/sweep.ps1
+    artifacts:
+      - { name: windows-packages, path: [dist/*.exe, dist/SHA256SUMS, dist/latest.yml], when: success, retention: 30d }

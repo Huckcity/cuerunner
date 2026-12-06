@@ -1,0 +1,128 @@
+// The Slipway pipelines (.slipway/*.yaml), held to what they stand for (decisions 2026-12-06). Read as
+// text, like the workflow guards beside this: the repository carries no YAML parser of its own.
+// scripts/public-runners.test.ts holds where they run; this holds what they run.
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const read = (file: string): string => readFileSync(join(__dirname, '..', file), 'utf-8')
+const code = (text: string): string => text.split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
+const ci = read('.slipway/ci.yaml')
+const soak = read('.slipway/soak.yaml')
+const pack = read('.slipway/package.yaml')
+const github = (file: string): string => read(`.github/workflows/${file}`)
+
+/** One job's lines: from its `- name:` to the next job of the same list. */
+function job(text: string, name: string): string {
+  const lines = text.split('\n')
+  const start = lines.findIndex((line) => new RegExp(`^(\\s*)- name: ${name}\\s*$`).test(line))
+  expect(start, `job ${name}`).toBeGreaterThan(-1)
+  const indent = lines[start].length - lines[start].trimStart().length
+  const end = lines.findIndex(
+    (line, index) => index > start && line.trim() !== '' && line.length - line.trimStart().length <= indent && !/^\s*#/.test(line)
+  )
+  return lines.slice(start, end === -1 ? undefined : end).join('\n')
+}
+
+const ffmpegPin = /const FFMPEG_VERSION = '([^']+)'/.exec(read('scripts/build-ffmpeg-linux.mjs'))?.[1]
+
+describe('.slipway/ci.yaml', () => {
+  it('runs every lane the pull-request CI had, on Slipway', () => {
+    const names = [...ci.matchAll(/^ {2}- name: (\S+)\s*$/gm)].map((m) => m[1])
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'typecheck',
+        'unit-test-linux',
+        'unit-test-macos',
+        'unit-test-windows',
+        'electron-install',
+        'e2e-linux',
+        'e2e-windows',
+        'integration',
+        'native',
+        'native-tsan'
+      ])
+    )
+    for (const name of ['typecheck', 'unit-test-linux', 'unit-test-macos', 'unit-test-windows', 'electron-install']) {
+      expect(job(ci, name), `${name} runs Node 24 and 26`).toMatch(/node: \["24", "26"\]/)
+    }
+  })
+
+  it('makes no lane advisory', () => {
+    expect(code(ci)).not.toMatch(/allow_failure|continue_on_error/)
+  })
+
+  it('runs for pull requests to main, on the paths ci.yml ran on, and its own', () => {
+    expect(ci).toMatch(/^on:\n {2}pull_request:\n {4}branches: \[main\]/m)
+    const paths = (text: string) => [...text.matchAll(/^ {6}- '([^']+)'$/gm)].map((m) => m[1])
+    expect(paths(ci)).toEqual(expect.arrayContaining([...paths(github('ci.yml')), '.slipway/**']))
+  })
+
+  it('caches the FFmpeg decoder under a key that follows the pin', () => {
+    expect(ffmpegPin).toBeTruthy()
+    for (const file of ['ci.yaml', 'soak.yaml', 'package.yaml']) {
+      const keys = [...read(`.slipway/${file}`).matchAll(/- key: (ffmpeg-decoder-\S+)/g)].map((m) => m[1])
+      expect(keys.length, file).toBeGreaterThan(0)
+      for (const key of keys) expect(key, file).toBe(`ffmpeg-decoder-${ffmpegPin}`)
+    }
+  })
+
+  it('never hosts an ASIO driver on the NUC: hosting one plays a tone through its speakers', () => {
+    const windows = job(ci, 'e2e-windows')
+    expect(windows).toMatch(/asio-smoke\.mjs --report test-results\/asio-lane\.json --no-driver "/)
+    expect(code(windows)).not.toMatch(/test:native:asio|test:native:device|device-smoke/)
+  })
+})
+
+describe('.slipway/soak.yaml', () => {
+  it('runs the same eight shards as the GitHub night', () => {
+    expect(github('soak.yml')).toContain('shard: [0, 1, 2, 3, 4, 5, 6, 7]')
+    expect(soak).toContain('shard: [0, 1, 2, 3, 4, 5, 6, 7]')
+    expect(soak).toContain('--shards 8')
+    expect(github('soak.yml')).toContain('--shards 8')
+  })
+
+  it('runs the same kill tests', () => {
+    const specs = /e2e\/engine-restart\.spec\.ts e2e\/reliability\.spec\.ts e2e\/durability\.spec\.ts e2e\/device-loss\.spec\.ts/
+    expect(github('soak.yml')).toMatch(specs)
+    expect(soak).toMatch(specs)
+  })
+
+  it('keeps the timing-sensitive group and does not start a second nightly', () => {
+    expect(soak).toContain('group: timing-sensitive')
+    expect(code(soak)).not.toMatch(/^\s+schedule:/m)
+  })
+
+  it('downloads every shard report by name (a run cannot list all its artifacts)', () => {
+    for (let i = 0; i < 8; i++) expect(soak).toContain(`name: soak-shard-${i}, path: artifacts`)
+  })
+})
+
+describe('.slipway/package.yaml', () => {
+  it('builds with the same scripts as the GitHub release jobs', () => {
+    for (const script of ['npm run dist:linux', 'npm run dist:win']) {
+      expect(github('build.yml')).toContain(script)
+      expect(pack).toContain(script)
+    }
+    expect(pack.match(/node scripts\/electron-headers\.mjs/g)?.length).toBe(2)
+  })
+
+  it('keeps the packaged-MIDI check on both', () => {
+    expect(pack.match(/node scripts\/verify-packaged-midi\.mjs dist/g)?.length).toBe(2)
+  })
+
+  it('checks each feed against its installer and records SHA256SUMS', () => {
+    expect(pack).toContain('node scripts/feed-digests.mjs check dist/latest-linux.yml')
+    expect(pack).toContain('node scripts/feed-digests.mjs check dist/latest.yml')
+    expect(pack).toContain('sha256sum -c SHA256SUMS')
+    expect(pack).toMatch(/dist\\SHA256SUMS/)
+  })
+
+  it('builds the Windows installer that can ship: no ASIO SDK linked', () => {
+    expect(job(pack, 'windows')).toContain('scripts/ci/msvc-env.ps1 -NoAsio')
+  })
+
+  it('publishes nothing: no feed, no secrets, no schedule', () => {
+    expect(code(pack)).not.toMatch(/pub\.cuerunner\.app|secrets\.|R2_|CSC_|AZURE_|APPLE_|schedule:/)
+  })
+})
