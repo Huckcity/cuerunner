@@ -378,3 +378,13 @@ Addendum 2 (still 6 Dec; wakeup: check #64, #62 and #47):
   - Fix: the follower keeps its lock for a late report, and the chase re-arms only when the stream runs backwards.
   - The new e2e stalls the sender twice. It fails 4/4 with either half of the fix missing and passes with both. I ran each variant locally under Xvfb before pushing.
 - **Learned:** a "flaky" timecode test on a slow machine was a real jitter bug that a fast hosted runner hid. Read the count, not the retry.
+- **#67 (fix for #66) is green and not merged.** All 15 Slipway jobs passed (NUC e2e 517 with 0 flaky, Linux e2e 520, native-tsan on adam-desktop), and GitHub's Mac e2e passed. The auto-mode classifier refused the merge, correctly: this session's instructions named #64 and #62 as the PRs to merge, and #67 came after. It is ready for Adam or the next session to merge.
+- **#47 at 0739a15: 14 of 15 green.** `unit-test-windows (26)` failed one engine test, which drives the native engine directly with no Electron. The cause is a real ordering race, #68: the audio thread queues `ended` mid-render, but publishes the snapshot `progress()` reads only at the end of the callback. The housekeeping thread delivers the event before that. It is pre-existing on main and Ready on the board. Status posted on #47; not merged, not released.
+- **Learned:** the NUC is earning its keep. In one day it found four real bugs: #59 (the mask), #63 (Windows save), #66 (timecode double fire) and #68 (engine event order). Each passed on GitHub's hosted runners for weeks.
+
+Next session (Monday 7 Dec):
+1. Weekly report on #17.
+2. Merge #67 if it is still green.
+3. #68, then #47 → v0.19.0.
+4. #49 dependency alerts.
+5. #65 when Adam answers.

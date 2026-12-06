@@ -2,6 +2,7 @@
 
 Maintained by Marlowe. In order; the top item is next.
 
+0. Merge #67 (a late timecode report fired a cue twice, #66): green, waiting on the merge only. Then #68 (the engine delivers `ended` before the snapshot `progress()` reads is republished; flaked #47's Windows unit lane): stage the audio thread's events until after `writeSnapshot`, with a test that queries progress from inside the `ended` callback.
 1. #47: Electron 45.6.1, up to date with main and running on Slipway (Windows on the NUC). Merge when every lane is green, then release v0.19.0 through the gate (`release.yml` -> `build.yml` on GitHub until #58), and check from the served URLs that `latest-mac.yml` carries `minimumSystemVersion: 22.0.0`.
 2. #49: dependency alerts. First electron-updater's runtime chain (`builder-util-runtime` ≥ 9.7.0, `js-yaml` ≥ 4.3.2), which ships in the app: its own PR, `update-feed.test.ts` and a build.yml dry run, because a broken updater cannot fix itself. Then the build and test tooling in one `npm update` PR, green on all three platforms. Then decide on Dependabot version updates.
 3. #36: main SIGSEGV in `DisposeGlobal` on quit after output-window tests (hosted Mac), seen on Electron 41.5.0 only. The 6 Dec Mac repeat cannot tell it apart from the suite's deliberate main crash; read the `.ips` itself next time.
