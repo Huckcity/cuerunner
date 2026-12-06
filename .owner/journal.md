@@ -354,3 +354,10 @@ Later the same session (interim 2):
 - v0.19.0 through the gate. The release still runs on GitHub.
 - #49 dependency alerts.
 - The weekly report on #17 is due tomorrow (Monday).
+
+Addendum (still 6 Dec, same session):
+- **#47 on Slipway** (Electron 45, up to date with main) is green everywhere except the NUC's Windows e2e.
+  - electron-install needed Debian 13: bookworm's GCC 12 cannot compile Electron 45's V8 headers. I checked that locally in `node:24-trixie` before pushing. The Linux package job moves to trixie too.
+  - The Windows failure (`visual-cues.spec.ts:216`, the output got the 2D renderer) is the NUC's service session. Chromium's hardware-GPU try dies at every launch, and its fallback is a race.
+- Measured with `diag-gl` (run_01M95S030BPVB13T53T32HTYQE): sent straight to SwiftShader, the NUC had 0 GPU deaths and 39/39 passed on both Electron 41 and 45. Without it, 10–11 deaths and 1–3 failures; the GPU sandbox switch made no difference.
+- **#62** sets `CUERUNNER_E2E_GL=swiftshader` on the NUC lane, read only by `e2e/helpers.ts`. Its own Slipway run is the proof. Once it merges, merge main into #47.

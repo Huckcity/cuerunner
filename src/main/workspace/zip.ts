@@ -20,13 +20,14 @@
 // bundle that somebody re-zipped by hand still opens.
 
 import { createReadStream, createWriteStream } from 'fs'
-import { mkdir, open, rename, rm, stat, writeFile } from 'fs/promises'
+import { mkdir, open, rm, stat, writeFile } from 'fs/promises'
 import type { FileHandle } from 'fs/promises'
 import { dirname, resolve, sep } from 'path'
 import { Transform } from 'stream'
 import { pipeline } from 'stream/promises'
 import { crc32, createInflateRaw } from 'zlib'
 import { asRefusal, Refusal } from '../ipc/refusal'
+import { replaceFile } from '../replaceFile'
 
 const LOCAL_SIGNATURE = 0x04034b50
 const CENTRAL_SIGNATURE = 0x02014b50
@@ -187,7 +188,8 @@ export async function writeZip(filePath: string, sources: ZipSource[]): Promise<
   try {
     await mkdir(dirname(tempPath), { recursive: true })
     await writeEntries(tempPath, entries)
-    await rename(tempPath, filePath)
+    // Retried while someone briefly holds the old bundle (Windows: a scanner, the indexer).
+    await replaceFile(tempPath, filePath)
   } catch (error) {
     await rm(tempPath, { force: true }).catch(() => {})
     throw error
