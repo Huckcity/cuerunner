@@ -51,8 +51,8 @@ test('a cue that failed says so on its row and on the Log tab, with nothing rese
   const midi = page.locator('.cue-row').first()
   await midi.click()
   await expect(midi.locator('.failed-pill')).toHaveCount(0)
-  // What the log held before GO is the machine's own: a Windows service session, the NUC's
-  // runner, loses Chromium's GPU process at every launch, and the app logs that as an error
+  // What the log held before GO is the machine's own: where Chromium loses its GPU process at
+  // launch (a Windows service session's has no GPU to use), the app logs that as an error
   // (src/main/index.ts, child-process-gone). The failure has to add to the count, whatever it
   // was.
   const unread = page.locator('.dock-tab.btn-log .dock-tab-count')
