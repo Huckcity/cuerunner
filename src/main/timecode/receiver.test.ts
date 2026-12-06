@@ -69,6 +69,49 @@ describe('the receiver, over Art-Net', () => {
     expect(status.frames).toBeCloseTo(start + 10, 6)
   })
 
+  // A datagram the network holds up, or a sender that stalls, arrives newer than the one before
+  // it and behind where the clock was carried on to. The clock never went anywhere but forward:
+  // losing the lock over it made the window treat the next datagram as the clock starting, and
+  // fire again the cue it had just fired (#66).
+  it('keeps the lock through a datagram that arrives late, and reads back to it', async () => {
+    const h = harness()
+    await h.receiver.start(settings({ source: 'artnet' }), defaultTimecodeShowSettings())
+    const start = parseTimecodeFrames('10:00:00:00', '25')!
+    const send = (frames: number) => h.packet(encodeArtTimecode(framesToTimecode(frames, '25'), '25'))
+    for (let n = 0; n < 10; n++) {
+      send(start + n)
+      h.advance(40)
+    }
+    // A quarter of a second since the last one, which the clock was carried on through.
+    h.advance(210)
+    expect(h.receiver.status().state).toBe('freewheel')
+    send(start + 10)
+    expect(h.receiver.status()).toMatchObject({ state: 'locked', frames: start + 10 })
+    h.advance(40)
+    send(start + 11)
+    expect(h.receiver.status().state).toBe('locked')
+  })
+
+  it('still calls a datagram a jump when it lands ahead of the clock or behind the last one', async () => {
+    const h = harness()
+    await h.receiver.start(settings({ source: 'artnet' }), defaultTimecodeShowSettings())
+    const start = parseTimecodeFrames('10:00:00:00', '25')!
+    const send = (frames: number) => h.packet(encodeArtTimecode(framesToTimecode(frames, '25'), '25'))
+    const runTo = (from: number) => {
+      for (let n = 0; n < 10; n++) {
+        send(from + n)
+        h.advance(40)
+      }
+      expect(h.receiver.status().state).toBe('locked')
+    }
+    runTo(start)
+    send(start + 40)
+    expect(h.receiver.status().state).toBe('waiting')
+    runTo(start + 100)
+    send(start + 80)
+    expect(h.receiver.status().state).toBe('waiting')
+  })
+
   it('calls a console that repeats one frame a clock standing still', async () => {
     const h = harness()
     await h.receiver.start(settings({ source: 'artnet' }), defaultTimecodeShowSettings())

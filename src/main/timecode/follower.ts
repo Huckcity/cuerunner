@@ -106,9 +106,15 @@ export class TimecodeFollower {
   /** A position from a running stream. */
   running(streamFrames: number, declared: TimecodeRate, at: number, direction: 1 | -1): void {
     const frames = this.recount(streamFrames, declared)
+    const held = at - this.lastArrival <= this.options.holdMs + this.gapMs()
     this.alive(at)
     const predicted = this.anchor === null ? null : this.projected(at)
-    const contiguous = predicted !== null && !this.standing && Math.abs(predicted - frames) <= 2.5
+    // Late rather than a jump: newer than the last position and behind where the clock was carried
+    // on to, while the clock was still held. A datagram the network held up says where the clock
+    // was when it was sent; the clock itself only went forward, so the lock stands (#66).
+    const late = predicted !== null && held && this.direction === 1 && direction === 1 &&
+      frames > this.anchor!.frames && frames < predicted
+    const contiguous = predicted !== null && !this.standing && (late || Math.abs(predicted - frames) <= 2.5)
     this.declared = declared
     this.direction = direction
     this.standing = false
