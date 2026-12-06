@@ -51,7 +51,8 @@ describe('the Mac e2e repeat workflow', () => {
   })
 
   it("runs on the hosted Mac that ci.yml's Mac lane uses, with the same time limit", () => {
-    const macRunner = /- runner: (\[macos-[^\]]+\])\n\s+label: macos/.exec(ciJob)?.[1]
+    // ci.yml's `e2e` job is the Mac lane alone since the other platforms moved to Slipway.
+    const macRunner = /\n {4}runs-on: (\[macos-[^\]]+\])\n/.exec(ciJob)?.[1]
     expect(macRunner).toBeDefined()
     expect(repeatJob).toContain(`runs-on: ${macRunner}`)
     const limit = (job: string) => /timeout-minutes: (\d+)/.exec(job)?.[1]

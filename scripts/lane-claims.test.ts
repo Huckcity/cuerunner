@@ -80,7 +80,7 @@ const REPORT = /test-results\/[\w./-]+\.json/g
  * one label outside these, because "a Windows runner" is not a machine a reader can go and look
  * at, and `windows` alone would satisfy a check about naming the machine.
  */
-const RUNNER_KINDS = ['self-hosted', 'linux', 'windows', 'macos', 'x64', 'arm64']
+const RUNNER_KINDS = ['self-hosted', 'linux', 'windows', 'macos', 'x64', 'arm64', 'docker']
 
 /** The integration suite's Playwright config, and the reporter this guard holds it to registering. */
 const INTEGRATION_CONFIG = 'integration/playwright.config.ts'
@@ -166,6 +166,11 @@ function readWorkflow(file: string): string {
   }
 }
 
+/** A lane row naming a Slipway pipeline rather than a GitHub workflow (decisions 2026-12-06). */
+function isSlipway(file: string): boolean {
+  return file.startsWith('.slipway/')
+}
+
 /**
  * The kinds a workflow's `on:` declares, and the line `on:` sits on. The block form's keys are
  * the kinds; an `on:` this guard cannot read as kinds is a loud failure rather than a trigger
@@ -203,6 +208,22 @@ function jobLines(yaml: string, job: string, file: string): { line: number; line
   if (jobs === -1) {
     throw new Error(`lane claims: ${file} declares no \`jobs:\`, and the record's lanes table says a job of it runs a lane`)
   }
+  // A Slipway pipeline lists its jobs (`  - name: <job>`) where a GitHub workflow keys them.
+  if (isSlipway(file)) {
+    for (let line = jobs + 1; line < lines.length; line++) {
+      const item = /^ {2}- name:\s*(\S+)\s*$/.exec(lines[line])
+      if (item === null || item[1] !== job) continue
+      let end = lines.length
+      for (let after = line + 1; after < lines.length; after++) {
+        if (/^\S/.test(lines[after]) || /^ {2}- /.test(lines[after])) {
+          end = after
+          break
+        }
+      }
+      return { line: line + 1, lines: lines.slice(line, end) }
+    }
+    return null
+  }
   for (let line = jobs + 1; line < lines.length; line++) {
     const key = /^  ([A-Za-z_][\w-]*):\s*$/.exec(lines[line])
     if (key === null || key[1] !== job) continue
@@ -236,7 +257,7 @@ function labelList(value: string): string[] | null {
  */
 function runsOn(block: { line: number; lines: string[] }): { line: number; labels: string[] | null } | null {
   for (const [index, line] of block.lines.entries()) {
-    const setting = /^\s*runs-on:\s*(.*?)\s*$/.exec(line)
+    const setting = /^\s*runs[-_]on:\s*(.*?)\s*$/.exec(line)
     if (setting === null) continue
     return { line: block.line + index, labels: labelList(setting[1]) }
   }
@@ -345,6 +366,19 @@ interface Upload {
  */
 function uploadSteps(block: { line: number; lines: string[] }): Upload[] {
   const uploads: Upload[] = []
+  // A Slipway job keeps its uploads in `artifacts:`, one flow mapping each: `- { name, path, when }`,
+  // where `path` is one path or a list and `dir/**` means the directory. `when: failure` is the one
+  // that drops a green run's files; success and always both keep them.
+  for (const [index, text] of block.lines.entries()) {
+    const entry = /^\s*-\s*\{(.*)\}\s*$/.exec(text)
+    if (entry === null || !/\bname:/.test(entry[1]) || !/\bpath:/.test(entry[1])) continue
+    const said = /\bpath:\s*(\[[^\]]*\]|[^,}]+)/.exec(entry[1])?.[1].trim() ?? ''
+    const paths = (said.startsWith('[') ? said.slice(1, -1).split(',') : [said])
+      .map((path) => path.trim().replace(/^['"]|['"]$/g, '').replace(/\/\*\*$/, '/'))
+      .filter((path) => path !== '')
+    const when = /\bwhen:\s*(\w+)/.exec(entry[1])?.[1] ?? 'success'
+    uploads.push({ line: block.line + index, paths, always: when !== 'failure' })
+  }
   for (const [index, text] of block.lines.entries()) {
     if (!/^\s*uses:\s*actions\/upload-artifact@/.test(text)) continue
     let start = 0
@@ -1156,7 +1190,7 @@ describe('the record and the copy the checks exist to refuse', () => {
     const renamed = LIVE.lanes.map((entry) => (entry.lane === 'peers' ? { ...entry, job: 'harness' } : entry))
     expect(laneProblems(renamed, LIVE.workflows)).toEqual([
       expect.stringContaining(
-        "the record's `peers` lane row names .github/workflows/ci.yml's `harness` job, and that file declares no job by that name"
+        "the record's `peers` lane row names .slipway/ci.yaml's `harness` job, and that file declares no job by that name"
       )
     ])
   })
@@ -1166,23 +1200,21 @@ describe('the record and the copy the checks exist to refuse', () => {
     const problems = laneProblems(weekly, LIVE.workflows)
     expect(problems).toHaveLength(1)
     expect(problems[0]).toContain(
-      "the record's `vendor` lane row says .github/workflows/integration-vendor.yml's `eos-windows` job runs on schedule"
+      "the record's `vendor` lane row says .slipway/integration-vendor.yaml's `eos-windows` job runs on schedule"
     )
-    expect(problems[0]).toContain('declares workflow_dispatch')
-    expect(problems[0], 'the failure names the workflow line').toMatch(/integration-vendor\.yml:\d+/)
+    expect(problems[0]).toContain('declares manual')
+    expect(problems[0], 'the failure names the workflow line').toMatch(/integration-vendor\.yaml:\d+/)
   })
 
   it('names both sides when a lane row states a runner the job does not use', () => {
     const moved = LIVE.lanes.map((entry) =>
-      entry.job === 'hardware' ? { ...entry, runner: '[self-hosted, windows, x64, win-ci]' } : entry
+      entry.job === 'hardware' ? { ...entry, runner: '[windows, x64, win-ci]' } : entry
     )
     const problems = laneProblems(moved, LIVE.workflows)
     expect(problems).toHaveLength(1)
-    expect(problems[0]).toContain(
-      "the record's `hardware` lane row names [self-hosted, windows, x64, win-ci] as the runner"
-    )
-    expect(problems[0]).toContain('declares [self-hosted, linux, x64, ubox]')
-    expect(problems[0], 'the failure names the workflow line').toMatch(/integration-hardware\.yml:\d+/)
+    expect(problems[0]).toContain("the record's `hardware` lane row names [windows, x64, win-ci] as the runner")
+    expect(problems[0]).toContain('declares [linux, x64, docker, ubox]')
+    expect(problems[0], 'the failure names the workflow line').toMatch(/integration-hardware\.yaml:\d+/)
   })
 
   it('names both sides when a lane row states a tag the job does not grep', () => {
@@ -1191,7 +1223,7 @@ describe('the record and the copy the checks exist to refuse', () => {
     expect(problems).toHaveLength(1)
     expect(problems[0]).toContain("the record's `vendor` lane row names @vendor as the tag")
     expect(problems[0]).toContain('runs the suite with `--grep "@ah"`')
-    expect(problems[0], 'the failure names the workflow line').toMatch(/integration-vendor\.yml:\d+/)
+    expect(problems[0], 'the failure names the workflow line').toMatch(/integration-vendor\.yaml:\d+/)
   })
 
   it('names an untagged lane whose job greps a tag', () => {
@@ -1205,22 +1237,22 @@ describe('the record and the copy the checks exist to refuse', () => {
   it('refuses a suite line that is only a comment', () => {
     const commented = new Map(LIVE.workflows)
     commented.set(
-      '.github/workflows/ci.yml',
-      (commented.get('.github/workflows/ci.yml') ?? '').replace(
-        '        run: npm run test:integration',
-        '        # run: npm run test:integration'
+      '.slipway/ci.yaml',
+      (commented.get('.slipway/ci.yaml') ?? '').replace(
+        '        run: runuser -u node -- npm run test:integration',
+        '        # run: runuser -u node -- npm run test:integration'
       )
     )
     expect(laneProblems(LIVE.lanes, commented)).toEqual([
       expect.stringContaining(
-        "the record's `peers` lane row names `npm run test:integration` as the suite, and no `run:` step of .github/workflows/ci.yml's `integration` job runs it"
+        "the record's `peers` lane row names `npm run test:integration` as the suite, and no `run:` step of .slipway/ci.yaml's `integration` job runs it"
       )
     ])
   })
 
   it('names a tag grepped on a step that is not the suite line', () => {
     const moved = new Map(LIVE.workflows)
-    const vendor = '.github/workflows/integration-vendor.yml'
+    const vendor = '.slipway/integration-vendor.yaml'
     moved.set(
       vendor,
       (moved.get(vendor) ?? '').replace(
@@ -1233,7 +1265,7 @@ describe('the record and the copy the checks exist to refuse', () => {
     expect(problems[0]).toContain("the record's `vendor` lane row names @ah as the tag")
     expect(problems[0]).toContain('runs the suite with no `--grep`')
     expect(problems[0], 'the failure names the step that does grep it').toMatch(
-      /integration-vendor\.yml:\d+ is another step's/
+      /integration-vendor\.yaml:\d+ is another step's/
     )
   })
 
@@ -1251,7 +1283,7 @@ describe('the record and the copy the checks exist to refuse', () => {
     const joined = LIVE.lanes.map((entry) => (entry.lane === 'peers' ? { ...entry, job: 'electron-install' } : entry))
     expect(laneProblems(joined, LIVE.workflows)).toEqual([
       expect.stringContaining(
-        "the record's `peers` lane row names `npm run test:integration` as the suite, and no `run:` step of .github/workflows/ci.yml's `electron-install` job runs it"
+        "the record's `peers` lane row names `npm run test:integration` as the suite, and no `run:` step of .slipway/ci.yaml's `electron-install` job runs it"
       )
     ])
   })
@@ -1350,27 +1382,59 @@ describe('the record and the copy the checks exist to refuse', () => {
     ])
   })
 
+  // No lane runs on a GitHub matrix since the move to Slipway (decisions 2026-12-06), but the guard
+  // still reads one, so these two cases hand it the shape the Windows ASIO lane had: a per-platform
+  // matrix whose Windows half the smoke step's `if:` selects.
+  const MATRIX_FILE = '.github/workflows/matrix-shape.yml'
+  const MATRIX_SHAPE = [
+    'on:',
+    '  pull_request:',
+    'jobs:',
+    '  e2e:',
+    '    runs-on: ${{ matrix.runner }}',
+    '    strategy:',
+    '      matrix:',
+    '        include:',
+    '          - runner: [ubuntu-24.04]',
+    '            label: linux',
+    '          - runner: [windows-2025]',
+    '            label: windows',
+    '    steps:',
+    '      - name: ASIO device smoke',
+    "        if: runner.os == 'Windows'",
+    '        run: npm run test:native:asio -- --report test-results/asio-lane.json',
+    ''
+  ].join('\n')
+  const matrixLane: Lane = {
+    lane: 'asio',
+    workflow: MATRIX_FILE,
+    job: 'e2e',
+    trigger: 'pull_request',
+    runner: '[windows-2025]',
+    tag: NO_LANE,
+    suite: 'npm run test:native:asio'
+  }
+
   it('names a row held to a runner another matrix entry carries', () => {
-    const moved = LIVE.lanes.map((entry) => (entry.lane === 'asio' ? { ...entry, runner: '[self-hosted, linux, x64, ubox]' } : entry))
-    const problems = laneProblems(moved, LIVE.workflows)
+    const shapes = new Map([[MATRIX_FILE, MATRIX_SHAPE]])
+    expect(laneProblems([matrixLane], shapes)).toEqual([])
+    const problems = laneProblems([{ ...matrixLane, runner: '[ubuntu-24.04]' }], shapes)
     expect(problems).toHaveLength(1)
     expect(problems[0]).toContain(
-      'the record\'s `asio` lane row names [self-hosted, linux, x64, ubox] as the runner, and the matrix entry the `npm run test:native:asio` step selects declares [windows-2025]'
+      'the record\'s `asio` lane row names [ubuntu-24.04] as the runner, and the matrix entry the `npm run test:native:asio` step selects declares [windows-2025]'
     )
-    expect(problems[0], 'the failure names the workflow line').toMatch(/ci\.yml:\d+/)
+    expect(problems[0], 'the failure names the workflow line').toMatch(/matrix-shape\.yml:\d+/)
   })
 
   it('names a matrix job whose step selects no entry this guard can read', () => {
-    const ci = '.github/workflows/ci.yml'
-    const blind = new Map(LIVE.workflows)
-    blind.set(ci, (blind.get(ci) ?? '').replace("if: runner.os == 'Windows'\n        shell: cmd\n        run: |\n          if \"%CUERUNNER_ASIO_SDK%\"", "if: runner.os == 'FreeBSD'\n        shell: cmd\n        run: |\n          if \"%CUERUNNER_ASIO_SDK%\""))
-    const problems = laneProblems(LIVE.lanes, blind)
+    const blind = new Map([[MATRIX_FILE, MATRIX_SHAPE.replace("if: runner.os == 'Windows'", "if: runner.os == 'FreeBSD'")]])
+    const problems = laneProblems([matrixLane], blind)
     expect(problems).toHaveLength(1)
     expect(problems[0]).toContain("names the matrix label freebsd, and no include entry carries it")
   })
 
   it('names an upload step whose path no `run:` step of the job writes', () => {
-    const ci = '.github/workflows/ci.yml'
+    const ci = '.slipway/ci.yaml'
     const moved = new Map(LIVE.workflows)
     moved.set(
       ci,
@@ -1385,31 +1449,22 @@ describe('the record and the copy the checks exist to refuse', () => {
   })
 
   it('names a job that asks a lane for a report and uploads nothing that carries it', () => {
-    const ci = '.github/workflows/ci.yml'
+    const ci = '.slipway/ci.yaml'
     const dropped = new Map(LIVE.workflows)
-    dropped.set(
-      ci,
-      (dropped.get(ci) ?? '').replace(
-        /\n      # What this lane said about the claim[\s\S]*?retention-days: 7\n/,
-        '\n'
-      )
-    )
+    dropped.set(ci, (dropped.get(ci) ?? '').replace(/\n {6}- \{ name: lane-status-windows[^\n]*/, ''))
     expect(laneUploadProblems(LIVE.lanes, dropped)).toEqual([
       expect.stringContaining('asks a lane for test-results/asio-lane.json and uploads nothing an always-running step carries it in')
     ])
   })
 
   it('names a job that runs the suite and uploads no suite report', () => {
-    const ci = '.github/workflows/ci.yml'
+    const ci = '.slipway/ci.yaml'
     const without = new Map(LIVE.workflows)
     without.set(
       ci,
       (without.get(ci) ?? '')
-        .replace(/\n      # The suite's own report[\s\S]*?retention-days: 7\n/, '\n')
-        .replace(
-          '          name: integration-results\n          path: test-results/',
-          '          name: integration-results\n          path: artifacts/'
-        )
+        .replace(/\n {6}- \{ name: lane-status, [^\n]*/, '')
+        .replace('name: integration-results, path: test-results/**', 'name: integration-results, path: artifacts/**')
     )
     expect(laneUploadProblems(LIVE.lanes, without)).toEqual([
       expect.stringContaining('which runs the suite and keeps no test-results/lane-status.json on a green run')
@@ -1591,7 +1646,7 @@ describe('the record and the copy the checks exist to refuse', () => {
 
   it('names a row whose capture the lane no longer runs', () => {
     const repointed = new Map(LIVE.workflows)
-    const ci = '.github/workflows/ci.yml'
+    const ci = '.slipway/ci.yaml'
     repointed.set(
       ci,
       (repointed.get(ci) ?? '').replace(
@@ -1604,7 +1659,7 @@ describe('the record and the copy the checks exist to refuse', () => {
     expect(problems[0]).toContain(
       "the record's \"The peers' wire format\" row rests on integration/fixtures/vendor/eos-ubox-win.json"
     )
-    expect(problems[0]).toContain("none of the peers lane's own jobs names it (.github/workflows/ci.yml's `integration` job)")
+    expect(problems[0]).toContain("none of the peers lane's own jobs names it (.slipway/ci.yaml's `integration` job)")
   })
 
   it('names a gate a lane workflow does not set', () => {
@@ -1615,7 +1670,7 @@ describe('the record and the copy the checks exist to refuse', () => {
     )
     expect(laneEvidenceProblems(renamed, LIVE.lanes, LIVE.workflows)).toEqual([
       expect.stringContaining(
-        'the record\'s "The MIDI Control bridge" row cites the gate `AH_CONTROL_PORT`, and none of the vendor lane\'s own jobs names it (.github/workflows/integration-vendor.yml\'s `eos-windows` job, .github/workflows/integration-vendor.yml\'s `ah-windows` job)'
+        'the record\'s "The MIDI Control bridge" row cites the gate `AH_CONTROL_PORT`, and none of the vendor lane\'s own jobs names it (.slipway/integration-vendor.yaml\'s `eos-windows` job, .slipway/integration-vendor.yaml\'s `ah-windows` job)'
       )
     ])
   })

@@ -1,4 +1,6 @@
-# The engine's own lane, on the changes that can move it.
+# The engine's own lane, on the changes that can move it. For a fork's pull request only: the
+# repository's own branches run it on Slipway (.slipway/ci.yaml `native` and `native-tsan`), which
+# starts nothing for a fork (decisions 2026-12-06). A dispatch runs it on demand.
 #
 # This job is half measurement: `stream-stall.mjs` bounds how fast a starved stream may fall
 # behind, `matrix-bench.mjs` floors the realtime factor, and the minute of soak here runs the
@@ -47,6 +49,7 @@ concurrency:
 
 jobs:
   native-engine:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: [ubuntu-24.04]
     # The shared group, for the reason in the header: one lane at a time, and never beside a
     # soak night.

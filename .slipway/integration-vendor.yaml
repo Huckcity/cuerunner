@@ -1,0 +1,145 @@
+# The lane that keeps the peers honest: real console software, on a machine provisioned for it
+# (INTEGRATION-HARNESS.md §9). Not a per-pull-request lane (the ETCnomad package is three quarters of
+# a gigabyte and the console wants a session of its own), so it runs on demand. Its job is twofold:
+# prove the peer still behaves the way the console does, and record what the console said so the
+# peers lane can replay a real session on Linux. Moved from .github/workflows on 2026-12-06: a GitHub
+# workflow may not name a self-hosted runner (scripts/public-runners.test.ts).
+#
+# The second job is the A&H desk path: MIDI Control's virtual port, bridged to the harness's peer
+# standing in for a desk. ETCnomad is the console itself; no A&H desktop application is a desk, so
+# the bridge route operators take is what the desk half measures (§2, §11).
+#
+# The NUC is Adam's machine. The runner is a session-0 service, so the console opens on that
+# session's desktop and never on his; whatever console processes this run started are stopped at the
+# end (the ones running before it are left alone), and nothing plays (the engine is silent).
+version: 1
+name: integration-vendor
+description: The harness against ETCnomad and the A&H MIDI Control bridge on the NUC, dispatched by hand
+on:
+  manual:
+    inputs:
+      record: { type: boolean, default: false, description: "Record the console's answers to a fixture the peers lane replays" }
+      eos_target: { type: string, default: "127.0.0.1:8000", description: The console's OSC address }
+      eos_cue: { type: string, default: "12", description: A cue the provisioned show has in cue list 1 }
+      eos_console_tx_port: { type: string, default: "8002", description: "The port the console's OSC TX destination names (typed into the desk once)" }
+      eos_app_port: { type: string, default: "8001", description: The app's own port when recording }
+      ah_midi_port: { type: string, default: "", description: "A&H MIDI Control's virtual port as this machine lists it; blank skips the A&H job" }
+      ah_desk_target: { type: string, default: "127.0.0.1:51325", description: The address the bridge dials (the peer standing in for the desk) }
+      ah_profile: { type: choice, options: [sq, avantis], default: sq, description: Which range the peer answers as }
+      ah_midi_channel: { type: string, default: "", description: "The desk's MIDI channel; blank takes the range's default" }
+concurrency:
+  group: integration-vendor
+  cancel_in_progress: false
+jobs:
+  - name: eos-windows
+    runs_on: [windows, x64, win-ci]
+    timeout: 45m
+    env:
+      CUERUNNER_AUDIO_BACKEND: silent
+    steps:
+      - uses: slipway/checkout@v1
+      # The console software is installed by hand, once, because its installer and its OSC settings
+      # are both interactive (INTEGRATION-HARNESS.md §9). A run that cannot find it fails here, with
+      # the step that is missing, rather than with a timeout in a spec.
+      - name: The console software is provisioned on this runner
+        shell: pwsh
+        run: |
+          $console = 'C:\Program Files\ETC\EosFamily\v3\Eos\Eos.exe'
+          if (-not (Test-Path $console)) {
+            throw "ETCnomad is not installed on this runner. INTEGRATION-HARNESS.md section 9 has the walkthrough: install the 'Consoles and ETCnomad PC' package with /S, then open it once and enable UDP Strings & OSC (Setup > Device Settings > Network) and OSC RX/TX (Setup > Show Control > OSC)."
+          }
+          Write-Host "found $console"
+      - name: Node 24 in the runner's cache
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/ci/setup-node.ps1 -Major 24
+      - name: MSVC and the ASIO SDK
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/ci/msvc-env.ps1
+      - name: Install dependencies
+        shell: pwsh
+        run: npm ci --legacy-peer-deps
+      - name: Make sure Electron's binary arrived
+        shell: pwsh
+        run: node scripts/ci/ensure-electron-binary.cjs
+      # The launcher a person uses. What was already running is written down first, so the last step
+      # stops what this run started and nothing else.
+      - name: Launch the console software
+        shell: pwsh
+        run: |
+          $names = 'ETC_LaunchOffline', 'ETC_Launch', 'Eos', 'EosFamily'
+          (Get-Process -Name $names -ErrorAction SilentlyContinue | ForEach-Object Id) -join ',' | Set-Content -Path "$env:SLIPWAY_RUNNER_TEMP\console-before.txt"
+          Start-Process -FilePath 'C:\Program Files\ETC\EosFamily\v3\ETC_Launch\ETC_LaunchOffline.exe'
+          Start-Sleep -Seconds 20
+          Get-Process -Name $names -ErrorAction SilentlyContinue | Select-Object Name, Id, SessionId | Format-Table -AutoSize | Out-String | Write-Host
+      - name: Integration (vendor)
+        shell: pwsh
+        env:
+          EOS_TARGET: ${{ inputs.eos_target }}
+          EOS_CUE: ${{ inputs.eos_cue }}
+          EOS_CONSOLE_TX_PORT: ${{ inputs.eos_console_tx_port }}
+          EOS_APP_PORT: ${{ inputs.eos_app_port }}
+          RECORD: ${{ inputs.record }}
+        # Quoted: under pwsh a bare `@vendor` is a splat, and the step would die before any test ran.
+        run: |
+          if ($env:RECORD -eq 'true') { $env:EOS_RECORD = 'integration/fixtures/vendor/eos-ubox-win.json' }
+          npm run test:integration -- --grep "@vendor"
+      - name: Stop the console this run started
+        if: always()
+        shell: pwsh
+        run: |
+          $before = @((Get-Content -Path "$env:SLIPWAY_RUNNER_TEMP\console-before.txt" -ErrorAction SilentlyContinue) -split ',' | Where-Object { $_ } | ForEach-Object { [int]$_ })
+          foreach ($p in @(Get-Process -Name 'ETC_LaunchOffline', 'ETC_Launch', 'Eos', 'EosFamily' -ErrorAction SilentlyContinue)) {
+            if ($before -notcontains $p.Id) { Write-Host "stopping $($p.Name) $($p.Id)"; Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+          }
+      - name: Leave nothing running
+        if: always()
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/ci/sweep.ps1
+    artifacts:
+      - { name: integration-vendor-results, path: [test-results/**, integration/fixtures/vendor/**], when: always, retention: 14d }
+
+  # The A&H half: MIDI Control's virtual port bridged to a desk's TCP endpoint, measured against the
+  # harness's peer standing in for the desk (INTEGRATION-HARNESS.md §2, §9, §11). Gated on the input
+  # naming the virtual port, because MIDI Control is installed and run by hand: an unprovisioned run
+  # reports the job skipped rather than failing.
+  - name: ah-windows
+    if: ${{ inputs.ah_midi_port != '' }}
+    runs_on: [windows, x64, win-ci]
+    timeout: 45m
+    env:
+      CUERUNNER_AUDIO_BACKEND: silent
+      AH_MIDI_PORT: ${{ inputs.ah_midi_port }}
+      AH_DESK_TARGET: ${{ inputs.ah_desk_target }}
+    steps:
+      - uses: slipway/checkout@v1
+      - name: Node 24 in the runner's cache
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/ci/setup-node.ps1 -Major 24
+      - name: MSVC and the ASIO SDK
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/ci/msvc-env.ps1
+      - name: Install dependencies
+        shell: pwsh
+        run: npm ci --legacy-peer-deps
+      - name: Make sure Electron's binary arrived
+        shell: pwsh
+        run: node scripts/ci/ensure-electron-binary.cjs
+      # The app sends to the port and listens on it (the bridge is two-way), so the name has to be in
+      # both lists; each list is reported when it is not. After `npm ci`: the lists come from the
+      # app's own MIDI module.
+      - name: A&H MIDI Control and its virtual port are provisioned on this runner
+        shell: pwsh
+        run: |
+          node -e 'const midi = require("midi"); const output = new midi.Output(); const outputs = Array.from({ length: output.getPortCount() }, (_, i) => output.getPortName(i)); output.closePort(); const input = new midi.Input(); const inputs = Array.from({ length: input.getPortCount() }, (_, i) => input.getPortName(i)); input.closePort(); const missing = []; if (!outputs.includes(process.env.AH_MIDI_PORT)) missing.push("output"); if (!inputs.includes(process.env.AH_MIDI_PORT)) missing.push("input"); if (missing.length > 0) { console.error("::error::no MIDI " + missing.join(" or ") + " port named " + JSON.stringify(process.env.AH_MIDI_PORT) + " on this runner: output ports " + JSON.stringify(outputs) + ", input ports " + JSON.stringify(inputs) + ". A&H MIDI Control creates the virtual port while it is running; INTEGRATION-HARNESS.md section 9 has the walkthrough."); process.exitCode = 1 } else { console.log("found the virtual port " + process.env.AH_MIDI_PORT + " in both lists, bridged to " + process.env.AH_DESK_TARGET) }'
+      - name: Integration (A&H through MIDI Control)
+        shell: pwsh
+        env:
+          AH_PROFILE: ${{ inputs.ah_profile }}
+          AH_MIDI_CHANNEL: ${{ inputs.ah_midi_channel }}
+        run: npm run test:integration -- --grep "@ah"
+      - name: Leave nothing running
+        if: always()
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/ci/sweep.ps1
+    artifacts:
+      - { name: integration-ah-results, path: test-results/**, when: always, retention: 14d }
