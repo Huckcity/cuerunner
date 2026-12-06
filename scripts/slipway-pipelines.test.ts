@@ -112,7 +112,10 @@ describe('.slipway/package.yaml', () => {
   })
 
   it('checks each feed against its installer and records SHA256SUMS', () => {
-    expect(pack).toContain('node scripts/feed-digests.mjs check dist/latest-linux.yml')
+    // Both Linux packages, as build.yml checks them: electron-builder lists the .deb in the feed
+    // too, and a check handed the AppImage alone refuses a feed naming a file it was not given.
+    expect(github('build.yml')).toContain('node scripts/feed-digests.mjs check dist/latest-linux.yml "$APPI" "$DEB"')
+    expect(pack).toContain('node scripts/feed-digests.mjs check dist/latest-linux.yml "dist/$appi" "dist/$deb"')
     expect(pack).toContain('node scripts/feed-digests.mjs check dist/latest.yml')
     expect(pack).toContain('sha256sum -c SHA256SUMS')
     expect(pack).toMatch(/dist\\SHA256SUMS/)

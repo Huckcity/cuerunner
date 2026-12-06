@@ -49,12 +49,14 @@ jobs:
           sha256sum -c SHA256SUMS
           cat SHA256SUMS
       # The feed the app checks a download against: it must name this AppImage, with its SHA-512.
+      # electron-builder lists the .deb in it too, so the check is handed both, as build.yml does.
       - name: The feed names this AppImage and its SHA-512
         run: |
           appi=$(basename "$(find dist -maxdepth 1 -name '*.AppImage' | head -n1)")
+          deb=$(basename "$(find dist -maxdepth 1 -name '*.deb' | head -n1)")
           test -f dist/latest-linux.yml || { echo "electron-builder wrote no dist/latest-linux.yml"; exit 1; }
           grep -qF "url: $appi" dist/latest-linux.yml || { echo "latest-linux.yml does not name $appi"; exit 1; }
-          node scripts/feed-digests.mjs check dist/latest-linux.yml "dist/$appi"
+          node scripts/feed-digests.mjs check dist/latest-linux.yml "dist/$appi" "dist/$deb"
           cat dist/latest-linux.yml
     artifacts:
       - { name: linux-packages, path: [dist/*.AppImage, dist/*.deb, dist/SHA256SUMS, dist/latest-linux.yml], when: success, retention: 30d }
