@@ -1,0 +1,304 @@
+# Cuerunner CI on Slipway, on Adam's self-hosted pools (decisions 2026-12-06):
+#   linux    docker executor: adam-desktop and ubox         runs_on [linux, x64, docker]
+#   macos    shell executor: the Mac mini, as its user      runs_on [macos, arm64, mac-mini]
+#   windows  shell executor: the NUC, a session-0 service   runs_on [windows, x64, win-ci]
+# Never the slipway-hosted pool (it bills); `scripts/slipway-pipelines.test.ts` holds every job to
+# one of the three label sets above.
+#
+# Pull requests from forks start nothing on Slipway and get no token (PIPELINE_SPEC section 2), so a
+# stranger's pipeline file never reaches these machines; GitHub runs its Linux lanes for a fork's
+# pull request instead (ci.yml, on hosted runners).
+#
+# The Mac mini and the NUC are Adam's own machines. A job there installs nothing system-wide (Node,
+# npm's cache, node-gyp's headers and Electron's download live in the runner's cache, see
+# scripts/ci/setup-node.*), plays nothing (CUERUNNER_AUDIO_BACKEND=silent; the e2e suite is silent
+# by default too), and leaves nothing running (scripts/ci/sweep.*, always last).
+#
+# Not here yet: the macOS e2e lane. Electron needs a WindowServer session, and the Mac mini's only
+# one is Adam's own login, which the runner shares; the lane stays on GitHub's hosted Mac until the
+# Mac mini has a session of its own for CI (needs-adam).
+version: 1
+name: ci
+description: Typecheck, unit tests on three platforms, e2e on Linux and Windows, integration and the native engine
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'native/**'
+      - 'e2e/**'
+      - 'integration/**'
+      - 'scripts/**'
+      - 'website/**'
+      - 'resources/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig*.json'
+      - 'electron.vite.config.*'
+      - '.github/workflows/**'
+      - '.slipway/**'
+  manual: {}
+concurrency:
+  group: ci-${{ git.ref }}
+  cancel_in_progress: true
+defaults:
+  timeout: 45m
+  shell: bash
+jobs:
+  - name: typecheck
+    runs_on: [linux, x64, docker]
+    matrix:
+      node: ["24", "26"]
+    container:
+      image: node:${{ matrix.node }}-bookworm
+    steps:
+      - uses: slipway/checkout@v1
+      - name: ALSA headers
+        run: apt-get update -qq && apt-get install -y -qq libasound2-dev
+      - run: npm ci --legacy-peer-deps
+      - run: npm run typecheck
+      # Once, not once per Node: the GitHub workflows still run fork pull requests, the release and
+      # the website, and an edit with a misspelled key is otherwise first noticed by a run that does
+      # not start (scripts/lint-workflows.mjs fetches the pinned actionlint itself).
+      - name: Lint the GitHub workflows
+        if: ${{ matrix.node == '24' }}
+        run: node scripts/lint-workflows.mjs
+
+  - name: unit-test-linux
+    runs_on: [linux, x64, docker]
+    matrix:
+      node: ["24", "26"]
+    container:
+      image: node:${{ matrix.node }}-bookworm
+    steps:
+      - uses: slipway/checkout@v1
+      - name: ALSA headers and compiler
+        run: apt-get update -qq && apt-get install -y -qq libasound2-dev build-essential
+      # Not as root: the workspace tests rely on chmod denying access (a read-only directory, an
+      # unreadable file), which root bypasses. The image's `node` user is uid 1000.
+      - name: Hand the workspace to the node user
+        run: chown -R node:node .
+      - name: Install dependencies
+        run: runuser -u node -- npm ci --legacy-peer-deps
+      - name: Make sure Electron's binary arrived
+        run: runuser -u node -- node scripts/ci/ensure-electron-binary.cjs
+      - name: Unit tests
+        run: runuser -u node -- npm test
+
+  - name: unit-test-macos
+    runs_on: [macos, arm64, mac-mini]
+    matrix:
+      node: ["24", "26"]
+    env:
+      CUERUNNER_AUDIO_BACKEND: silent
+    steps:
+      - uses: slipway/checkout@v1
+      - name: Node ${{ matrix.node }} in the runner's cache
+        run: bash scripts/ci/setup-node.sh ${{ matrix.node }}
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+      - name: Make sure Electron's binary arrived
+        run: node scripts/ci/ensure-electron-binary.cjs
+      # macOS gives a login process 256 descriptors; the suite's servers and engines need more.
+      - name: Unit tests
+        run: ulimit -n 10240 && npm test
+      - name: Leave nothing running
+        if: always()
+        run: bash scripts/ci/sweep.sh
+
+  - name: unit-test-windows
+    runs_on: [windows, x64, win-ci]
+    matrix:
+      node: ["24", "26"]
+    env:
+      CUERUNNER_AUDIO_BACKEND: silent
+    steps:
+      - uses: slipway/checkout@v1
+      - name: Node ${{ matrix.node }} in the runner's cache
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/ci/setup-node.ps1 -Major ${{ matrix.node }}
+      # `npm test` builds the native engine first, and on Windows the compiler is installed but not
+      # on PATH outside a developer prompt; the ASIO SDK is opt-in on the machine.
+      - name: MSVC and the ASIO SDK
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/ci/msvc-env.ps1
+      - name: Install dependencies
+        shell: pwsh
+        run: npm ci --legacy-peer-deps
+      - name: Make sure Electron's binary arrived
+        shell: pwsh
+        run: node scripts/ci/ensure-electron-binary.cjs
+      - name: Unit tests
+        shell: pwsh
+        run: npm test
+      - name: Leave nothing running
+        if: always()
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/ci/sweep.ps1
+
+  # Installing the Electron binary exercises npm's install scripts, @electron/get's 200 MB download
+  # and zip extraction: the path that silently produced no binary on Node 26 (#49). Assert the
+  # postinstall's contract, not just that npm exited 0.
+  - name: electron-install
+    runs_on: [linux, x64, docker]
+    matrix:
+      node: ["24", "26"]
+    container:
+      image: node:${{ matrix.node }}-bookworm
+    steps:
+      - uses: slipway/checkout@v1
+      - name: ALSA headers
+        run: apt-get update -qq && apt-get install -y -qq libasound2-dev
+      - run: npm ci --legacy-peer-deps
+      - name: Electron binary was extracted
+        run: |
+          node -e "
+            const { getElectronBinaryState } = require('./scripts/check-electron.js')
+            const { state, binaryPath } = getElectronBinaryState(process.cwd())
+            console.log('electron state:', state, binaryPath || '')
+            if (state !== 'ok') {
+              console.error('::error::Electron binary missing after npm ci (' + state + ') — the postinstall repair path failed')
+              process.exit(1)
+            }
+          "
+
+  - name: e2e-linux
+    runs_on: [linux, x64, docker]
+    container:
+      image: node:24-bookworm
+    timeout: 60m
+    cache:
+      # The pinned FFmpeg helper takes 3.5 min to build. The key names the pinned FFmpeg version and
+      # must change with FFMPEG_VERSION in scripts/build-ffmpeg-linux.mjs (hashFiles() here fails at
+      # save time: see slipway-systems/slipway#375); scripts/slipway-pipelines.test.ts holds it.
+      - key: ffmpeg-decoder-8.1.2
+        paths: [native/audio/build/decoders]
+    steps:
+      - uses: slipway/checkout@v1
+      - name: System packages
+        run: apt-get update -qq && apt-get install -y -qq libasound2-dev build-essential xvfb
+      - name: Chromium runtime libraries
+        run: npx --yes playwright install-deps
+      # Non-root for the same reason as unit-test-linux (and Chromium's sandbox).
+      - name: Hand the workspace to the node user
+        run: chown -R node:node .
+      - name: Install dependencies
+        run: runuser -u node -- npm ci --legacy-peer-deps
+      # Linux decodes a video cue's sound through the packaged FFmpeg helper (built once from the
+      # pinned release); e2e/visual-cues.spec.ts asserts the voice on every lane.
+      - name: Build the engine and the decoder
+        run: runuser -u node -- node scripts/ensure-native.mjs --with-decoders
+      - name: E2E tests
+        run: runuser -u node -- npm run test:e2e
+    artifacts:
+      - { name: e2e-results-linux, path: test-results/**, when: failure, retention: 7d }
+
+  # The platform the product is for. Electron's windows open on session 0's own desktop (the runner
+  # is a service), never on the console session a person is using.
+  - name: e2e-windows
+    runs_on: [windows, x64, win-ci]
+    timeout: 60m
+    env:
+      CUERUNNER_AUDIO_BACKEND: silent
+    steps:
+      - uses: slipway/checkout@v1
+      - name: Node 24 in the runner's cache
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/ci/setup-node.ps1 -Major 24
+      - name: MSVC and the ASIO SDK
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/ci/msvc-env.ps1
+      - name: Install dependencies
+        shell: pwsh
+        run: npm ci --legacy-peer-deps
+      - name: Make sure Electron's binary arrived
+        shell: pwsh
+        run: node scripts/ci/ensure-electron-binary.cjs
+      - name: E2E tests
+        shell: pwsh
+        run: npm run test:e2e
+      # The ASIO lane's report. Hosting a real driver plays a tone through it, and the NUC is a
+      # person's machine with speakers, so this lane never hosts one: the run says `ASIO hosting:
+      # unproven` with that reason, as the hosted runner (no SDK, no driver) always did. A run that
+      # proves hosting is a deliberate one on a machine with an interface and nobody to disturb.
+      - name: ASIO device smoke
+        shell: pwsh
+        run: |
+          node native/audio/tests/asio-smoke.mjs --report test-results/asio-lane.json --no-driver "this runner is a person's machine (the NUC, win-ci), so the lane hosts no ASIO driver on it - hosting one plays a tone"
+      - name: Leave nothing running
+        if: always()
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/ci/sweep.ps1
+    artifacts:
+      - { name: e2e-results-windows, path: test-results/**, when: failure, retention: 7d }
+      - { name: lane-status-windows, path: test-results/asio-lane.json, when: always, retention: 7d, if_no_files: ignore }
+
+  # The harness: Cuerunner against peers that stand in for the console and the desk. The vendor
+  # chain answers from the recorded console session, so no vendor software or hardware is needed.
+  - name: integration
+    runs_on: [linux, x64, docker]
+    container:
+      image: node:24-bookworm
+    timeout: 30m
+    steps:
+      - uses: slipway/checkout@v1
+      - name: System packages
+        run: apt-get update -qq && apt-get install -y -qq libasound2-dev build-essential xvfb
+      - name: Chromium runtime libraries
+        run: npx --yes playwright install-deps
+      - name: Hand the workspace to the node user
+        run: chown -R node:node .
+      - name: Install dependencies
+        run: runuser -u node -- npm ci --legacy-peer-deps
+      - name: Integration tests
+        env:
+          EOS_REPLAY: integration/fixtures/vendor/eos-ubox-win.json
+        run: runuser -u node -- npm run test:integration
+    artifacts:
+      - { name: integration-results, path: test-results/**, when: failure, retention: 7d }
+      - { name: lane-status, path: test-results/lane-status.json, when: always, retention: 7d }
+
+  # The engine's acceptance scripts (real mixer, offline render), then a minute of soak.
+  # Timing-sensitive: matrix-bench floors the realtime factor, so it measures the host's spare cores;
+  # the job-level group keeps two of these off one host at once.
+  - name: native
+    runs_on: [linux, x64, docker]
+    container:
+      image: node:24-bookworm
+    timeout: 60m
+    concurrency:
+      group: timing-sensitive
+      cancel_in_progress: false
+    cache:
+      - key: ffmpeg-decoder-8.1.2
+        paths: [native/audio/build/decoders]
+    steps:
+      - uses: slipway/checkout@v1
+      - name: System packages
+        run: apt-get update -qq && apt-get install -y -qq libasound2-dev build-essential
+      - name: Hand the workspace to the node user
+        run: chown -R node:node .
+      - name: Install dependencies
+        run: runuser -u node -- npm ci --legacy-peer-deps
+      # The pretest hook builds the pinned FFmpeg decoder on Linux (needs network).
+      - name: Native acceptance
+        run: runuser -u node -- npm run test:native
+      - name: Soak smoke (a minute of show)
+        run: runuser -u node -- npm run soak -- --minutes 1
+
+  # The races that crash a show pass every check above; only the sanitizer sees the access.
+  - name: native-tsan
+    runs_on: [linux, x64, docker]
+    container:
+      image: node:24-bookworm
+    timeout: 60m
+    steps:
+      - uses: slipway/checkout@v1
+      - name: System packages
+        run: apt-get update -qq && apt-get install -y -qq libasound2-dev build-essential
+      - name: Hand the workspace to the node user
+        run: chown -R node:node .
+      - name: Install dependencies
+        run: runuser -u node -- npm ci --legacy-peer-deps
+      - name: Engine under ThreadSanitizer
+        run: runuser -u node -- npm run test:native:tsan
