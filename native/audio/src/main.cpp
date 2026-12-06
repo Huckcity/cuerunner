@@ -28,12 +28,6 @@
 #ifndef _WIN32
 #include <dirent.h>
 #include <unistd.h>
-#else
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#include <windows.h>
-#include <cstdint>
-#include <string_view>
 #endif
 
 namespace {
@@ -206,66 +200,6 @@ void closeInheritedDescriptors() {
   }
   for (const int fd : inherited) close(fd);
 }
-#else
-// Whether a pipe's name, as GetFileInformationByHandleEx gives it (`\LOCAL\mojo.2476.6136.118…`
-// for Chromium's), is one end of a Mojo channel.
-bool isMojoPipeName(std::wstring_view name) {
-  return name.find(L"\\mojo.") != std::wstring_view::npos;
-}
-
-// Every end of a Chromium Mojo channel the engine inherited, closed; nothing else is touched.
-//
-// The Windows form of closeInheritedDescriptors (#53). libuv starts every child with handle
-// inheritance on and no list of the handles meant, so the engine inherits whatever Electron's main
-// has marked inheritable at that instant. While Chromium launches a process of its own, that
-// includes one end of the new process's Mojo channel. The app spawns the engine as the window's
-// renderer launches, and on a hosted Windows runner with Electron 45 the engine held a renderer's
-// channel in 4 runs of 8. A renderer that then died was never seen to die: no render-process-gone,
-// no reload, no explanation, and the engine not told to silence. Only Mojo pipes are closed. The
-// engine's own pipe and its stdio pipes have other names, and anything else it inherited is left
-// as it was.
-//
-// On a thread of its own, because a query on a handle opened for synchronous I/O waits while
-// another process sharing that handle is inside a call on it. Engine startup waits for nothing
-// of Electron's: the scan takes microseconds, and only matters once a renderer has died.
-void closeInheritedMojoPipes() {
-  // DIAG (#53, never merged): the scan, logged.
-  static std::atomic<uintptr_t> at{0};
-  static std::atomic<bool> done{false};
-  std::thread([] {
-    std::this_thread::sleep_for(std::chrono::seconds(3));
-    if (!done.load()) std::fprintf(stderr, "[cuerunner-audio] DIAG scan still running after 3 s, at handle 0x%llx\n", (unsigned long long)at.load());
-  }).detach();
-  std::thread([] {
-    const auto started = std::chrono::steady_clock::now();
-    DWORD expected = 0;
-    if (!GetProcessHandleCount(GetCurrentProcess(), &expected)) expected = 0;
-    DWORD seen = 0, pipes = 0, closed = 0;
-    uintptr_t value = 4;
-    for (; value < (uintptr_t{1} << 24) && seen < expected + 256; value += 4) {
-      at.store(value);
-      HANDLE handle = reinterpret_cast<HANDLE>(value);
-      DWORD flags = 0;
-      if (!GetHandleInformation(handle, &flags)) continue;
-      ++seen;
-      if (GetFileType(handle) != FILE_TYPE_PIPE) continue;
-      ++pipes;
-      alignas(FILE_NAME_INFO) unsigned char buffer[sizeof(FILE_NAME_INFO) + 512 * sizeof(WCHAR)];
-      if (!GetFileInformationByHandleEx(handle, FileNameInfo, buffer, sizeof buffer)) {
-        std::fprintf(stderr, "[cuerunner-audio] DIAG pipe 0x%llx inherit=%d: name query failed, error %lu\n", (unsigned long long)value, (int)(flags & HANDLE_FLAG_INHERIT), GetLastError());
-        continue;
-      }
-      const auto* info = reinterpret_cast<const FILE_NAME_INFO*>(buffer);
-      std::wstring_view name(info->FileName, info->FileNameLength / sizeof(WCHAR));
-      const bool mojo = isMojoPipeName(name);
-      std::fprintf(stderr, "[cuerunner-audio] DIAG pipe 0x%llx inherit=%d mojo=%d %.*ls\n", (unsigned long long)value, (int)(flags & HANDLE_FLAG_INHERIT), (int)mojo, (int)name.size(), name.data());
-      if (mojo) { CloseHandle(handle); ++closed; }
-    }
-    done.store(true);
-    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count();
-    std::fprintf(stderr, "[cuerunner-audio] DIAG scan done: expected %lu, seen %lu, pipes %lu, Mojo closed %lu, last 0x%llx, %lld ms\n", expected, seen, pipes, closed, (unsigned long long)value, (long long)ms);
-  }).detach();
-}
 #endif
 
 }  // namespace
@@ -274,9 +208,6 @@ int main(int argc, char** argv) {
 #ifndef _WIN32
   // First, before anything here opens a descriptor of its own (closeInheritedDescriptors says why).
   closeInheritedDescriptors();
-#else
-  // First, so a renderer's channel is let go of as early as possible (closeInheritedMojoPipes).
-  closeInheritedMojoPipes();
 #endif
 #ifdef _WIN32
   // A path arrives from the app as UTF-8, and this engine opens files with the C runtime's
