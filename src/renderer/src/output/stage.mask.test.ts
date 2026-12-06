@@ -99,6 +99,33 @@ describe("an output's mask", () => {
     expect(look(stage)).toEqual({ drawn: ['wash'], mask: '/show/ring.png' })
   })
 
+  // Found on the NUC's e2e lane (Slipway, 6 Dec 2026): the output was configured again — renamed,
+  // a mirror chosen beside it, the mask inverted — while its mask image was still being read, and
+  // the read that finished was taken for a superseded one. The output then held its pictures in
+  // black for good, with the cue showing, until the mask was chosen again.
+  it('draws once read when the same mask is configured again while its image is still being read', async () => {
+    const { stage, statuses } = maskedStage(HALF)
+    stage.configure({ ...createOutput('o1', 'Stage'), name: 'Stage left', mask: HALF }, 1920, 1080)
+    stage.configure({ ...createOutput('o1', 'Stage'), mask: { ...HALF, invert: true } }, 1920, 1080)
+    expect(images).toHaveLength(1)
+    expect(look(stage)).toEqual({ drawn: [], mask: null })
+    images[0]!.resolve()
+    await settle()
+    expect(look(stage)).toEqual({ drawn: ['wash'], mask: '/show/half.png' })
+    // And drawn the way it was last asked for.
+    expect(stage.frame().mask?.invert).toBe(true)
+    expect(statuses).toEqual([null])
+  })
+
+  it('says which file when the same mask, configured again while being read, cannot be read', async () => {
+    const { stage, statuses } = maskedStage(HALF)
+    stage.configure({ ...createOutput('o1', 'Stage'), mask: { ...HALF, invert: true } }, 1920, 1080)
+    images[0]!.reject()
+    await settle()
+    expect(look(stage)).toEqual({ drawn: ['wash'], mask: null })
+    expect(statuses).toEqual(['/show/half.png'])
+  })
+
   it('does not hold an output that has no mask', () => {
     const { stage } = maskedStage(undefined)
     expect(images).toHaveLength(0)

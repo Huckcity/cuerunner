@@ -150,8 +150,10 @@ export class Stage {
       return
     }
     if (this.mask !== null && this.mask.mask.filePath === mask.filePath) {
-      // The same image, read another way: no need to read it again.
-      this.mask = { ...this.mask, mask }
+      // The same image, read another way: no need to read it again. Changed in place, not
+      // replaced: a read still under way knows its mask by identity, and finishing into a copy
+      // it did not recognise left the output holding its pictures in black for good.
+      this.mask.mask = mask
       return
     }
     if (this.mask !== null) this.host.release('__mask')
