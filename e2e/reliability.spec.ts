@@ -2,8 +2,20 @@
 // operator cannot see in a packaged build reach the session log.
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import fs from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { closeApp, launchApp, readRecovered } from './helpers'
+
+// DIAG (#47, never merged): every non-Electron process holding a Mojo pipe, by handle64.
+function holders(label: string): void {
+  const exe = process.env.DIAG_HANDLE
+  if (!exe) return
+  let out = ''
+  try { out = execFileSync(exe, ['-accepteula', '-nobanner', '-a', 'mojo'], { encoding: 'utf8', timeout: 120_000 }) } catch (e) { out = String(e) }
+  const lines = out.split(/\r?\n/).filter(l => l.trim() !== '' && !/^electron\.exe/i.test(l.trim()))
+  const engine = out.split(/\r?\n/).filter(l => /cuerunner-audio/i.test(l))
+  console.log(`[diag] ${label}: ${engine.length} Mojo handles in cuerunner-audio; non-Electron holders:\n` + lines.slice(0, 40).join('\n'))
+}
 
 let app: ElectronApplication
 let page: Page
@@ -58,6 +70,7 @@ test('recovers from a renderer crash with an explanation', async () => {
   // on a GPU-less runner leaves the window with no renderer and nothing reloading it.
   const rendererPid = await app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()[0].webContents.getOSProcessId())
+  holders(`before kill (renderer ${rendererPid})`)
   process.kill(rendererPid, 'SIGKILL')
 
   // Playwright's page handle stays marked as crashed after the renderer is replaced, so the
@@ -80,6 +93,7 @@ test('recovers from a renderer crash with an explanation', async () => {
       { timeout: 60_000 }
     ).toBe(true)
   } catch (error) {
+    holders(`after a missed kill (renderer ${rendererPid})`)
     const state = await app.evaluate(({ BrowserWindow }) => {
       const wc = BrowserWindow.getAllWindows()[0]?.webContents
       if (!wc) return 'no window'
