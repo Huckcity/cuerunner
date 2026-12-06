@@ -6,7 +6,7 @@ How the product's claims are held and which lane owns which claim. Read with `SP
 
 - Each fix lands with the test that keeps it true — a data-loss bug that sat in a test hole is the pattern being closed.
 - Never weaken product behaviour to green a test; spec-side failures get spec-side fixes.
-- E2E drives real Electron windows; the suite runs on Slipway's self-hosted pools (Linux in a container on `ubox` or adam-desktop, Windows on the NUC `win-ci` in its service session), not on a developer's desktop. The macOS e2e lane stays on GitHub's hosted Mac until the Mac mini has a GUI session of its own for CI (decisions 2026-12-06).
+- E2E drives real Electron windows; the suite runs on Slipway's self-hosted pools (Linux in a container on `ubox` or adam-desktop, Windows on the NUC `win-ci` in its service session, where Chromium's GPU process dies at launch and the windows draw in software, as they do in the Linux container), not on a developer's desktop. The macOS e2e lane stays on GitHub's hosted Mac until the Mac mini has a GUI session of its own for CI (decisions 2026-12-06).
 - Delivered roadmap items are each held by a named unit test and E2E spec (the landed table in `ROADMAP.md`): durations, settings modal, field-saved feedback, batch colour, expand/collapse, trigger guard, cue split, transients, vamps.
 
 ## Suites and lanes
