@@ -285,7 +285,13 @@ describe('the verifier reads a staged release back over HTTP', () => {
 // These run scripts/mirror-r2.sh, a POSIX shell script the release lanes run on Ubuntu, against
 // a stub `aws` that is itself a bash script: a Windows runner has neither, and the script is not
 // meant to run there (the same reason release-path.test.ts skips its mirror cases on win32).
-describe.skipIf(process.platform === 'win32')('promotion, the snapshot and the way back', () => {
+//
+// Each case is a few dozen processes (the script, and a stub `aws` per object it moves), and
+// a promotion and its way back is two promotions and a restore. That is work, not waiting: the
+// file takes 11 s on Linux, 10.5 s on GitHub's hosted Mac and 27-30 s on the Mac mini (Slipway, 6
+// Dec 2026), where process start is slower, and there the heaviest cases crossed vitest's 5 s
+// default in 1 run of 3. The budget is the work's, with room for the slowest machine that runs it.
+describe.skipIf(process.platform === 'win32')('promotion, the snapshot and the way back', { timeout: 30_000 }, () => {
   it('serves the checked release as latest/, with the sums written last', async () => {
     const staged = stageRelease('0.18.2')
     const { calls } = await promoteRelease(staged, '0.18.2')
