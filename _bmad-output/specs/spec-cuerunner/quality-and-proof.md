@@ -6,7 +6,7 @@ How the product's claims are held and which lane owns which claim. Read with `SP
 
 - Each fix lands with the test that keeps it true — a data-loss bug that sat in a test hole is the pattern being closed.
 - Never weaken product behaviour to green a test; spec-side failures get spec-side fixes.
-- E2E drives real Electron windows; the suite runs on self-hosted runners (Linux `ubox`, the Mac mini, Windows `win-ci`), not on a developer's desktop.
+- E2E drives real Electron windows; the suite runs on Slipway's self-hosted pools (Linux in a container on `ubox` or adam-desktop, Windows on the NUC `win-ci` in its service session, where Chromium's GPU process dies at launch and the windows draw in software, as they do in the Linux container), not on a developer's desktop. The macOS e2e lane stays on GitHub's hosted Mac until the Mac mini has a GUI session of its own for CI (decisions 2026-12-06).
 - Delivered roadmap items are each held by a named unit test and E2E spec (the landed table in `ROADMAP.md`): durations, settings modal, field-saved feedback, batch colour, expand/collapse, trigger guard, cue split, transients, vamps.
 
 ## Suites and lanes
@@ -32,20 +32,23 @@ A lane with two jobs takes a row each: the vendor lane's Eos half is `eos-window
 `ah-windows` is the A&H desk path through MIDI Control's virtual port (`INTEGRATION-HARNESS.md`
 §8). The hardware row's runner is the label the workflow names, so a desk on another network is
 a run on a runner that can reach it: that label in `integration-hardware.yml` is the one thing
-a desk elsewhere changes.
+a desk elsewhere changes. The vendor and hardware lanes moved from GitHub workflows to Slipway
+pipelines on 2026-12-06 (a GitHub workflow may no longer name a self-hosted runner); neither has
+run there yet, so their rows below stand on the GitHub runs they cite.
 
 | Lane | Workflow | Job | Trigger | Runner | Tag | Suite |
 |---|---|---|---|---|---|---|
-| `peers` | `.github/workflows/ci.yml` | `integration` | `pull_request` | `[ubuntu-24.04]` | — | `npm run test:integration` |
-| `vendor` | `.github/workflows/integration-vendor.yml` | `eos-windows` | `workflow_dispatch` | `[self-hosted, windows, x64, win-ci]` | `@vendor` | `npm run test:integration` |
-| `vendor` | `.github/workflows/integration-vendor.yml` | `ah-windows` | `workflow_dispatch` | `[self-hosted, windows, x64, win-ci]` | `@ah` | `npm run test:integration` |
-| `hardware` | `.github/workflows/integration-hardware.yml` | `hardware` | `workflow_dispatch` | `[self-hosted, linux, x64, ubox]` | `@hardware` | `npm run test:integration` |
-| `asio` | `.github/workflows/ci.yml` | `e2e` | `pull_request` | `[windows-2025]` | — | `npm run test:native:asio` |
+| `peers` | `.slipway/ci.yaml` | `integration` | `pull_request, manual` | `[linux, x64, docker]` | — | `npm run test:integration` |
+| `vendor` | `.slipway/integration-vendor.yaml` | `eos-windows` | `manual` | `[windows, x64, win-ci]` | `@vendor` | `npm run test:integration` |
+| `vendor` | `.slipway/integration-vendor.yaml` | `ah-windows` | `manual` | `[windows, x64, win-ci]` | `@ah` | `npm run test:integration` |
+| `hardware` | `.slipway/integration-hardware.yaml` | `hardware` | `manual` | `[linux, x64, docker, ubox]` | `@hardware` | `npm run test:integration` |
+| `asio` | `.slipway/ci.yaml` | `e2e-windows` | `pull_request, manual` | `[windows, x64, win-ci]` | — | `node native/audio/tests/asio-smoke.mjs` |
 
 The `Suite` column is the command the lane's own job runs, held to that job's step: the four
 integration rows run one suite with different `--grep`s, and the ASIO lane's step runs the native
-smoke — the `e2e` job's Windows half, whose condition selects the `windows` matrix entry, which
-is the runner this row names.
+smoke in the `e2e-windows` job on the NUC. Every lane is a Slipway pipeline on Adam's self-hosted
+pools (decisions 2026-12-06); the peers lane also runs on GitHub's hosted Linux for a fork's pull
+request, which Slipway does not run (`.github/workflows/ci.yml`, `integration`).
 
 ### Claims, and the lane behind each
 
@@ -73,7 +76,7 @@ it leaves behind, and a lane that is not reported as having passed leaves its cl
 |---|---|---|---|
 | Eos desk acceptance | `vendor` | `proved` | ETCnomad on `win-ci`, green in CI since 2026-09-15 (`INTEGRATION-HARNESS.md` §11 decision 3): the console's own `/eos/get/version` answered `3.3.9.25`, and `integration/fixtures/vendor/eos-ubox-win.json` — Eos `3.3.9.25`, read from the console, recorded 2026-09-15 — is that session (`INTEGRATION-HARNESS.md` §10 M2) |
 | The peers' wire format | `peers` | `proved` | an independently written implementation of the vendors' documents, and nothing wider: `harness-*.spec.ts` holds each peer to its own vendor's documents — and, since Story 11.5, the SQ's own control service to the capture the harness holds of an SQ-6 rather than to a document — and the lane replays `integration/fixtures/vendor/eos-ubox-win.json` through `EOS_REPLAY` — Eos `3.3.9.25`, recorded 2026-09-15 — with no console present. Validated only while the vendor lane keeps running: quiet, the peers are unvalidated (`INTEGRATION-HARNESS.md` §2) |
-| ASIO hosting | `asio` | `unproven` | the `e2e (windows)` lane's ASIO device smoke step runs on a GitHub-hosted runner, which has no ASIO SDK and no driver, so its report says `unproven` with that reason. It was proved on a maintainer's machine with a real driver before the project moved to hosted runners; a run with a driver installed is what would prove it again. |
+| ASIO hosting | `asio` | `unproven` | the `e2e-windows` lane's ASIO device smoke step runs on the NUC (`win-ci`), which builds the engine with the ASIO SDK but never hosts a driver there: hosting one plays a tone, and the NUC is a person's machine, so its report says `unproven` with that reason, as the GitHub-hosted runner's (no SDK, no driver) did before it. It was proved on a maintainer's machine with a real driver before the project moved to hosted runners; a deliberate run on a machine with an interface and nobody to disturb is what would prove it again. |
 | A&H desk acceptance | `hardware` | `unproven` | the `hardware` job, dispatched with `desk_host`/`desk_profile` against a real SQ or Avantis — no peer stands in for a desk there, a peer answers for the wire, never for what a desk does with it. The job has now run: **run `36260514612`, 2026-09-26, `refs/heads/main` @ `5629a2cd`, against the SQ-6 of §6 at 192.168.0.226:51325**, and its own report is 4 passed, 1 skipped, 0 failed — the desk answering its own mute get at the input's page (53 ms), a scene recall moving the mic's own mute with the desk's value saying so (341 ms), the key press at the surface running the show (12.3 s, the press carried by an operator at the desk), and the two mics handed from one fader to the other and back (603 ms), with the console case skipped ("no console named — set MSC_HOST …"). The lane's status for that run is `skipped` rather than `passed`, and AD-24 leaves this row where it is until a run carries every case: what is missing is a console on a cable beside the desk. Earlier, two developer runs against the same SQ-6 (firmware 1.6.1) carried these cases through `integration/deskRelay.ts`, because the desk's MIDI service refuses a second connection from the same host (§6) — 2026-09-21 under the pre-11.2 shape (a scene recall moving its DCA 1) and 2026-09-26 under this one |
 | The MIDI Control bridge | `vendor` | `unproven` | the `ah-windows` job, gated on `AH_MIDI_PORT` so an unprovisioned runner reports it skipped; no run has happened, so the bridge is an expectation rather than a measurement (`INTEGRATION-HARNESS.md` §11 decision 4) |
 | The MSC end-to-end case | `hardware` | `unproven` | the `hardware` job's console case, on the cable `msc_host` names; no console has transmitted one, and the desk ranges do not transmit MSC at all (`INTEGRATION-HARNESS.md` §11 decision 5). Run `36260514612` (2026-09-26) carried the case and reported it skipped with that reason, which is the row's evidence now rather than the absence of a run |

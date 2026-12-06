@@ -4,7 +4,7 @@ Electron + React + TypeScript show control for live performance, a QLab alternat
 
 ## Policy
 
-- Branch per change off `main`, then a PR: `ci.yml` runs only on `pull_request` to `main`, so a direct push is untested and its only automated consequence is the website deploy.
+- Branch per change off `main`, then a PR: CI (`.slipway/ci.yaml`, and `ci.yml` for forks and the Mac e2e) runs only on pull requests to `main`, so a direct push is untested and its only automated consequence is the website deploy.
 - Every change lands with the test that keeps it true; UI changes also need an e2e spec in `e2e/`. Never weaken product behaviour to green a test — spec-side failures get spec-side fixes.
 
 ## Where things are
@@ -12,7 +12,7 @@ Electron + React + TypeScript show control for live performance, a QLab alternat
 - Process contexts: `src/main`, `src/preload/index.ts` (the only bridge), `src/shared` (wire types; `src/shared/ipc/` is the declared IPC surface), `src/renderer/src`, `native/audio`.
 - Tests: unit `src/**/*.test.ts(x)` (vitest), e2e `e2e/*.spec.ts` (Playwright against real Electron), integration `integration/specs`, native `native/audio/tests/*.mjs`.
 - UI work: `src/renderer/src/App.css` (`:root` tokens are the authority) and `.claude/skills/cuerunner-design/`.
-- CI topology lives in the workflow headers (`.github/workflows/*.yml`). Every lane is GitHub-hosted, and no self-hosted runner may stay registered on this public repository (`scripts/public-runners.test.ts`).
+- CI topology lives in the pipeline and workflow headers. Pull-request CI runs on Slipway (`.slipway/*.yaml`) on the maintainer's self-hosted pools (linux docker, the Mac mini, the Windows NUC); GitHub Actions (`.github/workflows/*.yml`) runs the Linux lanes for fork pull requests, the macOS e2e lane, the release and the website, on GitHub-hosted runners only. No GitHub workflow may name a self-hosted label, and every Slipway job names one of the three pools (`scripts/public-runners.test.ts`).
 
 ## Running and verifying
 

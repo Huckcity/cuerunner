@@ -15,17 +15,41 @@ describe('where inherited-fds.mjs runs', () => {
     expect(JSON.parse(read('package.json')).scripts['test:native']).toContain('node native/audio/tests/inherited-fds.mjs')
   })
 
-  it('runs on the Windows and macOS e2e lanes, after the engine is built and before the suite', () => {
-    const ci = read('.github/workflows/ci.yml')
-    const lane = ci.slice(ci.indexOf('\n  e2e:'))
+  /** The steps between a lane's `The engine keeps nothing it inherited` and its `E2E tests`. */
+  const before = (lane: string): string => {
     const step = lane.indexOf('- name: The engine keeps nothing it inherited')
     const suite = lane.indexOf('- name: E2E tests')
-    expect(step).toBeGreaterThan(lane.indexOf('- name: Set up MSVC'))
-    expect(suite).toBeGreaterThan(step)
-    const body = lane.slice(step, suite)
-    expect(body).toContain("if: runner.os != 'Linux'")
-    expect(body).toContain('shell: bash')
+    expect(step, 'the step is in the lane').toBeGreaterThan(-1)
+    expect(suite, 'and comes before the suite').toBeGreaterThan(step)
+    return lane.slice(step, suite)
+  }
+  const builds = (body: string): void => {
+    expect(body.indexOf('node scripts/ensure-native.mjs')).toBeGreaterThan(-1)
     expect(body.indexOf('node scripts/ensure-native.mjs')).toBeLessThan(body.indexOf('node native/audio/tests/inherited-fds.mjs'))
+  }
+
+  // The Windows e2e lane is Slipway's, on the NUC; the macOS one stays on GitHub's hosted Mac
+  // (decisions 2026-12-06).
+  it('runs on the Windows e2e lane, with MSVC set up, before the suite', () => {
+    const ci = read('.slipway/ci.yaml')
+    const start = ci.indexOf('\n  - name: e2e-windows\n')
+    expect(start).toBeGreaterThan(-1)
+    const next = ci.indexOf('\n  - name: ', start + 1)
+    const lane = ci.slice(start, next < 0 ? undefined : next)
+    expect(lane.indexOf('- name: The engine keeps nothing it inherited')).toBeGreaterThan(lane.indexOf('scripts/ci/msvc-env.ps1'))
+    builds(before(lane))
+  })
+
+  it('runs on the macOS e2e lane before the suite', () => {
+    const ci = read('.github/workflows/ci.yml')
+    const start = ci.indexOf('\n  e2e:\n')
+    expect(start).toBeGreaterThan(-1)
+    const next = ci.slice(start + 1).search(/\n {2}[a-z0-9-]+:\n/)
+    const lane = next < 0 ? ci.slice(start) : ci.slice(start, start + 1 + next)
+    expect(lane).toContain('runs-on: [macos-15]')
+    const body = before(lane)
+    expect(body).toContain('shell: bash')
+    builds(body)
   })
 
   it('tests Windows rather than skipping it, behind a handle that cannot be asked about', () => {
