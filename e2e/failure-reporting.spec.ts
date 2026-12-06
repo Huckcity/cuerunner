@@ -51,7 +51,14 @@ test('a cue that failed says so on its row and on the Log tab, with nothing rese
   const midi = page.locator('.cue-row').first()
   await midi.click()
   await expect(midi.locator('.failed-pill')).toHaveCount(0)
-  await expect(page.locator('.dock-tab.btn-log .dock-tab-count')).toHaveCount(0)
+  // What the log held before GO is the machine's own: a Windows service session, the NUC's
+  // runner, loses Chromium's GPU process at every launch, and the app logs that as an error
+  // (src/main/index.ts, child-process-gone). The failure has to add to the count, whatever it
+  // was.
+  const unread = page.locator('.dock-tab.btn-log .dock-tab-count')
+  const unreadCount = async (): Promise<number> =>
+    (await unread.count()) === 0 ? 0 : Number.parseInt((await unread.textContent()) ?? '0', 10)
+  const before = await unreadCount()
 
   await page.getByRole('button', { name: /GO/ }).click()
   await expect(page.locator('.cue-row').nth(1)).toHaveAttribute('data-selected', 'true')
@@ -61,9 +68,8 @@ test('a cue that failed says so on its row and on the Log tab, with nothing rese
   await expect(midi).toHaveAttribute('data-failed', 'true')
   await expect(midi.locator('.failed-pill')).toHaveAttribute('title', /^Last run failed: .*MIDI/)
   // And the tab of the panel that explains it counts what has not been read.
-  // (Not held to a number: a machine with no MIDI at all has said so in the log already.)
-  const unread = page.locator('.dock-tab.btn-log .dock-tab-count')
-  await expect(unread).toBeVisible()
+  // (Not held to one more: a machine with no MIDI at all says so in the log as well.)
+  await expect.poll(unreadCount).toBeGreaterThan(before)
 
   // Opening the log is reading it.
   await page.locator('.dock-tab.btn-log').click()
