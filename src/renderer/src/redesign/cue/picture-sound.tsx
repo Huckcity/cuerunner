@@ -11,6 +11,7 @@ import { useNav } from '../nav'
 import { plainly } from '../page'
 import { Instrument, Line, type Offer } from './parts'
 import { Drop, ShapeEditor, SHAPE_SAID, Slide, type Kept } from './picture-bits'
+import { RouteGrid } from './sound-parts'
 
 // A video's sound. It is an engine voice like a sound cue's: its level is in the cue's main
 // sentence, and where it sits, how its fades run and where it goes are sentences here.
@@ -152,59 +153,13 @@ function PatchPick({ id, onChange }: { id: string; onChange: (id: string | null)
   )
 }
 
-/**
- * Which of the file's channels goes to which output, and how much of it: a square is pressed
- * to join the two, and pressed again to set how much or to part them.
- */
+/** Which of the video's channels goes to which output, and how much of it: the same grid a sound cue has. */
 function Grid({ outputs, fileChannels, deviceChannels, onChange }: { outputs: AudioCrosspoint[]; fileChannels: number; deviceChannels: number; onChange: (outputs: AudioCrosspoint[]) => void }) {
-  const [chosen, setChosen] = useState<{ row: number; column: number } | null>(null)
-  const rows = Math.max(fileChannels, 2, ...outputs.map(entry => entry.inputChannel + 1))
-  const columns = Math.max(deviceChannels, 2, ...outputs.map(entry => entry.outputChannel + 1))
-  const at = (row: number, column: number): number => outputs.findIndex(entry => entry.inputChannel === row && entry.outputChannel === column)
-  const press = (row: number, column: number): void => {
-    if (at(row, column) < 0) onChange([...outputs, { inputChannel: row, outputChannel: column, gain: 1 }])
-    setChosen({ row, column })
-  }
-  const index = chosen === null ? -1 : at(chosen.row, chosen.column)
-  const point = index < 0 ? null : outputs[index]
+  const rows = fileChannels > 2 ? Array.from({ length: fileChannels }, (_, channel) => String(channel + 1)) : ['Left', 'Right']
+  const columns = Math.min(32, Math.max(deviceChannels, 2, ...outputs.map(entry => entry.outputChannel + 1)))
   return (
     <Instrument label="Which channel of the video's sound goes to which output">
-      <div className="rd-pc-grid-scroll">
-        <table className="rd-pc-grid">
-          <thead>
-            <tr><th />{Array.from({ length: columns }, (_, column) => <th key={column} scope="col" title={`Output ${column + 1}`}>{column + 1}</th>)}</tr>
-          </thead>
-          <tbody>
-            {Array.from({ length: rows }, (_, row) => (
-              <tr key={row}>
-                <th scope="row">{rows === 2 ? (row === 0 ? 'Left' : 'Right') : `Channel ${row + 1}`}</th>
-                {Array.from({ length: columns }, (_, column) => {
-                  const found = at(row, column)
-                  const gain = found < 0 ? 0 : outputs[found].gain
-                  return (
-                    <td key={column}>
-                      <button
-                        data-on={found >= 0} data-chosen={chosen?.row === row && chosen.column === column}
-                        aria-label={`Channel ${row + 1} to output ${column + 1}${found < 0 ? ', not joined' : `, at ${Math.round(gain * 100)}%`}`}
-                        onClick={() => press(row, column)}
-                      >{found >= 0 && <i style={{ opacity: 0.3 + 0.7 * gain }} />}</button>
-                    </td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="rd-pc-foot">
-        {point === null ? <span className="rd-pc-facts">Across the top are the outputs. Press a square to join a channel to one.</span> : (
-          <>
-            <span className="rd-pc-facts">Channel {point.inputChannel + 1} to output {point.outputChannel + 1}</span>
-            <Slide value={point.gain} reads={`${Math.round(point.gain * 100)}%`} onChange={gain => onChange(outputs.map((entry, i) => i === index ? { ...entry, gain } : entry))} />
-            <button className="rd-pc-chip" onClick={() => { onChange(outputs.filter((_, i) => i !== index)); setChosen(null) }}>Part them</button>
-          </>
-        )}
-      </div>
+      <RouteGrid outputs={outputs} rows={rows} columns={columns} onChange={onChange} />
     </Instrument>
   )
 }

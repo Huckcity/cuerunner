@@ -1,0 +1,16 @@
+/* How a fade runs: the list of shapes, the small drawing of one, and the curve drawn by hand. */
+.rd-shape { display: inline-flex; flex-direction: column; gap: 8px; }
+.rd-shape-glyph { display: inline-block; flex: none; width: 20px; height: 13px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.rd-tok > .rd-shape-glyph { margin-left: 5px; }
+.rd .rd-shape-pick button { display: flex; align-items: center; gap: 10px; }
+.rd-shape-pick .rd-shape-glyph { width: 30px; height: 19px; color: var(--rd-soft); }
+.rd-shape-pick button[data-on='true'] .rd-shape-glyph { color: inherit; }
+/* Drawn inside a word's editor it sits on the same dark surface as every other drawing. */
+.rd-shape-inset { display: block; padding: 10px 12px; border-radius: 10px; background: var(--rd-page); color: var(--rd-ink); border: 1px solid var(--rd-rule); }
+.rd-shape-plot { display: block; overflow: visible; touch-action: none; }
+.rd-shape-plot[data-wide='true'] { width: 100%; height: auto; }
+.rd-shape-even { stroke: var(--rd-rule); stroke-width: 1; stroke-dasharray: 3 4; }
+.rd-shape-arm { stroke: var(--rd-faint); stroke-width: 1; }
+.rd-shape-curve { fill: none; stroke: var(--rd-blue); stroke-width: 2.2; stroke-linecap: round; }
+.rd-shape-handle { fill: var(--rd-lift); stroke: var(--rd-blue); stroke-width: 2; cursor: grab; }
+.rd-shape-handle:active { cursor: grabbing; fill: var(--rd-blue); }

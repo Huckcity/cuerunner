@@ -93,6 +93,54 @@ await step('a-slider-does-not-hold-up-go', async () => {
   await page.waitForTimeout(600)
 })
 
+await step('the-waveform', async () => {
+  // The waveform takes the keyboard when it is pressed, and has keys of its own (M, plus,
+  // minus, Delete). Space and Escape are not among them: they still run the show.
+  await press('Thunder').click()
+  await page.waitForTimeout(800)
+  const wave = panel.locator('.rd-sw')
+  const stage = wave.locator('.rd-sw-stage')
+  const box = await stage.boundingBox()
+  const pressWave = async () => { await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.6); await page.waitForTimeout(200) }
+  await pressWave()
+  check('a press on the waveform gives it the keyboard', await stage.evaluate(el => el === document.activeElement))
+  await page.keyboard.press('Space')
+  await page.waitForTimeout(700)
+  check('Space with the waveform focused is GO', (await state()).live > 0, JSON.stringify(await state()))
+  await press('Thunder').click()
+  await pressWave()
+  await page.keyboard.press('m')
+  await page.waitForTimeout(300)
+  check('M with the waveform focused cuts at the playhead and does not stop the show', await stage.getAttribute('data-cuts') === '1' && (await state()).live > 0)
+  // An open chip is an open word: what is typed stays with it.
+  await wave.locator('.rd-sw-chip').first().click()
+  await page.waitForTimeout(200)
+  const before = await state()
+  for (const key of ['p', 'a', 'ArrowDown', 'ArrowUp']) { await page.keyboard.press(key); await page.waitForTimeout(40) }
+  await page.waitForTimeout(250)
+  check('typing with a chip’s choices open leaves the show alone', same(before, await state()) && await wave.locator('.rd-sw-pop').count() === 1, JSON.stringify(await state()))
+  await shot('05-chip-open')
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(400)
+  check('Escape with a chip’s choices open closes them and does not stop the show', await wave.locator('.rd-sw-pop').count() === 0 && (await state()).live > 0, JSON.stringify(await state()))
+  await wave.locator('.rd-sw-chip').first().focus()
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(700)
+  check('Escape with a chip focused is Stop', (await state()).live === 0, JSON.stringify(await state()))
+  const now = await state()
+  await page.keyboard.press('Space')
+  await page.waitForTimeout(600)
+  check('Space with a chip focused is GO, and does not open its choices', (await state()).live > 0 && await wave.locator('.rd-sw-pop').count() === 0, JSON.stringify(now))
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(600)
+  // Put the cue back as it was.
+  await press('Thunder').click()
+  await wave.locator('.rd-sw-grip').first().focus()
+  await page.keyboard.press('Delete')
+  await page.waitForTimeout(300)
+  check('Delete on a cut takes the cut out, not the cue', await stage.getAttribute('data-cuts') === '0' && (await state()).presses === before.presses, JSON.stringify(await state()))
+})
+
 await step('dark-rooms', async () => {
   for (const room of ['Rehearse', 'Show']) {
     await page.locator('.rd-modes button', { hasText: room }).click()

@@ -30,19 +30,9 @@
 .rd .rd-cc-level button:hover { background: var(--rd-blue-wash); }
 
 /* The shapes a fade can follow, each drawn beside its words. */
-.rd-cc-curves button { display: flex; align-items: center; gap: 10px; }
-.rd-cc-curves svg { flex: none; width: 36px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--rd-soft); }
-.rd-cc-curves button[data-on='true'] svg { color: inherit; }
 
 /* A drawn curve, set into the panel like a meter. */
-.rd-cc-plot { padding: 16px 18px 8px; }
-.rd-cc-plot svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: none; }
-.rd-cc-plot-line { stroke: var(--rd-rule); stroke-width: 1; stroke-dasharray: 3 4; }
-.rd-cc-plot-arm { stroke: var(--rd-faint); stroke-width: 1; }
-.rd-cc-plot-path { fill: none; stroke: var(--rd-blue); stroke-width: 2.5; stroke-linecap: round; }
-.rd-cc-plot-handle { fill: var(--rd-ink); stroke: var(--rd-page); stroke-width: 2; cursor: grab; }
-.rd-cc-plot-handle:active { cursor: grabbing; fill: var(--rd-blue); }
-.rd-cc-plot-foot { display: flex; justify-content: space-between; padding-top: 8px; font-size: 12.5px; color: var(--rd-faint); }
+.rd-cc-plot { padding: 16px 18px; }
 
 /* What is typed at length: a script, a request's body, and what came back. */
 .rd-cc-code, .rd-cc-back {

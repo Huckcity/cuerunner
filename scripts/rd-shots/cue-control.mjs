@@ -81,7 +81,7 @@ await step('fade', async () => {
   await say('quick at first')
   await lineWord('quick at first').click()
   await pick('a curve of your own')
-  const handle = panel.locator('.rd-cc-plot-handle[data-handle="1"]')
+  const handle = panel.locator('.rd-shape-handle[data-handle="1"]')
   const box = await handle.boundingBox()
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.down()

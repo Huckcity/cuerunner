@@ -62,6 +62,22 @@ export function Tok({ children, open, onOpen, editor, add = false }: { children:
     const over = el.getBoundingClientRect().right - (bounds.getBoundingClientRect().right - 12)
     if (over > 0) el.style.transform = `translateX(${-over}px)`
   })
+  // A word near the foot of its panel opens an editor that would hang below what can be seen:
+  // as it opens, the panel is moved just far enough to show all of it. Once, so the panel can
+  // still be scrolled by hand with the word open.
+  useLayoutEffect(() => {
+    const el = pop.current
+    if (!open || el === null) return
+    // Up and down only: the editor has already been pulled in sideways, above.
+    for (let up: HTMLElement | null = el.parentElement; up !== null; up = up.parentElement) {
+      const flow = getComputedStyle(up).overflowY
+      if ((flow !== 'auto' && flow !== 'scroll') || up.scrollHeight <= up.clientHeight) continue
+      const box = up.getBoundingClientRect()
+      const over = el.getBoundingClientRect().bottom + 10 - box.bottom
+      if (over > 0) up.scrollTop += Math.min(over, Math.max(0, el.getBoundingClientRect().top - box.top - 40))
+      break
+    }
+  }, [open])
   return (
     <span className="rd-tok-wrap" ref={ref}>
       <Word className={add ? 'rd-tok rd-tok-add' : 'rd-tok'} open={open} title={add ? 'Add' : undefined} onPress={() => onOpen(!open)}>{children}</Word>

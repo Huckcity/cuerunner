@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useStore } from '../../store'
 import type { AudioCrosspoint } from '../../../../shared/cue'
 import { audioRoutingOf, patchChannelsLabel } from '../../../../shared/audioRouting'
-import { DEFAULT_BEZIER, FADE_SHAPE_PRESETS, shapePath, type FadeShape, type FadeShapePreset } from '../../../../shared/fadeShape'
+import type { FadeShape, FadeShapePreset } from '../../../../shared/fadeShape'
 import { audioEngine } from '../../engine/audioEngineClient'
 import { cueEngine } from '../../engine/CueEngine'
 import { Pick } from '../words'
+import { Ico } from '../icons'
 import { Drop, Instrument, Line } from './parts'
+import { ShapeEditor, ShapeGlyph as FadeGlyph, type ShapeChoice } from './shape'
 
 // What the sound cues' sentences are written with, beyond the words every cue has: a level
 // that is slid, a time in a file, the shape of a fade, and where a sound comes out.
@@ -71,87 +73,30 @@ export function listed(items: Array<string | number>): string {
 
 // ── The shape of a fade ─────────────────────────────────────────────────────
 
-const SHAPE_WORDS: Record<FadeShapePreset | 'bezier', string> = {
-  linear: 'steady',
-  sCurve: 'gentle at both ends',
-  logarithmic: 'quick at first',
-  exponential: 'slow at first',
-  equalPower: 'equal power',
-  bezier: 'a curve of your own'
-}
-
-const shapeKey = (shape: FadeShape | null | undefined, usual: FadeShapePreset): FadeShapePreset | 'bezier' =>
+const shapeKey = (shape: FadeShape | null | undefined, usual: FadeShapePreset): ShapeChoice =>
   !shape ? usual : shape.kind === 'bezier' ? 'bezier' : shape.preset
 
 /** Whether a fade has a shape other than the one it always had. */
 export const shaped = (shape: FadeShape | null | undefined, usual: FadeShapePreset): boolean => shapeKey(shape, usual) !== usual
 
+const drawnOr = (shape: FadeShape | null | undefined, usual: FadeShapePreset): FadeShape => shape ?? { kind: 'preset', preset: usual }
+
 /** A fade's shape drawn small enough to sit in a word. */
 export function ShapeGlyph({ shape, usual, down = false }: { shape: FadeShape | null | undefined; usual: FadeShapePreset; down?: boolean }) {
-  const drawn: FadeShape = shape ?? { kind: 'preset', preset: usual }
-  return (
-    <svg className="rd-csd-glyph" viewBox="-1 -1 18 12" role="img" aria-label={SHAPE_WORDS[shapeKey(shape, usual)]}>
-      <path d={shapePath(drawn, 16, 10)} transform={down ? 'translate(0 10) scale(1 -1)' : undefined} />
-    </svg>
-  )
+  return <FadeGlyph shape={drawnOr(shape, usual)} down={down} />
 }
 
-const PLOT_W = 188
-const PLOT_H = 92
-
 /**
- * How a fade moves: one of the shapes with a name, or a curve drawn by its two handles. The
- * shape a fade always had is `usual`, and choosing it writes no shape at all. `down` draws it
- * as a fade out, falling.
+ * How a sound's fade moves, under the fade's length in its word: every fading cue's shape
+ * editor (shape.tsx). The shape a fade always had is `usual`, and choosing it writes no shape
+ * at all. `down` draws it as a fade out, falling.
  */
 export function Shape({ shape, usual, down = false, onChange }: {
   shape: FadeShape | null | undefined; usual: FadeShapePreset; down?: boolean; onChange: (shape: FadeShape | null) => void
 }) {
-  const plot = useRef<SVGSVGElement>(null)
-  const key = shapeKey(shape, usual)
-  const own = shape?.kind === 'bezier' ? shape : null
-  const choose = (next: FadeShapePreset | 'bezier'): void => {
-    if (next === 'bezier') onChange(own ?? DEFAULT_BEZIER)
-    else onChange(next === usual ? null : { kind: 'preset', preset: next })
-  }
-  // A handle follows the pointer inside the box: across is the share of the time, up is the
-  // share of the change. A fade out is drawn falling, so its picture is the curve upside down.
-  const drag = (handle: 1 | 2) => (event: React.PointerEvent<SVGCircleElement>): void => {
-    const svg = plot.current
-    if (own === null || svg === null) return
-    event.preventDefault()
-    const move = (moved: PointerEvent): void => {
-      const box = svg.getBoundingClientRect()
-      const round = (n: number): number => Math.round(Math.min(1, Math.max(0, n)) * 1000) / 1000
-      const x = round((moved.clientX - box.left) / box.width)
-      const up = 1 - (moved.clientY - box.top) / box.height
-      const y = round(down ? 1 - up : up)
-      onChange(handle === 1 ? { ...own, x1: x, y1: y } : { ...own, x2: x, y2: y })
-    }
-    const up = (): void => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-  }
-  const at = (y: number): number => (down ? y : 1 - y) * PLOT_H
   return (
     <span className="rd-csd-shape">
-      <span className="rd-csd-shapes" role="group" aria-label="Shape">
-        {[...FADE_SHAPE_PRESETS, 'bezier' as const].map(entry => (
-          <button key={entry} data-on={entry === key} title={SHAPE_WORDS[entry]} aria-label={SHAPE_WORDS[entry]} onClick={() => choose(entry)}>
-            <ShapeGlyph shape={entry === 'bezier' ? (own ?? { kind: 'bezier', x1: 0.1, y1: 0.7, x2: 0.9, y2: 0.3 }) : { kind: 'preset', preset: entry }} usual={usual} down={down} />
-          </button>
-        ))}
-      </span>
-      <span className="rd-csd-shape-say">{SHAPE_WORDS[key]}</span>
-      {own !== null && (
-        <svg ref={plot} className="rd-csd-plot" viewBox={`0 0 ${PLOT_W} ${PLOT_H}`} width={PLOT_W} height={PLOT_H} role="img" aria-label="The curve. Drag its two handles.">
-          <path d={shapePath(own, PLOT_W, PLOT_H)} transform={down ? `translate(0 ${PLOT_H}) scale(1 -1)` : undefined} />
-          <line x1={0} y1={at(0)} x2={own.x1 * PLOT_W} y2={at(own.y1)} />
-          <line x1={PLOT_W} y1={at(1)} x2={own.x2 * PLOT_W} y2={at(own.y2)} />
-          <circle cx={own.x1 * PLOT_W} cy={at(own.y1)} r={7} onPointerDown={drag(1)} />
-          <circle cx={own.x2 * PLOT_W} cy={at(own.y2)} r={7} onPointerDown={drag(2)} />
-        </svg>
-      )}
+      <ShapeEditor shape={drawnOr(shape, usual)} down={down} onChange={next => onChange(next.kind === 'preset' && next.preset === usual ? null : next)} />
     </span>
   )
 }
@@ -261,7 +206,7 @@ export function useOut(cue: Routed, rows: string[], tok: (id: string, label: Rea
   )
   const grid = way !== 'grid' ? null : (
     <Instrument label="Which channel goes to which output">
-      <Grid outputs={cue.outputs ?? []} rows={rows} columns={columns} onChange={route} />
+      <RouteGrid outputs={cue.outputs ?? []} rows={rows} columns={columns} onChange={route} />
     </Instrument>
   )
   return { line, grid }
@@ -270,9 +215,10 @@ export function useOut(cue: Routed, rows: string[], tok: (id: string, label: Rea
 /**
  * The routing grid: the cue's channels down the side, the outputs along the top, a filled
  * square where one feeds the other. Pressing an empty square fills it; pressing a filled one
- * picks it, to set how much of it goes through, and pressing it again empties it.
+ * picks it, to set how much of it goes through, and pressing it again (or its cross) empties it.
+ * Every cue that has sound to send somewhere uses this one.
  */
-function Grid({ outputs, rows, columns, onChange }: { outputs: AudioCrosspoint[]; rows: string[]; columns: number; onChange: (outputs: AudioCrosspoint[]) => void }) {
+export function RouteGrid({ outputs, rows, columns, onChange }: { outputs: AudioCrosspoint[]; rows: string[]; columns: number; onChange: (outputs: AudioCrosspoint[]) => void }) {
   const [picked, setPicked] = useState<string | null>(null)
   const height = Math.max(rows.length, outputs.reduce((most, point) => Math.max(most, point.inputChannel + 1), 0))
   const names = Array.from({ length: height }, (_, row) => rows[row] ?? String(row + 1))
@@ -332,6 +278,10 @@ function Grid({ outputs, rows, columns, onChange }: { outputs: AudioCrosspoint[]
             onChange={e => { const gain = Number(e.currentTarget.value); onChange(outputs.map((point, i) => i === pickedIndex ? { ...point, gain } : point)) }}
           />
           <b>{level(outputs[pickedIndex].gain)}</b>
+          {outputs.length > 1 && (
+            <button className="rd-csd-grid-part" title="Part them" aria-label={`Part ${names[pickedRow]} from output ${pickedColumn + 1}`}
+              onClick={() => { onChange(outputs.filter((_, i) => i !== pickedIndex)); setPicked(null) }}><Ico name="x" /></button>
+          )}
         </div>
       )}
     </div>

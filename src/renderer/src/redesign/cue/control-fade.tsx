@@ -1,8 +1,8 @@
-import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useStore } from '../../store'
 import type { Cue, FadeCue } from '../../../../shared/cue'
 import { fadeTargetIds, fadeTargetsPatch } from '../../../../shared/cueTargets'
-import { DEFAULT_BEZIER, FADE_SHAPE_LABELS, nearestCurve, shapePath, type FadeShape, type FadeShapePreset } from '../../../../shared/fadeShape'
+import { DEFAULT_BEZIER, nearestCurve, type FadeShape } from '../../../../shared/fadeShape'
 import { GEOMETRY_LIMITS, isVisualCue, type VisualCue } from '../../../../shared/visual'
 import type { GeometryTarget } from '../../../../shared/visualKeyframes'
 import { fadeRoutes } from '../../engine/targets'
@@ -10,6 +10,7 @@ import { Num, percent, Pick, seconds, useWords } from '../words'
 import { Adder, Instrument, Line, Lines, type Offer } from './parts'
 import type { SentenceProps } from './kit'
 import { Drop, said, TargetPick, Warn } from './control-bits'
+import { ShapePick, ShapePlot, SHAPE_SAID, type ShapeChoice } from './shape'
 
 // A fade. Its sentence says what it fades, to what and over how long. What else it does as
 // it goes (moves a sound to one side, slides or resizes a picture, follows a curve) is a
@@ -134,72 +135,11 @@ export function FadeSentence({ cue, cues, kit }: SentenceProps<FadeCue>) {
 
 // ── The curve ────────────────────────────────────────────────────────────────
 
-type CurveId = FadeShapePreset | 'bezier'
+type CurveId = ShapeChoice
 
-/** Each shape a fade can follow, as the sentence says it. Its drawing sits beside it in the list. */
-const CURVES: Array<{ id: CurveId; say: string }> = [
-  { id: 'linear', say: 'steady' },
-  { id: 'sCurve', say: 'gentle at both ends' },
-  { id: 'logarithmic', say: 'quick at first' },
-  { id: 'exponential', say: 'slow at first' },
-  { id: 'equalPower', say: 'equal power' },
-  { id: 'bezier', say: 'a curve of your own' }
-]
-
+/** The shape a choice stands for: a curve of the user's own keeps what was drawn. */
 const shapeOf = (id: CurveId, drawn: FadeShape | null | undefined): FadeShape =>
   id === 'bezier' ? (drawn?.kind === 'bezier' ? drawn : DEFAULT_BEZIER) : { kind: 'preset', preset: id }
-
-function CurvePick({ value, drawn, onChange }: { value: CurveId; drawn: FadeShape | null | undefined; onChange: (id: CurveId) => void }) {
-  return (
-    <span className="rd-pick rd-cc-curves">
-      {CURVES.map(curve => (
-        <button key={curve.id} data-on={curve.id === value} title={FADE_SHAPE_LABELS[curve.id]} onClick={() => onChange(curve.id)}>
-          <svg viewBox="-2 -2 36 24" aria-hidden="true"><path d={shapePath(shapeOf(curve.id, drawn), 32, 20, 24)} /></svg>
-          {curve.say}
-        </button>
-      ))}
-    </span>
-  )
-}
-
-const PLOT_W = 320
-const PLOT_H = 132
-
-/** A drawn curve: time runs left to right and the change bottom to top. Its two handles are dragged. */
-function CurvePlot({ shape, onChange }: { shape: Extract<FadeShape, { kind: 'bezier' }>; onChange: (shape: FadeShape) => void }) {
-  const svg = useRef<SVGSVGElement>(null)
-  const drag = (handle: 1 | 2) => (event: ReactPointerEvent<SVGCircleElement>): void => {
-    const plot = svg.current
-    if (plot === null) return
-    event.preventDefault()
-    const move = (moved: PointerEvent): void => {
-      const box = plot.getBoundingClientRect()
-      const round = (n: number): number => Math.round(clamp01(n) * 1000) / 1000
-      const x = round((moved.clientX - box.left) / box.width)
-      const y = round(1 - (moved.clientY - box.top) / box.height)
-      onChange(handle === 1 ? { ...shape, x1: x, y1: y } : { ...shape, x2: x, y2: y })
-    }
-    const up = (): void => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-  }
-  const at = (x: number, y: number): { cx: number; cy: number } => ({ cx: x * PLOT_W, cy: PLOT_H - y * PLOT_H })
-  const one = at(shape.x1, shape.y1)
-  const two = at(shape.x2, shape.y2)
-  return (
-    <div className="rd-cc-plot">
-      <svg ref={svg} viewBox={`0 0 ${PLOT_W} ${PLOT_H}`} role="img" aria-label="The curve this fade follows">
-        <line className="rd-cc-plot-line" x1={0} y1={PLOT_H} x2={PLOT_W} y2={0} />
-        <line className="rd-cc-plot-arm" x1={0} y1={PLOT_H} x2={one.cx} y2={one.cy} />
-        <line className="rd-cc-plot-arm" x1={PLOT_W} y1={0} x2={two.cx} y2={two.cy} />
-        <path className="rd-cc-plot-path" d={shapePath(shape, PLOT_W, PLOT_H)} />
-        <circle className="rd-cc-plot-handle" data-handle="1" {...one} r={7} onPointerDown={drag(1)} />
-        <circle className="rd-cc-plot-handle" data-handle="2" {...two} r={7} onPointerDown={drag(2)} />
-      </svg>
-      <div className="rd-cc-plot-foot"><span>start</span><span>drag the two dots</span><span>end</span></div>
-    </div>
-  )
-}
 
 // ── Where a picture ends up ──────────────────────────────────────────────────
 
@@ -301,7 +241,7 @@ export function FadeDetails({ cue }: { cue: FadeCue }) {
   }
   if (curved) lines.push(
     <Line key="curve">
-      The {moveOnly ? 'move' : 'fade'} is {tok('curve', CURVES.find(curve => curve.id === curveId)?.say, <CurvePick value={curveId} drawn={cue.shape} onChange={chooseCurve} />)}.
+      The {moveOnly ? 'move' : 'fade'} is {tok('curve', SHAPE_SAID[curveId], <ShapePick value={curveId} drawn={cue.shape?.kind === 'bezier' ? cue.shape : null} onChange={chooseCurve} />)}.
       {curveId !== 'linear' && <Drop what="the curve" onPress={() => set({ curve: 'linear', shape: null })} />}
     </Line>
   )
@@ -325,7 +265,7 @@ export function FadeDetails({ cue }: { cue: FadeCue }) {
   return (
     <>
       {lines.length > 0 && <Lines>{lines}</Lines>}
-      {cue.shape?.kind === 'bezier' && <Instrument label="The curve this fade follows"><CurvePlot shape={cue.shape} onChange={draw} /></Instrument>}
+      {cue.shape?.kind === 'bezier' && <Instrument label="The curve this fade follows"><div className="rd-cc-plot"><ShapePlot wide shape={cue.shape} onChange={draw} /></div></Instrument>}
       <Adder offers={offers} />
     </>
   )

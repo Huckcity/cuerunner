@@ -6,7 +6,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { start } from '../redesign-shots-lib.mjs'
-const { app, shot, step, dark, page, press, answerOpenDialog, finish } = await start({ outDir: process.argv[2] ?? '/tmp/rd-shots-cue-sound' })
+const outDir = process.argv[2] ?? '/tmp/rd-shots-cue-sound'
+const { app, shot, step, dark, page, press, answerOpenDialog, finish } = await start({ outDir })
 
 // The demo show again, as a bigger rig would have it: three outputs to choose between, and the
 // things a cue has to say when something is off. Written beside copies of the demo's sounds.
@@ -39,6 +40,12 @@ const word = text => panel.locator('.rd-tok', { hasText: text }).first()
 const offer = text => panel.locator('.rd-adder button', { hasText: text }).first()
 const pop = () => panel.locator('.rd-tok-pop').first()
 const close = async () => { await page.keyboard.press('Escape'); await page.waitForTimeout(150) }
+/** The cue panel alone, at full size: the waveform is too small to read in a shot of the window. */
+const closeUp = async name => {
+  await page.waitForTimeout(400)
+  await panel.screenshot({ path: path.join(outDir, `${name}.png`) })
+  console.log(`  ${name}.png`)
+}
 const addCue = async label => {
   await page.locator('.rd-add > button').click()
   const item = page.locator('.rd-add .rd-menu button', { hasText: label }).first()
@@ -60,10 +67,10 @@ await step('audio', async () => {
   await shot('03-audio-times'); await close()
   await word('2s').click()
   await pop().locator('input[type=number]').fill('2.5')
-  await pop().locator('.rd-csd-shapes button').nth(3).click()
+  await pop().locator('.rd-shape-pick button').nth(3).click()
   await shot('04-audio-fade-shape')
-  await pop().locator('.rd-csd-shapes button').nth(5).click()
-  const handle = pop().locator('.rd-csd-plot circle').first()
+  await pop().locator('.rd-shape-pick button').nth(5).click()
+  const handle = pop().locator('.rd-shape-handle').first()
   const box = await handle.boundingBox()
   await page.mouse.move(box.x + 7, box.y + 7); await page.mouse.down(); await page.mouse.move(box.x + 60, box.y - 20, { steps: 4 }); await page.mouse.up()
   await shot('05-audio-fade-own-curve'); await close()
@@ -109,11 +116,20 @@ await step('audio-route', async () => {
 
 await step('audio-slices', async () => {
   await panel.locator('.rd-cue-body').evaluate(node => { node.scrollTop = 0 })
-  await panel.locator('.waveform-canvas').click({ position: { x: 150, y: 60 } })
+  await page.waitForTimeout(450)
+  await panel.locator('.rd-sw-canvas').click({ position: { x: 150, y: 90 } })
   await shot('16-audio-cursor-split')
   await panel.locator('.rd-cue-body').evaluate(node => { node.scrollTop = node.scrollHeight })
   await offer('slices').click()
-  await panel.locator('.rd-cue-body').evaluate(node => { node.scrollTop = 0 })
+  await page.waitForTimeout(400)
+  // The first cut is made from the foot of the panel: the waveform comes into view by itself,
+  // with the new cut chosen and the keyboard on it.
+  const revealed = await panel.evaluate(node => {
+    const body = node.querySelector('.rd-cue-body').getBoundingClientRect()
+    const stage = node.querySelector('.rd-sw-stage').getBoundingClientRect()
+    return stage.top >= body.top - 1 && stage.bottom <= body.bottom + 1 && document.activeElement?.classList.contains('rd-sw-grip') === true
+  })
+  if (!revealed) throw new Error('the first cut did not bring the waveform into view with its cut focused')
   await shot('17-audio-sliced')
   await word('slices').click()
   await shot('18-audio-slices-open'); await close()
@@ -123,6 +139,69 @@ await step('audio-slices', async () => {
   await shot('20-audio-dark-foot')
   await word('left').click(); await shot('21-audio-dark-pan-open'); await close()
   await dark()
+})
+
+await step('wave', async () => {
+  // The waveform by itself, on a cue nothing has been done to: its ends held in, looked at
+  // closer, cut into slices that each play their own way, and played until it holds in one.
+  await press('Interval music').click()
+  await page.waitForTimeout(1200)
+  const stage = panel.locator('.rd-sw-stage')
+  const at = async (fx, fy = 0.62) => { const box = await stage.boundingBox(); return [box.x + box.width * fx, box.y + box.height * fy] }
+  const take = async (fx, fy, dx) => {
+    const [x, y] = await at(fx, fy)
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    for (let i = 1; i <= 10; i++) { await page.mouse.move(x + (dx * i) / 10, y); await page.waitForTimeout(25) }
+    return async () => { await page.mouse.up(); await page.waitForTimeout(300) }
+  }
+  await shot('22-wave-plain'); await closeUp('22-wave-plain-close')
+
+  await (await take(0.012, 0.8, 46))()
+  const letGo = await take(0.988, 0.3, -70)
+  await closeUp('23-wave-end-held-close')
+  await letGo()
+  await shot('23-wave-trimmed'); await closeUp('23-wave-trimmed-close')
+
+  await page.mouse.move(...await at(0.6))
+  await page.mouse.wheel(0, -120); await page.waitForTimeout(300)
+  await page.mouse.wheel(0, -120); await page.waitForTimeout(500)
+  await page.mouse.move(...await at(0.61))
+  await shot('24-wave-zoomed'); await closeUp('24-wave-zoomed-close')
+  const out = panel.locator('.rd-sw-zoom-btn[data-zoom="out"]')
+  await out.click(); await out.click(); await page.waitForTimeout(400)
+
+  for (const fx of [0.36, 0.6]) {
+    await page.mouse.click(...await at(fx))
+    if (fx === 0.36) await closeUp('25-wave-cursor-close')
+    await panel.locator('.rd-sw-btn[data-act="cut"]').click()
+    await page.waitForTimeout(300)
+  }
+  await closeUp('25-wave-cut-chosen-close')
+  await page.mouse.click(...await at(0.5, 0.8))
+  const chip = index => panel.locator('.rd-sw-chip').nth(index)
+  const choose = async (index, words) => { await chip(index).click(); await panel.locator('.rd-sw-pop button', { hasText: words }).click(); await page.waitForTimeout(250) }
+  await choose(1, 'held')
+  await choose(2, 'skipped')
+  await shot('26-wave-sliced'); await closeUp('26-wave-sliced-close')
+  await chip(0).click()
+  await shot('27-wave-chip-open'); await closeUp('27-wave-chip-open-close')
+  await close()
+  await dark()
+  await shot('28-wave-sliced-dark'); await closeUp('28-wave-sliced-dark-close')
+  await dark()
+
+  // Playing: the music reaches the held slice and goes round in it, and the slice says so.
+  await press('Interval music').click()
+  await page.keyboard.press('Space')
+  await page.waitForTimeout(300)
+  await press('Interval music').click()
+  await panel.locator('.rd-sw-turning').waitFor({ timeout: 15000 })
+  await page.waitForTimeout(2800)
+  await closeUp('29-wave-holding-close')
+  if (Number(await stage.getAttribute('data-jumps')) < 1) throw new Error('the loop went round and no jump of the playhead was drawn')
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(600)
 })
 
 await step('input', async () => {
@@ -166,12 +245,12 @@ await step('outputs', async () => {
   await press('House music').click()
   await page.waitForTimeout(900)
   await shot('60-outputs-plain')
-  await panel.locator('.rd-csd-bar-btn', { hasText: 'Hear it' }).click()
+  await panel.locator('.rd-sw-btn', { hasText: 'Hear it' }).click()
   await shot('61-outputs-listen-ask')
-  await panel.locator('.rd-csd-bar-btn', { hasText: 'Booth' }).click()
+  await panel.locator('.rd-sw-btn', { hasText: 'Booth' }).click()
   await page.waitForTimeout(500)
   await shot('62-outputs-listening')
-  await panel.locator('.rd-csd-bar-btn', { hasText: 'Stop listening' }).click().catch(() => {})
+  await panel.locator('.rd-sw-btn', { hasText: 'Stop listening' }).click().catch(() => {})
   await offer('Where it comes out').click()
   await pop().locator('button', { hasText: 'grid' }).click()
   await word('the main output').click()

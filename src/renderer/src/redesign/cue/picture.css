@@ -91,16 +91,9 @@
 .rd .rd-pc-nine button[data-on='true'] { background: var(--rd-blue); box-shadow: none; }
 
 /* The shape of a fade. */
-.rd-pc-shape { display: inline-flex; flex-direction: column; gap: 6px; }
-.rd-pc-glyph, .rd-pc-wave { display: inline-block; height: 13px; margin-right: 8px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.rd-pc-glyph { width: 20px; }
+.rd-pc-wave { display: inline-block; height: 13px; margin-right: 8px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .rd-pc-wave { width: 32px; }
 .rd-tok > .rd-pc-wave { width: 26px; height: 11px; margin-right: 5px; vertical-align: -1px; }
-.rd-pc-plot { display: block; border-radius: 8px; background: var(--rd-wash); box-shadow: inset 0 0 0 1px var(--rd-rule); overflow: visible; touch-action: none; }
-.rd-pc-plot-even { stroke: var(--rd-rule); stroke-dasharray: 3 4; }
-.rd-pc-plot-curve { fill: none; stroke: var(--rd-blue); stroke-width: 2; }
-.rd-pc-plot-arm { stroke: var(--rd-faint); }
-.rd-pc-plot-handle { fill: var(--rd-lift); stroke: var(--rd-blue); stroke-width: 2; cursor: grab; }
 
 /* What is on stage after a light cue: light, what of it, how much, and where it came from. */
 .rd-pc-sheet { display: grid; grid-template-columns: auto auto auto auto; gap: 0 12px; max-height: 250px; overflow-y: auto; padding: 2px 6px; font-size: 13.5px; }
@@ -111,15 +104,6 @@
 .rd-pc-sheet em { font-style: normal; color: var(--rd-faint); }
 
 /* Which channel of a video's sound goes to which output. */
-.rd-pc-grid-scroll { overflow-x: auto; padding: 10px 12px 12px; }
-.rd-pc-grid { border-collapse: separate; border-spacing: 3px; }
-.rd-pc-grid th { font-size: 11.5px; font-weight: 600; color: var(--rd-faint); font-variant-numeric: tabular-nums; }
-.rd-pc-grid tbody th { text-align: left; padding-right: 8px; white-space: nowrap; color: var(--rd-soft); }
-.rd-pc-grid td { padding: 0; }
-.rd .rd-pc-grid button { display: block; width: 26px; height: 26px; border-radius: 6px; background: var(--rd-wash); box-shadow: inset 0 0 0 1px var(--rd-rule); position: relative; }
-.rd .rd-pc-grid button:hover { box-shadow: inset 0 0 0 1.5px var(--rd-faint); }
-.rd-pc-grid button i { position: absolute; inset: 4px; border-radius: 3px; background: var(--rd-blue); }
-.rd .rd-pc-grid button[data-chosen='true'] { box-shadow: inset 0 0 0 2px var(--rd-ink); }
 
 /* How the cue's last run went. */
 .rd-pc-ran { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 0 2px; font-size: 13px; line-height: 1.45; color: var(--rd-soft); overflow-wrap: anywhere; }

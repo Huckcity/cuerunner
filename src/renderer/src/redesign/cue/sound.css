@@ -22,42 +22,13 @@
 .rd-csd-pick em { font-size: 12.5px; font-style: normal; }
 
 /* The shape of a fade: six small drawings, and the curve itself when it is drawn by hand. */
-.rd-csd-glyph { width: 18px; height: 12px; margin-left: 5px; vertical-align: -1px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .rd-csd-shape { display: flex; flex-direction: column; gap: 6px; padding: 8px 2px 2px; border-top: 1px solid var(--rd-rule); align-self: stretch; }
-.rd-csd-shapes { display: flex; gap: 3px; }
-.rd .rd-csd-shapes button { width: 34px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: var(--rd-soft); }
-.rd .rd-csd-shapes button:hover { background: var(--rd-wash); }
-.rd .rd-csd-shapes button[data-on='true'] { background: var(--rd-blue-wash); color: var(--rd-blue); }
-.rd-csd-shapes .rd-csd-glyph { width: 22px; height: 15px; margin: 0; }
-.rd-csd-shape-say { padding: 0 3px; font-size: 12.5px; color: var(--rd-soft); }
-.rd-csd-plot { display: block; margin: 6px 9px 9px; overflow: visible; background: var(--rd-wash); border-radius: 6px; box-shadow: 0 0 0 1px var(--rd-rule); touch-action: none; }
-.rd-csd-plot path { fill: none; stroke: var(--rd-blue); stroke-width: 2; }
-.rd-csd-plot line { stroke: var(--rd-faint); stroke-width: 1; }
-.rd-csd-plot circle { fill: var(--rd-lift); stroke: var(--rd-blue); stroke-width: 2; cursor: grab; }
 
 /* A live input's channels: a number to a button. */
 .rd-csd-chans { display: grid; grid-template-columns: repeat(8, 32px); gap: 3px; padding: 2px; }
 .rd .rd-csd-chans button { height: 30px; border-radius: 7px; background: var(--rd-wash); font-weight: 600; font-variant-numeric: tabular-nums; }
 .rd .rd-csd-chans button:hover { box-shadow: inset 0 0 0 1.5px var(--rd-faint); }
 .rd .rd-csd-chans button[data-on='true'] { background: var(--rd-blue); color: var(--rd-page); }
-
-/* ── The waveform, set into the page ── */
-.rd-csd-wave { --h-waveform: 176px;
-  --bg-well: var(--rd-page); --bg-base: var(--rd-page); --bg-raised: var(--rd-wash); --bg-surface: var(--rd-wash); --bg-card: var(--rd-lift); --bg-input: var(--rd-lift); --bg-hover: var(--rd-blue-wash);
-  --border: var(--rd-rule); --border-soft: var(--rd-rule); --border-input: var(--rd-rule); --border-focus: var(--rd-blue);
-  --fg-primary: var(--rd-ink); --fg-body: var(--rd-ink); --fg-muted: var(--rd-soft); --fg-subtle: var(--rd-faint);
-  --accent-blue: var(--rd-blue); --accent-amber: var(--rd-warn); --accent-amber-bg: var(--rd-warn-wash); --warn-border: var(--rd-warn); }
-.rd-csd-wave .waveform-panel { border-top: 0; }
-/* The sentence above names the file, and the lines under say what part of it plays. */
-.rd-csd-wave .waveform-filename, .rd-csd-wave .waveform-region-tag, .rd-csd-wave .waveform-cursor { display: none; }
-.rd-csd-wave .waveform-times { margin-left: 0; margin-right: auto; }
-.rd-csd-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 7px 10px; border-top: 1px solid var(--rd-rule); font-size: 13px; color: var(--rd-soft); }
-.rd .rd-csd-bar-btn { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 7px; background: var(--rd-lift); color: var(--rd-ink); font-size: 13px; font-weight: 600; }
-.rd .rd-csd-bar-btn:hover { background: var(--rd-blue-wash); color: var(--rd-blue); }
-.rd .rd-csd-bar-btn[data-on='true'] { background: var(--rd-blue); color: var(--rd-page); }
-.rd-csd-bar-btn .rd-ico { width: 12px; height: 12px; }
-.rd-csd-ask { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.rd-csd-bar-warn { color: var(--rd-warn); }
 
 /* ── The routing grid ── */
 .rd-csd-grid { padding: 10px 12px 12px; }
@@ -84,3 +55,7 @@
 .rd-csd-level p { margin: 3px 0 0; font-size: 12.5px; color: var(--rd-faint); }
 .rd-csd-level p b { color: var(--rd-warn); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .rd-csd-meter b { transition: none; } }
+
+.rd .rd-csd-grid-part { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: var(--rd-faint); }
+.rd .rd-csd-grid-part:hover { color: var(--rd-bad); background: var(--rd-wash); }
+.rd-csd-grid-part .rd-ico { width: 12px; height: 12px; }
