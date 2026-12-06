@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { InputCue } from '../../../../shared/cue'
 import type { AudioInputDevice, AudioInputStatus } from '../../../../shared/audio'
 import { audioEngine } from '../../engine/audioEngineClient'
-import { meterFraction } from '../../components/layout/OutputStrip'
+import { meterFraction } from '../../utils/levels'
 import { Ico } from '../icons'
 import { Instrument } from './parts'
 

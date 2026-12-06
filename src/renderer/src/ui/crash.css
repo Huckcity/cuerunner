@@ -1,0 +1,24 @@
+/* What is left of the window when a render error takes the rest: said in the dark room's
+   colours, which are given here because the shell that gives them is what fell over. */
+.rd-crash {
+  --rd-page: #05070e;  --rd-wash: #0c111f;  --rd-lift: #141b30;  --rd-ink: #eef1fa;  --rd-soft: #a7b0c9;
+  --rd-rule: #1d2640;  --rd-bad: #ff6f64;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
+  height: 100vh; padding: 48px;
+  font-family: 'Atkinson Hyperlegible Next', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 15px; line-height: 1.45;
+  background: var(--rd-page); color: var(--rd-ink);
+}
+.rd-crash h1 { font-size: 20px; font-weight: 700; }
+.rd-crash p { color: var(--rd-soft); }
+.rd-crash pre {
+  max-width: 100%; max-height: 40vh; overflow: auto; padding: 12px 14px;
+  background: var(--rd-wash); border: 1px solid var(--rd-rule); border-radius: 10px;
+  color: var(--rd-bad); font-family: 'Atkinson Hyperlegible Mono', ui-monospace, monospace; font-size: 13px; white-space: pre-wrap;
+}
+.rd-crash button {
+  padding: 9px 16px; border: 1px solid var(--rd-rule); border-radius: 9px;
+  background: var(--rd-lift); color: var(--rd-ink); font: inherit; font-weight: 600; cursor: pointer;
+}
+.rd-crash button:hover { border-color: var(--rd-soft); }
+.rd-crash button:focus-visible { outline: 2px solid #86a2ff; outline-offset: 1px; }

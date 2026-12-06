@@ -68,7 +68,9 @@ export async function launchApp(
 
   const app = await electron.launch({
     args: [
-      path.join(process.cwd(), 'out/main/index.js'),
+      // The build under test: `out`, unless a session that must not disturb the one in `out`
+      // built its own (`electron-vite build --outDir <dir>`) and says so.
+      path.join(path.resolve(process.env['CUERUNNER_E2E_OUT'] ?? 'out'), 'main/index.js'),
       `--user-data-dir=${userDataDir}`,
       // Electron 28+ auto-selects the session's Wayland compositor and ignores DISPLAY,
       // so on a Wayland desk every test instance would open its window on the developer's

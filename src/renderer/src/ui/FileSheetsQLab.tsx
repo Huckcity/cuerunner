@@ -3,7 +3,7 @@ import { useStore } from '../store'
 import { CueIcon } from '../utils/cueIcons'
 import {
   closeQLabImport, findQLabMediaInFolder, findQLabWorkspaces, importQLabFile, importQLabLive, setQLabAddress, useQLabImport
-} from '../components/qlab/qlabImport'
+} from '../store/qlabImport'
 import { QLAB_OSC_PORT, type QLabImportNote, type QLabImportReport } from '../../../shared/ipc/qlab'
 import { Ico } from './icons'
 import { Lamp, Row, Rows, Sheet } from './page'

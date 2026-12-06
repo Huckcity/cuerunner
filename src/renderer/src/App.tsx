@@ -1,21 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
-import { Toolbar } from './components/layout/Toolbar'
-import { TransportBar } from './components/layout/TransportBar'
-import { ContextBar } from './components/layout/ContextBar'
-import { CueList } from './components/cue-list/CueList'
-import { Inspector } from './components/inspector/Inspector'
-import { SettingsDialog } from './components/layout/SettingsDialog'
-import { ShowSettings } from './components/show/ShowSettings'
-import { ChangesDialog } from './components/changes/ChangesDialog'
-import { MergeReportDialog } from './components/changes/MergeReportDialog'
-import { ReportDialog } from './components/layout/ReportDialog'
-import { QLabImportHost } from './components/qlab/QLabImportHost'
-import { CrashNotice } from './components/layout/CrashNotice'
-import { RecoveryNotice } from './components/layout/RecoveryNotice'
-import { NoticeBar } from './components/layout/NoticeBar'
-import { MissingMediaBar } from './components/media/MissingMediaBar'
-import { GroupingNoteBar } from './components/layout/GroupingNoteBar'
-import { PatchFallbackBar } from './components/layout/PatchFallbackBar'
+import { useEffect } from 'react'
 import { useAutosave } from './hooks/useAutosave'
 import { usePlaybackBridge } from './hooks/usePlaybackBridge'
 import { useMediaLengths } from './hooks/useMediaLengths'
@@ -33,40 +16,18 @@ import { useRedundancy } from './hooks/useRedundancy'
 import { useTimecodeFollow } from './hooks/useTimecodeFollow'
 import { useOutputs } from './hooks/useOutputs'
 import { useAudioRoutingSync } from './hooks/useAudioRoutingSync'
-import { Dock, type DockTab } from './components/layout/Dock'
-import type { AppView } from './components/layout/Toolbar'
-import { ScenesView } from './components/scenes/ScenesView'
-import { ShowModeView } from './components/show-mode/ShowModeView'
-import { useCartMode, useShowMode } from './hooks/useShowMode'
-import { CartView } from './components/cart/CartView'
 import { useLogFile } from './hooks/useLogFile'
-import { useSelectedCue, useStore } from './store'
-import type { GroupCue } from '../../shared/cue'
-import { LightingView } from './components/lighting/LightingView'
 import { useLightingBridge } from './hooks/useLightingBridge'
-import { CueListTabs } from './components/cue-lists/CueListTabs'
 import { useTileKeys } from './hooks/useTileKeys'
 import { useUpdates } from './hooks/useUpdates'
-import { UpdateNotice } from './components/update/UpdateNotice'
-import { WhatsNewDialog } from './components/update/WhatsNewDialog'
-import { Redesign } from './redesign/Redesign'
-import './App.css'
+import { useShowMode } from './hooks/useShowMode'
+import { useStore } from './store'
+import { Shell } from './ui/Shell'
 
-const CLASSIC_KEY = 'cuerunner.classic'
-
-// Store-backed notice bar: save and open failures land here, where a packaged build
-// can actually show them.
-function NoticeHost() {
-  const notice = useStore(s => s.notice)
-  const setNotice = useStore(s => s.setNotice)
-  if (!notice) return null
-  return (
-    <NoticeBar kind="error" onDismiss={() => setNotice(null)}>
-      {notice}
-    </NoticeBar>
-  )
-}
-
+/**
+ * The window: the bridges between the show and the machine it runs on, and the shell that
+ * draws it. Everything on screen is the shell's (`ui/`); what is here runs whatever is on screen.
+ */
 export function App() {
   useAutosave()
   usePlaybackBridge()
@@ -98,60 +59,10 @@ export function App() {
   // A cart's tiles that have keys of their own answer them wherever the show is standing.
   useTileKeys()
   useAudioRoutingSync()
-  const settingsTab = useStore(s => s.settingsTab)
-  const openSettings = useStore(s => s.openSettings)
-  const closeSettings = useStore(s => s.closeSettings)
-  const changesTab = useStore(s => s.changesTab)
-  const closeChanges = useStore(s => s.closeChanges)
-  const reportOpen = useStore(s => s.reportOpen)
-  const closeReport = useStore(s => s.closeReport)
-  const mergeReport = useStore(s => s.mergeReport)
-  const setMergeReport = useStore(s => s.setMergeReport)
-  const showSettingsTab = useStore(s => s.showSettingsTab)
-  const [timelineExpanded, setTimelineExpanded] = useState(false)
-  // The bottom of the window is one dock: the selected cue, or one of the show's panels.
-  const [dockTab, setDockTab] = useState<DockTab>('cue')
-  // Which view fills the window. The scenes view is what the show is run from and where
-  // it is edited; the cue stack is the other half, one click away at curtain up.
-  const [view, setView] = useState<AppView>('cues')
-  const selected = useSelectedCue()
-  // The large-type operator view (F5): it takes the place of the list and the inspector.
+  // Show (F5): the room the show is run from, read-only and in large type.
   const [showMode, toggleShowMode] = useShowMode()
-  // A list that is a cart is shown as one; F6 on it shows its rows for editing, and back.
-  const activeIsCart = useStore(s => s.cueLists.find(list => list.id === s.activeListId)?.cart === true)
-  const [cartAsRows, setCartAsRows] = useState(false)
-  const activeIsCartRef = useRef(activeIsCart)
-  activeIsCartRef.current = activeIsCart
-  // The cart (F6): the list as a wall of buttons. Show mode, when it is on, is in front of it.
-  const [cartMode, toggleCartMode] = useCartMode(() => {
-    // The redesigned window answers F6 itself (it flips the list in view), so the classic view's
-    // own switch is left as it was.
-    if (!classicRef.current) return true
-    if (!activeIsCartRef.current) return false
-    setCartAsRows(rows => !rows)
-    return true
-  })
-  const cartShown = (activeIsCart ? !cartAsRows : cartMode) && !showMode && view === 'cues'
   // Updates follow the show: main is told whether it is running, in Show Mode, a file.
   useUpdates(showMode)
-
-  // The redesigned window is the one this branch opens in; the classic one is a menu item away.
-  const [classic, setClassic] = useState(() => {
-    try { return localStorage.getItem(CLASSIC_KEY) === 'true' } catch { return false }
-  })
-  const classicRef = useRef(classic)
-  classicRef.current = classic
-  const chooseClassic = (next: boolean): void => {
-    try { localStorage.setItem(CLASSIC_KEY, String(next)) } catch { /* the default is fine */ }
-    setClassic(next)
-  }
-
-  const timelineGroupCue = selected?.type === 'group' && (selected as GroupCue).mode === 'timeline'
-    ? selected as GroupCue
-    : null
-
-  const timelineFullscreen = timelineExpanded && timelineGroupCue !== null && dockTab === 'cue' && view === 'cues'
-  const shellClass = `app-shell${timelineFullscreen ? ' timeline-fullscreen' : ''}${showMode ? ' in-show-mode' : ''}${cartShown ? ' in-cart' : ''}`
 
   useEffect(() => {
     return window.cuerunner.app.onMenuAction((action) => {
@@ -201,72 +112,5 @@ export function App() {
     return off
   }, [])
 
-  const dialogs = (
-    <>
-      {settingsTab !== null && <SettingsDialog initialTab={settingsTab} onClose={closeSettings} />}
-      {showSettingsTab !== null && <ShowSettings />}
-      {changesTab !== null && <ChangesDialog initialTab={changesTab} onClose={closeChanges} />}
-      {reportOpen && <ReportDialog onClose={closeReport} />}
-      {mergeReport !== null && (
-        <MergeReportDialog report={mergeReport} onClose={() => setMergeReport(null)} />
-      )}
-      <QLabImportHost />
-    </>
-  )
-
-  if (!classic) {
-    return (
-      <Redesign
-        showMode={showMode}
-        toggleShowMode={toggleShowMode}
-        onClassic={() => chooseClassic(true)}
-      />
-    )
-  }
-
-  return (
-    <div className={shellClass}>
-      <button className="classic-leave" onClick={() => chooseClassic(false)}>New design</button>
-      <CrashNotice />
-      <RecoveryNotice />
-      <NoticeHost />
-      <UpdateNotice showMode={showMode} />
-      <WhatsNewDialog />
-      <MissingMediaBar />
-      <GroupingNoteBar />
-      <PatchFallbackBar />
-      <Toolbar
-        onOpenSettings={() => openSettings('general')}
-        view={view}
-        onSwitchView={setView}
-      />
-      <ContextBar />
-      {view === 'cues' && <CueListTabs readOnly={showMode} />}
-      <div className="app-main" data-view={showMode ? 'show' : cartShown ? 'cart' : view}>
-        {showMode ? (
-          <ShowModeView onExit={toggleShowMode} />
-        ) : cartShown ? (
-          <CartView onExit={activeIsCart ? () => setCartAsRows(true) : toggleCartMode} />
-        ) : view === 'scenes' ? (
-          <ScenesView />
-        ) : view === 'lighting' ? (
-          <LightingView />
-        ) : (
-          <>
-            <CueList />
-            <Inspector />
-          </>
-        )}
-      </div>
-      <Dock
-        view={view}
-        tab={dockTab}
-        onTab={setDockTab}
-        timelineExpanded={timelineExpanded}
-        onToggleTimeline={() => setTimelineExpanded(e => !e)}
-      />
-      <TransportBar onShowStrip={setDockTab} />
-      {dialogs}
-    </div>
-  )
+  return <Shell showMode={showMode} toggleShowMode={toggleShowMode} />
 }

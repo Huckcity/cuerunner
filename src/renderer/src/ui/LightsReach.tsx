@@ -7,7 +7,7 @@ import {
 import type { ArtNetNode, DmxInterfaces } from '../../../shared/dmxWire'
 import { addInput, addOutput, removeInput, removeOutput, updateInput, updateOutput } from '../utils/lighting'
 import { lightingCommand } from '../engine/lighting'
-import { useDmxMonitor } from '../components/lighting/LightingView'
+import { useDmxMonitor } from '../hooks/useDmxMonitor'
 import { Adder } from './cue/parts'
 import { Row, Rows, Sheet } from './page'
 import { Pick, useWords } from './words'

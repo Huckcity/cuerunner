@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { audioEngine } from '../engine/audioEngineClient'
 import { masterDb, setMasterDb, subscribeMaster, MASTER_FLOOR_DB, MASTER_TOP_DB } from '../utils/masterLevel'
-import { formatDb, meterFraction, METER_POLL_MS } from '../components/layout/OutputStrip'
+import { formatDb, meterFraction, METER_POLL_MS } from '../utils/levels'
 import type { AudioMeters } from '../../../shared/audio'
 import { Ico } from './icons'
 

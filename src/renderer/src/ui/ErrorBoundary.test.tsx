@@ -38,10 +38,10 @@ describe('ErrorBoundary', () => {
       )
     })
 
-    expect(container.querySelector('.crash-screen')).not.toBeNull()
+    expect(container.querySelector('.rd-crash')).not.toBeNull()
     expect(container.textContent).toContain('could not recover')
     expect(container.textContent).toContain('render exploded')
-    expect(container.querySelector('.crash-screen-reload')).not.toBeNull()
+    expect(container.querySelector('.rd-crash button')).not.toBeNull()
   })
 
   it('renders children unchanged when nothing throws', () => {
@@ -54,6 +54,6 @@ describe('ErrorBoundary', () => {
     })
 
     expect(container.textContent).toBe('show is running')
-    expect(container.querySelector('.crash-screen')).toBeNull()
+    expect(container.querySelector('.rd-crash')).toBeNull()
   })
 })

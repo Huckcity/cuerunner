@@ -8,7 +8,7 @@ import {
 import { DMX_SERVICE_ID, MONITOR_UNIVERSES_PER_REQUEST, type DmxMonitorUniverse, type DmxProgrammerValue } from '../../../shared/dmxWire'
 import { lightingCommand, releaseLight } from '../engine/lighting'
 import { addGroup, addOutput, paramsOf, recordLook, removeFixtures, removeGroup, updateGroup } from '../utils/lighting'
-import { useDmxMonitor } from '../components/lighting/LightingView'
+import { useDmxMonitor } from '../hooks/useDmxMonitor'
 import { Blank, Lead, Page, type Level } from './page'
 import { percent, Word } from './words'
 import { showCueInOrder, useNav } from './nav'

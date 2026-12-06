@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import './crash.css'
 
 interface Props {
   children: ReactNode
@@ -28,14 +29,14 @@ export class ErrorBoundary extends Component<Props, State> {
     if (!error) return this.props.children
 
     return (
-      <div className="crash-screen" role="alert">
-        <h1 className="crash-screen-title">Cuerunner hit an error it could not recover from</h1>
-        <p className="crash-screen-body">
+      <div className="rd-crash rd-dark" role="alert">
+        <h1>Cuerunner hit an error it could not recover from</h1>
+        <p>
           The workspace file on disk is untouched. Work the autosave caught is offered back once
           the window reloads; anything since the last autosave is gone.
         </p>
-        <pre className="crash-screen-message">{error.message}</pre>
-        <button className="crash-screen-reload" onClick={() => window.location.reload()}>
+        <pre>{error.message}</pre>
+        <button onClick={() => window.location.reload()}>
           Reload Cuerunner
         </button>
       </div>

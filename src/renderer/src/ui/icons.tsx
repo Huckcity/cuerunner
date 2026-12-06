@@ -43,7 +43,7 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS
 
-/** The redesign's own glyphs: one stroke weight, drawn on the cue icons' 16 px grid. */
+/** The window's glyphs: one stroke weight, drawn on the cue icons' 16 px grid. */
 export function Ico({ name, className }: { name: IconName; className?: string }) {
   return (
     <svg className={className ? `rd-ico ${className}` : 'rd-ico'} viewBox="0 0 16 16" aria-hidden="true" focusable="false">

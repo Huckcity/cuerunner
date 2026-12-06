@@ -1,13 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import '@fontsource/atkinson-hyperlegible-next/latin-400.css'
-import '@fontsource/atkinson-hyperlegible-next/latin-500.css'
-import '@fontsource/atkinson-hyperlegible-next/latin-600.css'
-import '@fontsource/atkinson-hyperlegible-next/latin-700.css'
-import '@fontsource/atkinson-hyperlegible-next/latin-800.css'
-import '@fontsource/atkinson-hyperlegible-mono/latin-400.css'
-import '@fontsource/atkinson-hyperlegible-mono/latin-600.css'
-import '@fontsource/courier-prime/latin-400.css'
-import '@fontsource/courier-prime/latin-700.css'
 import { useStore } from '../store'
 import { cuesOfList } from '../../../shared/cueLists'
 import { FILE_MENU, type FileMenuAction, type FileMenuItem } from '../../../shared/fileMenu'
@@ -18,7 +9,7 @@ import { useCueEngine, useKeyboard } from '../hooks/useCueEngine'
 import { openLogsFolder } from '../hooks/useLogFile'
 import { cueEngine } from '../engine/CueEngine'
 import { formatShortcut } from '../utils/shortcuts'
-import { openQLabImport } from '../components/qlab/qlabImport'
+import { openQLabImport } from '../store/qlabImport'
 import { Cart, ListSwitch } from './Lists'
 import { Notices, PlaybackNote } from './Notices'
 import { Ico, StopGlyph, type IconName } from './icons'
@@ -38,7 +29,7 @@ import { Packs } from './Packs'
 import { Activity } from './Activity'
 import { Screens } from './Screens'
 import { FileSheets } from './FileSheets'
-import './redesign.css'
+import './shell.css'
 
 type Mode = 'build' | 'rehearse' | 'show'
 
@@ -59,7 +50,7 @@ const VIEWS: Array<{ id: View; icon: IconName; label: string }> = [
 ]
 
 // The window's own menu leaves out what the rail already holds (the show's setup is the Mics
-// and Packs pages, Settings is the gear), and says the rest in the redesign's words.
+// and Packs pages, Settings is the gear), and says the rest in plainer words.
 const MENU = FILE_MENU.filter((entry, index, all) => {
   if (entry === 'separator') return all.slice(index + 1).some(later => later !== 'separator' && later.action !== 'show-settings' && later.action !== 'settings')
   return entry.action !== 'show-settings' && entry.action !== 'settings'
@@ -81,7 +72,7 @@ const LABELS: Partial<Record<FileMenuAction, string>> = {
 }
 
 /** The mark, the file menu behind it, and the show's name. */
-function FileMenu({ onSettings, onClassic }: { onSettings: () => void; onClassic: () => void }) {
+function FileMenu({ onSettings }: { onSettings: () => void }) {
   const { workspaceName, workspacePath, isDirty, newWorkspace, openWorkspace, openRecent, save, saveAs, setWorkspaceName } = useWorkspace()
   const go = useNav(s => s.go)
   const openChanges = useStore(s => s.openChanges)
@@ -170,8 +161,6 @@ function FileMenu({ onSettings, onClassic }: { onSettings: () => void; onClassic
           {recent.slice(0, 5).map(path => (
             <button key={path} onClick={() => run(() => openRecent(path))} title={path}><span>{path.split(/[\\/]/).pop()}</span></button>
           ))}
-          <hr />
-          <button onClick={() => run(onClassic)}><span>Classic view</span></button>
         </div>
       )}
     </div>
@@ -279,14 +268,13 @@ function Transport({ order, big }: { order: Order; big: boolean }) {
 interface Props {
   showMode: boolean
   toggleShowMode: () => void
-  onClassic: () => void
 }
 
 /**
- * The redesigned window. Three modes for the three things done with a show — building it,
- * rehearsing it, running it — over the same store, engine and showfile as the classic one.
+ * The window. Three modes for the three things done with a show: building it, rehearsing it
+ * and running it.
  */
-export function Redesign({ showMode, toggleShowMode, onClassic }: Props) {
+export function Shell({ showMode, toggleShowMode }: Props) {
   const cues = useStore(s => s.cues)
   const activeListId = useStore(s => s.activeListId)
   const cueLists = useStore(s => s.cueLists)
@@ -309,14 +297,6 @@ export function Redesign({ showMode, toggleShowMode, onClassic }: Props) {
   const dark = mode !== 'build' || buildDark
 
   useEffect(() => { try { localStorage.setItem(DARK_KEY, String(buildDark)) } catch { /* the default is fine */ } }, [buildDark])
-  // The classic panels and dialogs read the app's own tokens off the page; in the light
-  // they are given light values there (redesign.css).
-  useEffect(() => {
-    document.body.classList.toggle('rd-light', !dark)
-    document.body.classList.add('rd-on')
-    return () => { document.body.classList.remove('rd-light', 'rd-on') }
-  }, [dark])
-
   const apply = useCallback((next: Mode) => {
     setRehearse(next === 'rehearse')
     if ((next === 'show') !== showMode) toggleShowMode()
@@ -376,7 +356,7 @@ export function Redesign({ showMode, toggleShowMode, onClassic }: Props) {
     <div className={`rd ${dark ? 'rd-dark' : 'rd-light'}`} data-mode={mode}>
       <Notices showMode={showMode} />
       <header className="rd-bar">
-        <FileMenu onSettings={() => setView('settings')} onClassic={onClassic} />
+        <FileMenu onSettings={() => setView('settings')} />
         <div className="rd-modes" role="tablist" aria-label="Mode">
           {(['build', 'rehearse', 'show'] as Mode[]).map(entry => (
             <button key={entry} role="tab" aria-selected={mode === entry} onClick={() => setMode(entry)}>

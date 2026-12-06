@@ -1,45 +1,22 @@
 /*
- * The redesigned window. Two rooms: the light one a show is built in, and the dark one it is
- * run from. Its own tokens are --rd-*; the classic panels it still hosts read the app's
- * tokens, which are given this window's values on <body> below.
+ * The window. Two rooms: the light one a show is built in, and the dark one it is run from.
+ * Every colour is one of the --rd-* tokens the two rooms give below.
  */
 
-/* ── Type, for everything while the redesign is on ───────────────────────── */
-body.rd-on {
-  --font-ui:   'Atkinson Hyperlegible Next', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-cond: 'Atkinson Hyperlegible Next', 'Segoe UI', sans-serif;
-  --font-mono: 'Atkinson Hyperlegible Mono', 'Cascadia Mono', Consolas, monospace;
-  /* The dark room is backstage blue-black rather than slate. */
-  --bg-well: #05070e;  --bg-base: #080b15;  --bg-raised: #0a0e1a;  --bg-surface: #0c111f;
-  --bg-card: #121829;  --bg-input: #171f35;  --bg-hover: #1d2742;  --bg-selected: #131c3a;
-  --border: #1d2640;   --border-soft: #161d33;  --border-input: #2a3556;
-  --bg-selected-row: #131c3a;
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root { height: 100%; overflow: hidden; }
+body { background: #05070e; -webkit-font-smoothing: antialiased; }
+/* The eight colours a cue can be given (utils/cueColors.ts), the same in both rooms. */
+:root {
+  --cue-color-none: transparent;  --cue-color-red: #e0443a;  --cue-color-orange: #f08c2a;  --cue-color-yellow: #f2c94c;
+  --cue-color-green: #3bb66b;  --cue-color-blue: #3d8fe0;  --cue-color-purple: #9b59d0;  --cue-color-pink: #e8489b;
 }
-
-body.rd-on.rd-light {
-  --bg-well: #eef1f5;  --bg-base: #f4f6fa;  --bg-raised: #f7f8fb;  --bg-surface: #ffffff;
-  --bg-card: #ffffff;  --bg-input: #ffffff;  --bg-hover: #e6eaf1;  --bg-selected: #e3e9ff;
-  --border: #d5dbe6;   --border-soft: #e3e7ee;  --border-input: #c3cad8;  --border-focus: #2740d8;
-  --bg-selected-row: #e3e9ff;  --bg-playing-row: #dff3e6;  --bg-prewait-row: #fbf0d2;
-  --fg-primary: #141a2b;  --fg-body: #2a3246;  --fg-muted: #566078;  --fg-subtle: #667089;  --fg-disabled: #a0a8b8;
-  --accent-amber: #a86400;  --accent-amber-bg: rgba(168, 100, 0, 0.10);
-  --accent-blue: #2740d8;  --accent-blue-dim: #b9c4f5;  --accent-blue-glow: rgba(39, 64, 216, 0.14);
-  --accent-blue-overlay: rgba(39, 64, 216, 0.50);
-  --state-go: #178a44;  --state-go-hover: #1b9c4e;  --state-go-active: #126f37;
-  --state-stop: #e6eaf1;  --state-stop-hover: #dbe0ea;  --state-stop-active: #cfd5e1;
-  --state-running-bg: rgba(23, 138, 68, 0.12);  --state-running-fg: #157a43;
-  --danger-bg: rgba(192, 53, 43, 0.10);  --danger-border: rgba(192, 53, 43, 0.35);  --danger-fg: #b3261e;
-  --warn-bg: rgba(178, 92, 0, 0.10);  --warn-border: rgba(178, 92, 0, 0.35);  --warn-fg: #a05200;
-  --ok-bg: rgba(23, 138, 68, 0.10);  --ok-border: rgba(23, 138, 68, 0.35);  --ok-fg: #157a43;
-  --pill-bg: rgba(23, 138, 68, 0.12);  --pill-fg: #157a43;  --adv-fg: #157a43;
-  --shadow-menu: 0 12px 32px rgba(20, 26, 43, 0.18);
-  --scrollbar-thumb: #c3cad8;  --scrollbar-thumb-hover: #a8b1c2;
-}
-
-body.rd-on { --scrollbar-track: transparent; }
-body.rd-on:not(.rd-light) { --scrollbar-thumb: #27304d; --scrollbar-thumb-hover: #35406a; }
-/* The output meter reads light on dark in either room, like the waveform. */
-body.rd-on.rd-light .rd-desk .output-meter { --bg-well: #0b0f1a; --bg-card: #1b2338; --border: #0b0f1a; --ok-fg: #2bd46c; --accent-amber: #f0b429; }
+/* Cue type icons, wherever they are drawn: one box and one stroke weight (utils/cueIcons.tsx). */
+.cue-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--rd-scroll, #27304d); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--rd-scroll-held, #35406a); }
 
 /* ── The window ──────────────────────────────────────────────────────────── */
 .rd {
@@ -64,6 +41,7 @@ body.rd-on.rd-light .rd-desk .output-meter { --bg-well: #0b0f1a; --bg-card: #1b2
   --rd-standby: #b86e00;  --rd-standby-wash: #fff3df;
   --rd-t0: #12a39b;  --rd-t1: #8a63e6;  --rd-t2: #e0508c;  --rd-t3: #2f8fd8;
   --rd-shadow: 0 10px 30px rgba(20, 26, 43, 0.16);
+  --rd-scroll: #c3cad8;  --rd-scroll-held: #a8b1c2;  --cue-color-plain: #c3cad8;
 }
 .rd-dark {
   --rd-page: #05070e;  --rd-desk: #05070e;  --rd-wash: #0c111f;  --rd-lift: #141b30;
@@ -73,17 +51,15 @@ body.rd-on.rd-light .rd-desk .output-meter { --bg-well: #0b0f1a; --bg-card: #1b2
   --rd-standby: #ffb729;  --rd-standby-wash: rgba(255, 183, 41, 0.10);
   --rd-t0: #2ed3ca;  --rd-t1: #a98bff;  --rd-t2: #ff7fb0;  --rd-t3: #5cc0ff;
   --rd-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+  --rd-scroll: #27304d;  --rd-scroll-held: #35406a;  --cue-color-plain: #2a3556;
 }
-/* The redesign's own buttons start from nothing. The classic panels it hosts (.rd-classic) keep
-   theirs: the reset has no specificity, and does not reach inside them. */
-:where(.rd) button:where(:not(.rd-classic *, .rd-classic-host *)) { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
-:where(.rd) button:where(:not(.rd-classic *, .rd-classic-host *)):disabled { cursor: default; opacity: 0.4; }
-.rd-classic { display: contents; }
+/* Buttons start from nothing; each kind says what it is. */
+:where(.rd) button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+:where(.rd) button:disabled { cursor: default; opacity: 0.4; }
 .rd button:focus-visible, .rd input:focus-visible, .rd textarea:focus-visible { outline: 2px solid var(--rd-blue); outline-offset: 1px; }
-:where(.rd) kbd:where(:not(.rd-classic *, .rd-classic-host *)) { font-family: var(--rd-ui); font-size: 11.5px; font-weight: 600; padding: 1px 6px; border-radius: 5px; border: 1px solid currentColor; opacity: 0.7; }
+:where(.rd) kbd { font-family: var(--rd-ui); font-size: 11.5px; font-weight: 600; padding: 1px 6px; border-radius: 5px; border: 1px solid currentColor; opacity: 0.7; }
 .rd-ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .rd-ico-fill { fill: currentColor; stroke: none; }
-.rd .cue-icon { flex: none; }
 .rd-wave rect { fill: currentColor; }
 .rd-wave[data-loaded='false'] { opacity: 0.35; }
 [data-c='0'] { --c: var(--rd-t0); } [data-c='1'] { --c: var(--rd-t1); } [data-c='2'] { --c: var(--rd-t2); } [data-c='3'] { --c: var(--rd-t3); }
@@ -155,7 +131,7 @@ body.rd-on.rd-light .rd-desk .output-meter { --bg-well: #0b0f1a; --bg-card: #1b2
 .rd-rail-foot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
 .rd-rail-foot button { padding: 9px 0; }
 .rd-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--rd-page); overflow: hidden; }
-/* A classic panel given the whole of the main area instead of a strip of the dock. */
+/* A page other than the running order fills the main area. */
 .rd-main:not([data-view='order']) > * { flex: 1; min-height: 0; height: auto !important; max-height: none !important; }
 
 /* Running order */

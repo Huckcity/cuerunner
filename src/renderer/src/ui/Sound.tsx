@@ -8,7 +8,7 @@ import { useAudioEngineInfo } from '../hooks/useAudioEngineInfo'
 import { useOutputDevices } from '../hooks/useOutputDevices'
 import { masterDb, setMasterDb, subscribeMaster } from '../utils/masterLevel'
 import { currentPlatform } from '../utils/shortcuts'
-import { formatDb, gainFromDb } from '../components/layout/OutputStrip'
+import { formatDb, gainFromDb } from '../utils/levels'
 import { defaultAudioStartOptions, type AudioDeviceInfo } from '../../../shared/audio'
 import {
   audioRoutingOf, DEFAULT_LOUDNESS_TARGET_LUFS, DEFAULT_TRUE_PEAK_CEILING_DB, FADER_FLOOR_DB, FADER_TOP_DB,

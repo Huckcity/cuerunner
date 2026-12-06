@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useStore } from '../store'
-import { isRfAlert, packState, rfPercent, type RfPackState } from '../components/rf/RfPanel'
+import { isRfAlert, packState, rfPercent, type RfPackState } from '../utils/rfPacks'
 import { addPack, assignPack, buildReport, describeSwap, recordSwaps, removePack, reportText, updatePack } from '../utils/rfPlot'
 import { preshowCheck, preshowText } from '../utils/rfPreshow'
 import { cueWords, type RfIncident } from '../utils/rfIncidents'

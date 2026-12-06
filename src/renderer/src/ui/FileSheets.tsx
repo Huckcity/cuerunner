@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
 import { useStore, type MergeReport } from '../store'
 import { mergeAnotherShow, openMergedShow } from '../hooks/useWorkspace'
-import { useQLabImport } from '../components/qlab/qlabImport'
+import { useQLabImport } from '../store/qlabImport'
 import type { ShowHistoryEntry } from '../../../shared/showfile'
 import { Ico } from './icons'
 import { Sheet } from './page'
