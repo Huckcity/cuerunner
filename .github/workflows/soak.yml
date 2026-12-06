@@ -186,7 +186,7 @@ jobs:
       cancel-in-progress: true
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment-again.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
 
@@ -200,10 +200,33 @@ jobs:
 
       - uses: actions/configure-pages@v6
 
+      # Named for the attempt: a re-run of this job uploads again, and deploy-pages refuses a run
+      # holding two artifacts of the name it is given ("Multiple artifacts named github-pages",
+      # the re-run of 6 Dec's soak publish).
       - uses: actions/upload-pages-artifact@v5
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: website
 
+      # GitHub's Pages service fails a deployment now and then for reasons of its own: "Deployment
+      # failed, try again later" is the final status it reports after its own retries (soak, 6 Dec),
+      # and the artifact lookup has failed the same way ("No artifacts named github-pages", 26 Nov).
+      # Both nights the soak itself was green, and the run went red for the publish alone. One more
+      # attempt, a minute later, as a new deployment of the same artifact.
       - name: Deploy to GitHub Pages
         id: deployment
+        continue-on-error: true
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+
+      - name: Wait before deploying again
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+
+      - name: Deploy to GitHub Pages (second attempt)
+        id: deployment-again
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
