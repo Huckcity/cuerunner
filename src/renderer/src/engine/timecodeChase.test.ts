@@ -49,8 +49,12 @@ function harness(options: {
   }
   const chase = new TimecodeChase(deps)
   let now = 0
-  const status = (frames: number, state: TimecodeReceiverStatus['state'] = 'locked'): TimecodeReceiverStatus => ({
-    ...idleReceiverStatus('mtc'), state, frames, at: now, rate: '25', direction: 1
+  const status = (
+    frames: number,
+    state: TimecodeReceiverStatus['state'] = 'locked',
+    direction: 1 | -1 = 1
+  ): TimecodeReceiverStatus => ({
+    ...idleReceiverStatus('mtc'), state, frames, at: now, rate: '25', direction
   })
   /** The clock running from `from` for `ms`, looked at every 40 ms. */
   const run = (from: number, ms: number) => {
@@ -65,7 +69,12 @@ function harness(options: {
     now += 40
     chase.update(status(frames, state), now)
   }
-  return { chase, log, run, stand, cues }
+  /** One look at the running clock, 10 ms after the last, reading `frames`. */
+  const look = (frames: number, direction: 1 | -1 = 1) => {
+    now += 10
+    chase.update(status(frames, 'locked', direction), now)
+  }
+  return { chase, log, run, stand, look, cues }
 }
 
 describe('timecode triggers', () => {
@@ -85,6 +94,27 @@ describe('timecode triggers', () => {
     const { log, run } = harness()
     run(at('01:00:04:00'), 2000)
     run(at('01:00:04:10'), 1000)
+    expect(log).toEqual(['fire B', 'fire B'])
+  })
+
+  // The window carries the clock on between reports, so a report that arrives late reads a
+  // little behind the last look: it says where the clock was when it was sent. The clock did
+  // not go back, and what the window fired on the way stays fired (#66).
+  it('fire once when a late report reads the clock back behind a cue it fired', () => {
+    const { log, look } = harness()
+    const b = at('01:00:05:00')
+    for (const frames of [b - 2, b - 1, b + 0.6]) look(frames)
+    expect(log).toEqual(['fire B'])
+    for (const frames of [b - 0.9, b + 0.2, b + 1.2, b + 2.2]) look(frames)
+    expect(log).toEqual(['fire B'])
+  })
+
+  it('arm again when a clock running backwards goes back before them', () => {
+    const { log, look } = harness()
+    const b = at('01:00:05:00')
+    for (const frames of [b - 2, b - 1, b + 1]) look(frames)
+    for (const frames of [b + 0.5, b - 0.5]) look(frames, -1)
+    look(b + 0.5)
     expect(log).toEqual(['fire B', 'fire B'])
   })
 
