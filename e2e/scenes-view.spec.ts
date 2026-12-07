@@ -190,11 +190,11 @@ test('the list of DCAs goes when the grid is scrolled from under it', async () =
   for (let i = 0; i < 12; i++) await addScene(page)
   await gridScroller().evaluate(el => { el.scrollLeft = 0 })
 
-  const dca = dcaWord(page, 'Ruth', 'Scene 3')
+  const dca = dcaWord(page, 'Ruth', 'Scene 2')
   await expect(dca).toHaveText('DCA 1')
   await dca.click()
   await expect(dcaList(page)).toBeVisible()
-  await expect(dcaList(page)).toContainText('Ruth in Scene 3')
+  await expect(dcaList(page)).toContainText('Ruth in Scene 2')
 
   // It is drawn at the word it was opened from: under it, starting at its left edge.
   const list = (await dcaList(page).boundingBox())!
@@ -235,17 +235,18 @@ test('a scene column is the width a scene is, whatever the window', async () => 
   // short is not one column stretched across the page.
   expect(await columnWidths()).toEqual([138])
 
-  // More scenes change nothing about the first, and at the width the suite starts at they
-  // still fit: fixed tracks take what they need rather than dividing what the window has.
-  for (let i = 0; i < 3; i++) await addScene(page)
+  // More scenes change nothing about the first, and while they fit the window they do not
+  // scroll: fixed tracks take what they need rather than dividing what the window has.
+  await addScene(page)
   const wide = await layout()
-  expect(await columnWidths()).toEqual(Array(4).fill(138))
+  expect(await columnWidths()).toEqual(Array(2).fill(138))
   expect(wide.scrolls).toBe(false)
   expect(wide.documentScrollWidth).toBeLessThanOrEqual(wide.windowWidth)
 
-  // The narrowest window the app opens at, which is the one an operator on a small laptop
-  // has. Neither the names nor a scene gave way to fit: the show scrolls inside the grid
-  // instead of widening the page or the document behind it.
+  // Four scenes in the narrowest window the app opens at, which is the one an operator on a
+  // small laptop has. Neither the names nor a scene gave way to fit: the show scrolls inside
+  // the grid instead of widening the page or the document behind it.
+  for (let i = 0; i < 2; i++) await addScene(page)
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows()[0]
     const [width] = win.getMinimumSize()

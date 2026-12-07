@@ -104,7 +104,7 @@ test('Copy puts the report that is shown on the clipboard', async () => {
   await report().getByRole('button', { name: 'Copy', exact: true }).click()
 
   await expect(status()).toHaveText('Copied.')
-  expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe(shown)
+  expect((await app.evaluate(({ clipboard }) => clipboard.readText())).replace(/\r\n/g, '\n')).toBe(shown)
 })
 
 test('Email puts the report on the clipboard and opens a message to the support address', async () => {

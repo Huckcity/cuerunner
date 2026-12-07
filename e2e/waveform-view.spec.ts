@@ -210,16 +210,34 @@ test('the drawing keeps its width under the hand when moving an end adds a line 
   // The panel made just tall enough for the cue as it is: the line the first move of an end
   // adds ("Starts … and ends …") is what makes it scroll.
   const body = cuePanel(page).locator('.rd-cue-body')
-  const room = (): Promise<{ client: number; scroll: number }> => body.evaluate(el => ({ client: el.clientHeight, scroll: el.scrollHeight }))
-  const before = await room()
-  const shrinkBy = before.client - before.scroll - 12
-  await app.evaluate(({ BrowserWindow }, by) => {
-    const win = BrowserWindow.getAllWindows()[0]
-    const [width, height] = win.getSize()
-    win.setMinimumSize(200, 200)
-    win.setSize(width, height - by)
-  }, shrinkBy)
-  await expect.poll(async () => { const now = await room(); return now.client - now.scroll }).toBeLessThan(40)
+  const room = (): Promise<{ client: number; scroll: number; content: number }> => body.evaluate(el => {
+    const kids = [...el.children]
+    const last = kids.at(-1)
+    const content = last === undefined ? 0 : Math.ceil(
+      last.getBoundingClientRect().bottom - el.getBoundingClientRect().top + el.scrollTop + parseFloat(getComputedStyle(el).paddingBottom)
+    )
+    return { client: el.clientHeight, scroll: el.scrollHeight, content }
+  })
+  // On a short virtual display (such as a 1024×768 macOS runner), the OS caps the window height
+  // before the unexpanded cue panel fits without scrolling; zooming out slightly restores enough
+  // vertical room to test the exact same non-scrolling → scrolling scrollbar-gutter transition.
+  let before = await room()
+  if (before.scroll > before.client) {
+    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(0.8) })
+    await expect.poll(async () => { const now = await room(); return now.scroll - now.client }).toBeLessThanOrEqual(0)
+    before = await room()
+  }
+  const shrinkBy = Math.max(0, before.client - before.content - 12)
+  if (shrinkBy > 0) {
+    await app.evaluate(({ BrowserWindow }, by) => {
+      const win = BrowserWindow.getAllWindows()[0]
+      const [width, height] = win.getSize()
+      const factor = win.webContents.getZoomFactor()
+      win.setMinimumSize(200, 200)
+      win.setSize(width, height - Math.round(by * factor))
+    }, shrinkBy)
+    await expect.poll(async () => { const now = await room(); return now.client - now.content }).toBeLessThan(40)
+  }
   expect((await room()).scroll).toBeLessThanOrEqual((await room()).client)
   const wide = (await waveform(page).boundingBox())!.width
 

@@ -51,16 +51,25 @@ export function Tok({ children, open, onOpen, editor, add = false }: { children:
     const el = pop.current
     if (!open || el === null) return
     el.style.transform = ''
+    el.style.maxWidth = ''
     const bounds = el.closest('.rd-bounds')
     if (bounds === null) return
+    const boundsBox = bounds.getBoundingClientRect()
+    // Keep any wide choice (such as a long file or capture-device path) inside the panel's
+    // width before pulling it back from the right edge, so it is never pushed past the left.
+    if (boundsBox.width > 48) el.style.maxWidth = `${Math.max(180, Math.floor(boundsBox.width - 24))}px`
     // A field that took the cursor as it opened may have dragged the panel sideways to show
     // itself before the editor was pulled in: put the panel back first.
     for (let up: Element | null = el.parentElement; up !== null; up = up.parentElement) {
       if (up.scrollLeft !== 0) up.scrollLeft = 0
       if (up === bounds) break
     }
-    const over = el.getBoundingClientRect().right - (bounds.getBoundingClientRect().right - 12)
-    if (over > 0) el.style.transform = `translateX(${-over}px)`
+    const elBox = el.getBoundingClientRect()
+    const over = elBox.right - (boundsBox.right - 12)
+    if (over > 0) {
+      const maxShift = Math.max(0, elBox.left - (boundsBox.left + 12))
+      el.style.transform = `translateX(${-Math.min(over, maxShift)}px)`
+    }
   })
   // A word near the foot of its panel opens an editor that would hang below what can be seen:
   // as it opens, the panel is moved just far enough to show all of it. Once, so the panel can

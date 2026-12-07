@@ -123,6 +123,10 @@ test('add lights, save a look made on the stage as a cue, GO, and the DMX arrive
     // Their line was given somewhere to go as they were added.
     await expect(lightsPage(page).locator('.rd-lead p')).toHaveText('2 lights, sent over sACN.')
 
+    // Line 1 goes to the listener, and only to it — pointed at loopback before testing clashes so
+    // a runner with no multicast route does not keep a network warning alongside the clash check.
+    await sendLineTo(page, `127.0.0.1:${listener.port}`)
+
     // A third put over the second is named as a clash before the show finds it, and goes.
     await lightsPage(page).getByRole('button', { name: 'Add lights', exact: true }).click()
     await chooseWord(word(adding(page), 'colour (RGB)'), 'plain')
@@ -139,9 +143,6 @@ test('add lights, save a look made on the stage as a cue, GO, and the DMX arrive
     await lightsPage(page).getByRole('button', { name: 'Take this light out of the show' }).click()
     await expect(trouble).toHaveCount(0)
     await expect(lightsPage(page).locator('.rd-lx-light')).toHaveCount(2)
-
-    // Line 1 goes to the listener, and only to it.
-    await sendLineTo(page, `127.0.0.1:${listener.port}`)
 
     // The look: Par 1 full and red, Par 2 at half.
     await takeInHand(page, 'Par 1')

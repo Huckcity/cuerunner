@@ -200,7 +200,7 @@ test('Sound offers the device settings the engine can honour, each as a word', a
   await expect(editor).toHaveCount(0)
 
   await expect(said).toContainText(/ with (a \S.* |the usual )buffer/)
-  editor = await openWord(said.locator('.rd-tok').nth(2))
+  editor = await openWord(word(said, /^(the usual|very small|small|medium|large|very large)$/))
   await expect(editor.getByRole('button', { name: 'Let CueRunner choose', exact: true })).toHaveAttribute('data-on', 'true')
   await expect(editor.getByRole('button')).toHaveText([
     'Let CueRunner choose', /^Very small, \d+ ms: quickest, may crackle$/, /^Small, /, /^Medium, /, /^Large, /, /^Very large, \d+ ms: safest, slowest$/

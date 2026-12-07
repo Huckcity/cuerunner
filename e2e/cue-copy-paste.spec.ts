@@ -13,6 +13,8 @@ let page: Page
 
 test.beforeEach(async () => {
   ;({ app, page } = await launchApp())
+  // A previous test wrote cues to the real OS clipboard, which persists across restarts on macOS and Windows.
+  await app.evaluate(({ clipboard }) => clipboard.clear())
 })
 
 test.afterEach(async () => {

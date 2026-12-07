@@ -34,10 +34,10 @@ test('an operator enters the plot, and the page follows it', async () => {
   // the rack reports is offered (eleven: one of its twelve packs is never heard from), the
   // one this pack is heard on is marked, and one another pack has says so.
   const heardOn = pack.locator('.rd-pk-sentence .rd-tok').nth(2)
-  const channel = (await heardOn.innerText()).trim()
   const editor = await openWord(heardOn)
   const offered = editor.locator('.rd-pick-list button')
   await expect(offered).toHaveCount(12)
+  const channel = (await heardOn.innerText()).trim()
   await expect(offered.first()).toHaveText('No receiver yet')
   await expect(editor.locator('.rd-pick-list button[data-on="true"]')).toHaveText(channel)
   await expect(offered.filter({ hasText: 'taken' })).toHaveCount(10)

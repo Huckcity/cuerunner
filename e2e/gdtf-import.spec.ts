@@ -87,7 +87,8 @@ test('imports a GDTF file, adds a light of that kind, and its slider names a cha
   await (await openNewKind(page, 'colour (RGB)')).setInputFiles(file)
 
   // The kind just read is the one about to be added, and what the file had to say stands beside it.
-  await expect(adding(page).locator('.rd-say')).toHaveText(/^Add 4 Suite Lights Suite Spot 300 lights called Par, from address 1\b/)
+  await expect(adding(page).locator('.rd-lx-newkind')).toHaveCount(0)
+  await expect(adding(page).locator('> .rd-say')).toHaveText(/^Add 4 Suite Lights Suite Spot 300 lights called Par, from address 1\b/)
   await expect(adding(page).locator('.rd-lx-add-note[role="status"]')).toHaveText(
     'Dim in Standard is 24-bit: its two most significant bytes are driven and the rest held at zero.'
   )
