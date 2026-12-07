@@ -330,7 +330,11 @@ beforeAll(async () => {
   registerWindowIpcHandlers(pair.win, pair.deps)
   launch = [...ends.calls]
   surface = await probeSurface(new Map(ends.registered))
-})
+  // The probe waits out every channel's own bounded wait: EW-DX discovery listens for 2 s three
+  // times, the QLab workspace listing waits for 3 s and then 1 s, and an OSC send to a host that
+  // does not resolve gives up after 2 s. That is about 11 s on any machine, over vitest's 10 s
+  // default for a hook, which only CI raises. So the probe gets a budget of its own.
+}, 30_000)
 
 afterAll(async () => {
   // Registration opens the services the way a launch does and a quit closes them; the
