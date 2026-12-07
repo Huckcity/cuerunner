@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
 import { audioEngine } from '../engine/audioEngineClient'
 import { useAudioEngineInfo } from '../hooks/useAudioEngineInfo'
-import { useWorkspaceFootprint } from '../hooks/useWorkspaceFootprint'
 import { Ico } from './icons'
 import { useNav } from './nav'
 import { times } from './NoticesKit'
 
 // What the sound engine has to say for itself while the show is up: that it was restarted,
-// that the show's files will not all fit in memory, that a sound stalled. The transport has
-// one short line for it; the engine's own words are a hover or a press away.
+// that a sound stalled or dropped out, that a device was lost. The transport has one short
+// line for real runtime issues; normal disk streaming of long songs stays quietly in the Sound
+// sheet rather than sitting as a permanent warning next to Pause.
 
 interface Warning {
   /** A few words, for the one line the transport has. */
@@ -50,7 +50,6 @@ function useEngineRestarts(): number {
 /** What the audio engine has to say, for the transport (beside Pause). Nothing when there is nothing. */
 export function PlaybackNote(): JSX.Element | null {
   const { info } = useAudioEngineInfo()
-  const footprint = useWorkspaceFootprint(info)
   const restarts = useEngineRestarts()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -64,13 +63,12 @@ export function PlaybackNote(): JSX.Element | null {
   }, [open])
 
   // A restart leads: an engine replaced under a running show is the most urgent thing said
-  // here. Then the show's files, which is what was just opened, then what the engine noticed.
+  // here, followed by anything the engine itself warned about.
   const warnings: Warning[] = [
     ...(restarts > 0 ? [{
       short: restarts === 1 ? 'Sound engine restarted' : `Sound engine restarted ${times(restarts)}`,
       full: `The sound engine stopped and started again${restarts === 1 ? '' : ` ${times(restarts)}`}. The show’s clock carried on, and what was playing went quiet.`
     }] : []),
-    ...(footprint?.warning ? [{ short: 'Some sounds play from disk', full: footprint.warning }] : []),
     ...(info?.warnings ?? []).map(engineWarning)
   ]
   const count = warnings.length

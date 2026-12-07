@@ -1,7 +1,6 @@
-// What the sound engine and the open show have to say for themselves, on the transport beside
-// Pause: that the engine was restarted, that the show's files will not all be held in memory,
-// that a sound stalled. One short line while the condition lasts, the engine's own words a
-// hover or a press away, and never a decode to find any of it out.
+// What the sound engine has to say for itself on the transport beside Pause: that the engine
+// was restarted, that a sound stalled or dropped out, that a device was lost. Normal disk
+// streaming of long songs stays quiet on the transport (and lives in the Sound sheet instead).
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -140,52 +139,25 @@ describe('what the sound engine says on the transport', () => {
     }
   })
 
-  it('says when the show’s files would not be held in memory', async () => {
+  it('stays quiet when long show files stream from disk normally', async () => {
     saying()
     engine.probe.mockResolvedValue(probe())
     useStore.setState({ cues: [audioCue('a1', '/shows/long.wav')] })
 
     await show()
 
-    expect(engine.probe).toHaveBeenCalledWith('/shows/long.wav')
-    expect(key()?.textContent).toBe('Some sounds play from disk')
-    const whole = key()?.getAttribute('title') ?? ''
-    // Said of the show, in the estimate's own words.
-    expect(whole).toMatch(/^The show’s sound: 1 of 1 file is above the engine/)
-    expect(whole).toContain('per-file cache bound')
-    expect(whole).toContain('stream from disk')
-  })
-
-  it('measures each distinct file once, however many cues point at it', async () => {
-    saying()
-    engine.probe.mockResolvedValue(probe())
-    useStore.setState({ cues: [audioCue('a1', '/shows/long.wav'), audioCue('a2', '/shows/long.wav')] })
-
-    await show()
-
-    expect(engine.probe).toHaveBeenCalledTimes(1)
-  })
-
-  it('puts the show’s files before what the engine noticed, and keeps the whole list in the hover', async () => {
-    saying(['engine warning one'])
-    engine.probe.mockResolvedValue(probe())
-    useStore.setState({ cues: [audioCue('a1', '/shows/long.wav')] })
-
-    await show()
-
-    expect(key()?.textContent).toBe('Some sounds play from disk+1')
-    expect(container.textContent).not.toContain('engine warning one')
-    expect(key()?.getAttribute('title')).toContain('engine warning one')
-  })
-
-  it('does not guess at a file the engine cannot measure', async () => {
-    saying()
-    engine.probe.mockRejectedValue(new Error('no such file'))
-    useStore.setState({ cues: [audioCue('a1', '/shows/gone.wav')] })
-
-    await show()
-
+    expect(engine.probe).not.toHaveBeenCalled()
     expect(container.textContent).toBe('')
+  })
+
+  it('shows the first warning with a count of the rest, and keeps the whole list in the hover', async () => {
+    saying(['device callback xruns: 1', 'streaming underruns: 2'])
+
+    await show()
+
+    expect(key()?.textContent).toBe('Sound dropped out once+1')
+    expect(key()?.getAttribute('title')).toContain('device callback xruns: 1')
+    expect(key()?.getAttribute('title')).toContain('streaming underruns: 2')
   })
 
   it('leads with an engine that was replaced under the show, the moment it happens', async () => {

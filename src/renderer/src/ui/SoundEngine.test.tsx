@@ -2,10 +2,14 @@
 // device the show plays on has a line saying how it is: playing, its rate, how far behind
 // the main output it sounds and how its clock runs against it — or lost, and why.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { act } from 'react'
 import { SoundEngine } from './SoundEngine'
+import { useStore } from '../store'
+import { createCue } from '../utils/cueDefaults'
 import { plain, stage, type Stage } from '../../../test/pageHands'
 import type { AudioEngineInfo } from '../engine/audioEngineClient'
 import type { AudioOutputStatus } from '../../../shared/audio'
+import type { AudioCue } from '../../../shared/cue'
 
 const status = (overrides: Partial<AudioOutputStatus>): AudioOutputStatus => ({
   slot: 0, device: 'test:out-b', name: 'Test output B', channels: 2, sampleRate: 48000, running: true, failed: false,
@@ -77,5 +81,26 @@ describe('what the sound engine is doing', () => {
     const again = [...page.container.querySelectorAll('button')].find(entry => plain(entry) === 'Open the device again')!
     again.click()
     expect(onReopen).toHaveBeenCalledTimes(1)
+  })
+
+  it('quietly notes inside the Sound sheet when long sounds read from disk, measuring each distinct file once', async () => {
+    const MB = 1024 * 1024
+    const probe = vi.mocked(window.cuerunner.audio.probe)
+    probe.mockClear()
+    probe.mockResolvedValue({
+      filePath: '/shows/long.wav', format: 'wav', durationMs: 180_000, sampleRate: 48000, channels: 2,
+      frames: 180_000 * 48, fileBytes: 34 * MB, decodedBytes: 68 * MB, streaming: true, resident: false
+    })
+    useStore.setState({
+      cues: [
+        { ...(createCue('audio', '1') as AudioCue), id: 'a1', filePath: '/shows/long.wav' },
+        { ...(createCue('audio', '2') as AudioCue), id: 'a2', filePath: '/shows/long.wav' }
+      ]
+    })
+    await show([])
+    await act(async () => { await Promise.resolve() })
+    expect(probe).toHaveBeenCalledTimes(1)
+    expect(plain(page.container)).toContain('1 of the show\'s sounds is too long to keep ready, and is read from disk as it plays.')
+    act(() => { useStore.setState({ cues: [] }) })
   })
 })
