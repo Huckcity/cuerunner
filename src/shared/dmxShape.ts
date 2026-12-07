@@ -18,7 +18,11 @@ export const LIGHTING_SHAPE = {
       typeId: 'string',
       mode: 'string',
       universe: { bounded: [1, 63999] },
-      address: { bounded: [1, 512] }
+      address: { bounded: [1, 512] },
+      eosChannel: { absent: true, of: { bounded: [1, 99999] } },
+      gel: { absent: true, of: 'string' },
+      position: { absent: true, of: 'string' },
+      symbol: { absent: true, of: 'string' }
     }
   },
   groups: { elements: { id: 'string', name: 'string', fixtureIds: { items: 'string' } } },
@@ -71,5 +75,47 @@ export const LIGHTING_SHAPE = {
   },
   sync: 'boolean',
   syncUniverse: { bounded: [1, 63999] },
-  panic: 'string'
+  panic: 'string',
+  eos: {
+    absent: true,
+    of: {
+      enabled: 'boolean',
+      host: 'string',
+      transport: 'string',
+      port: { bounded: [1, 65535] },
+      rxPort: { bounded: [1, 65535] },
+      user: { bounded: [0, 999] },
+      syncLevels: 'boolean'
+    }
+  },
+  sheets: {
+    absent: true,
+    of: {
+      elements: {
+        id: 'string',
+        name: 'string',
+        objects: {
+          elements: {
+            id: 'string',
+            kind: 'string',
+            x: { bounded: [-4000, 4000] },
+            y: { bounded: [-4000, 4000] },
+            w: { bounded: [20, 1600] },
+            h: { bounded: [20, 1600] },
+            rotation: { absent: true, of: { bounded: [-360, 360] } },
+            label: { absent: true, of: 'string' },
+            color: { absent: true, of: 'string' },
+            fixtureId: { absent: true, of: 'string' },
+            groupId: { absent: true, of: 'string' },
+            eosGroup: { absent: true, of: { bounded: [1, 99999] } },
+            eosPalette: { absent: true, of: { bounded: [1, 99999] } },
+            eosSub: { absent: true, of: { bounded: [1, 99999] } },
+            eosCueList: { absent: true, of: 'string' },
+            eosCueNumber: { absent: true, of: 'string' },
+            eosMacro: { absent: true, of: { bounded: [1, 99999] } }
+          }
+        }
+      }
+    }
+  }
 } as const satisfies ShapeFields<LightingSettings>

@@ -3,6 +3,7 @@ import type {
   MscCue,
   MicCue,
   LightCue,
+  EosCue,
   TimecodeCue,
   ControlCue,
   OscPatch,
@@ -41,6 +42,7 @@ import {
   stopMidiFile
 } from './midiFile'
 import { goLight, isLightCue, levelLight, panicLights, releaseLight, stopLight, stopLightsAmong } from './lighting'
+import { executeEosCue } from './eos'
 import {
   controlTimecode,
   releaseTimecode,
@@ -911,6 +913,9 @@ export class CueEngine {
       case 'light':
         this.executeLight(cue as LightCue, run, at, finish)
         break
+      case 'eos':
+        this.executeEos(cue as EosCue, finish)
+        break
       case 'script':
         this.executeScript(cue as ScriptCue, finish)
         break
@@ -1582,6 +1587,17 @@ export class CueEngine {
     })
   }
 
+  private executeEos(cue: EosCue, finish: Finish): void {
+    void executeEosCue(cue).then(result => {
+      const detail: Partial<CueRunResult> = {}
+      if (!result.ok) {
+        detail.outcome = 'error'
+        detail.error = result.error ?? 'ETC Eos did not take that command'
+      }
+      finish(this.now(), detail)
+    })
+  }
+
   private executeMsc(cue: MscCue, finish: Finish): void {
     // The command goes out as it stands: a console's cue number is the console's, and
     // this app has nothing to check it against. Where it goes is the cue's own choice,
@@ -1716,7 +1732,7 @@ export class CueEngine {
         if (child.type === 'midi' || child.type === 'osc' || child.type === 'scene' ||
             child.type === 'network' || child.type === 'script' || child.type === 'stop' ||
             child.type === 'devamp' || child.type === 'msc' || child.type === 'mic' ||
-            child.type === 'memo' || child.type === 'control') continue
+            child.type === 'eos' || child.type === 'memo' || child.type === 'control') continue
         items.push({ kind: 'seek', child, seekOffsetMs })
       }
     }

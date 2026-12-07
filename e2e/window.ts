@@ -93,12 +93,12 @@ export async function currentPage(page: Page): Promise<PageName> {
  */
 export type CueKind =
   | 'Fade' | 'Stop' | 'Wait' | 'Group' | 'Heading'
-  | 'Lights' | 'Mic' | 'Mic scene' | 'Video' | 'Picture' | 'Text' | 'Camera' | 'Live input' | 'Release loop'
+  | 'Lights' | 'ETC Eos' | 'Mic' | 'Mic scene' | 'Video' | 'Picture' | 'Text' | 'Camera' | 'Live input' | 'Release loop'
   | 'MIDI' | 'MIDI file' | 'OSC' | 'Web request' | 'Script' | 'Show control' | 'Timecode' | 'Control'
 
 const TYPE_OF: Record<CueKind, string> = {
   Fade: 'fade', Stop: 'stop', Wait: 'wait', Group: 'group', Heading: 'memo',
-  Lights: 'light', Mic: 'mic', 'Mic scene': 'scene', Video: 'video', Picture: 'image', Text: 'text',
+  Lights: 'light', 'ETC Eos': 'eos', Mic: 'mic', 'Mic scene': 'scene', Video: 'video', Picture: 'image', Text: 'text',
   Camera: 'camera', 'Live input': 'input', 'Release loop': 'devamp',
   MIDI: 'midi', 'MIDI file': 'midiFile', OSC: 'osc', 'Web request': 'network', Script: 'script',
   'Show control': 'msc', Timecode: 'timecode', Control: 'control'

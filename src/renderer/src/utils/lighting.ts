@@ -43,6 +43,8 @@ export interface PatchRequest {
   count: number
   /** The name the fixtures are numbered after: "Par" gives "Par 1", "Par 2". */
   name: string
+  /** Optional starting ETC Eos channel number; increments by 1 per fixture. */
+  eosChannel?: number | null
 }
 
 /** How many fixtures one patch may add: a bar of pars, not a stadium. */
@@ -86,7 +88,8 @@ export function addFixtures(
       typeId: type.id,
       mode: mode.name,
       universe: request.universe,
-      address
+      address,
+      ...(request.eosChannel != null && request.eosChannel >= 1 ? { eosChannel: request.eosChannel + index } : {})
     }
     next = { ...next, fixtures: [...next.fixtures, fixture] }
     added.push(fixture.id)

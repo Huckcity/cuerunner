@@ -43,6 +43,8 @@ const PATHS: Record<CueType, string[]> = {
   midiFile: ['M3.5 2h6.2l2.8 2.8V14h-9z', 'M9.6 2v2.9h2.9', 'M6 11.6V7.2l3.8-.9v4.4', 'M6 11.6a1 1 0 1 1-2 0 1 1 0 0 1 2 0', 'M9.8 10.7a1 1 0 1 1-2 0 1 1 0 0 1 2 0'],
   // A lantern on its yoke, and its beam.
   light: ['M4 3.2h5.2l1.2 4.4H2.8z', 'M6.6 1.6v1.6', 'M3.4 9.6 2 13.4', 'M6.6 9.6v4', 'M9.8 9.6l1.4 3.8', 'M11.6 5.4h2.6'],
+  // An ETC Eos console keypad and magic-sheet diamond.
+  eos: ['M2.2 3.2h11.6v9.6H2.2z', 'M8 5.2 10.6 8 8 10.8 5.4 8z', 'M4.4 5.4v.01', 'M11.6 5.4v.01', 'M4.4 10.6v.01', 'M11.6 10.6v.01'],
   // A timecode display: two pairs of digits either side of the colon.
   timecode: ['M1.8 4.4h12.4v7.2H1.8z', 'M4.2 6.4v3.2', 'M6 6.4v3.2', 'M10 6.4v3.2', 'M11.8 6.4v3.2', 'M8 6.9v.01', 'M8 9.1v.01'],
   // A frame of film: the picture, and the sprocket holes down its edge.

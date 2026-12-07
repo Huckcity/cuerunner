@@ -13,6 +13,7 @@ function short(trigger: CueTrigger): string {
     case 'clock': return trigger.time
     case 'timecode': return trigger.timecode
     case 'osc': return 'OSC'
+    case 'eos': return `Eos ${trigger.cueList || '1'}/${trigger.cueNumber}`
     case 'midi': return 'MIDI'
     case 'msc': return 'show control'
   }

@@ -26,7 +26,7 @@ export interface Check {
 const LOW_BATTERY = 25
 
 /** What a cue type needs from the machine, by the service that carries it. */
-const NEEDS: Partial<Record<Cue['type'], string>> = { midi: 'midi', midiFile: 'midi', msc: 'midi', osc: 'osc', light: 'dmx' }
+const NEEDS: Partial<Record<Cue['type'], string>> = { midi: 'midi', midiFile: 'midi', msc: 'midi', osc: 'osc', light: 'dmx', eos: 'eos' }
 
 /** How often the lights are asked what is being done to them by hand. Slow: it is a check, not a meter. */
 const RIG_POLL_MS = 2500
@@ -109,7 +109,9 @@ export function useChecks(onShowCue: (cueId: string) => void): Check[] {
   const { fallbacks } = useOutputDevices()
   const lightCount = useStore(s => s.lighting.fixtures.length)
   const lightsSent = useStore(s => s.lighting.outputs.some(output => output.enabled))
+  const eosEnabled = useStore(s => s.lighting.eos?.enabled === true)
   const hasLightCues = useMemo(() => cues.some(cue => cue.type === 'light'), [cues])
+  const hasEosCues = useMemo(() => cues.some(cue => cue.type === 'eos'), [cues])
   const { blackout, held: heldLights, read: readRig } = useRigByHand(lightCount > 0 || hasLightCues)
 
   return useMemo(() => {
@@ -207,6 +209,13 @@ export function useChecks(onShowCue: (cueId: string) => void): Check[] {
       checks.push({
         id: 'lights-loose', group: 'Connections', level: 'broken',
         title: lightCount === 0 ? 'The show has light cues and no lights' : 'The lights are not connected to anything',
+        action: { label: 'Lights', run: () => useNav.getState().go('lights') }
+      })
+    }
+    if (hasEosCues && !eosEnabled) {
+      checks.push({
+        id: 'eos-loose', group: 'Connections', level: 'broken',
+        title: 'The show has ETC Eos cues, and Eos is not connected',
         action: { label: 'Lights', run: () => useNav.getState().go('lights') }
       })
     }
@@ -345,7 +354,7 @@ export function useChecks(onShowCue: (cueId: string) => void): Check[] {
         : { id: 'saved', group: 'This file', level: 'ok', title: 'Saved' })
     }
     return checks
-  }, [cues, activeListId, missing, lengths, devices, rf, performers, services, deviceError, isDirty, path, info, available, engineSilent, alerts, midiFault, fallbacks, onShowCue, blackout, heldLights, hasLightCues, lightsSent, lightCount, readRig])
+  }, [cues, activeListId, missing, lengths, devices, rf, performers, services, deviceError, isDirty, path, info, available, engineSilent, alerts, midiFault, fallbacks, onShowCue, blackout, heldLights, hasLightCues, hasEosCues, eosEnabled, lightsSent, lightCount, readRig])
 }
 
 export function trouble(checks: readonly Check[]): number {

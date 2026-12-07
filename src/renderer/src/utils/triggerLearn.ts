@@ -1,4 +1,5 @@
 import { parseMsc } from './msc'
+import { parseEosCueFireEvent } from '../../../shared/eos'
 import type { CueTrigger, MidiMessageKind, TriggerMidiMessage } from '../../../shared/cue'
 import type { ShowEvent } from '../../../shared/show'
 
@@ -20,7 +21,14 @@ function toTriggerMessage(message: TriggerableMidi): TriggerMidiMessage {
 }
 
 /** The trigger a learning session is looking for, or null when the event is not one. */
-export function triggerFromEvent(learning: 'osc' | 'midi' | 'msc', event: ShowEvent): CueTrigger | null {
+export function triggerFromEvent(learning: 'osc' | 'eos' | 'midi' | 'msc', event: ShowEvent): CueTrigger | null {
+  if (learning === 'eos') {
+    if (event.kind !== 'osc' || !event.address.startsWith('/eos/out/event/')) return null
+    const parsed = parseEosCueFireEvent(event.address)
+    return parsed === null
+      ? null
+      : { id: crypto.randomUUID(), kind: 'eos', cueList: parsed.cueList, cueNumber: parsed.cueNumber }
+  }
   if (learning === 'osc') {
     return event.kind === 'osc'
       ? { id: crypto.randomUUID(), kind: 'osc', address: event.address }

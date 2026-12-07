@@ -301,7 +301,7 @@ export function firstLine(text: string): string {
 /** Cue types in the words someone who has never run a show would use. */
 export const TYPE_LABEL: Record<Cue['type'], string> = {
   audio: 'Sound', fade: 'Fade', stop: 'Stop', wait: 'Wait', group: 'Group', memo: 'Heading',
-  light: 'Lights', mic: 'Mic', scene: 'Mic scene', video: 'Video', image: 'Picture', text: 'Text',
+  light: 'Lights', eos: 'ETC Eos', mic: 'Mic', scene: 'Mic scene', video: 'Video', image: 'Picture', text: 'Text',
   camera: 'Camera', input: 'Live input', devamp: 'Release loop', midi: 'MIDI', midiFile: 'MIDI file',
   osc: 'OSC', network: 'Web request', script: 'Script', msc: 'Show control', timecode: 'Timecode',
   control: 'Control'

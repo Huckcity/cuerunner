@@ -17,8 +17,10 @@ import type { RemoteInfo, Socket as UdpSocket } from 'node:dgram'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { Server as HttpServer } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import { createServer as createTcpServer } from 'node:net'
+import type { AddressInfo, Server as TcpServer, Socket as TcpSocket } from 'node:net'
 import { hostname } from 'node:os'
+import { encodeSlip, SlipDecoder } from '../../src/main/eos/framing'
 
 // ── OSC 1.0 ─────────────────────────────────────────────────────────────────
 
@@ -235,15 +237,45 @@ export interface EosRecording {
 const RECORDING_TIMING =
   'a replay sends each answer as fast as its consumer reads it; the offsets are for judging the fixture, not for pacing a reply'
 
+export interface EosPeerPatch {
+  channel: number
+  part?: number
+  label: string
+  manufacturer?: string
+  model?: string
+  address: number
+  level?: number
+  gel?: string
+  text1?: string
+}
+
+export interface EosPeerGroup {
+  number: number
+  label: string
+  channels: number[]
+}
+
+export interface EosPeerTarget {
+  number: number
+  label: string
+}
+
 export interface EosPeerOptions {
   /** Default 127.0.0.1: a peer on the loopback is what a spec wants, and a device on the
    *  network is what `--host 0.0.0.0` is for. */
   host?: string
   /** 0 — the default — binds an ephemeral port, so two specs never fight over 8000. */
   port?: number
+  /** Optional TCP OSC 1.1 SLIP listener (0 = ephemeral, 3032 = Eos default). */
+  tcpPort?: number
   /** Undefined starts no control endpoint; 0 takes an ephemeral port, as the UDP side does. */
   controlPort?: number
   cues?: EosCue[]
+  patch?: EosPeerPatch[]
+  groups?: EosPeerGroup[]
+  palettes?: EosPeerTarget[]
+  subs?: EosPeerTarget[]
+  macros?: EosPeerTarget[]
   /** Setup > System > Show Control > OSC > OSC Cue Send String. */
   cueSendString?: string
   /**
@@ -283,6 +315,8 @@ export interface EosPeer {
   host: string
   /** The port the socket actually bound. */
   port: number
+  /** The TCP SLIP port when `tcpPort` was requested, otherwise null. */
+  tcpPort: number | null
   controlPort: number | null
   /** Where unsolicited output goes, when a destination was configured. */
   tx: { host: string; port: number } | null
@@ -482,6 +516,12 @@ export async function startEosPeer(options: EosPeerOptions = {}): Promise<EosPee
   }
   for (const list of lists.values()) list.cues.sort((a, b) => a.number - b.number)
   const listNumbers = [...lists.keys()].sort((a, b) => a - b)
+  const patchList: EosPeerPatch[] = (options.patch ?? []).map(p => ({ ...p }))
+  const groupList: EosPeerGroup[] = (options.groups ?? []).map(g => ({ ...g, channels: [...g.channels] }))
+  const paletteList: EosPeerTarget[] = (options.palettes ?? []).map(p => ({ ...p }))
+  const subList: EosPeerTarget[] = (options.subs ?? []).map(s => ({ ...s }))
+  const macroList: EosPeerTarget[] = (options.macros ?? []).map(m => ({ ...m }))
+  const tcpClients = new Set<TcpSocket>()
 
   const state: EosState = {
     mode,
@@ -554,6 +594,19 @@ export async function startEosPeer(options: EosPeerOptions = {}): Promise<EosPee
   function send(message: OscMessage, subscribedOnly = false): void {
     const bytes = encodeOsc(message)
     for (const target of outputTargets(subscribedOnly)) transmit(bytes, message, target, true)
+    if (tcpClients.size > 0) {
+      const framed = encodeSlip(bytes)
+      for (const client of tcpClients) {
+        if (!client.destroyed) client.write(framed)
+      }
+      const outbound: EosOutbound = {
+        ...message,
+        at: Date.now(),
+        to: { address: host, port: tcpPort ?? 0 },
+        bytes: bytes.toString('hex')
+      }
+      if (outputTargets(subscribedOnly).length === 0) sent.push(outbound)
+    }
   }
 
   /** Output carried between the two ends: a client's words to a console, or vice versa. */
@@ -821,10 +874,108 @@ export async function startEosPeer(options: EosPeerOptions = {}): Promise<EosPee
       return
     }
 
+    if (segments.length === 6 && at('get', 'cuelist', 'index')) {
+      const idx = segment(segments[5])
+      const listNum = idx === null ? undefined : listNumbers[idx]
+      if (listNum === undefined) return
+      const label = lists.get(listNum)?.label ?? `Cue List ${listNum}`
+      send({ address: `/eos/out/get/cuelist/${listNum}/list/0/3`, args: [idx!, `cl-${listNum}`, label] })
+      return
+    }
+
     if (at('get', 'cue') && segments.length === 6 && segments[5] === 'count') {
       const list = segment(segments[4])
       if (list === null) return
       send({ address: `/eos/out/get/cue/${list}/count`, args: [lists.get(list)?.cues.length ?? 0] })
+      return
+    }
+
+    if (at('get', 'cue') && segments.length === 7 && segments[5] === 'index') {
+      const list = segment(segments[4])
+      const idx = segment(segments[6])
+      const found = list === null || idx === null ? undefined : lists.get(list)?.cues[idx]
+      if (!found || list === null) return
+      answerCue(list, found.number, 0)
+      return
+    }
+
+    if (segments.length === 5 && at('get', 'patch', 'count')) {
+      send({ address: '/eos/out/get/patch/count', args: [patchList.length] })
+      return
+    }
+
+    if (segments.length === 6 && at('get', 'patch', 'index')) {
+      const idx = segment(segments[5])
+      const item = idx === null ? undefined : patchList[idx]
+      if (!item) return
+      send({
+        address: `/eos/out/get/patch/${item.channel}/${item.part ?? 1}/list/0/10`,
+        args: [
+          idx!,
+          `patch-${item.channel}`,
+          item.label,
+          item.manufacturer ?? 'ETC',
+          item.model ?? 'Source Four LED',
+          item.address,
+          item.level ?? 0,
+          item.gel ?? '',
+          item.text1 ?? '',
+          ''
+        ]
+      })
+      return
+    }
+
+    if (segments.length === 5 && at('get', 'group', 'count')) {
+      send({ address: '/eos/out/get/group/count', args: [groupList.length] })
+      return
+    }
+
+    if (segments.length === 6 && at('get', 'group', 'index')) {
+      const idx = segment(segments[5])
+      const grp = idx === null ? undefined : groupList[idx]
+      if (!grp) return
+      send({ address: `/eos/out/get/group/${grp.number}/list/0/3`, args: [idx!, `grp-${grp.number}`, grp.label] })
+      send({ address: `/eos/out/get/group/${grp.number}/channels/list/0/${grp.channels.length + 2}`, args: [idx!, `grp-${grp.number}`, ...grp.channels] })
+      return
+    }
+
+    if (segments.length === 5 && at('get', 'cp', 'count')) {
+      send({ address: '/eos/out/get/cp/count', args: [paletteList.length] })
+      return
+    }
+
+    if (segments.length === 6 && at('get', 'cp', 'index')) {
+      const idx = segment(segments[5])
+      const cp = idx === null ? undefined : paletteList[idx]
+      if (!cp) return
+      send({ address: `/eos/out/get/cp/${cp.number}/list/0/3`, args: [idx!, `cp-${cp.number}`, cp.label] })
+      return
+    }
+
+    if (segments.length === 5 && at('get', 'sub', 'count')) {
+      send({ address: '/eos/out/get/sub/count', args: [subList.length] })
+      return
+    }
+
+    if (segments.length === 6 && at('get', 'sub', 'index')) {
+      const idx = segment(segments[5])
+      const sub = idx === null ? undefined : subList[idx]
+      if (!sub) return
+      send({ address: `/eos/out/get/sub/${sub.number}/list/0/3`, args: [idx!, `sub-${sub.number}`, sub.label] })
+      return
+    }
+
+    if (segments.length === 5 && at('get', 'macro', 'count')) {
+      send({ address: '/eos/out/get/macro/count', args: [macroList.length] })
+      return
+    }
+
+    if (segments.length === 6 && at('get', 'macro', 'index')) {
+      const idx = segment(segments[5])
+      const macro = idx === null ? undefined : macroList[idx]
+      if (!macro) return
+      send({ address: `/eos/out/get/macro/${macro.number}/list/0/3`, args: [idx!, `macro-${macro.number}`, macro.label] })
       return
     }
 
@@ -872,7 +1023,7 @@ export async function startEosPeer(options: EosPeerOptions = {}): Promise<EosPee
       return
     }
 
-    if (segments.length === 3 && at('cmd')) {
+    if (segments.length === 3 && (at('cmd') || at('newcmd'))) {
       const command = typeof message.args[0] === 'string' ? message.args[0] : null
       if (command === null) return
       state.lastCommand = command
@@ -880,6 +1031,29 @@ export async function startEosPeer(options: EosPeerOptions = {}): Promise<EosPee
       // the console took it, and an error flag. This peer has no command line to echo,
       // so it repeats what it was handed, terminated the way a console terminates one.
       send({ address: '/eos/out/cmd', args: [command.endsWith('#') ? command : `${command} #`, 0] })
+      return
+    }
+
+    if (segments.length === 4 && at('chan')) {
+      const ch = segment(segments[3])
+      const level = typeof message.args[0] === 'number' ? message.args[0] : null
+      if (ch !== null && level !== null) {
+        const entry = patchList.find(p => p.channel === ch)
+        if (entry) entry.level = Math.round(level)
+        send({ address: '/eos/out/active/chan', args: [`${ch}  [${Math.round(level)}]`] })
+      }
+      return
+    }
+
+    if (segments.length === 5 && at('macro') && segments[4] === 'fire') {
+      const num = segment(segments[3])
+      if (num !== null) state.lastCommand = `Macro ${num}`
+      return
+    }
+
+    if (segments.length === 4 && at('sub')) {
+      const num = segment(segments[3])
+      if (num !== null) state.lastCommand = `Sub ${num} ${message.args[0] ?? 0}`
       return
     }
 
@@ -981,6 +1155,39 @@ export async function startEosPeer(options: EosPeerOptions = {}): Promise<EosPee
     log?.(`! ${state.lastError}`)
   })
 
+  let tcpServer: TcpServer | null = null
+  let tcpPort: number | null = null
+  if (options.tcpPort !== undefined) {
+    tcpServer = createTcpServer(sock => {
+      tcpClients.add(sock)
+      const decoder = new SlipDecoder()
+      const clientTarget: Target = { address: sock.remoteAddress ?? host, port: sock.remotePort ?? 0, subscribed: true }
+      sock.on('data', chunk => {
+        for (const frame of decoder.push(chunk)) {
+          for (const msg of decodeOscPacket(frame)) {
+            received.push({
+              ...msg,
+              at: Date.now(),
+              from: { address: clientTarget.address, port: clientTarget.port },
+              bytes: frame.toString('hex')
+            })
+            handle(msg, clientTarget)
+          }
+        }
+      })
+      sock.on('close', () => tcpClients.delete(sock))
+      sock.on('error', () => tcpClients.delete(sock))
+    })
+    await new Promise<void>((resolve, reject) => {
+      tcpServer?.once('error', reject)
+      tcpServer?.listen(options.tcpPort, host, () => {
+        tcpServer?.off('error', reject)
+        resolve()
+      })
+    })
+    tcpPort = boundPort(tcpServer, 'the TCP OSC socket')
+  }
+
   let control: HttpServer | null = null
   let controlPort: number | null = null
   if (options.controlPort !== undefined) {
@@ -1013,12 +1220,19 @@ export async function startEosPeer(options: EosPeerOptions = {}): Promise<EosPee
   return {
     host,
     port,
+    tcpPort,
     controlPort,
     tx: options.tx ?? null,
     received,
     sent,
     state,
     async close(): Promise<void> {
+      await new Promise<void>((resolve) => {
+        if (!tcpServer) { resolve(); return }
+        for (const sock of tcpClients) sock.destroy()
+        tcpClients.clear()
+        tcpServer.close(() => resolve())
+      })
       await new Promise<void>((resolve) => {
         if (!control) {
           resolve()

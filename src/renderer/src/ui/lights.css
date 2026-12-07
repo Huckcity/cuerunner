@@ -41,19 +41,108 @@
 .rd-lx-dark { margin: 12px 14px 0; padding: 8px 12px; border-radius: 10px; background: var(--rd-warn-wash); color: var(--rd-warn); font-weight: 600; font-size: 14px; }
 
 .rd-lx-rig { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 4px; padding: 18px 14px 10px; }
-.rd .rd-lx-light { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 16px 6px 10px; border-radius: 12px; }
+
+/* 2D Magic Sheet inside the dark stage. */
+.rd-lx-stage-empty { margin-bottom: 12px; }
+.rd-lx-ms { display: flex; flex-direction: column; }
+.rd-lx-ms-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 14px 8px; border-top: 1px solid var(--rd-rule); margin-top: 10px; }
+.rd-lx-ms-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rd-lx-ms-tabwrap { display: inline-flex; align-items: center; }
+.rd-lx-ms-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rd-lx-ms-mode, .rd-lx-ms-zoom { display: inline-flex; align-items: center; gap: 4px; }
+
+.rd-lx-viewport { position: relative; overflow: auto; max-height: 540px; min-height: 160px; color-scheme: dark; scrollbar-color: var(--rd-rule) transparent; scrollbar-width: thin; }
+.rd-lx-canvas { position: relative; min-width: 100%; user-select: none; }
+.rd-lx-canvas[data-arrange='true'] { background-image: radial-gradient(circle, rgba(134, 162, 255, 0.16) 1px, transparent 1px); background-size: 20px 20px; }
+.rd-lx-plane { position: relative; transform-origin: 0 0; }
+.rd-lx-obj { position: absolute; }
+.rd-lx-ms[data-arrange='true'] .rd-lx-obj { cursor: grab; }
+.rd-lx-ms[data-arrange='true'] .rd-lx-obj:active { cursor: grabbing; }
+
+.rd .rd-lx-light { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-width: 0; padding: 12px 6px 8px; border-radius: 12px; }
 .rd .rd-lx-light:hover { background: rgba(255, 255, 255, 0.045); }
 .rd .rd-lx-light[data-on='true'] { background: rgba(134, 162, 255, 0.13); box-shadow: inset 0 0 0 1.5px var(--rd-blue); }
-.rd-lx-lens { position: relative; width: 46px; height: 46px; margin-bottom: 16px; border-radius: 50%; }
+.rd-lx-ch { position: absolute; top: 5px; left: 7px; font-family: var(--rd-clockface); font-size: 10.5px; font-weight: 700; color: var(--rd-blue); font-variant-numeric: tabular-nums; line-height: 1; }
+.rd-lx-gel { position: absolute; top: 5px; right: 7px; max-width: 36px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9.5px; font-weight: 600; color: var(--rd-soft); line-height: 1; }
+.rd-lx-lens { position: relative; display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 12px; border-radius: 50%; }
+.rd-lx-sym { width: 34px; height: 34px; fill: none; stroke: rgba(238, 241, 250, 0.52); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 /* The pool of light under a lens that is lit. */
-.rd-lx-lens::after { content: ''; position: absolute; left: 50%; top: calc(100% + 6px); width: 68px; height: 12px; margin-left: -34px; border-radius: 50%; background: var(--pool); opacity: calc(var(--lit) * 0.55); filter: blur(7px); }
-.rd-lx-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 600; }
-.rd-lx-level { font-size: 11.5px; color: var(--rd-soft); font-variant-numeric: tabular-nums; }
+.rd-lx-lens::after { content: ''; position: absolute; left: 50%; top: calc(100% + 4px); width: 64px; height: 11px; margin-left: -32px; border-radius: 50%; background: var(--pool); opacity: calc(var(--lit) * 0.55); filter: blur(7px); pointer-events: none; }
+.rd-lx-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; }
+.rd-lx-level { font-size: 11px; color: var(--rd-soft); font-variant-numeric: tabular-nums; }
 /* Its address clashes with another light's, or it is a kind the show has lost. */
 .rd-lx-light[data-warn='true'] .rd-lx-lens { outline: 2px dashed var(--rd-warn); outline-offset: 4px; }
 .rd-lx-light[data-warn='true'] .rd-lx-name { color: var(--rd-warn); }
 /* Held by hand, over whatever the cues are doing. */
-.rd-lx-light[data-held='true']::after { content: ''; position: absolute; top: 9px; right: 11px; width: 7px; height: 7px; border-radius: 50%; background: var(--rd-warn); }
+.rd-lx-light[data-held='true']::after { content: ''; position: absolute; top: 8px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--rd-warn); }
+
+/* Stage bars, labels and interactive Magic Sheet control tiles. */
+.rd-lx-bar { display: flex; align-items: center; gap: 10px; padding: 0 6px; border-radius: 6px; }
+.rd-lx-bar[data-selected='true'], .rd-lx-label[data-selected='true'], .rd-lx-tile[data-selected='true'] { box-shadow: 0 0 0 1.5px var(--rd-blue); }
+.rd-lx-bar-line { flex: 1; height: 2px; border-radius: 2px; background: var(--rd-rule); }
+.rd-lx-bar-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rd-soft); white-space: nowrap; }
+.rd-lx-label { display: flex; align-items: center; justify-content: center; padding: 4px 10px; border-radius: 8px; border: 1px dashed var(--rd-rule); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rd-soft); }
+
+.rd .rd-lx-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; padding: 6px 10px; border-radius: 10px; background: var(--rd-wash); border: 1px solid var(--rd-rule); color: var(--rd-ink); text-align: left; }
+.rd .rd-lx-tile:hover { border-color: var(--rd-blue); background: var(--rd-lift); }
+.rd-lx-tile-top { display: inline-flex; align-items: center; gap: 6px; }
+.rd-lx-tile-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+.rd-lx-tile-tag { font-family: var(--rd-clockface); font-size: 10.5px; font-weight: 700; color: var(--rd-blue); }
+.rd-lx-tile-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 600; color: var(--rd-ink); }
+
+.rd-lx-sub { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; padding: 8px 6px; border-radius: 10px; background: var(--rd-wash); border: 1px solid var(--rd-rule); color: var(--rd-ink); }
+.rd-lx-sub-track { position: relative; flex: 1; width: 20px; min-height: 76px; border-radius: 999px; background: var(--rd-page); border: 1px solid var(--rd-rule); overflow: hidden; }
+.rd-lx-sub-fill { position: absolute; left: 0; right: 0; bottom: 0; background: var(--rd-blue); pointer-events: none; }
+.rd-lx-sub-range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ns-resize; writing-mode: vertical-lr; direction: rtl; }
+
+.rd-lx-marquee { position: absolute; border: 1.5px solid var(--rd-blue); background: rgba(134, 162, 255, 0.14); border-radius: 4px; pointer-events: none; }
+
+.rd-lx-tile-edit { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 14px; background: var(--rd-wash); border-top: 1px solid var(--rd-rule); border-bottom: 1px solid var(--rd-rule); font-size: 13px; color: var(--rd-soft); }
+.rd-lx-tile-edit label { display: inline-flex; align-items: center; gap: 6px; color: var(--rd-soft); }
+.rd-lx-tile-edit input[type='text'], .rd-lx-tile-edit input[type='number'], .rd-lx-tile-edit select { height: 28px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--rd-rule); background: var(--rd-lift); color: var(--rd-ink); font-size: 13px; }
+.rd-lx-tile-edit input[type='number'] { width: 78px; }
+.rd-lx-tile-edit input[type='text'] { width: 130px; }
+
+/* ETC Eos live console strip and command line inside the dark stage. */
+.rd-lx-eosbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--rd-rule); background: rgba(12, 17, 31, 0.72); border-radius: 15px 15px 0 0; }
+.rd .rd-lx-eos-badge { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 999px; background: var(--rd-lift); border: 1px solid var(--rd-rule); font-size: 13px; font-weight: 700; color: var(--rd-ink); }
+.rd .rd-lx-eos-badge:hover { border-color: var(--rd-blue); }
+.rd-lx-eos-badge small { font-weight: 600; color: var(--rd-warn); }
+.rd-lx-eos-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--rd-warn); }
+.rd-lx-eos-dot[data-state='ok'] { background: var(--rd-ok); }
+.rd-lx-eos-dot[data-state='bad'] { background: var(--rd-bad); }
+.rd-lx-eos-cues { display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.rd-lx-eos-cue { display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; }
+.rd-lx-eos-cue em { font-style: normal; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--rd-faint); }
+.rd-lx-eos-cue b { font-family: var(--rd-clockface); font-size: 13px; font-weight: 600; color: var(--rd-ink); }
+.rd-lx-eos-play, .rd-lx-eos-sync { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rd .rd-lx-eos-go { background: var(--rd-ok); color: var(--rd-page); border-color: transparent; font-weight: 700; }
+.rd .rd-lx-eos-go:disabled { background: var(--rd-lift); color: var(--rd-faint); border-color: var(--rd-rule); opacity: 1; }
+.rd-lx-eos-counts { font-size: 12px; color: var(--rd-soft); font-variant-numeric: tabular-nums; }
+.rd-lx-eos-status { flex-basis: 100%; font-size: 12.5px; color: var(--rd-soft); }
+.rd-lx-eos-rec { display: flex; flex-direction: column; gap: 8px; width: 260px; padding: 4px; }
+.rd-lx-eos-rec-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.rd-lx-eos-rec label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--rd-soft); }
+.rd-lx-eos-rec input { height: 28px; padding: 0 7px; border-radius: 6px; border: 1px solid var(--rd-rule); background: var(--rd-lift); color: var(--rd-ink); font-size: 13px; }
+
+.rd-lx-cmdline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 14px; border-top: 1px solid var(--rd-rule); background: var(--rd-page); border-radius: 0 0 15px 15px; }
+.rd-lx-cmdline-tag { font-family: var(--rd-clockface); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; padding: 3px 7px; border-radius: 6px; background: var(--rd-blue-wash); color: var(--rd-blue); }
+.rd-lx-cmdline[data-err='true'] .rd-lx-cmdline-tag { color: var(--rd-bad); }
+.rd-lx-cmdline-form { flex: 1; min-width: 220px; display: flex; align-items: center; gap: 6px; }
+.rd-lx-cmdline-form input { flex: 1; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--rd-rule); background: var(--rd-wash); color: var(--rd-ink); font-family: var(--rd-clockface); font-size: 13px; }
+.rd-lx-cmdline-form input::placeholder { color: var(--rd-faint); }
+.rd-lx-cmdline-keys { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.rd-lx-cmdline-err { flex-basis: 100%; font-size: 12.5px; color: var(--rd-bad); }
+
+/* Eos metadata & patch push inside LightsAbout and LightsReach. */
+.rd-lx-meta { display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap; margin: 0; font-size: 13.5px; color: var(--rd-soft); }
+.rd-lx-push-btn { margin-left: 4px; }
+.rd-lx-push-note { font-style: normal; font-size: 12.5px; color: var(--rd-ok); }
+.rd-lx-csv-btn { font-size: 13.5px; }
+.rd-lx-eos-opts { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.rd-lx-eos-check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.rd-lx-eos-ok { color: var(--rd-ok); font-weight: 600; }
+.rd-lx-eos-bad { color: var(--rd-bad); font-weight: 600; }
 
 .rd-lx-hand { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 18px; min-height: 64px; padding: 12px 16px; border-top: 1px solid var(--rd-rule); }
 .rd-lx-hand > .rd-lx-hint { grid-column: 1 / span 2; }

@@ -25,7 +25,7 @@ import { PressTimeline } from './PressTimeline'
 
 const ADD_FIRST: CueType[] = ['fade', 'stop', 'wait', 'group', 'memo']
 const ADD_MORE: CueType[] = [
-  'light', 'mic', 'scene', 'video', 'image', 'text', 'camera', 'input', 'devamp',
+  'light', 'eos', 'mic', 'scene', 'video', 'image', 'text', 'camera', 'input', 'devamp',
   'midi', 'midiFile', 'osc', 'network', 'script', 'msc', 'timecode', 'control'
 ]
 
