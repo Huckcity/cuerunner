@@ -224,7 +224,13 @@ class Mixer {
 
   uint64_t underruns() const { return underruns_.load(std::memory_order_relaxed); }
   uint64_t voicesEndedCount() const { return voicesEnded_.load(std::memory_order_relaxed); }
-  uint64_t droppedEvents() const { return droppedEvents_; }
+  uint64_t droppedEvents() const { return droppedEvents_.load(std::memory_order_relaxed); }
+  /**
+   * Hands the events and acknowledgements staged since the last call to the service
+   * thread. Called by whoever just published the snapshot, so that what an event says has
+   * happened is already what `progress()` and `info()` read (#68).
+   */
+  void publishEvents() { events_.commit(); }
   double masterGain() const { return masterTarget_; }
 
  private:
@@ -306,7 +312,7 @@ class Mixer {
   uint64_t nextRunId_ = 1;
   std::atomic<uint64_t> underruns_{0};
   std::atomic<uint64_t> voicesEnded_{0};
-  uint64_t droppedEvents_ = 0;
+  std::atomic<uint64_t> droppedEvents_{0};
   int pendingStreams_[kMaxVoices] = {};
   int pendingStreamCount_ = 0;
   // The master level: where it is asked to be, and where the last block left it. A change is
