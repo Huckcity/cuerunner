@@ -423,28 +423,28 @@ ${more('wireless', 'Radio mics', 'lighting', 'Lighting from the cue list')}`
     path: 'guides/lighting.html',
     section: 'Guides',
     title: 'Lighting from the cue list',
-    blurb: 'Add your lights, set a look by eye, save it as a cue, and run lights and sound from one GO.',
-    body: `${intro('Lighting from the cue list', 'Lights and sound in the same list, from the same GO. Cuerunner sends sACN or Art-Net to a DMX node on your network.', '10 minutes')}
+    blurb: 'Arrange your rig on an ETC Eos Magic Sheet, connect directly to ETC Eos or send sACN and Art-Net, and run lights and sound from one GO.',
+    body: `${intro('Lighting from the cue list', 'Lights and sound in the same list, from the same GO — on a 2D Magic Sheet driving sACN, Art-Net, or a first-party ETC Eos console connection.', '10 minutes')}
     <ol class="howto">
       <li class="panel reveal">
-        <h2>Add your lights</h2>
-        <p>Open the <strong>Lights</strong> page from the rail and press <strong>Add lights</strong>. Press the words to say how many and which kind, then <strong>Add</strong>. Press a light and then <strong>Flash</strong> to find it in the rig.</p>${shot('21-lighting-patch.png', 'The Lights page with the sentence that adds lights open above six colour washes and two moving heads.', 'Six washes and two moving heads, and the sentence that adds more.')}
+        <h2>Add your lights or pull an ETC Eos patch</h2>
+        <p>Open the <strong>Lights</strong> page from the rail and press <strong>Add lights</strong>. Press the words to say how many and which kind, then <strong>Add</strong> — or press <strong>Import ETC Eos patch CSV</strong> to load a venue patch offline. Press a light and then <strong>Flash</strong> to find it in the rig.</p>${shot('21-lighting-patch.png', 'The Lights page with the sentence that adds lights open above six colour washes and two moving heads.', 'Six washes and two moving heads on the Magic Sheet, and the sentence that adds more.')}
       </li>
       <li class="panel reveal">
-        <h2>Send it to the rig</h2>
-        <p>The page's first sentence says how the lights are sent. Press its last words and choose sACN or Art-Net, and where it goes.</p>
+        <h2>Connect sACN, Art-Net or ETC Eos</h2>
+        <p>The page's first sentence says how the lights are reached. Press its last words to send sACN or Art-Net lines, or press <strong>Connect to an ETC Eos console</strong> to link over TCP (OSC 1.1 SLIP on port 3032, or OSC 1.0) or UDP. Once linked, press <strong>Sync Eos</strong> to pull the console's live patch, groups, colour palettes, submasters, macros and cues straight onto the Magic Sheet.</p>
       </li>
       <li class="panel reveal">
-        <h2>Set a look and save it</h2>
-        <p>Press the lights you want, set their brightness and colour by eye, then press <strong>Save as a cue</strong>.</p>${shot('22-lighting-faders.png', 'The Lights page with a look held by hand: washes in blue and warm amber, the brightness slider and colours under them, and Save as a cue below.', 'A look held by hand, ready to save.')}
+        <h2>Arrange your Magic Sheet and build a look</h2>
+        <p>Switch to <strong>Arrange</strong> to drag lights into your stage layout, snap to the grid, auto-arrange by stage position or Eos channel, and add Stage bars, Group, Colour palette, Submaster, Cue or Macro tiles across multiple named sheets. Back in <strong>Live</strong>, click or drag lights up and down to dim them, pick colours, then press <strong>Save as a cue</strong> — or <strong>Record on Eos</strong>.</p>${shot('22-lighting-faders.png', 'The Lights page with a look held by hand: washes in blue and warm amber, the brightness slider and colours under them, and Save as a cue below.', 'A look held on the Magic Sheet, ready to save.')}
       </li>
       <li class="panel reveal">
         <h2>Press GO</h2>
-        <p>The Lights cue fades to its look over the time in its sentence. Put it before a sound cue and change the end of its sentence to <strong>start the next one too</strong>, and one GO does both.</p>
+        <p>A <strong>Lights</strong> cue fades your sACN or Art-Net rig over its cue time; an <strong>ETC Eos</strong> cue fires a synced Eos cue, steps GO or Back, runs a macro, moves a submaster or runs an Eos command line. Put it before a sound cue and change the end of its sentence to <strong>start the next one too</strong>, and one GO does both.</p>
       </li>
       <li class="panel reveal">
         <h2>In an emergency</h2>
-        <p><strong>Blackout</strong> takes every light out until it is switched off again. <strong>Fade all out</strong> fades every light out over two seconds.</p>
+        <p><strong>Blackout</strong> takes every light out until it is switched off again. <strong>Fade all out</strong> fades every light out over two seconds. With ETC Eos linked, <strong>Sneak</strong> and the live Eos command line sit right in the stage bar.</p>
       </li>
     </ol>
 ${more('lighting', 'Lighting', 'script', 'Following the script')}`
