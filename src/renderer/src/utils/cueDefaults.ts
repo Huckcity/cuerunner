@@ -190,7 +190,7 @@ export function nextCueNumber(cues: ReadonlyArray<Pick<Cue, 'number'>>): string 
 }
 
 /** What an audio cue is called until somebody, or a file, names it. */
-export const DEFAULT_AUDIO_CUE_NAME = 'Audio Cue'
+export const DEFAULT_AUDIO_CUE_NAME = 'Sound'
 
 /** A cue's name from the file it plays: the file's own name, without its extension. */
 export function cueNameFromFile(filePath: string): string {
@@ -226,14 +226,14 @@ export function createCue(type: CueType, number = '1'): Cue {
       } satisfies AudioCue
     case 'midi':
       return {
-        ...base('MIDI Cue', number),
+        ...base('MIDI', number),
         type: 'midi',
         portName: '',
         messages: []
       } satisfies MidiCue
     case 'osc':
       return {
-        ...base('OSC Cue', number),
+        ...base('OSC', number),
         type: 'osc',
         // A list from the start: a new cue's one message, with room for the next.
         messages: [{ patchId: '', ...OSC_DEFAULTS, args: [] }]
@@ -246,7 +246,7 @@ export function createCue(type: CueType, number = '1'): Cue {
       } satisfies WaitCue
     case 'fade':
       return {
-        ...base('Fade Cue', number),
+        ...base('Fade', number),
         type: 'fade',
         ...FADE_DEFAULTS,
         // A list of its own: the defaults' one must not be shared by every fade made.
@@ -254,7 +254,7 @@ export function createCue(type: CueType, number = '1'): Cue {
       } satisfies FadeCue
     case 'stop':
       return {
-        ...base('Stop Cue', number),
+        ...base('Stop', number),
         type: 'stop',
         ...STOP_DEFAULTS
       } satisfies StopCue
@@ -266,19 +266,19 @@ export function createCue(type: CueType, number = '1'): Cue {
       } satisfies GroupCue
     case 'network':
       return {
-        ...base('Network Cue', number),
+        ...base('Web request', number),
         type: 'network',
         ...NETWORK_DEFAULTS
       } satisfies NetworkCue
     case 'script':
       return {
-        ...base('Script Cue', number),
+        ...base('Script', number),
         type: 'script',
         ...SCRIPT_DEFAULTS
       } satisfies ScriptCue
     case 'scene':
       return {
-        ...base('Scene Cue', number),
+        ...base('Mic scene', number),
         type: 'scene',
         // Empty until the operator points it at one: a cue with no scene must not close
         // every mic on the desk, so the runner refuses it instead.
@@ -286,7 +286,7 @@ export function createCue(type: CueType, number = '1'): Cue {
       } satisfies SceneCue
     case 'devamp':
       return {
-        ...base('Devamp', number),
+        ...base('Release loop', number),
         type: 'devamp',
         // Empty until it is pointed at one, for the same reason: a devamp aimed at
         // nothing must do nothing rather than guess which cue was vamping.
@@ -294,13 +294,13 @@ export function createCue(type: CueType, number = '1'): Cue {
       } satisfies DevampCue
     case 'msc':
       return {
-        ...base('Show Control', number),
+        ...base('Show control', number),
         type: 'msc',
         ...MSC_DEFAULTS
       } satisfies MscCue
     case 'mic':
       return {
-        ...base('Mic Cue', number),
+        ...base('Mic', number),
         type: 'mic',
         // Empty until it is pointed at one: a mic cue aimed at nothing must do nothing rather
         // than guess which pack was meant.
@@ -310,12 +310,12 @@ export function createCue(type: CueType, number = '1'): Cue {
       } satisfies MicCue
     case 'memo':
       return {
-        ...base('Memo', number),
+        ...base('Heading', number),
         type: 'memo'
       } satisfies MemoCue
     case 'midiFile':
       return {
-        ...base('MIDI File', number),
+        ...base('MIDI file', number),
         type: 'midiFile',
         filePath: '',
         ...MIDI_FILE_DEFAULTS,
@@ -324,7 +324,7 @@ export function createCue(type: CueType, number = '1'): Cue {
       } satisfies MidiFileCue
     case 'light':
       return {
-        ...base('Light Cue', number),
+        ...base('Lights', number),
         type: 'light',
         // Nothing until it is recorded or built: a Light cue with an empty look changes
         // nothing, which is what a cue nobody has written yet should do.
@@ -343,7 +343,7 @@ export function createCue(type: CueType, number = '1'): Cue {
     // model (src/shared/visual.ts).
     case 'video':
       return {
-        ...base('Video Cue', number),
+        ...base('Video', number),
         type: 'video',
         filePath: '',
         ...VISUAL_BASE_DEFAULTS,
@@ -352,7 +352,7 @@ export function createCue(type: CueType, number = '1'): Cue {
       } satisfies VideoCue
     case 'image':
       return {
-        ...base('Image Cue', number),
+        ...base('Picture', number),
         type: 'image',
         filePath: '',
         ...VISUAL_BASE_DEFAULTS,
@@ -360,7 +360,7 @@ export function createCue(type: CueType, number = '1'): Cue {
       } satisfies ImageCue
     case 'text':
       return {
-        ...base('Text Cue', number),
+        ...base('Text', number),
         type: 'text',
         ...VISUAL_BASE_DEFAULTS,
         ...TEXT_DEFAULTS,
@@ -370,7 +370,7 @@ export function createCue(type: CueType, number = '1'): Cue {
     // own tab — by the name the show carries, with this machine's device kept by main.
     case 'camera':
       return {
-        ...base('Camera Cue', number),
+        ...base('Camera', number),
         type: 'camera',
         ...VISUAL_BASE_DEFAULTS,
         ...CAMERA_DEFAULTS,
@@ -378,7 +378,7 @@ export function createCue(type: CueType, number = '1'): Cue {
       } satisfies CameraCue
     case 'control':
       return {
-        ...base('Control Cue', number),
+        ...base('Control', number),
         type: 'control',
         ...CONTROL_DEFAULTS,
         // Nothing until it is pointed at cues: a control cue aimed at nothing does nothing,
@@ -387,7 +387,7 @@ export function createCue(type: CueType, number = '1'): Cue {
       } satisfies ControlCue
     case 'input':
       return {
-        ...base('Live Input', number),
+        ...base('Live input', number),
         type: 'input',
         ...INPUT_DEFAULTS,
         inputChannels: [...INPUT_DEFAULTS.inputChannels]

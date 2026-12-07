@@ -1,10 +1,14 @@
-// Cue list keyboard shortcuts on Windows and Linux, where there is no Cmd key.
-// The list listens on its container, so each test focuses it before pressing.
+// The running order's editing keys on Windows and Linux, where there is no Cmd key.
+// The order listens where the focus is, so each test presses its keys on the order itself.
 // Undo and redo live in the Edit menu (see menu-undo.spec.ts): Electron handles the
 // menu accelerators in the browser process, so a synthesised key press here would
 // never reach them.
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
-import { closeApp, launchApp, toolbarCueBtn } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import {
+  addCue, cueAction, expectDisarmed, pressAt, presses, pressNumbers, runningOrder, selectedPress,
+  selectPress, standby
+} from './window'
 
 let app: ElectronApplication
 let page: Page
@@ -17,62 +21,63 @@ test.afterEach(async () => {
   await closeApp(app)
 })
 
-const list = (p: Page) => p.locator('.cue-list-container')
-
 test('Ctrl+D duplicates the selected cue', async () => {
-  await toolbarCueBtn(page, 'Wait').click()
-  await expect(page.locator('.cue-row')).toHaveCount(1)
+  await addCue(page, 'Wait')
+  await expect(presses(page)).toHaveCount(1)
 
-  await list(page).press('Control+d')
+  await runningOrder(page).press('Control+d')
 
-  await expect(page.locator('.cue-row')).toHaveCount(2)
+  await expect(presses(page)).toHaveCount(2)
+  // The copy is a cue of its own, with the next number, and it is the one now held.
+  expect(await pressNumbers(page)).toEqual(['1', '2'])
+  await expect(selectedPress(page)).toHaveAttribute('data-number', '2')
 })
 
 test('Ctrl+Backspace deletes the selected cue', async () => {
-  await toolbarCueBtn(page, 'Wait').click()
-  await expect(page.locator('.cue-row')).toHaveCount(1)
+  await addCue(page, 'Wait')
+  await expect(presses(page)).toHaveCount(1)
 
-  await list(page).press('Control+Backspace')
+  await runningOrder(page).press('Control+Backspace')
 
-  await expect(page.locator('.cue-row')).toHaveCount(0)
+  await expect(presses(page)).toHaveCount(0)
 })
 
 // Deleting the cue the operator is standing on used to leave them standing on nothing:
 // a second Delete did nothing, and the next GO fired the first cue of the show.
 test('Delete leaves the selection on the cue that took the deleted one\'s place', async () => {
-  await toolbarCueBtn(page, 'Wait').click()
-  await toolbarCueBtn(page, 'Wait').click()
-  await toolbarCueBtn(page, 'Wait').click()
-  const selected = page.locator('.cue-row[data-selected="true"] .cue-number')
-  await page.locator('.cue-row').nth(1).click()
-  await expect(selected).toHaveText('2')
+  await addCue(page, 'Wait')
+  await addCue(page, 'Wait')
+  await addCue(page, 'Wait')
+  await selectPress(pressAt(page, 1))
+  await expect(selectedPress(page)).toHaveAttribute('data-number', '2')
 
-  await list(page).press('Delete')
-  await expect(page.locator('.cue-row')).toHaveCount(2)
-  await expect(selected).toHaveText('3')
+  await runningOrder(page).press('Delete')
+  await expect(presses(page)).toHaveCount(2)
+  await expect(selectedPress(page)).toHaveAttribute('data-number', '3')
   // Where GO points is the same cue, said where the operator reads it.
-  await expect(page.locator('.context-bar')).toContainText('3')
+  await expect(standby(page)).toHaveText(/^3\s+Wait$/)
 
   // So a run of Deletes takes a run of cues.
-  await list(page).press('Delete')
-  await expect(page.locator('.cue-row')).toHaveCount(1)
-  await expect(selected).toHaveText('1')
-  await list(page).press('Delete')
-  await expect(page.locator('.cue-row')).toHaveCount(0)
+  await runningOrder(page).press('Delete')
+  await expect(presses(page)).toHaveCount(1)
+  await expect(selectedPress(page)).toHaveAttribute('data-number', '1')
+  await runningOrder(page).press('Delete')
+  await expect(presses(page)).toHaveCount(0)
 })
 
 test('Ctrl+Shift+A takes the selected cue out of the show and puts it back', async () => {
-  // Arming is the one edit that happens mid-run, so it has to be a key rather than a
-  // right-click: the operator is watching the stage, not the mouse.
-  await toolbarCueBtn(page, 'Wait').click()
-  const row = page.locator('.cue-row').first()
-  await expect(row).toHaveAttribute('data-armed', 'true')
+  // Skipping a cue tonight is the one edit that happens mid-run, so it has to be a key:
+  // the operator is watching the stage, not the mouse.
+  await addCue(page, 'Wait')
+  const row = pressAt(page, 0)
+  await expectDisarmed(row, false)
 
-  await list(page).press('Control+Shift+a')
-  await expect(row).toHaveAttribute('data-armed', 'false')
-  await expect(row.locator('.disarmed-pill')).toHaveText('disarmed')
+  await runningOrder(page).press('Control+Shift+a')
+  await expectDisarmed(row)
+  // The eye in the cue panel's head says the same, and offers the way back.
+  await expect(cueAction(page, 'Put this cue back in the show')).toBeVisible()
 
-  await list(page).press('Control+Shift+a')
-  await expect(row).toHaveAttribute('data-armed', 'true')
-  await expect(row.locator('.disarmed-pill')).toHaveCount(0)
+  await runningOrder(page).press('Control+Shift+a')
+  await expectDisarmed(row, false)
+  await expect(cueAction(page, 'Skip this cue tonight')).toBeVisible()
 })

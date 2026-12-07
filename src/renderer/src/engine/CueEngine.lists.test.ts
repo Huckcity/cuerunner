@@ -94,7 +94,7 @@ describe('GO in a show of several lists', () => {
     runner.go('fx')
     runner.goById('x')
     expect(setRunning).not.toHaveBeenCalledWith('x', expect.anything())
-    expect(messages(appendLog)).toContain('not fired: the list “Effects” is disarmed')
+    expect(messages(appendLog)).toContain('not fired: the list “Effects” is left out tonight')
     // The list beside it fires as it always did.
     runner.go()
     expect(setRunning).toHaveBeenCalledWith('1', expect.objectContaining({ state: 'playing' }))

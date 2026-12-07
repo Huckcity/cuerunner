@@ -1,5 +1,5 @@
-// A MIDI File cue, end to end: added from the toolbar, pointed at a file and a port, and
-// fired — and what it played read back from the port itself.
+// A MIDI file cue, end to end: added from the Add menu, pointed at a file and a port, and
+// fired, and what it played read back from the port itself.
 //
 // The port is the loopback the main process installs when a launch names one
 // (`CUERUNNER_TEST_MIDI_LOOPBACK`, src/main/midi/loopback.ts): an output port by that name that
@@ -12,7 +12,12 @@ import type { ElectronApplication, Page } from '@playwright/test'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
-import { addCueFromMoreMenu, closeApp, launchApp, openLogPanel, setGuardWindow } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import {
+  addCue, addLine, answerOpenDialog, cuePanel, currentPage, expectRunning, go, goToPage, lastRan, line, logAbout,
+  logProblems, notice, openActivity, openWord, pause, pauseButton, press, presses, selectPress, sentence,
+  setGuardWindow, stop, word, wordEditor
+} from './window'
 
 const PORT = 'cuerunner-feat-midi-file-cue'
 
@@ -83,16 +88,35 @@ async function received(): Promise<Received[]> {
   return app.evaluate(() => globalThis.__cuerunnerMidiLoopback?.messages() ?? [])
 }
 
-/** One row of the inspector's fields, by the label the operator reads it under. */
-function field(label: string) {
-  return page.locator('.field-row').filter({ has: page.locator('label', { hasText: label }) })
+/**
+ * Adds a MIDI file cue and points it at a file, the way an operator does: the Add menu, then
+ * the word that stands where the file's name will be, which opens the file dialog.
+ */
+async function addMidiFile(filePath: string): Promise<void> {
+  if (await currentPage(page) !== 'Order') await goToPage(page, 'Order')
+  await answerOpenDialog(app, filePath)
+  await addCue(page, 'MIDI file')
+  await word(sentence(page), 'a MIDI file to choose').click()
+  await expect(sentence(page)).toContainText(`Play ${path.basename(filePath)} on `)
+}
+
+/** Sends the selected cue to the loopback port, from the list its port word opens. */
+async function sendToLoopback(): Promise<void> {
+  const ports = await openWord(word(sentence(page), 'a MIDI port to choose'))
+  await ports.getByRole('button', { name: PORT, exact: true }).click()
+  await expect(sentence(page)).toContainText(` on ${PORT}, once.`)
+}
+
+/** The bytes the port has been sent, in order. */
+async function sent(): Promise<number[][]> {
+  return (await received()).map(message => message.bytes)
 }
 
 test.beforeAll(async () => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'cuerunner-feat-midi-file-cue-'))
   ;({ app, page } = await launchApp({ env: { CUERUNNER_TEST_MIDI_LOOPBACK: PORT } }))
   // The repeat guard off. Its window swallows a GO that comes within 300 ms of the one before,
-  // which is its job — and on a fast runner one case's GO lands that close to the last case's,
+  // which is its job, and on a fast runner one case's GO lands that close to the last case's,
   // so the second GO was the guard working, not the cue failing (it failed that way on macOS,
   // and fails that way here with the window set to 2000 ms). What these cases are about is the
   // file on the wire; the guard has its own spec (trigger-guard.spec.ts).
@@ -104,43 +128,44 @@ test.afterAll(async () => {
   fs.rmSync(root, { recursive: true, force: true })
 })
 
-test('a MIDI File cue reads its file back, and plays it to its port by itself', async () => {
-  const fixture = writeFixture()
-  await app.evaluate(async ({ dialog }, picked) => {
-    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [picked] })
-  }, fixture)
-
-  await addCueFromMoreMenu(page, 'MIDI File')
-  await expect(page.locator('.inspector-tab')).toHaveText(['Basics', 'MIDI File', 'Channels', 'Triggers'])
-  await page.locator('.inspector-tab', { hasText: /^MIDI File$/ }).click()
-  await page.locator('.inspector-btn', { hasText: 'Browse' }).click()
+test('a MIDI file cue reads its file back, and plays it to its port by itself', async () => {
+  await addMidiFile(writeFixture())
 
   // The file is read back as main parsed it: the tempo map's real length, and each track by
-  // name — a MIDI file gives no other way to know it is the one that was meant.
-  await expect(page.locator('.midi-file-summary')).toHaveText('Format 1 · 3 tracks · 120 BPM (2 tempo changes) · 1.5s')
-  await expect(page.locator('.midi-file-track-name')).toHaveText(['Conductor', 'Keys', 'Bass'])
-  const row = page.locator('.cue-row').first()
-  await expect(row.locator('.name-text')).toHaveText('Overture')
-  await expect(row.locator('.col-dur')).toHaveText('1.5s')
+  // name. A MIDI file gives no other way to know it is the one that was meant.
+  const facts = line(page, /^A format/)
+  await expect(facts).toHaveText('A format 1 file of 3 tracks at 120 BPM with 2 tempo changes, 1.5s long, on channels 1 and 2.')
+  const tracks = await openWord(word(facts, '3 tracks'))
+  await expect(tracks.locator('.rd-sends-tracks > span b')).toHaveText(['Conductor', 'Keys', 'Bass'])
+  await page.keyboard.press('Escape')
+  await expect(tracks).toHaveCount(0)
+  // An unnamed cue takes its file's name, and the running order says how long it runs.
+  const row = press(page, 'Overture')
+  await expect(row).toHaveCount(1)
+  await expect(row.locator('.rd-thing-time')).toHaveText('1.5s')
 
-  await field('MIDI Port').locator('select').selectOption(PORT)
+  await sendToLoopback()
 
   // The two things this cue does that the file does not: the bass part is left out, and the
-  // keys go up a tone.
-  await page.locator('.inspector-tab', { hasText: /^Channels$/ }).click()
-  await page.locator('#midi-file-channel-2').selectOption('0')
-  const transpose = field('Transpose').locator('input')
-  await transpose.fill('2')
-  await transpose.press('Enter')
+  // keys go up a tone. The channels the file uses are marked where one is chosen.
+  await addLine(page, 'Move or mute a channel')
+  await expect(wordEditor(page).locator('button[data-mark="true"]')).toHaveText(['1', '2'])
+  await wordEditor(page).getByRole('button', { name: '2', exact: true }).click()
+  await wordEditor(page).getByRole('button', { name: 'Not sent at all' }).click()
+  await expect(line(page, /The file’s channel 2/)).toHaveText('The file’s channel 2 is not sent.')
+  await addLine(page, 'Another key')
+  await wordEditor(page).locator('input').fill('2')
+  await page.keyboard.press('Enter')
+  await expect(line(page, /Every note moves/)).toHaveText('Every note moves up 2 semitones, and the drums on channel 10 stay where they are.')
 
   await app.evaluate(() => globalThis.__cuerunnerMidiLoopback?.clear())
-  await row.click()
-  await page.locator('.btn-go').click()
-  await expect(row).toHaveAttribute('data-state', 'playing')
+  await selectPress(row)
+  await go(page)
+  await expectRunning(row)
 
   // Every message, in order, transposed, and nothing on channel 2; then, at the file's end,
   // the pedal lifted on the channel it played on.
-  await expect.poll(async () => (await received()).map(message => message.bytes), { timeout: 10_000 }).toEqual([
+  await expect.poll(sent, { timeout: 10_000 }).toEqual([
     [0x90, 62, 100],
     [0x80, 62, 0],
     [0x90, 66, 100],
@@ -157,137 +182,140 @@ test('a MIDI File cue reads its file back, and plays it to its port by itself', 
       .toBeLessThan(40)
   })
 
-  // And the cue completes by itself — nobody pressed STOP — with a clean Last run.
-  await expect(row).not.toHaveAttribute('data-state', 'playing')
-  await page.locator('.cue-row').first().click()
-  await page.locator('.inspector-tab', { hasText: /^MIDI File$/ }).click()
-  await expect(page.locator('.last-run-badge')).toHaveText('ok')
-  await openLogPanel(page)
-  await expect(page.locator('.log-panel .log-row', { hasText: 'completed in' })).toHaveCount(1)
+  // And the cue completes by itself (nobody pressed Stop) with a clean last run.
+  await expectRunning(row, false)
+  await selectPress(row)
+  await expect(lastRan(page)).toHaveAttribute('data-failed', 'false')
+  await expect(lastRan(page)).toContainText(/Last played at [\d:]+, and took 1\.\ds\./)
+  await openActivity(page)
+  await expect(logAbout(page, '1 Overture').filter({ hasText: 'completed in' })).toHaveCount(1)
 })
 
-test('a file that is not MIDI says so in the tab, and GO says it played nothing', async () => {
+test('a file that is not MIDI says so under the cue, and GO says it played nothing', async () => {
   const notMidi = path.join(root, 'setlist.mid')
   fs.writeFileSync(notMidi, 'a set list, saved with the wrong name')
-  await app.evaluate(async ({ dialog }, picked) => {
-    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [picked] })
-  }, notMidi)
-
-  await addCueFromMoreMenu(page, 'MIDI File')
-  await page.locator('.inspector-tab', { hasText: /^MIDI File$/ }).click()
-  await page.locator('.inspector-btn', { hasText: 'Browse' }).click()
-  await expect(page.locator('.midi-file-fault'))
+  await addMidiFile(notMidi)
+  // It is chosen all the same, and the cue says why it will not play.
+  await expect(line(page, /This file cannot be played/))
     .toHaveText('This file cannot be played: setlist.mid: this is not a MIDI file: it does not begin with a MIDI header')
+  await expect(line(page, /^A format/)).toHaveCount(0)
 
   await app.evaluate(() => globalThis.__cuerunnerMidiLoopback?.clear())
-  await page.locator('.cue-row', { hasText: 'setlist' }).click()
-  await page.locator('.btn-go').click()
-  await openLogPanel(page)
-  await expect(page.locator('.log-panel .log-row[data-level="error"]', { hasText: 'setlist.mid: this is not a MIDI file' }))
-    .toHaveCount(1)
+  const row = press(page, 'setlist')
+  await selectPress(row)
+  await go(page)
+  await expect(row).toHaveAttribute('data-failed', 'true')
+  await openActivity(page)
+  await expect(logProblems(page).filter({ hasText: 'setlist.mid: this is not a MIDI file' })).toHaveCount(1)
   expect(await received()).toEqual([])
 })
 
-test('a held file goes silent, and STOP lets go of every note the cue struck', async () => {
-  // Two long notes, two beats each: whatever moment the hold and the stop land on, one is down.
-  const drone = path.join(root, 'Drone.mid')
+/** Two long notes, two beats each: whatever moment a hold and a stop land on, one is down. */
+function writeDrone(name: string): string {
+  const file = path.join(root, name)
   const header = chunk('MThd', [0, 0, 0, 1, 0x01, 0xe0])
-  fs.writeFileSync(drone, Uint8Array.from([
+  fs.writeFileSync(file, Uint8Array.from([
     ...header,
     ...track([[0, 0x90, 60, 100], [960, 0x80, 60, 0], [0, 0x90, 67, 100], [960, 0x80, 67, 0]])
   ]))
-  await app.evaluate(async ({ dialog }, picked) => {
-    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [picked] })
-  }, drone)
+  return file
+}
 
-  await addCueFromMoreMenu(page, 'MIDI File')
-  await page.locator('.inspector-tab', { hasText: /^MIDI File$/ }).click()
-  await page.locator('.inspector-btn', { hasText: 'Browse' }).click()
-  await expect(page.locator('.midi-file-summary')).toContainText('2.0s')
-  await field('MIDI Port').locator('select').selectOption(PORT)
-
-  await app.evaluate(() => globalThis.__cuerunnerMidiLoopback?.clear())
-  const row = page.locator('.cue-row', { hasText: 'Drone' })
-  await row.click()
-  // The button rather than Space: the port's select still has the keyboard, and Space there
-  // opens the list instead of going.
-  await page.locator('.btn-go').click()
-  await expect(row).toHaveAttribute('data-state', 'playing')
-  await expect.poll(async () => (await received()).map(message => message.bytes)).toEqual([[0x90, 60, 100]])
-
-  // Held: the note is released, and nothing more is sent while it is held.
-  await row.click()
-  await page.locator('.inspector-tab', { hasText: /^MIDI File$/ }).click()
-  await page.locator('.midi-file-hold', { hasText: 'Pause' }).click()
-  await expect(row).toHaveAttribute('data-state', 'paused')
-  await expect.poll(async () => (await received()).map(message => message.bytes))
-    .toEqual([[0x90, 60, 100], [0x80, 60, 0]])
-  await page.waitForTimeout(1500)
-  expect(await received()).toHaveLength(2)
-
-  // Resumed, it plays on from where it was held — the note it had struck is not struck again
-  // — to the second note, past the place it was held.
-  await page.locator('.midi-file-hold', { hasText: 'Resume' }).click()
-  await expect.poll(async () => (await received()).map(message => message.bytes), { timeout: 5000 })
-    .toContainEqual([0x90, 67, 100])
-  expect((await received()).filter(message => message.bytes[0] === 0x90 && message.bytes[1] === 60)).toHaveLength(1)
-
-  // STOP: the note this cue struck is released and the pedal lifted on its channel.
-  await page.locator('.btn-stop').click()
-  await expect.poll(async () => (await received()).map(message => message.bytes).slice(-2))
-    .toEqual([[0x80, 67, 0], [0xb0, 64, 0]])
+/**
+ * Nothing more reaches the port for a second and a half. The length of the silence is the
+ * thing held here: the file's next note was a second away at most, so a file that was still
+ * playing would have sent it by now.
+ */
+async function staysSilent(): Promise<void> {
   const settled = (await received()).length
   await page.waitForTimeout(1500)
   expect(await received()).toHaveLength(settled)
-  await expect(row).not.toHaveAttribute('data-state', 'playing')
-})
+}
 
-test('a MIDI file dropped on the list becomes a MIDI File cue rather than a refusal', async () => {
-  const icons = page.locator('.cue-row .cue-icon[data-type="midiFile"]')
-  const before = await icons.count()
-  await page.evaluate(() => {
-    const list = document.querySelector('.cue-list-container')
-    if (list === null) throw new Error('no cue list on screen')
-    const data = new DataTransfer()
-    data.items.add(new File([new Uint8Array([0x4d, 0x54, 0x68, 0x64])], 'Click.mid', { type: 'audio/midi' }))
-    list.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }))
-  })
-  await expect(icons).toHaveCount(before + 1)
-  await expect(page.locator('.app-notice')).toHaveCount(0)
-})
-
-test('the show’s PAUSE holds a playing file silent in main, and RESUME plays it on from there', async () => {
-  // The drone's bytes under a name of its own, so its row is told from the drone's.
-  const held = path.join(root, 'Hold.mid')
-  fs.copyFileSync(path.join(root, 'Drone.mid'), held)
-  await app.evaluate(async ({ dialog }, picked) => {
-    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [picked] })
-  }, held)
-  await addCueFromMoreMenu(page, 'MIDI File')
-  await page.locator('.inspector-tab', { hasText: /^MIDI File$/ }).click()
-  await page.locator('.inspector-btn', { hasText: 'Browse' }).click()
-  await expect(page.locator('.midi-file-summary')).toContainText('2.0s')
-  await field('MIDI Port').locator('select').selectOption(PORT)
+test('a held file goes silent, and Stop lets go of every note the cue struck', async () => {
+  await addMidiFile(writeDrone('Drone.mid'))
+  await expect(line(page, /^A format/)).toContainText('2.0s long')
+  await sendToLoopback()
 
   await app.evaluate(() => globalThis.__cuerunnerMidiLoopback?.clear())
-  const row = page.locator('.cue-row', { hasText: 'Hold' })
-  await row.click()
-  await page.locator('.btn-go').click()
-  await expect(row).toHaveAttribute('data-state', 'playing')
-  await expect.poll(async () => (await received()).map(message => message.bytes)).toEqual([[0x90, 60, 100]])
+  const row = press(page, 'Drone')
+  await selectPress(row)
+  await go(page)
+  await expectRunning(row)
+  await expect.poll(sent).toEqual([[0x90, 60, 100]])
+
+  // Held from the cue itself, which says it is playing: the note is released, and nothing
+  // more is sent while it is held. GO moved the selection on, so the cue is picked up again.
+  await selectPress(row)
+  const hold = line(page, /^It is (playing|held)/)
+  await expect(hold).toContainText('It is playing.')
+  await hold.getByRole('button', { name: 'Pause it' }).click()
+  await expect(hold).toContainText('It is held.')
+  await expect.poll(sent).toEqual([[0x90, 60, 100], [0x80, 60, 0]])
+  await staysSilent()
+  expect(await sent()).toHaveLength(2)
+  // Held is not stopped: the press is still live.
+  await expectRunning(row)
+
+  // Resumed, it plays on from where it was held (the note it had struck is not struck again)
+  // to the second note, past the place it was held.
+  await hold.getByRole('button', { name: 'Resume it' }).click()
+  await expect.poll(sent, { timeout: 5000 }).toContainEqual([0x90, 67, 100])
+  expect((await sent()).filter(bytes => bytes[0] === 0x90 && bytes[1] === 60)).toHaveLength(1)
+
+  // Stop: the note this cue struck is released and the pedal lifted on its channel.
+  await stop(page)
+  await expect.poll(async () => (await sent()).slice(-2)).toEqual([[0x80, 67, 0], [0xb0, 64, 0]])
+  await staysSilent()
+  await expectRunning(row, false)
+  await expect(hold).toHaveCount(0)
+})
+
+test('a MIDI file dropped on the running order becomes a MIDI file cue rather than a refusal', async () => {
+  if (await currentPage(page) !== 'Order') await goToPage(page, 'Order')
+  const before = await presses(page).count()
+  await page.evaluate(() => {
+    const order = document.querySelector('.rd-order')
+    if (order === null) throw new Error('no running order on screen')
+    const data = new DataTransfer()
+    data.items.add(new File([new Uint8Array([0x4d, 0x54, 0x68, 0x64])], 'Click.mid', { type: 'audio/midi' }))
+    data.items.add(new File(['minutes of the production meeting'], 'Minutes.docx'))
+    order.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }))
+  })
+  // One cue for the MIDI file, which the panel is now on, and none for the other.
+  await expect(presses(page)).toHaveCount(before + 1)
+  await expect(cuePanel(page)).toHaveAttribute('data-type', 'midiFile')
+  // What the notice turns away is the file that is neither sound nor MIDI, by name.
+  await expect(notice(page, 'failure')).toContainText('Minutes.docx')
+  await expect(notice(page, 'failure')).not.toContainText('Click.mid')
+})
+
+test('the show’s Pause holds a playing file silent in main, and Resume plays it on from there', async () => {
+  // The drone's bytes under a name of its own, so its row is told from the drone's.
+  await addMidiFile(writeDrone('Hold.mid'))
+  await expect(line(page, /^A format/)).toContainText('2.0s long')
+  await sendToLoopback()
+
+  await app.evaluate(() => globalThis.__cuerunnerMidiLoopback?.clear())
+  const row = press(page, 'Hold')
+  await selectPress(row)
+  await go(page)
+  await expectRunning(row)
+  await expect.poll(sent).toEqual([[0x90, 60, 100]])
 
   // The whole show held: the file is held where it plays, its note released, and nothing more
   // goes out for longer than the file had left to its next note.
-  await page.locator('.btn-pause').click()
-  await expect(row).toHaveAttribute('data-state', 'paused')
-  await expect.poll(async () => (await received()).map(message => message.bytes))
-    .toEqual([[0x90, 60, 100], [0x80, 60, 0]])
-  await page.waitForTimeout(1500)
-  expect(await received()).toHaveLength(2)
+  await pause(page)
+  await expect(pauseButton(page)).toHaveAttribute('data-held', 'true')
+  await expect.poll(sent).toEqual([[0x90, 60, 100], [0x80, 60, 0]])
+  await staysSilent()
+  // The cue says it is held, and that it is the show's hold: its own Resume is not offered.
+  await selectPress(row)
+  await expect(line(page, /^It is held/).getByRole('button', { name: 'Resume it' })).toBeDisabled()
 
   // Let go: it plays on from where it was held, to its second note and its end, and completes.
-  await page.locator('.btn-pause').click()
-  await expect.poll(async () => (await received()).map(message => message.bytes), { timeout: 5000 })
+  await pause(page)
+  await expect.poll(sent, { timeout: 5000 })
     .toEqual([[0x90, 60, 100], [0x80, 60, 0], [0x90, 67, 100], [0x80, 67, 0], [0xb0, 64, 0]])
-  await expect(row).not.toHaveAttribute('data-state', /playing|paused/)
+  await expectRunning(row, false)
 })

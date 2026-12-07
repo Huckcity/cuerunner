@@ -1,11 +1,16 @@
-// The show monitor: which services are listening, what is on stage, and the OSC that
-// reaches the app. Everything here is the part of a show that is not the cue stack.
-import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
+// What a show is connected to, and what reaches it: the Activity page says which connections
+// are up, which need a look and what came in, and a quit that is cancelled takes none of it
+// down. Everything here is the part of a show that is not the cue stack.
+import { test, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { createSocket } from 'dgram'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
-import { closeApp, launchApp, openFromRecent, oscPortOfItsOwn, sendOsc } from './helpers'
+import { closeApp, launchApp, sendOsc } from './helpers'
+import {
+  addCue, closeSheet, connectionSwitch, currentPage, go, logAbout, logLine, logLines, notice, openActivity, openFromRecent,
+  openSettings, openSetup, oscPortOfItsOwn, settingsRow, sheet, showName, typeWord, unsavedDot
+} from './window'
 
 let app: ElectronApplication
 let page: Page
@@ -19,183 +24,194 @@ test.afterEach(async () => {
   await closeApp(app)
 })
 
-function monitor(page: Page) {
-  return page.locator('.monitor-panel')
+/** The Activity page: what needs a look, what is connected, and under them what happened. */
+function activity(page: Page): Locator {
+  return page.locator('.rd-page[data-page="activity"]')
 }
 
-function service(page: Page, label: string) {
-  return monitor(page).locator('.monitor-service', { hasText: label })
+/**
+ * A connection's row on the Activity page, by the name the page gives it. One that is up reads
+ * its name and how it stands ("Remote control (OSC)" over "Listening on port 53000."); one that
+ * is not says so in a sentence ("Remote control (OSC) is having trouble.") with why under it.
+ */
+function connection(page: Page, name: string): Locator {
+  return activity(page).locator('.rd-row')
+    // An alarm raised by a connection is a row of its own, with a Dismiss, and is not how it stands.
+    .filter({ hasText: new RegExp(`^${name.replace(/[()]/g, '\\$&')}`), hasNot: page.getByTitle('Dismiss') })
 }
 
-// A port another socket already holds is EADDRINUSE on POSIX and EACCES on Windows
-// (WSAEACCES is what a Windows bind reports for the same clash). It is one fact either
-// way, and the assertion is about the app reporting it, not about the platform it was
-// written on.
-const PORT_IN_USE = /EADDRINUSE|EACCES/
-
-async function openMonitor(page: Page): Promise<void> {
-  await page.locator('.btn-monitor').click()
-  await expect(monitor(page)).toBeVisible()
+/** Whether a connection's row says it is up, or says it needs a look: the two a connection that was asked for can be. */
+async function upOrSaysWhy(row: Locator, name: string): Promise<'up' | 'trouble'> {
+  await expect(row).toHaveCount(1)
+  const said = (await row.innerText()).trim()
+  if (/is having trouble\.|has stopped working\./.test(said)) {
+    // A connection that could not come up says why under its name, and offers to try again.
+    await expect(row.locator('small')).not.toHaveText('')
+    await expect(row.getByRole('button', { name: 'Try again' })).toBeVisible()
+    return 'trouble'
+  }
+  expect(said.startsWith(name), `${name} is neither up nor in trouble: ${said}`).toBe(true)
+  return 'up'
 }
 
-async function openShowSettings(page: Page, tab: 'Network' | 'MIDI' = 'Network') {
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu [data-action="settings"]').click()
-  const dialog = page.getByRole('dialog', { name: 'Settings' })
-  await dialog.getByRole('button', { name: tab, exact: true }).click()
-  return dialog
-}
+test('Activity is one page: the connections that are up, and under them what happened', async () => {
+  await openActivity(page)
 
-test('the monitor opens on the running services, and closes the log', async () => {
-  await expect(monitor(page)).toHaveCount(0)
-
-  // The two panels share the bottom of the window, so opening one closes the other.
-  await page.locator('.btn-log').click()
-  await expect(page.locator('.log-panel')).toBeVisible()
-
-  await openMonitor(page)
-  await expect(page.locator('.log-panel')).toHaveCount(0)
-  await expect(page.locator('.btn-monitor')).toHaveAttribute('data-active', 'true')
-
-  // OSC input comes up on its default port with no workspace loaded at all. The port is the
-  // show's alone, so on a machine where something else already holds 53000 — another app in a
-  // parallel run, a QLab — it is refused and says so, on that same port; either way it is up.
-  const osc = service(page, 'OSC input')
+  // Remote control comes up on its default port with no show loaded at all. The port is the
+  // show's alone, so on a machine where something else already holds 53000 (another app in a
+  // parallel run, a QLab) it is refused and says so, on that same port; either way it is said.
+  const osc = connection(page, 'Remote control (OSC)')
   await expect(osc).toContainText('53000')
-  await expect(osc).toHaveAttribute('data-state', /^(running|degraded)$/)
-  if ((await osc.getAttribute('data-state')) === 'degraded') await expect(osc).toContainText(PORT_IN_USE)
+  if (await upOrSaysWhy(osc, 'Remote control (OSC)') === 'up') await expect(osc.locator('small')).toHaveText('Listening on port 53000.')
+  else await expect(osc.locator('small')).toContainText('Port 53000 is in use by another program')
 
-  await page.locator('.btn-monitor').click()
-  await expect(monitor(page)).toHaveCount(0)
+  // The session's history is the foot of the same page: there is nothing to open over it and
+  // nothing it closes.
+  await expect(activity(page).locator('.rd-ac-log')).toBeVisible()
+  await expect(activity(page).getByRole('textbox', { name: 'Find in what happened' })).toBeVisible()
+
+  // What is switched off is counted, not listed, and the count goes to where it is switched on.
+  await expect(connection(page, 'MIDI in')).toHaveCount(0)
+  await activity(page).getByRole('button', { name: /^\d+ (more|connections?) (is|are) switched off$/ }).click()
+  expect(await currentPage(page)).toBe('Settings')
+  await expect(connectionSwitch(page, 'MIDI')).toHaveAttribute('aria-checked', 'false')
 })
 
 test('OSC sent to the app reaches the log, beside what the cues did', async () => {
   const port = await oscPortOfItsOwn(page)
+  await addCue(page, 'Wait')
+  await go(page)
   await sendOsc(port, '/show/go', 1, 'walk-in')
 
-  // What came in is history, and the log is the session's one history.
-  await page.locator('.btn-log').click()
-  const event = page.locator('.log-panel .log-event[data-kind="osc"]').first()
-  await expect(event).toContainText('/show/go')
+  // What came in is history, and the log is the session's one history: the address, who sent
+  // it and what it carried, under the name of the connection it came in on.
+  await openActivity(page)
+  const event = logAbout(page, 'Remote control').filter({ hasText: '/show/go' })
+  await expect(event).toHaveCount(1)
   await expect(event).toContainText('127.0.0.1')
   await expect(event).toContainText('walk-in')
+  // The cue that ran is in the same list.
+  await expect(logAbout(page, /Wait/).first()).toBeVisible()
 })
 
 test('moving the OSC port rebinds the listener in place', async () => {
-  // Somewhere nothing else in the run is listening, so this does not race the default.
-  const port = 43000 + Math.floor(Math.random() * 5000)
-
-  const dialog = await openShowSettings(page)
-  const field = dialog.locator('#settings-osc-port')
-  await field.fill(String(port))
-  await field.blur()
-  // The dialog reports the service's own state, so the rebind is visible on the screen
-  // that asked for it.
-  await expect(dialog.locator('.settings-service[data-service="osc-in"]')).toContainText(String(port))
-  await dialog.getByRole('button', { name: 'Close' }).click()
+  // Somewhere nothing else in the run is listening, so this does not race the default. The
+  // set-up reports the connection's own state, so the rebind is said on the sheet that asked
+  // for it (`oscPortOfItsOwn` waits for exactly that) and on the row it was opened from.
+  const port = await oscPortOfItsOwn(page)
+  await openSettings(page)
+  await expect(settingsRow(page, 'Remote control')).toContainText(`Remote control is on, listening on port ${port}`)
 
   await sendOsc(port, '/show/port-check')
-  await page.locator('.btn-log').click()
-  await expect(page.locator('.log-panel .log-event[data-kind="osc"]').first())
-    .toContainText('/show/port-check')
+  await openActivity(page)
+  await expect(connection(page, 'Remote control (OSC)').locator('small')).toHaveText(`Listening on port ${port}.`)
+  await expect(logAbout(page, 'Remote control').filter({ hasText: '/show/port-check' })).toHaveCount(1)
 })
 
-test('enabling MIDI input starts the service and reports what it found', async () => {
-  const dialog = await openShowSettings(page, 'MIDI')
-  await dialog.locator('#settings-midi-in').check()
+test('switching MIDI on starts the connection and reports what it found', async () => {
+  await openSettings(page)
+  const midi = connectionSwitch(page, 'MIDI')
+  await expect(midi).toHaveAttribute('aria-checked', 'false')
+  await midi.click()
+  // Switching it on opens its set-up, which is where the port to listen on is chosen, and the
+  // first line there is how the connection stands.
+  const setup = sheet(page, 'MIDI')
+  await expect(setup).toBeVisible()
+  await expect(setup.locator('.rd-st-standing')).toHaveAttribute('data-level', /^(ok|look|broken)$/)
+  await closeSheet(setup)
+  await expect(midi).toHaveAttribute('aria-checked', 'true')
 
-  // A test machine with no MIDI inputs has a service that says so rather than one that
-  // pretends to listen; a machine that has them reports running. Either way it is no
-  // longer stopped, which is what enabling the checkbox asked for.
-  const state = dialog.locator('.settings-service[data-service="midi-in"]')
-  await expect(state).toHaveAttribute('data-state', /^(running|degraded)$/)
-  await dialog.getByRole('button', { name: 'Close' }).click()
+  // A test machine with no MIDI inputs has a connection that says so rather than one that
+  // pretends to listen; a machine that has them reports listening. Either way it is no longer
+  // off, which is what the switch asked for, and the row it is on says which.
+  await expect(settingsRow(page, /^MIDI is /)).toContainText('MIDI is on')
 
-  await openMonitor(page)
-  await expect(service(page, 'MIDI input')).toHaveAttribute('data-state', /^(running|degraded)$/)
+  await openActivity(page)
+  await upOrSaysWhy(connection(page, 'MIDI in'), 'MIDI in')
 })
 
-test('a port another program holds is reported instead of swallowed', async () => {  // Hold the port the way another app on the machine would: without SO_REUSEADDR, so
-  // the app's bind is the one that fails.
+test('a port another program holds is reported instead of swallowed', async () => {
+  // Hold the port the way another app on the machine would: without SO_REUSEADDR, so the
+  // app's bind is the one that fails.
   const squatter = createSocket('udp4')
   const port = 48000 + Math.floor(Math.random() * 5000)
   await new Promise<void>(resolve => squatter.bind(port, '0.0.0.0', resolve))
 
   try {
-    const dialog = await openShowSettings(page)
-    const field = dialog.locator('#settings-osc-port')
-    await field.fill(String(port))
-    await field.blur()
+    const remote = await openSetup(page, 'Remote control')
+    await typeWord(remote.locator('.rd-row').filter({ hasText: 'Other gear sends OSC to' }).locator('.rd-tok').last(), port)
+    const standing = remote.locator('.rd-st-standing')
+    await expect(standing).toHaveAttribute('data-level', 'look')
+    await expect(standing).toContainText(`Port ${port} is in use by another program`)
+    await closeSheet(remote)
 
-    const state = dialog.locator('.settings-service[data-service="osc-in"]')
-    await expect(state).toHaveAttribute('data-state', 'degraded')
-    await expect(state).toContainText(PORT_IN_USE)
-    await dialog.getByRole('button', { name: 'Close' }).click()
-
-    // A port that is refused is the service's status, said where the services are and once in
-    // the log — and not an alarm: another show holding a port is not the stage going wrong, and
-    // several shows started on one machine at once must not each raise one.
-    await openMonitor(page)
-    await expect(service(page, 'OSC input')).toHaveAttribute('data-state', 'degraded')
-    await expect(service(page, 'OSC input')).toContainText(String(port))
-    // (The move itself is noted — "port changed: 53000 → …" — which is not the refusal.)
-    await expect(monitor(page).locator('.monitor-alert', { hasText: /in use|EADDRINUSE|EACCES/ })).toHaveCount(0)
-    await page.locator('.btn-log').click()
-    await expect(page.locator('.log-panel .log-row[data-level="info"]', { hasText: new RegExp(`OSC input: port ${port} .*(EADDRINUSE|EACCES)`) })).toHaveCount(1)
-    await expect(page.locator('.transport-bar .alert-chip', { hasText: /in use|EADDRINUSE|EACCES/ })).toHaveCount(0)
+    // A port that is refused is the connection's status, said where the connections are and
+    // once in the log, and not an alarm: another show holding a port is not the stage going
+    // wrong, and several shows started on one machine at once must not each raise one.
+    await openActivity(page)
+    const osc = connection(page, 'Remote control (OSC)')
+    await expect(osc).toContainText('Remote control (OSC) is having trouble.')
+    await expect(osc).toContainText(`Port ${port} is in use by another program`)
+    // (The move itself is noted, "port changed: 53000 → …", which is not the refusal.)
+    const alarms = activity(page).locator('.rd-row').filter({ has: page.getByTitle('Dismiss') })
+    await expect(alarms.filter({ hasText: /in use|EADDRINUSE|EACCES/ })).toHaveCount(0)
+    await expect(logLine(page, new RegExp(`port ${port} is in use .*\\((EADDRINUSE|EACCES)\\)`))).toHaveCount(1)
+    await expect(notice(page)).toHaveCount(0)
   } finally {
     squatter.close()
   }
 })
 
-test('enabling network presence starts the service and reports what it found', async () => {
-  const dialog = await openShowSettings(page)
-  await dialog.locator('#settings-presence').check()
+test('switching the network watch on starts it and reports what it found', async () => {
+  await openSettings(page)
+  const watch = connectionSwitch(page, 'Network watch')
+  await expect(watch).toHaveAttribute('aria-checked', 'false')
+  await watch.click()
+  await expect(watch).toHaveAttribute('aria-checked', 'true')
 
-  // A runner with no mDNS responder and a runner with one both end up somewhere
-  // useful: browsing, or saying why it cannot. Stopped is the only wrong answer.
-  const state = dialog.locator('.settings-service[data-service="presence"]')
-  await expect(state).toHaveAttribute('data-state', /^(running|degraded)$/)
-  await dialog.getByRole('button', { name: 'Close' }).click()
-
-  await openMonitor(page)
-  await expect(service(page, 'Network devices')).toHaveAttribute('data-state', /^(running|degraded)$/)
+  // A runner with no mDNS responder and a runner with one both end up somewhere useful:
+  // browsing, or saying why it cannot. Off is the only wrong answer.
+  await openActivity(page)
+  await upOrSaysWhy(connection(page, 'Network watch'), 'Network watch')
 })
 
-test('services coming and going stay in the monitor, out of the log', async () => {
+test('connections coming and going are said where they stand, and are not lines of the log', async () => {
   // A port of its own: 53000 is refused where another app in the run holds it, and a refusal
-  // is an alarm, which belongs in the log. Moving the port is a service going and coming.
-  await oscPortOfItsOwn(page)
-  await openMonitor(page)
-  await expect(service(page, 'OSC input')).toHaveAttribute('data-state', 'running')
+  // is written down once. Moving the port is a connection going and coming.
+  const port = await oscPortOfItsOwn(page)
+  await openActivity(page)
+  await expect(connection(page, 'Remote control (OSC)').locator('small')).toHaveText(`Listening on port ${port}.`)
 
-  await page.locator('.btn-log').click()
-  await expect(page.locator('.log-panel')).toBeVisible()
-  await expect(page.locator('.log-panel .log-event[data-kind="service"]')).toHaveCount(0)
+  // Something arrives, so the log is known to be showing what comes in from outside; the
+  // listener that stopped and started to hear it is not in it.
+  await sendOsc(port, '/show/heard')
+  await expect(logAbout(page, 'Remote control').filter({ hasText: '/show/heard' })).toHaveCount(1)
+  await expect(logLines(page).filter({ hasText: /(OSC input|Remote control) (stopped|starting|running)|listening on port|binding / })).toHaveCount(0)
 })
 
-test('a cancelled quit leaves the show services listening', async () => {
+test('a cancelled quit leaves the show’s connections listening', async () => {
   const port = await oscPortOfItsOwn(page)
 
-  // Something to lose, so the quit has to ask before it goes: the prompt is the OS's
-  // own, and the answer here is Cancel.
-  await page.locator('.toolbar-cue-btn', { hasText: 'Wait' }).click()
+  // Something to lose, so the quit has to ask before it goes: the prompt is the OS's own, and
+  // the answer here is Cancel.
+  await addCue(page, 'Wait')
+  await expect(unsavedDot(page)).toBeVisible()
   await app.evaluate(({ dialog }) => {
     dialog.showMessageBox = (async () => ({ response: 2, checkboxChecked: false })) as typeof dialog.showMessageBox
   })
 
-  // File → Exit is `app.quit()`: `before-quit` fires, then the window is asked to close,
-  // and the operator's Cancel aborts the quit from there.
+  // File → Exit is `app.quit()`: `before-quit` fires, then the window is asked to close, and
+  // the operator's Cancel aborts the quit from there.
   await app.evaluate(({ app }) => app.quit())
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length))
     .toBe(1)
 
-  // The listener is really bound and really heard: a datagram sent now reaches the log,
-  // which it cannot do if the cancelled quit took the show services with it.
+  // The listener is really bound and really heard: a datagram sent now reaches the log, which
+  // it cannot do if the cancelled quit took the show's connections with it.
   await sendOsc(port, '/show/after-cancel')
-  await page.locator('.btn-log').click()
-  await expect(page.locator('.log-panel .log-event[data-kind="osc"]').first())
-    .toContainText('/show/after-cancel')
+  await openActivity(page)
+  await expect(logAbout(page, 'Remote control').filter({ hasText: '/show/after-cancel' })).toHaveCount(1)
+  await expect(connection(page, 'Remote control (OSC)').locator('small')).toHaveText(`Listening on port ${port}.`)
 })
 
 /**
@@ -300,7 +316,7 @@ async function openSavedShow(dir: string, name: string): Promise<string> {
     cues: []
   }, null, 2)}\n`)
   await openFromRecent(page, userDataDir, file)
-  await expect(page.locator('.workspace-name')).toContainText(name)
+  await expect(showName(page)).toContainText(name)
   return file
 }
 
@@ -311,8 +327,8 @@ test('a quit answered Don’t Save closes the window and leaves the file alone',
     const onDisk = fs.readFileSync(file, 'utf-8')
 
     // An edit, so the close has something to ask about, and the answer is Don't Save.
-    await page.locator('.toolbar-cue-btn', { hasText: 'Wait' }).click()
-    await expect(page.locator('.workspace-name')).toContainText('●')
+    await addCue(page, 'Wait')
+    await expect(unsavedDot(page)).toBeVisible()
     await app.evaluate(({ dialog }) => {
       dialog.showMessageBox = (async () => ({ response: 1, checkboxChecked: false })) as typeof dialog.showMessageBox
     })
@@ -337,8 +353,8 @@ test('a quit answered Save writes the show through the dialog and then closes', 
     // A session nobody has saved yet, so the Save the operator answers with has to ask
     // where to put the show: the dialog is stubbed to answer with a file in this test's
     // own directory, which is where the app then writes it.
-    await page.locator('.toolbar-cue-btn', { hasText: 'Wait' }).click()
-    await expect(page.locator('.workspace-name')).toContainText('●')
+    await addCue(page, 'Wait')
+    await expect(unsavedDot(page)).toBeVisible()
 
     const file = path.join(dir, 'Quitting Show.cuerunner')
     await app.evaluate(({ dialog }, target) => {

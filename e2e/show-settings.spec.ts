@@ -1,23 +1,18 @@
-// Show Settings: the desk the show drives, the strips and who is patched to them, the
-// ensembles that group the cast, and the mic plot. It is opened from the menu rather than
-// from the Scenes view, so that is where the dialog is asserted from; the Scenes view only
-// runs what this sets up (`scenes-view.spec.ts`).
+// The show's own set-up, on the Mics page: the desk the mics are sent to, how many of its
+// inputs and DCAs the show uses, who wears each mic, and the groups that go on together. The
+// desk is one sentence over the grid and one sheet behind it; the scenes the grid holds are
+// `scenes-view.spec.ts`, and who wears which pack is the Packs page (`mic-plot.spec.ts`).
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
+import { buildDeskShow, closeApp, freePort, launchApp, listenOsc, liveRack, pointDeskAtOsc } from './helpers'
 import {
-  buildDeskShow,
-  buildEnsembleFromBox,
-  closeApp,
-  editScenes,
-  freePort,
-  launchApp,
-  listenOsc,
-  liveRack,
-  openLogPanel,
-  openScenesView,
-  openShowSettings,
-  pickFromBox,
-  pointDeskAtOsc
-} from './helpers'
+  addGroup, addScene, allOff, chooseDesk, dcaInList, dcaList, dcaWord, deskHolds, deskSentence, expectOnNow,
+  groupRow, inputsSentence, micNames, micSwitch, micsListed, micsNote, micsPage, nameMics, openCast, openDesk,
+  openGroup, putSceneInShow, sceneHead, sendScene, setMic, sheetRow, showEveryMic
+} from './mics'
+import {
+  chooseWord, closeSheet, currentPage, go, goToPage, logAbout, logLines, openActivity, openFileMenu, openWord,
+  sheet, typeWord, word, wordEditor
+} from './window'
 
 let app: ElectronApplication
 let page: Page
@@ -30,216 +25,320 @@ test.afterEach(async () => {
   await closeApp(app)
 })
 
-test('the Cuerunner menu opens Show Settings on its Channels tab', async () => {
-  // The application menu carries the same item, but it is Electron's own menu bar and
-  // not part of the page; only the window's Cuerunner ▾ menu can be driven from here.
-  await page.locator('.toolbar-brand').click()
-  const item = page.locator('.file-menu [data-action="show-settings"]')
-  await expect(item).toBeVisible()
-  await expect(item).toContainText('Show Settings')
-  await item.click()
+/** Two frames of the window: long enough for an edit to be drawn, and for a send it caused to have left. */
+async function drawn(): Promise<void> {
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+}
 
-  const dialog = page.getByRole('dialog', { name: 'Show Settings' })
-  await expect(dialog).toBeVisible()
-  await expect(dialog.locator('.show-settings-tab')).toHaveCount(3)
-  // A show is set up starting from the console, so that is the tab the dialog lands on —
-  // and the console is counted for already: twelve DCAs, one per strip.
-  await expect(dialog.locator('.show-settings-tab', { hasText: 'Channels' }))
-    .toHaveAttribute('data-active', 'true')
-  await expect(dialog.locator('.dca-count-select')).toHaveValue('12')
-  await expect(dialog.locator('.dca-row')).toHaveCount(12)
+test('the Mics page is where a show’s mics, its cast and its desk are set up', async () => {
+  // The show's set-up is a page of the window and not a dialog behind the file menu: the
+  // menu behind the mark has no entry for it.
+  const menu = await openFileMenu(page)
+  await expect(menu.locator('button[data-action="new"]')).toBeVisible()
+  await expect(menu.locator('button[data-action="show-settings"]')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+
+  // The application menu still carries the item, and it lands on the page.
+  await app.evaluate(({ Menu, BrowserWindow }) => {
+    Menu.getApplicationMenu()
+      ?.getMenuItemById('file-show-settings')
+      ?.click(undefined, BrowserWindow.getAllWindows()[0])
+  })
+  await expect.poll(() => currentPage(page)).toBe('Mics')
+
+  // A show is set up starting from who has a mic, so on a new show that is all the page asks.
+  await expect(micsPage(page).getByRole('heading', { name: 'Who has a mic?' })).toBeVisible()
+  await expect(micNames(page)).toHaveCount(0)
+  await nameMics(page, ['Narrator'])
+
+  // The first name makes the page: the mic is a row, the desk is a sentence over it, and the
+  // desk is counted for already, twelve inputs of which one has somebody on it.
+  expect(await micsListed(page)).toEqual(['Narrator'])
+  await expect(deskSentence(page)).toHaveText('Mics are sent to a desk that takes OSC at this computer.')
+  await expect(inputsSentence(page)).toContainText('Mics take the first 12 inputs on the desk.')
+  await expect(micsPage(page).getByRole('button', { name: 'Show the 11 nobody is on' })).toBeVisible()
+
+  // The cast is behind the head of the names. Someone new is given the first mic nobody is
+  // on, and naming them is what the grid then calls that mic.
+  const cast = await openCast(page)
+  const someone = cast.getByRole('textbox', { name: 'Someone new', exact: true })
+  await someone.fill('Ruth')
+  await someone.press('Enter')
+  await expect(cast.locator('.rd-row')).toHaveCount(1)
+  await expect(cast.locator('.rd-row .rd-row-say')).toHaveText('Ruth wears mic 2.')
+  await closeSheet(cast)
+  expect(await micsListed(page)).toEqual(['Narrator', 'Ruth'])
 })
 
-test('the desk connection is one place, read back as the addresses it will send', async () => {
-  await openShowSettings(page)
-  const dialog = page.locator('.show-settings-dialog')
+test('the desk is one sentence and one sheet, read back as the address it will send', async () => {
+  await nameMics(page, ['Narrator'])
 
   // Where the desk is the one thing about a show the app cannot know, so a new show points
-  // at the local machine, on the port and the pattern most desks take.
-  await expect(dialog.locator('.desk-kind')).toHaveValue('osc')
-  await expect(dialog.locator('.desk-host')).toHaveValue('127.0.0.1')
-  await expect(dialog.locator('.desk-port')).toHaveValue('8000')
-  await expect(dialog.locator('.desk-address')).toHaveValue('/dca/{n}/on')
-  await expect(dialog.locator('.desk-preview')).toContainText('/dca/1/on')
-  await expect(dialog.locator('.desk-preview')).toContainText('/dca/12/on')
+  // at this computer, on the port and the pattern most desks take.
+  await expect(deskSentence(page)).toHaveText('Mics are sent to a desk that takes OSC at this computer.')
+  let desk = await openDesk(page)
+  await expect(desk.getByRole('heading', { name: 'The desk' })).toBeVisible()
+  await expect(sheetRow(desk, 'It listens for OSC')).toHaveText('It listens for OSC on port 8000.')
+  await expect(sheetRow(desk, 'A mic is switched at').locator('.rd-tok')).toHaveText('/dca/{n}/on')
+  await expect(sheetRow(desk, 'A mic is switched at').locator('small'))
+    .toHaveText('Mic 1 goes on with /dca/1/on 1 and off with /dca/1/on 0.')
+  await closeSheet(desk)
 
-  // Moving the desk is typing over three fields, and the read-back is the addresses the
-  // show will actually be sent: the pattern is what a DCA's number is turned into.
+  // Moving the desk is typing over three words: its address in the sentence, its port and
+  // its pattern in the sheet. The read-back is the address the show will actually be sent to:
+  // the pattern is what a mic's number is turned into.
   const port = freePort()
-  await dialog.locator('.desk-host').fill('10.0.0.7')
-  await dialog.locator('.desk-host').blur()
-  await dialog.locator('.desk-port').fill(String(port))
-  await dialog.locator('.desk-port').blur()
-  await dialog.locator('.desk-address').fill('/mixer/dca/{n}')
-  await dialog.locator('.desk-address').blur()
+  await typeWord(word(deskSentence(page), 'this computer'), '10.0.0.7')
+  await expect(deskSentence(page)).toHaveText('Mics are sent to a desk that takes OSC at 10.0.0.7.')
 
-  await expect(dialog.locator('.desk-host')).toHaveValue('10.0.0.7')
-  await expect(dialog.locator('.desk-port')).toHaveValue(String(port))
-  await expect(dialog.locator('.desk-address')).toHaveValue('/mixer/dca/{n}')
-  await expect(dialog.locator('.desk-preview')).toContainText('/mixer/dca/1')
-  await expect(dialog.locator('.desk-preview')).toContainText('/mixer/dca/12')
+  desk = await openDesk(page)
+  await typeWord(word(desk, '8000'), port)
+  await expect(sheetRow(desk, 'It listens for OSC')).toHaveText(`It listens for OSC on port ${port}.`)
+  await typeWord(word(desk, '/dca/{n}/on'), '/mixer/dca/{n}')
+  await expect(sheetRow(desk, 'A mic is switched at').locator('small'))
+    .toHaveText('Mic 1 goes on with /mixer/dca/1 1 and off with /mixer/dca/1 0.')
+  // A pattern with no place for the number has it put on the end.
+  await typeWord(word(desk, '/mixer/dca/{n}'), '/mute')
+  await expect(sheetRow(desk, 'A mic is switched at').locator('small'))
+    .toHaveText('Mic 1 goes on with /mute/1 1 and off with /mute/1 0.')
+
+  // An address nobody typed is a desk nobody can reach, and the sentence says that.
+  await closeSheet(desk)
+  const address = word(deskSentence(page), '10.0.0.7')
+  const editor = await openWord(address)
+  await editor.locator('input').fill('')
+  await editor.locator('input').press('Enter')
+  await expect(deskSentence(page)).toHaveText('Mics are sent to a desk that takes OSC at an address not typed yet.')
 })
 
-test('the DCA count resizes the faders, and a strip is a name and a number', async () => {
-  await openShowSettings(page)
-  const dialog = page.locator('.show-settings-dialog')
+test('the DCA count is how many mics a scene can hold, and takes nobody’s mic away', async () => {
+  await nameMics(page, ['Anna', 'Ben', 'Cal'])
+  await addScene(page)
 
-  // Twelve strips and twelve faders, from the defaults. A strip drives nothing by itself:
-  // which fader it rides is the scene's decision, so the row says what it is — a number
-  // and a name — and nothing on this tab is a routing: what a row holds is asserted rather
-  // than a class the product used to write, because a control that came back under another
-  // name would pass that.
-  await expect(dialog.locator('.channel-row')).toHaveCount(12)
-  await expect(dialog.locator('.channel-row select')).toHaveCount(0)
-  await expect(dialog.locator('.dca-row').first().locator('.dca-carrying'))
-    .toHaveText('nothing is placed on it yet')
+  // A desk that takes OSC is only told on and off, so there are no DCAs to count: its sheet
+  // has no such part.
+  let desk = await openDesk(page)
+  await expect(desk.getByRole('heading', { name: 'DCAs' })).toHaveCount(0)
+  await closeSheet(desk)
 
-  // A desk with two faders gets two rows. The strips stay: a fader cut drops nobody's
-  // strip, and the scenes' rows for the places that went go with them.
-  await dialog.locator('.dca-count-select').selectOption('2')
-  await expect(dialog.locator('.dca-row')).toHaveCount(2)
-  await expect(dialog.locator('.channel-row')).toHaveCount(12)
-  await expect(dialog.locator('.channel-row').first().locator('.channel-number')).toHaveText('1')
+  // An SQ on the network is told which DCA each mic is on. It is given its own eight when it
+  // is chosen, of the twelve a new show sets aside.
+  await chooseDesk(page, 'Allen & Heath SQ')
+  desk = await openDesk(page)
+  await expect(desk.getByRole('heading', { name: 'Allen & Heath SQ' })).toBeVisible()
+  await expect(desk.getByRole('heading', { name: 'DCAs' })).toBeVisible()
+  const count = sheetRow(desk, 'Mics are put on')
+  await expect(count).toContainText('Mics are put on 8 of its DCAs.')
+
+  // A show that uses two of them says so, and is offered no more than the desk has.
+  const editor = await openWord(count.locator('.rd-tok'))
+  await expect(editor.locator('.rd-mx-nums button')).toHaveText(['0', '1', '2', '3', '4', '5', '6', '7', '8'])
+  await editor.getByRole('button', { name: '2 DCAs', exact: true }).click()
+  await expect(count).toContainText('Mics are put on 2 of its DCAs.')
+  await closeSheet(desk)
+
+  // The mics stay: fewer DCAs drops nobody's mic.
+  expect(await micsListed(page)).toEqual(['Anna', 'Ben', 'Cal'])
+  await expect(inputsSentence(page)).toContainText('Mics take the first 12 inputs on the desk.')
+
+  // A DCA holds one thing, so a scene on this show holds two mics. Each is put on the next
+  // DCA nothing is on, and the third is refused in words rather than put somewhere unsent.
+  await setMic(page, 'Anna', 'Scene 1', true)
+  await setMic(page, 'Ben', 'Scene 1', true)
+  await expect(dcaWord(page, 'Anna', 'Scene 1')).toHaveText('DCA 1')
+  await expect(dcaWord(page, 'Ben', 'Scene 1')).toHaveText('DCA 2')
+  await micSwitch(page, 'Cal', 'Scene 1').click()
+  await expect(micsNote(page)).toContainText('Scene 1 already uses all 2 DCAs. Mics that go on together can share one as a group.')
+  await expect(micSwitch(page, 'Cal', 'Scene 1')).not.toBeChecked()
 })
 
-test('the channel count sizes the console, and a show set up too large is corrected in one move', async () => {
-  await openShowSettings(page)
-  const dialog = page.locator('.show-settings-dialog')
+test('the input count sizes the show’s mics, and a show set up too large is corrected in one move', async () => {
+  await nameMics(page, ['Narrator'])
 
-  // The show's own set, as the control reads it.
-  await expect(dialog.locator('.channel-count-select')).toHaveValue('12')
-  await expect(dialog.locator('.channel-row')).toHaveCount(12)
+  // The show's own set, as the sentence under the grid reads it: twelve inputs, of which the
+  // grid shows the one somebody is on until it is asked for the rest.
+  await expect(inputsSentence(page)).toContainText('Mics take the first 12 inputs on the desk.')
+  await expect(micNames(page)).toHaveCount(1)
+  await showEveryMic(page)
+  await expect(micNames(page)).toHaveCount(12)
 
-  // Growing the console is one press rather than a + Channel per strip: the dial appends,
-  // and what was there keeps its number, its name and its place.
-  await dialog.locator('.channel-count-select').selectOption('14')
-  await expect(dialog.locator('.channel-row')).toHaveCount(14)
-  await expect(dialog.locator('.channel-row').nth(13).locator('.channel-number')).toHaveText('14')
+  // Growing the show is one number typed rather than a name per mic: the inputs are added
+  // after the last, and what was there keeps its number, its name and its place.
+  await typeWord(word(inputsSentence(page), '12'), 14)
+  await expect(inputsSentence(page)).toContainText('Mics take the first 14 inputs on the desk.')
+  await expect(micNames(page)).toHaveCount(14)
+  expect((await micsListed(page)).slice(0, 2)).toEqual(['Narrator', 'Mic 2'])
+  await expect(micsPage(page).locator('.rd-mx-who:has(input[data-mic]) .rd-mx-n').last()).toHaveText('14')
 
-  // And back: a mis-sized show is one press from the right size, rather than a ✕ per
-  // strip. The row is still a number, a name and a remove — the per-channel fader select
-  // stays absent, because which fader a strip rides is the scene's decision.
-  await dialog.locator('.channel-count-select').selectOption('12')
-  await expect(dialog.locator('.channel-row')).toHaveCount(12)
-  await expect(dialog.locator('.channel-count-select')).toHaveValue('12')
-  await expect(dialog.locator('.channel-row select')).toHaveCount(0)
+  // And back: a mis-sized show is one number from the right size, rather than a cross per mic.
+  await typeWord(word(inputsSentence(page), '14'), 12)
+  await expect(inputsSentence(page)).toContainText('Mics take the first 12 inputs on the desk.')
+  await expect(micNames(page)).toHaveCount(12)
+
+  // The count is kept once, when the word is left: Escape leaves it as it was.
+  const editor = await openWord(word(inputsSentence(page), '12'))
+  await editor.locator('input').fill('3')
+  await page.keyboard.press('Escape')
+  await expect(wordEditor(page)).toHaveCount(0)
+  await expect(inputsSentence(page)).toContainText('Mics take the first 12 inputs on the desk.')
+  await expect(micNames(page)).toHaveCount(12)
 })
 
-test('a show larger than the desk model states is reported under the connection, and not truncated', async () => {
-  await openShowSettings(page)
-  const dialog = page.locator('.show-settings-dialog')
+test('a show larger than the desk has inputs says so under the grid, and is not cut down', async () => {
+  await nameMics(page, ['Narrator'])
 
-  // No desk model is in force yet, so the dial offers its own cap — 96, the widest any
-  // profile states — and a show of 49 strips is set up on an OSC desk.
-  const counts = dialog.locator('.channel-count-select option')
-  await expect(counts).toHaveCount(97)
-  await dialog.locator('.channel-count-select').selectOption('49')
-  await expect(dialog.locator('.channel-row')).toHaveCount(49)
+  // No desk model is in force yet, so the count goes as far as the widest any desk states,
+  // 96, and no further; then a show of 49 mics is set up on a desk that takes OSC.
+  await typeWord(word(inputsSentence(page), '12'), 200)
+  await expect(inputsSentence(page)).toContainText('Mics take the first 96 inputs on the desk.')
+  await typeWord(word(inputsSentence(page), '96'), 49)
+  await expect(inputsSentence(page)).toContainText('Mics take the first 49 inputs on the desk.')
 
-  // Point it at an SQ, which states 48 inputs: the options stop at the number, the show's
-  // own whole range above it stays reachable, and the connection names the gap.
-  await dialog.locator('.desk-kind').selectOption('midi-tcp')
-  await dialog.locator('.desk-profile').selectOption('sq')
-  await expect(counts).toHaveCount(50)
-  await expect(counts.last()).toHaveText('49')
-  await expect(counts.nth(48)).toHaveText('48')
-  await expect(dialog.locator('.desk-preview'))
-    .toContainText('the desk has 48 inputs, so 1 channel is past its last one')
+  // Point it at an SQ, which has 48 inputs: the page names the gap.
+  await chooseDesk(page, 'Allen & Heath SQ')
+  const past = micsPage(page).locator('.rd-mx-foot .rd-mx-warn')
+  await expect(past).toHaveText('An SQ has 48 inputs, so the last mic is past its end.')
 
-  // Reported, never refused: the show keeps all 49 strips.
-  await expect(dialog.locator('.channel-row')).toHaveCount(49)
-  await dialog.locator('.show-settings-done').click()
+  // Said, never refused: the show keeps all 49 mics, and its own count stays within reach
+  // while nothing larger is.
+  await expect(inputsSentence(page)).toContainText('Mics take the first 49 inputs on the desk.')
+  await showEveryMic(page)
+  await expect(micNames(page)).toHaveCount(49)
+  await typeWord(word(inputsSentence(page), '49'), 60)
+  await expect(inputsSentence(page)).toContainText('Mics take the first 49 inputs on the desk.')
+
+  // Brought inside the desk, the gap is gone, and the count then stops at the desk's own.
+  await typeWord(word(inputsSentence(page), '49'), 48)
+  await expect(past).toHaveCount(0)
+  await typeWord(word(inputsSentence(page), '48'), 60)
+  await expect(inputsSentence(page)).toContainText('Mics take the first 48 inputs on the desk.')
 })
 
-test('turning the duplicate rule off keeps the grid to one fader per channel', async () => {
-  await openShowSettings(page)
-  const dialog = page.locator('.show-settings-dialog')
+test('a show that keeps a mic to one DCA moves it, where one that does not can add a second', async () => {
+  await nameMics(page, ['Anna', 'Ben'])
+  await addScene(page)
+  await chooseDesk(page, 'Allen & Heath SQ')
+  await setMic(page, 'Anna', 'Scene 1', true)
+  await expect(dcaWord(page, 'Anna', 'Scene 1')).toHaveText('DCA 1')
 
-  // On by default — a chorus master on one fader and its members spread across others is
-  // how a show is usually built — and turned off from the faders it is about.
-  await expect(dialog.locator('.dca-duplicates')).toBeChecked()
-  await dialog.locator('.dca-duplicates').uncheck()
-  await dialog.locator('.show-settings-done').click()
+  // On unless said otherwise (a chorus master on one DCA and its members spread across
+  // others is how a show is usually built), and said in the sheet of the desk it is about.
+  let desk = await openDesk(page)
+  const rule = sheetRow(desk, 'A mic can be on')
+  await expect(rule).toHaveText('A mic can be on more than one DCA in a scene.')
+  await closeSheet(desk)
 
-  await openScenesView(page)
-  await editScenes(page)
-  await page.locator('.matrix-add-scene').click()
-  const first = page.locator('.matrix-row').nth(0).locator('.matrix-cell').first()
-  const second = page.locator('.matrix-row').nth(1).locator('.matrix-cell').first()
+  // So the list a DCA opens offers a second one beside each that is free.
+  await dcaWord(page, 'Anna', 'Scene 1').click()
+  await expect(dcaList(page).getByRole('button', { name: 'On DCA 3 as well', exact: true })).toBeVisible()
+  await dcaList(page).getByRole('button', { name: 'On DCA 3 as well', exact: true }).click()
+  await expect(dcaWord(page, 'Anna', 'Scene 1')).toHaveText('DCA 1, 3')
+  // A press on one it is on takes it off that one.
+  await dcaInList(page, 3).click()
+  await expect(dcaWord(page, 'Anna', 'Scene 1')).toHaveText('DCA 1')
+  await page.keyboard.press('Escape')
+  await expect(dcaList(page)).toHaveCount(0)
 
-  await pickFromBox(page, second, 'Ch 1')
-  await expect(second.locator('.matrix-block')).toHaveCount(1)
+  // Turned off, a mic is on one DCA in a scene.
+  desk = await openDesk(page)
+  await chooseWord(word(sheetRow(desk, 'A mic can be on'), 'more than one DCA'), 'One DCA')
+  await expect(sheetRow(desk, 'A mic can be on')).toContainText('A mic can be on one DCA in a scene.')
+  await closeSheet(desk)
 
-  // The same strip on another fader: the row it was on loses it in the same press, so a
-  // channel rides one fader in a scene while the rule is off.
-  await pickFromBox(page, first, 'Ch 1')
-  await expect(first.locator('.matrix-block')).toHaveCount(1)
-  await expect(second.locator('.matrix-block')).toHaveCount(0)
+  // The list offers no second DCA, and a press on another moves the mic there: the one it
+  // was on loses it in the same press.
+  await dcaWord(page, 'Anna', 'Scene 1').click()
+  await expect(dcaList(page).locator('.rd-mx-also')).toHaveCount(0)
+  await dcaInList(page, 2).click()
+  await expect(dcaList(page)).toHaveCount(0)
+  await expect(dcaWord(page, 'Anna', 'Scene 1')).toHaveText('DCA 2')
+
+  // Moved onto a DCA somebody is on, the two swap places, because a DCA holds one thing.
+  await setMic(page, 'Ben', 'Scene 1', true)
+  await expect(dcaWord(page, 'Ben', 'Scene 1')).toHaveText('DCA 1')
+  await dcaWord(page, 'Ben', 'Scene 1').click()
+  await expect(dcaInList(page, 2)).toHaveAttribute('title', 'Swap places with Anna')
+  await dcaInList(page, 2).click()
+  await expect(dcaWord(page, 'Ben', 'Scene 1')).toHaveText('DCA 2')
+  await expect(dcaWord(page, 'Anna', 'Scene 1')).toHaveText('DCA 1')
 })
 
-test('highest fader wins is offered only to an SQ over the network that allows duplicates', async () => {
-  await openShowSettings(page)
-  const dialog = page.locator('.show-settings-dialog')
-  const highest = dialog.locator('.dca-highest')
+test('which DCA a mic follows is asked only of an SQ on the network that lets a mic be on several', async () => {
+  await nameMics(page, ['Narrator'])
+  const follows = (desk: ReturnType<typeof sheet>): ReturnType<typeof sheet> => sheetRow(desk, 'A mic on several DCAs follows')
 
-  // Off until asked for, and not on offer to a desk whose DCA levels Cuerunner cannot read.
-  await dialog.locator('.desk-kind').selectOption('osc')
-  await expect(highest).not.toBeChecked()
-  await expect(highest).toBeDisabled()
+  // Not on offer to a desk whose DCA levels CueRunner cannot read: a desk that takes OSC has
+  // no DCAs here at all.
+  let desk = await openDesk(page)
+  await expect(follows(desk)).toHaveCount(0)
+  await closeSheet(desk)
 
-  await dialog.locator('.desk-kind').selectOption('midi-tcp')
-  await dialog.locator('.desk-profile').selectOption('sq')
-  await dialog.locator('.dca-duplicates').check()
-  await expect(highest).toBeEnabled()
-  await highest.check()
-  await expect(highest).toBeChecked()
+  // An SQ over the network that lets a mic be on more than one DCA is asked, and follows all
+  // of them until told otherwise.
+  await chooseDesk(page, 'Allen & Heath SQ')
+  desk = await openDesk(page)
+  await expect(follows(desk)).toContainText('A mic on several DCAs follows all of them.')
+  await expect(follows(desk).locator('small')).toHaveText('Pulling any one of them down takes the mic down with it.')
+  await chooseWord(word(follows(desk), 'all of them'), 'The highest one')
+  await expect(follows(desk)).toContainText('A mic on several DCAs follows the highest one.')
+  await expect(follows(desk).locator('small')).toHaveText('CueRunner moves the mic as the DCAs cross.')
 
-  // One fader per channel leaves nothing to choose between.
-  await dialog.locator('.dca-duplicates').uncheck()
-  await expect(highest).toBeDisabled()
-  await dialog.locator('.dca-duplicates').check()
-  await expect(highest).toBeChecked()
+  // One DCA per mic leaves nothing to choose between, so the question goes; and it comes
+  // back as it was answered.
+  await chooseWord(word(sheetRow(desk, 'A mic can be on'), 'more than one DCA'), 'One DCA')
+  await expect(follows(desk)).toHaveCount(0)
+  await chooseWord(word(sheetRow(desk, 'A mic can be on'), 'one DCA'), 'More than one DCA')
+  await expect(follows(desk)).toContainText('A mic on several DCAs follows the highest one.')
+  await closeSheet(desk)
 
-  // Left as the previous case left the show: the rule off, and highest wins with it.
-  await highest.uncheck()
-  await dialog.locator('.dca-duplicates').uncheck()
-  await dialog.locator('.show-settings-done').click()
+  // An Avantis is told its DCAs and is not asked: only an SQ's levels can be read.
+  await chooseDesk(page, 'Allen & Heath Avantis')
+  desk = await openDesk(page)
+  await expect(desk.getByRole('heading', { name: 'Allen & Heath Avantis' })).toBeVisible()
+  await expect(sheetRow(desk, 'A mic can be on')).toContainText('A mic can be on more than one DCA in a scene.')
+  await expect(follows(desk)).toHaveCount(0)
+  await closeSheet(desk)
+
+  // And an SQ reached through a MIDI port is only told on and off, which its sheet says in
+  // place of any DCAs.
+  await chooseDesk(page, 'Allen & Heath SQ')
+  await chooseWord(word(deskSentence(page), 'over the network'), 'Through a MIDI port')
+  desk = await openDesk(page)
+  await expect(desk.getByRole('heading', { name: 'DCAs' })).toHaveCount(0)
+  await expect(desk).toContainText('Through a MIDI port an SQ is only told on and off. Over the network it is told each mic’s DCA as well.')
 })
 
-test('a fader carries one desk number, for a desk that counts them differently', async () => {
+test('a DCA carries another number on the desk, for a show whose first is not the desk’s first', async () => {
   test.setTimeout(60_000)
-  await openShowSettings(page)
-  const dialog = page.locator('.show-settings-dialog')
+  await nameMics(page, ['Narrator'])
+  // The numbering is the desk's own fact, so the case is run on a desk that is told its DCAs.
+  await chooseDesk(page, 'Allen & Heath SQ')
+  const desk = await openDesk(page)
 
-  // The profile is the MIDI desk's own fact, so the case is run on a desk reached over its
-  // socket — and on an SQ, whose DCAs are parameters from zero.
-  await dialog.locator('.desk-kind').selectOption('midi-tcp')
-  await dialog.locator('.desk-tcp-host').fill('127.0.0.1')
-  await dialog.locator('.desk-tcp-host').blur()
-  await dialog.locator('.desk-profile').selectOption('sq')
-  const override = dialog.locator('.dca-row').first().locator('.dca-override')
+  // Until it is said otherwise a DCA of the show is the desk's DCA of the same number, and
+  // none of them has a row of its own.
+  const numbered = sheetRow(desk, /^DCA \d+ here is/)
+  await expect(numbered).toHaveCount(0)
 
-  // Empty is the number its place derives, and the placeholder says which: fader 1 is an
-  // SQ's parameter 0, and the field is read in the desk's own numbering.
-  await expect(override).toHaveValue('')
-  await expect(override).toHaveAttribute('placeholder', '0')
+  // A show told its desk numbers its DCAs differently says which one, from the ones the show
+  // uses…
+  const editor = await openWord(desk.locator('.rd-mx-quiet .rd-tok'))
+  await expect(editor.locator('.rd-mx-nums button')).toHaveCount(8)
+  await editor.getByRole('button', { name: 'DCA 1', exact: true }).click()
+  // …and then which of the desk's it is: the desk's own eight and no others, so a number
+  // that would address something else on the desk entirely cannot be given.
+  await expect(numbered.locator('.rd-tok')).toHaveText('DCA 1')
+  await expect(wordEditor(page).locator('.rd-mx-nums button')).toHaveCount(8)
+  await wordEditor(page).getByRole('button', { name: 'DCA 4 on the desk', exact: true }).click()
+  await expect(numbered).toHaveText('DCA 1 here is DCA 4 on the desk.')
+  // Two of the show's DCAs given the same one on the desk would be told over each other.
+  await expect(desk.locator('.rd-mx-warn')).toHaveText('DCA 1 and 4 here are both DCA 4 on the desk.')
 
-  // A show told its desk numbers its faders differently writes the number here.
-  await override.fill('3')
-  await override.blur()
-  await expect(override).toHaveValue('3')
-
-  // A number outside the desk's own DCA block is refused rather than written: 9 would
-  // address something else on the desk entirely.
-  await override.fill('9')
-  await override.blur()
-  await expect(override).toHaveAttribute('data-refused', 'true')
-
-  // And clearing it goes back to the number its place makes.
-  await override.fill('')
-  await override.blur()
-  await expect(override).toHaveValue('')
-  await dialog.locator('.show-settings-done').click()
+  // And the cross at its end goes back to the number its place makes.
+  await numbered.getByRole('button', { name: 'Send DCA 1 as DCA 1 again', exact: true }).click()
+  await expect(numbered).toHaveCount(0)
+  await expect(desk.locator('.rd-mx-warn')).toHaveCount(0)
 })
 
 test('the defaults take a show nobody wired to a desk of its own', async () => {
@@ -247,39 +346,34 @@ test('the defaults take a show nobody wired to a desk of its own', async () => {
   const desk = await listenOsc(freePort())
 
   try {
-    // Nothing here but the desk's own address, and one scene placing the first strip on
-    // the first fader: everything else is what the defaults do. The demo rack's cast is on
-    // the strips, so the first one is offered under the performer's name.
+    // Nothing here but the desk's own port, and one scene with the first mic on: everything
+    // else is what the defaults do. The pretend rack's cast is on the mics, so the first is
+    // called by the performer wearing it.
     await liveRack(page)
     await pointDeskAtOsc(page, desk.port)
-    await page.locator('.show-settings-done').click()
-    await openScenesView(page)
-    await editScenes(page)
-    await page.locator('.matrix-add-scene').click()
-    await pickFromBox(
-      page,
-      page.locator('.matrix-row').first().locator('.matrix-cell').first(),
-      'Aldonza'
-    )
-    await page.locator('.matrix-scene:not([data-all-closed]) .matrix-recall').click()
+    await addScene(page)
+    await setMic(page, 'Aldonza', 'Scene 1', true)
+    await sendScene(sceneHead(page, 'Scene 1'))
 
-    // The desk has not been told anything yet, so the first recall says the whole show:
-    // the strip the scene places is open and the eleven it says nothing about are closed,
-    // each by its own number, at the address that number makes.
+    // The desk has not been told anything yet, so the first send says the whole show: the mic
+    // the scene has on is on and the eleven it says nothing about are off, each by its own
+    // number, at the address that number makes.
     await expect.poll(() => desk.received.length).toBe(12)
     expect(desk.received.map(message => message.address)).toEqual(
       Array.from({ length: 12 }, (_, index) => `/dca/${index + 1}/on`)
     )
     expect(desk.received.map(message => message.args[0])).toEqual([1, ...Array(11).fill(0)])
 
-    // Now the desk is where the show says it is: the same recall has nothing left to say.
-    await page.locator('.matrix-scene:not([data-all-closed]) .matrix-recall').click()
-    await page.waitForTimeout(300)
+    // Now the desk is where the show says it is: there is nothing left to say, and the head
+    // of the scene offers nothing to press.
+    await expectOnNow(sceneHead(page, 'Scene 1'))
+    await expect(deskHolds(page)).toHaveText('Scene 1 is on the desk: Aldonza.')
+    await drawn()
     expect(desk.received).toHaveLength(12)
-    // The gap is reported every time a placement moves, and this desk has no assignment
-    // to write: an OSC desk mutes by number and takes nothing else.
-    await openLogPanel(page)
-    await expect(page.locator('.log-panel')).toContainText('OSC takes no assignment')
+
+    // What was sent is written down once, with what it did.
+    await openActivity(page)
+    await expect(logLines(page).filter({ hasText: 'Scene "Scene 1" — 1 opened, 11 closed' })).toHaveCount(1)
   } finally {
     await desk.close()
   }
@@ -293,103 +387,133 @@ test('a show with no desk sends nothing, however the scene moves', async () => {
     await buildDeskShow(page, desk.port)
 
     // Until it is told otherwise, this show drives the test's listener: the whole show, the
-    // placed strip open and the rest closed.
-    await page.locator('.matrix-scene:not([data-all-closed]) .matrix-recall').click()
+    // mic that is on turned on and the rest off.
+    await sendScene(sceneHead(page, 'Scene 1'))
     await expect.poll(() => desk.received.length).toBe(12)
     expect(desk.received[0]).toEqual({ address: '/dca/1/on', args: [1] })
 
-    // A show pointed at no desk says so under the desk connection, and a recall of the
-    // all-closed column — which would close the fader — puts nothing on the wire at all.
-    await openShowSettings(page)
-    const dialog = page.locator('.show-settings-dialog')
-    await dialog.locator('.desk-kind').selectOption('none')
-    await expect(dialog.locator('.desk-hint')).toContainText('Nothing is sent')
-    await dialog.locator('.show-settings-done').click()
+    // A show pointed at no desk says so in its opening sentence, and has no desk to set up.
+    await chooseDesk(page, 'No desk')
+    await expect(deskSentence(page)).toHaveText('This show sends its mics to no desk.')
+    await expect(micsPage(page).getByRole('button', { name: 'The desk', exact: true })).toHaveCount(0)
 
-    await page.locator('.matrix-scene[data-all-closed] .matrix-recall').click()
-    await expect(page.locator('.matrix-scene[data-all-closed]'))
-      .toHaveAttribute('data-current', 'true')
+    // There is nothing to send to: All off, which would turn the mic off, cannot be pressed,
+    // and neither can the send a changed scene would be owed.
+    await expect(allOff(page)).toBeDisabled()
+    await setMic(page, 'Sancho', 'Scene 1', true)
+    const send = sceneHead(page, 'Scene 1').locator('.rd-mx-send')
+    await expect(send).toBeDisabled()
+    await expect(send).toHaveAttribute('title', 'This show has no desk to send to')
 
-    // Long enough for a datagram that was never sent to not arrive.
-    await page.waitForTimeout(300)
+    // A cue that sends the scene still runs when GO reaches it, and puts nothing on the wire.
+    await putSceneInShow(page, 'Scene 1')
+    await go(page)
+    await openActivity(page)
+    await expect(logAbout(page, '1 Scene 1').filter({ hasText: 'Scene "Scene 1"' })).toHaveCount(1)
+    await drawn()
     expect(desk.received).toHaveLength(12)
   } finally {
     await desk.close()
   }
 })
 
-test('an ensemble built from a row rides every member of it, and the desk is told each', async () => {
+test('a group’s mics are changed in its own sheet, and the desk is told each one that moved', async () => {
   test.setTimeout(60_000)
   const desk = await listenOsc(freePort())
 
   try {
     await buildDeskShow(page, desk.port)
 
-    // An ensemble is two mics moving together, and it is built where the row is: from the
-    // fader it is wanted on, out of the strips the operator moves across.
-    const cell = page.locator('.matrix-row').first().locator('.matrix-cell').first()
-    await buildEnsembleFromBox(page, cell, 'Principals', ['Ruth', 'Sancho'])
+    // A group is mics that go on together. It turns nothing on itself: putting it on in a
+    // scene is what does, and its row stands for the whole group, its name and who is in it.
+    await setMic(page, 'Ruth', 'Scene 1', false)
+    await addGroup(page, 'Principals', ['Ruth', 'Sancho'])
+    await setMic(page, 'Principals', 'Scene 1', true)
 
-    // It routes nothing itself: putting it on the row is what makes both members' strips
-    // ride it, and the row stands for the whole group — its name, and who is in it.
-    const block = cell.locator('.matrix-block')
-    await expect(block).toHaveAttribute('data-kind', 'ensemble')
-    // The block's own name is its text, beside the ✕ that empties the row — which is why
-    // the name is read off the box that holds it rather than off the block.
-    await expect(block.locator('.matrix-block-name')).toHaveText('Principals')
-    await expect(block).toHaveAttribute('title', 'Principals — Ruth, Sancho')
-
-    // A recall writes each member's mic by its own number, at the address that number
-    // makes: the two the ensemble brings are open and the ten the scene says nothing about
-    // are closed.
-    await page.locator('.matrix-scene:not([data-all-closed]) .matrix-recall').click()
+    // A send writes each member's mic by its own number, at the address that number makes:
+    // the two the group brings are on and the ten the scene says nothing about are off.
+    await sendScene(sceneHead(page, 'Scene 1'))
     await expect.poll(() => desk.received.length).toBe(12)
     expect(desk.received[0]).toEqual({ address: '/dca/1/on', args: [1] })
     expect(desk.received[1]).toEqual({ address: '/dca/2/on', args: [1] })
     expect(desk.received.slice(2).map(message => message.args[0])).toEqual(Array(10).fill(0))
+    await expectOnNow(sceneHead(page, 'Scene 1'))
+
+    // Who is in it is changed in the group's own sheet, which says where the group is on.
+    // A third mic pressed in is on in every scene the group is on in, and the scene the desk
+    // is in is owed a send for it.
+    const group = await openGroup(page, 'Principals')
+    await expect(group.locator('.rd-say')).toHaveText('These 2 mics go on and off together in Scene 1.')
+    await group.getByRole('switch', { name: /Cervantes$/ }).click()
+    await expect(group.locator('.rd-say')).toHaveText('These 3 mics go on and off together in Scene 1.')
+    await closeSheet(group)
+    await expect(groupRow(page, 'Principals').locator('.rd-mx-members-of')).toHaveText('3 mics')
+    await expect(micSwitch(page, 'Cervantes', 'Scene 1')).toBeChecked()
+    await expect(sceneHead(page, 'Scene 1').locator('.rd-mx-send')).toHaveText('Send again')
+    await drawn()
+    expect(desk.received).toHaveLength(12)
+
+    // The send says the one mic that moved.
+    await sendScene(sceneHead(page, 'Scene 1'))
+    await expect.poll(() => desk.received.length).toBe(13)
+    expect(desk.received[12]).toEqual({ address: '/dca/3/on', args: [1] })
+    await expect(deskHolds(page)).toHaveText('Scene 1 is on the desk: Ruth, Sancho and Cervantes.')
+
+    // Removing the group takes it out of the scene it was on in, and its mics with it.
+    const again = await openGroup(page, 'Principals')
+    await again.getByRole('button', { name: 'Remove this group', exact: true }).click()
+    await expect(again).toHaveCount(0)
+    await expect(groupRow(page, 'Principals')).toHaveCount(0)
+    for (const member of ['Ruth', 'Sancho', 'Cervantes']) await expect(micSwitch(page, member, 'Scene 1')).not.toBeChecked()
+    await sendScene(sceneHead(page, 'Scene 1'))
+    await expect.poll(() => desk.received.length).toBe(16)
+    expect(desk.received.slice(13).map(message => message.args[0])).toEqual([0, 0, 0])
+    await expect(deskHolds(page)).toHaveText('Scene 1 is on the desk.')
   } finally {
     await desk.close()
   }
 })
 
-test('the Mic plot tab hands a pack to another performer and logs the swap', async () => {
-  await liveRack(page)
-  await openShowSettings(page, 'mic-plot')
-  const dialog = page.locator('.show-settings-dialog')
+test('a sheet closes from Escape, its cross and a press behind it, and keeps what was half typed', async () => {
+  await nameMics(page, ['Narrator'])
+  const button = micsPage(page).getByRole('button', { name: 'The desk', exact: true })
 
-  const firstPack = dialog.locator('.plot-pack-row').first()
-  const assignment = firstPack.locator('.plot-pack-performer')
-
-  // The demo's first pack belongs to Aldonza; hand it to the second performer.
-  const options = await assignment.locator('option').evaluateAll(
-    nodes => nodes.map(node => ({ value: (node as HTMLOptionElement).value, label: node.textContent }))
-  )
-  const second = options.filter(option => option.value !== '')[1]
-  await assignment.selectOption(second.value)
-
-  // The record is visible where it was made, and the run log has it for the timeline.
-  await expect(dialog.locator('.plot-swaps')).toContainText('→')
-  await dialog.locator('.show-settings-done').click()
-  await page.locator('.btn-log').click()
-  await expect(page.locator('.log-panel')).toContainText('Swap: Pack 1')
-})
-
-test('Escape and the ✕ close it, and a click behind it does not', async () => {
-  await openShowSettings(page)
-  const dialog = page.getByRole('dialog', { name: 'Show Settings' })
-
-  // Half-typed is a state this dialog is in, so dismissing it is deliberate: a click on
-  // the dimmed page behind it is not one.
-  await page.locator('.show-settings-overlay').click({ position: { x: 5, y: 5 } })
-  await expect(dialog).toBeVisible()
-
-  // Escape closes it from wherever focus is inside.
+  // The sheet takes the keyboard as it opens: Escape closes it from wherever the cursor is
+  // inside, without stopping the show, and the keyboard goes back to the press that opened it.
+  let desk = await openDesk(page)
+  await expect(desk).toBeFocused()
   await page.keyboard.press('Escape')
-  await expect(dialog).toHaveCount(0)
+  await expect(desk).toHaveCount(0)
+  await expect(button).toBeFocused()
 
-  // And so does the ✕ in its header.
-  await openShowSettings(page, 'mic-plot')
-  await expect(dialog).toBeVisible()
-  await page.locator('.show-settings-close').click()
-  await expect(dialog).toHaveCount(0)
+  // An open word takes the first Escape and the sheet the next, so a number half typed is
+  // dropped by the one press that says so and by no other.
+  desk = await openDesk(page)
+  let editor = await openWord(word(desk, '8000'))
+  await editor.locator('input').fill('9001')
+  await page.keyboard.press('Escape')
+  await expect(wordEditor(page)).toHaveCount(0)
+  await expect(desk).toBeVisible()
+  await expect(sheetRow(desk, 'It listens for OSC')).toHaveText('It listens for OSC on port 8000.')
+
+  // So does the cross in its head. Half typed is a state a sheet can be in, and closing it is
+  // not a way to lose that: the port typed and not yet kept is kept as the sheet goes.
+  editor = await openWord(word(desk, '8000'))
+  await editor.locator('input').fill('9002')
+  await closeSheet(desk)
+  desk = await openDesk(page)
+  await expect(sheetRow(desk, 'It listens for OSC')).toHaveText('It listens for OSC on port 9002.')
+
+  // And so does a press on the dimmed page behind it, which loses nothing either.
+  editor = await openWord(word(desk, '9002'))
+  await editor.locator('input').fill('9003')
+  await page.locator('.rd-veil').click({ position: { x: 5, y: 5 } })
+  await expect(desk).toHaveCount(0)
+  desk = await openDesk(page)
+  await expect(sheetRow(desk, 'It listens for OSC')).toHaveText('It listens for OSC on port 9003.')
+  await closeSheet(desk)
+
+  // The page behind was only ever looked at: it is still the Mics page.
+  await expect(deskSentence(page)).toHaveText('Mics are sent to a desk that takes OSC at this computer.')
+  await goToPage(page, 'Order')
 })

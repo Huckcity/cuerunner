@@ -47,7 +47,7 @@ not. Three things about how it is built are worth keeping:
   support and does have a hook for a backend that brings its own driver; using it means
   ASIO arrives as `--backend asio` and `ma_backend_custom`, and everything the engine
   already does about devices — enumeration, the reopen that follows a settings change, the
-  info readout, the resampler warning, device loss, the settings panel — works unchanged.
+  info readout, the resampler warning, device loss, the Sound sheet — works unchanged.
   The engine's only ASIO-shaped code is the sentence an operator gets when the build has no
   ASIO, the permission to switch backends through `configure`, the driver's own latency in
   the readout, and a health check that knows this backend cannot report a loss.
@@ -201,7 +201,7 @@ Three places the implementation differs from what this document prescribed, and 
   a Dante/AES67 layer's) is stated in the README and the guide. **ASIO is in as well**
   (`feat/asio-backend`, 2026-09-16; see Status): the engine hosts a driver when Steinberg's
   SDK is present at build time and says why when it is not, an operator picks the audio
-  system in Settings → Audio, and the driver's own latency, buffer size and channel count
+  system in the Sound sheet, and the driver's own latency, buffer size and channel count
   are what the engine reports back. What remains outside this repository is the signed
   Steinberg agreement (needed to *publish* a build that links the SDK) and an ASIO driver
   installed on `win-ci` (needed for the smoke lane to test anything).
@@ -421,10 +421,11 @@ just cannot see it. An A1 checking a rig before a show will want that page.
 and `.github/RELEASE_CHECKLIST.md` now carries the check that keeps them honest.
 
 Three entries describe behaviour the code no longer has: MIDI silently doing nothing (now
-surfaced by `MidiStatusBadge`), network cues requiring CORS (now handled in
+listed by the Check lamp, `ui/checks.ts`), network cues requiring CORS (now handled in
 `src/main/network/NetworkClient.ts`), and audio cues storing absolute paths (now dual-written
-relative and absolute by `WorkspaceManager`, with a relink flow in
-`components/media/MissingMedia*`).
+relative and absolute by `WorkspaceManager`, with a relink the Check lamp offers as
+**Find it** — `relinkMissingMedia` in `hooks/useWorkspace.ts`, held by
+`ui/MissingMedia.test.tsx`).
 
 This matters more than normal housekeeping because the README is also the pitch. Anyone
 evaluating Cuerunner reads that section and concludes the product has problems it fixed
@@ -628,12 +629,13 @@ investing here while everything above is happening.
 
 ## B8. Operator ergonomics and safety
 
-- **Nothing may ever eat a GO press** (`c71ed05`): audited — `useKeyboard` is the
-  renderer's only Space handler, every dialog listens for Escape and nothing else, no
-  listener is on the capture path or stops immediate propagation, and every
-  application-menu accelerator is a modified key — and held by `e2e/go-press.spec.ts`,
-  which fires the show with each modal up in turn and with a dialog's own button focused,
-  plus the one case where the space belongs to the field it was typed into.
+- **Nothing may ever eat a GO press** (`c71ed05`): `useKeyboard` (`hooks/useCueEngine.ts`)
+  is the one handler that turns Space into GO, and a page is never in its way — Space is GO
+  from every page of the Build room and in both dark rooms, whatever control has the focus.
+  A sheet and the pre-show check stand the transport down, and their Escape closes them and
+  nothing else; an open menu or an open word keeps the keys typed into it
+  (`useOpenThingsOwnKeys` in `ui/keys.ts`); a text field keeps the space it is given. Held by
+  `e2e/go-press.spec.ts`, which tries a GO press against each of those in turn.
 - **Panic from the hardware** (`panicBindings.ts`, `handlers.ts`): OSC `/cuerunner/panic`
   and MIDI all-sound-off (CC 120 at value 0) are decided in `panicBindings.ts`, where a
   unit test can hold the decision, and acted on by `playbackSafety` in the main process —

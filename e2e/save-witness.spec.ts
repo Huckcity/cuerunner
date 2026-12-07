@@ -7,7 +7,8 @@ import { test, expect, type ElectronApplication, type Page } from '@playwright/t
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { closeApp, launchApp, setGuardWindow, toolbarCueBtn } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import { addCue, fileMenu, saveShow, setGuardWindow, showName, unsavedDot } from './window'
 import { DEFAULT_TRIGGER_GUARD } from '../src/shared/workspace'
 
 let app: ElectronApplication
@@ -72,12 +73,6 @@ async function releaseSaveDialog(): Promise<void> {
   })
 }
 
-/** Save, by the action it performs: "Save" as text also matches "Save As…". */
-async function saveFromFileMenu(): Promise<void> {
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu button[data-action="save"]').click()
-}
-
 function writtenShow(): { triggerGuard?: { windowMs: number }; cues: unknown[] } {
   return JSON.parse(fs.readFileSync(showPath, 'utf-8'))
 }
@@ -88,7 +83,7 @@ test('an edit that lands while the write is out is reported, and the next save w
 
   // The first save of a fresh session: the file dialog is the only thing between the
   // payload and the disk.
-  await saveFromFileMenu()
+  await fileMenu(page, 'save')
   await waitForHeldSave()
   // The write is out and the payload is built; this edit cannot be in it.
   await setGuardWindow(page, 900)
@@ -96,28 +91,27 @@ test('an edit that lands while the write is out is reported, and the next save w
   await releaseSaveDialog()
   // The save answered — the session adopted the file's path — and the witness put the
   // dot back: the file carries the window the payload was built with, not the edit.
-  await expect(page.locator('.workspace-name')).toContainText('Witness')
-  await expect(page.locator('.workspace-name')).toContainText('●')
+  await expect(showName(page)).toHaveText('Witness')
+  await expect(unsavedDot(page)).toBeVisible()
   expect(writtenShow().triggerGuard).toEqual(DEFAULT_TRIGGER_GUARD)
 
   // The next save writes the edit, and only then does the dot clear.
-  await saveFromFileMenu()
-  await expect(page.locator('.workspace-name')).not.toContainText('●')
+  await saveShow(page)
   expect(writtenShow().triggerGuard).toEqual({ windowMs: 900 })
 })
 
 test('a held round trip nothing changed under leaves the session clean', async () => {
   test.setTimeout(60_000)
-  await toolbarCueBtn(page, 'Wait').click()
-  await expect(page.locator('.workspace-name')).toContainText('●')
+  await addCue(page, 'Wait')
+  await expect(unsavedDot(page)).toBeVisible()
 
   await holdSaveDialog()
-  await saveFromFileMenu()
+  await fileMenu(page, 'save')
   await releaseSaveDialog()
 
   // Nothing landed while the write was out, so the save's own bookkeeping — the path,
   // the name, the file's history — must not read as an edit.
-  await expect(page.locator('.workspace-name')).toContainText('Witness')
-  await expect(page.locator('.workspace-name')).not.toContainText('●')
+  await expect(showName(page)).toHaveText('Witness')
+  await expect(unsavedDot(page)).toHaveCount(0)
   expect(writtenShow().cues).toHaveLength(1)
 })

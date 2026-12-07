@@ -1,23 +1,24 @@
 /**
  * Opening a name field and leaving it as it was is not an edit.
  *
- * A double-click on a row opens its name for editing, and so does one on the show's name
- * in the toolbar. Leaving either without typing used to write the same name back: the
+ * A double click on a press opens its name for editing, and so does one on the show's name
+ * beside the mark. Leaving either without typing used to write the same name back: the
  * unsaved dot appeared on a show nobody had changed, and closing it asked to save nothing.
  * The demo is the show on trial because it opens clean.
  */
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import { closeApp, launchApp } from './helpers'
+import { fileMenu, press, renameField, showName, showNameField, unsavedDot } from './window'
 
 let app: ElectronApplication
 let page: Page
 
 test.beforeAll(async () => {
   ;({ app, page } = await launchApp())
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu button', { hasText: 'Open Demo Workspace' }).click()
-  await expect(page.locator('.cue-row', { hasText: 'Walk-in Music' })).toBeVisible()
-  await expect(page.locator('.workspace-name')).not.toContainText('●')
+  await fileMenu(page, 'open-demo')
+  await expect(press(page, 'House music')).toBeVisible()
+  await expect(showName(page)).toHaveText('Demo Show')
+  await expect(unsavedDot(page)).toHaveCount(0)
 })
 
 test.afterAll(async () => {
@@ -25,30 +26,38 @@ test.afterAll(async () => {
 })
 
 test('a cue name opened and left alone leaves the show clean', async () => {
-  const row = page.locator('.cue-row', { hasText: 'Walk-in Music' })
-  await row.dblclick()
-  await expect(page.locator('.name-edit')).toBeVisible()
-  await page.locator('.name-edit').press('Enter')
+  const row = press(page, 'House music')
+  await row.locator('.rd-title').dblclick()
+  await expect(renameField(page)).toBeVisible()
+  await expect(renameField(page)).toHaveValue('House music')
+  await renameField(page).press('Enter')
 
-  await expect(page.locator('.name-edit')).toHaveCount(0)
+  await expect(renameField(page)).toHaveCount(0)
   await expect(row).toBeVisible()
-  await expect(page.locator('.workspace-name')).not.toContainText('●')
+  await expect(unsavedDot(page)).toHaveCount(0)
+  await expect(page).toHaveTitle('Demo Show — Cuerunner')
 })
 
 test('the show name opened and left alone leaves the show clean', async () => {
-  await page.locator('.workspace-name-text').dblclick()
-  await expect(page.locator('.workspace-name-input')).toBeVisible()
-  await page.locator('.workspace-name-input').press('Enter')
+  await showName(page).dblclick()
+  await expect(showNameField(page)).toBeVisible()
+  await expect(showNameField(page)).toHaveValue('Demo Show')
+  await showNameField(page).press('Enter')
 
-  await expect(page.locator('.workspace-name-text')).toHaveText('Demo Show')
+  await expect(showNameField(page)).toHaveCount(0)
+  await expect(showName(page)).toHaveText('Demo Show')
+  await expect(unsavedDot(page)).toHaveCount(0)
+  // The two presses that opened the field did not leave the file menu open behind it.
+  await expect(page.locator('.rd-file-menu')).toHaveCount(0)
 })
 
 test('a name that is changed is still an edit', async () => {
-  const row = page.locator('.cue-row', { hasText: 'Walk-in Music' })
-  await row.dblclick()
-  await page.locator('.name-edit').fill('House Music')
-  await page.locator('.name-edit').press('Enter')
+  const row = press(page, 'House music')
+  await row.locator('.rd-title').dblclick()
+  await renameField(page).fill('Walk-in')
+  await renameField(page).press('Enter')
 
-  await expect(page.locator('.cue-row', { hasText: 'House Music' })).toBeVisible()
-  await expect(page.locator('.workspace-name')).toContainText('●')
+  await expect(press(page, 'Walk-in')).toBeVisible()
+  await expect(unsavedDot(page)).toBeVisible()
+  await expect(page).toHaveTitle('Demo Show ● — Cuerunner')
 })

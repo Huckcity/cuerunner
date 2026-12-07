@@ -193,7 +193,7 @@ export function lockoutReason(settings: UpdateSettings, minuteOfDay: number, sho
     }
   }
   if (settings.lockInShowMode && show.showMode && show.showOpen) {
-    return 'Update checks are locked out while a show file is open in Show Mode.'
+    return 'Update checks are locked out while a show file is open in the Show room.'
   }
   return null
 }

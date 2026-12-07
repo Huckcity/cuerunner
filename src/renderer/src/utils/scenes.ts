@@ -353,3 +353,18 @@ export function sceneChanges(
   }
   return changes
 }
+
+/**
+ * Whether the desk is behind a scene: would it be told anything new if the scene were sent now.
+ * A desk that is told its DCAs is behind when one of those has moved; a desk that is only told
+ * on and off is behind when a mic the scene has on should be off, or the other way about.
+ * `null` is the all-closed column.
+ */
+export function sceneBehind(show: ShowSettings, scene: MicScene | null, deskState: DeskState, toldDcas: boolean): boolean {
+  if (toldDcas) return sceneChanges(show, scene, deskState).length > 0
+  const on = new Set(sceneChannelIds(scene, show.cast))
+  return show.cast.channels.some(channel => {
+    const muted = deskState.mutes[channel.id]
+    return on.has(channel.id) ? muted !== false : muted === false
+  })
+}

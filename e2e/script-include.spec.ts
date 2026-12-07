@@ -6,7 +6,11 @@ import { test, expect, type ElectronApplication, type Page } from '@playwright/t
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
-import { addCueFromMoreMenu, closeApp, launchApp } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import {
+  addCue, cuePanel, go, goToPage, lastRan, logLine, openActivity, openFromRecent, pressAt, selectPress, sentence,
+  showName, typeWord, word
+} from './window'
 
 let app: ElectronApplication
 let page: Page
@@ -40,33 +44,30 @@ async function openWorkspaceWith(files: Record<string, string>): Promise<string>
     cues: []
   }))
 
-  fs.writeFileSync(path.join(userDataDir, 'recent.json'), JSON.stringify([workspace]))
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu-recent', { hasText: 'Show.cuerunner' }).click()
-  await expect(page.locator('.workspace-name')).toContainText('Include Show')
+  await openFromRecent(page, userDataDir, workspace)
+  await expect(showName(page)).toContainText('Include Show')
 
   return workspace
 }
 
-async function runScript(script: string, timeoutMs = 120_000): Promise<void> {
-  await addCueFromMoreMenu(page, 'Script')
-  await page.locator('.inspector-tab', { hasText: 'Script' }).click()
-  await page.locator('.inspector-code').fill(script)
-  await page.locator('.field-row').filter({ hasText: 'Timeout' }).locator('input').fill(String(timeoutMs))
-  await page.locator('.btn-log').click()
-  await page.getByRole('button', { name: /GO/ }).click()
+/** Adds a script cue with this code, opens Activity where its output is read, and fires it. */
+async function runScript(script: string, limitSeconds = 120): Promise<void> {
+  await addCue(page, 'Script')
+  await cuePanel(page).getByRole('textbox', { name: 'The script' }).fill(script)
+  await typeWord(word(sentence(page), /^for /), limitSeconds)
+  await openActivity(page)
+  await go(page)
 }
-
-const logPanel = (): ReturnType<Page['locator']> => page.locator('.log-panel')
 
 test('an included file runs once and hands back what it returned', async () => {
   await openWorkspaceWith({ 'lib.js': "console.log('lib ran')\nreturn 7" })
   await runScript("console.log('first', await include('./lib.js'))\nconsole.log('second', await include('./lib.js'))")
 
-  await expect(logPanel()).toContainText('first 7')
-  await expect(logPanel()).toContainText('second 7')
-  // Running it twice would log twice.
-  await expect(logPanel().locator('.log-row', { hasText: 'lib ran' })).toHaveCount(1)
+  await expect(logLine(page, 'first 7')).toHaveCount(1)
+  await expect(logLine(page, 'second 7')).toHaveCount(1)
+  // Running it twice would log twice: two lines, or one with a count on it.
+  await expect(logLine(page, 'lib ran')).toHaveCount(1)
+  await expect(logLine(page, 'lib ran').locator('em')).toHaveCount(0)
 })
 
 test('an include inside an included file resolves against that file', async () => {
@@ -77,7 +78,7 @@ test('an include inside an included file resolves against that file', async () =
   await runScript("console.log(await include('./cues/kit.js'))")
 
   // './lamp.js' only exists next to kit.js, so resolving it against the workspace fails.
-  await expect(logPanel()).toContainText('lamp and kit')
+  await expect(logLine(page, 'lamp and kit')).toHaveCount(1)
 })
 
 test('a cycle between two files is reported, not run until the timeout', async () => {
@@ -87,10 +88,12 @@ test('a cycle between two files is reported, not run until the timeout', async (
   })
   await runScript("await include('./a.js')")
 
-  await page.locator('.cue-row').first().click()
-  await page.locator('.inspector-tab', { hasText: 'Script' }).click()
-  await expect(page.locator('.last-run-badge')).toHaveText('failed')
-  await expect(page.locator('.last-run-error')).toContainText('include() cycle')
+  // Said at once, long before the two minutes the cue was given to run.
+  await goToPage(page, 'Order')
+  await expect(pressAt(page, 0)).toHaveAttribute('data-failed', 'true')
+  await selectPress(pressAt(page, 0))
+  await expect(lastRan(page)).toHaveAttribute('data-failed', 'true')
+  await expect(lastRan(page)).toContainText('include() cycle')
 })
 
 test("shell() runs where the script says it should, not where the app was launched", async () => {

@@ -545,33 +545,29 @@ describe('recallScene', () => {
     expect(useStore.getState().deskState.assignments['ch-1']).toEqual([])
   })
 
-  it('reports the gap by name on a desk with no membership route, while the mute still goes', async () => {
-    // The app's own arrangement and OSC take no assignment at all, so a silent gap would
-    // be a recall that half worked and said nothing about the half that did not. The mute
-    // reaches the desk with the channel's own number in it, on each profile's own terms.
+  it('says nothing about a fader on a desk with no membership route, while the mute still goes', async () => {
+    // The app's own arrangement and OSC take no assignment at all, and never will for this
+    // show: the fader a channel sits on is a fact of this app's grid, and the mute is the
+    // whole recall. A line in the log on every recall would be an error nobody can clear. The
+    // mute reaches the desk with the channel's own number in it, on each profile's own terms.
     const quiet = [
       {
         desk: NOTES,
-        error: 'a note desk takes no assignment',
         frame: { portName: 'Yamaha', messages: [{ kind: 'noteOn', channel: 3, note: 1, velocity: 127 }] }
       },
       {
         desk: OSC,
-        error: 'OSC takes no assignment',
         frame: { host: '10.0.0.5', port: 9000, address: '/dca/1/on', args: [{ type: 'i', value: 1 }] }
       }
     ] as const
 
-    for (const { desk, error, frame } of quiet) {
+    for (const { desk, frame } of quiet) {
       seed(EMPTY, null, cast(), desk)
 
       const result = await recallScene('s-1')
 
       expect(result.failures, `a refusal is not a failure`).toEqual([])
-      expect(logMessages()).toEqual([
-        'Scene "Wedding" — 1 opened, 3 closed',
-        `Cannot be told to this desk — Ch 1 · Ruth → DCA 1: ${error}`
-      ])
+      expect(logMessages()).toEqual(['Scene "Wedding" — 1 opened, 3 closed'])
       // The mute went, and it is the channel's — the first strip, not the first fader.
       expect(desk.kind === 'midi' ? midiSend : oscSend).toHaveBeenCalledWith(frame)
       expect(useStore.getState().deskState).toEqual({
@@ -643,7 +639,6 @@ describe('recallScene', () => {
     })
     expect(logMessages()).toEqual([
       'Scene "Wedding" — 1 opened, 3 closed',
-      'Cannot be told to this desk — Ch 1 · Ruth → DCA 1: a note desk takes no assignment',
       `Could not reach the desk: Ch 2 · Sancho: noteOff ch3 → 10.0.0.5:51325; why: ${refusal}`
     ])
 

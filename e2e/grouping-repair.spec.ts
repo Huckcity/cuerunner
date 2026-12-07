@@ -2,13 +2,17 @@
 // cue naming a group that is not in the file — used to load as-is: the walk that orders
 // the show mis-fires on a child where it does not sit, and the orphan never fires with
 // the show. This is the journey the repair is for: open it the way an operator does, see
-// the cue list reordered and the bar that says what changed, and find the file on disk
-// exactly as it was — loading is not a save.
+// the running order as it was mended and the note that says what changed, and find the file
+// on disk exactly as it was — loading is not a save.
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { closeApp, launchApp, openFromRecent } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import {
+  closeSheet, cuePanel, notice, noticeAct, openFromRecent, press, presses, pressNames, pressNumbers, selectPress,
+  sentence, sheet
+} from './window'
 
 let app: ElectronApplication
 let page: Page
@@ -74,45 +78,40 @@ test('a damaged grouping loads repaired, is reported, and leaves the file as it 
 
   await openFromRecent(page, userDataDir, showPath)
 
-  // The list the walks need: the group's children are one block behind it, and the cue
-  // whose group is not in the file sits at the top level, where it fires with the show.
-  await expect(page.locator('.cue-row')).toHaveCount(4)
-  const labels = await page.locator('.cue-row').evaluateAll(rows =>
-    rows.map(row => {
-      const number = row.querySelector('.cue-number')?.textContent ?? ''
-      const name = row.querySelector('.name-text')?.textContent ?? ''
-      return `${number} ${name}`.trim()
-    })
-  )
-  expect(labels).toEqual(['1 Opening', '2 Walk-in', '4 Bows', '3 The stray'])
-  // Two top rows — the group and the orphan — and the group's two children between them.
-  await expect(page.locator('.cue-row[data-depth="0"]')).toHaveCount(2)
-  await expect(page.locator('.cue-row[data-depth="1"]')).toHaveCount(2)
-  await expect(
-    page.locator('.cue-row[data-depth="0"]').filter({ hasText: 'The stray' })
-  ).toHaveCount(1)
+  // The order the walks need: the group is one press with both its children inside it, and
+  // the cue whose group is not in the file is a press of its own, where it fires with the show.
+  await expect(presses(page)).toHaveCount(2)
+  expect(await pressNames(page)).toEqual(['Opening', 'The stray'])
+  expect(await pressNumbers(page)).toEqual(['1', '3'])
+  await selectPress(press(page, 'Opening'))
+  await expect(sentence(page)).toContainText('Run the 2 things inside')
+  // Gathered behind their group in the order they stood in, the stray no longer between them.
+  await expect(cuePanel(page).locator('.rd-para-name')).toHaveText(['Walk-in', 'Bows'])
+  // The stray is said the way a cue outside any group is said: GO reaches it.
+  await selectPress(press(page, 'The stray'))
+  await expect(sentence(page)).toHaveText('Wait 1s. Then wait for GO.')
 
   // The operator is told, with the count in the sentence.
-  const bar = page.locator('.grouping-note-bar')
-  await expect(bar).toBeVisible()
-  await expect(bar).toContainText(
-    'The cue grouping in this show was repaired on load (2 changes).'
-  )
+  const note = notice(page, 'grouping')
+  await expect(note).toBeVisible()
+  await expect(note).toContainText('This show needed 2 repairs to open.')
+  await expect(note).toContainText('The file is unchanged until you save.')
 
-  await bar.locator('.grouping-note-review').click()
-  const rows = page.locator('.grouping-note-row')
+  await noticeAct(page, 'See what changed').click()
+  const repaired = sheet(page, 'What was repaired')
+  await expect(repaired).toBeVisible()
+  const rows = repaired.locator('.rd-row')
   await expect(rows).toHaveCount(2)
-  // One note per repair, in pass order: the orphan first, then the gathered group.
+  // One row per repair, in pass order: the orphan first, then the gathered group.
   await expect(rows.nth(0)).toContainText('3 The stray')
-  await expect(rows.nth(0)).toContainText('still fires with the show, at the top level')
+  await expect(rows.nth(0)).toContainText(/still fires with the show, at the top level/i)
   await expect(rows.nth(1)).toContainText('1 Opening')
   await expect(rows.nth(1)).toContainText('one block behind it')
-  await expect(page.locator('.grouping-note-blurb')).toContainText('The file on disk is unchanged')
+  await expect(repaired).toContainText('The file on disk is unchanged')
 
-  await page.locator('.grouping-note-close').click()
-  await expect(page.locator('.grouping-note-dialog')).toHaveCount(0)
+  await closeSheet(repaired)
 
-  // The load did not write the file: the damage is in the session only, and the bytes on
-  // disk are exactly what was written before the app ever opened it.
+  // The load did not write the file: the damage is mended in the session only, and the bytes
+  // on disk are exactly what was written before the app ever opened it.
   expect(fs.readFileSync(showPath, 'utf-8')).toBe(broken)
 })

@@ -1,79 +1,78 @@
-// A field tells you it saved (ROADMAP R3).
+// A cue says what was kept.
 //
-// A value typed into a field and then left — by clicking away or by pressing Enter — gives
-// no sign that anything took: the toolbar's dirty dot is the only save signal in the app,
-// and it answers a different question. So the field itself answers: on blur, if what it is
-// showing is not what it was showing when it was focused, it flashes once. Nothing when
-// nothing changed, and nothing when a value typed away is typed back.
+// A value typed into a field and then left used to give no sign that it took, and the field
+// had to say so itself. A cue here has no fields that stand for what is stored: a value is a
+// word of its sentence, the field it opens holds only what is being typed, and the word under
+// it reads what the cue now holds. So the sign is the sentence: it says the new value as soon
+// as the field reads as one, goes on saying it once the field is gone, and says the old one
+// while the field holds nothing that can be kept.
 //
-// Read off a real field on each side of the app — the inspector's and Settings' — because
-// that is where the operator meets it.
-import { test, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
-import { launchApp, closeApp, toolbarCueBtn } from './helpers'
+// The same for a number that is kept only when its field is left (when a quiet pack counts as
+// gone) is held in settings.spec.ts.
+import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
+import { launchApp, closeApp } from './helpers'
+import { addCue, openWord, pressAt, selectPress, sentence, word, wordEditor } from './window'
 
 let app: ElectronApplication
 let page: Page
 
-test.beforeAll(async () => {
+test.beforeEach(async () => {
   ;({ app, page } = await launchApp())
+  await addCue(page, 'Wait')
+  await addCue(page, 'Wait')
+  await selectPress(pressAt(page, 0))
+  await expect(sentence(page)).toHaveText('Wait 2s. Then wait for GO.')
 })
 
-test.afterAll(async () => {
+test.afterEach(async () => {
   await closeApp(app)
 })
 
-/** The flash is a moment, not a state: it goes out on its own. */
-async function expectToFlash(field: Locator): Promise<void> {
-  await expect(field).toHaveAttribute('data-saved', 'true')
-  await expect(field).not.toHaveAttribute('data-saved', 'true')
-}
+test('a word says the value typed into it while its field is still open, and goes on saying it', async () => {
+  const editor = await openWord(word(sentence(page), '2s'))
+  const field = editor.locator('input')
+  await expect(field).toHaveValue('2')
+  await field.fill('4.5')
 
-test('an inspector field confirms the value that was typed into it', async () => {
-  await toolbarCueBtn(page, 'Wait').click()
-  await page.locator('.cue-row').first().click()
-  await page.locator('.inspector-tab', { hasText: 'Wait' }).click()
+  // The field is still open, and the cue already says it: the word, and the row's length.
+  await expect(word(sentence(page), '4.5s')).toBeVisible()
+  await expect(word(sentence(page), '2s')).toHaveCount(0)
+  await expect(pressAt(page, 0).locator('.rd-thing-time')).toHaveText('4.5s')
 
-  const duration = page.locator('.field-row').filter({ hasText: 'Duration' }).locator('input')
-  await expect(duration).toHaveValue('2')
+  await field.press('Enter')
+  await expect(wordEditor(page)).toHaveCount(0)
+  await expect(sentence(page)).toHaveText('Wait 4.5s. Then wait for GO.')
 
-  await duration.click()
-  await duration.fill('4.5')
-  await duration.blur()
-
-  await expect(duration).toHaveValue('4.5')
-  await expectToFlash(duration)
-
-  // Typed back to what it was: the field ends saying what it started saying, so there is
-  // nothing to confirm.
-  await duration.click()
-  await duration.fill('2')
-  await duration.blur()
-  await page.waitForTimeout(300)
-  await expect(duration).not.toHaveAttribute('data-saved', 'true')
+  // It took: the cue says it after another has been looked at, and its field opens on it.
+  await selectPress(pressAt(page, 1))
+  await expect(sentence(page)).toHaveText('Wait 2s. Then wait for GO.')
+  await selectPress(pressAt(page, 0))
+  await expect(sentence(page)).toHaveText('Wait 4.5s. Then wait for GO.')
+  await expect((await openWord(word(sentence(page), '4.5s'))).locator('input')).toHaveValue('4.5')
 })
 
-test('a Settings field confirms the value that was typed into it', async () => {
-  await page.keyboard.press('Control+,')
-  const dialog = page.getByRole('dialog', { name: 'Settings' })
-  await dialog.getByRole('button', { name: 'Wireless', exact: true }).click()
+test('a field holding nothing that can be kept changes nothing, and a value typed back leaves the cue as it was', async () => {
+  const editor = await openWord(word(sentence(page), '2s'))
+  const field = editor.locator('input')
 
-  const quiet = dialog.locator('#settings-rf-gone')
-  await expect(quiet).toHaveValue('6')
+  // Emptied on the way to another number: the word goes on saying what the cue holds.
+  await field.fill('')
+  await expect(word(sentence(page), '2s')).toBeVisible()
+  await expect(pressAt(page, 0).locator('.rd-thing-time')).toHaveText('2s')
 
-  await quiet.click()
-  await quiet.fill('30')
-  // Settings numbers are written when the field is left rather than as they are typed:
-  // binding "3" on the way to "30" would misfire an alarm.
-  await expect(dialog.locator('#settings-rf-gone')).toHaveValue('30')
-  await quiet.blur()
+  // Typed away and typed back, the sentence ends where it began.
+  await field.fill('9')
+  await expect(word(sentence(page), '9s')).toBeVisible()
+  await field.fill('2')
+  await expect(word(sentence(page), '2s')).toBeVisible()
+  await field.press('Enter')
+  await expect(wordEditor(page)).toHaveCount(0)
+  await expect(sentence(page)).toHaveText('Wait 2s. Then wait for GO.')
+  await expect(pressAt(page, 0).locator('.rd-thing-time')).toHaveText('2s')
 
-  await expectToFlash(quiet)
-
-  // The value took, which is the whole point of the flash.
-  await dialog.getByRole('button', { name: 'Audio', exact: true }).click()
-  await dialog.getByRole('button', { name: 'Wireless', exact: true }).click()
-  await expect(dialog.locator('#settings-rf-gone')).toHaveValue('30')
-
-  await dialog.getByRole('button', { name: 'Close' }).click()
-  await expect(dialog).not.toBeVisible()
+  // Left empty, the field is put down with nothing kept: the cue is not a wait of no length.
+  await (await openWord(word(sentence(page), '2s'))).locator('input').fill('')
+  await page.keyboard.press('Enter')
+  await expect(wordEditor(page)).toHaveCount(0)
+  await expect(sentence(page)).toHaveText('Wait 2s. Then wait for GO.')
 })

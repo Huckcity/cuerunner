@@ -41,10 +41,11 @@
     <section class="panel reveal">
       <h1>Troubleshooting</h1>
       <p class="doc-lede">
-        Start with the <strong>Log</strong> tab in the dock and the <strong>Last run</strong>
-        block in the cue's own inspector. Between them they usually say it outright. A cue
-        whose last run failed is marked <em>failed</em> on its row — hover the mark for the
-        reason — and the Log tab counts the errors written since you last had it open.
+        Start with the Activity page — the pulse at the foot of the rail — and the line in
+        the cue's own panel that begins <em>Last ran at</em>. Between them they usually say
+        it outright. A cue whose last run failed says <em>Failed</em> and the reason on its
+        row in the running order and in the Show room, and the <strong>Check</strong> lamp
+        at the right of the bar counts what needs a look before the show.
       </p>
     </section>
 
@@ -56,39 +57,39 @@
           <tbody>
             <tr>
               <td>GO skips a cue</td>
-              <td>It is disarmed — the row says so. Arm it from the right-click menu or the Basics tab.</td>
+              <td>It is skipped tonight: its row is dimmed and its name struck through. Open the cue and press the eye at the head of its panel, <strong>Put this cue back in the show</strong>. A whole list can be out as well: press its name, and where its sentence reads <em>It is left out tonight</em>, press those words to put it back.</td>
             </tr>
             <tr>
               <td>An audio cue fires and nothing plays</td>
-              <td>Its row says why. <em>no file</em>: the cue has not been given one — pick it with Browse on the Audio tab. <em>missing</em>: the file could not be read, and the Audio tab says whether it was not found or is not a format Cuerunner plays. After a GO the row is marked <em>failed</em> and the log carries the same reason.</td>
+              <td>The <strong>Check</strong> lamp says which. <em>has no sound file</em>: the cue has not been given one — open the cue and press the file's name in its sentence, <strong>Play …</strong>, to choose it. <em>has lost its file</em>: the file is not where the show says, and <strong>Find it</strong> points the cue at it. A file that is there and is not a format Cuerunner plays is said in the cue's panel: <em>This file cannot be played</em>, with the reason. After a GO the row says <em>Failed</em> and the reason, and the log carries the same reason.</td>
             </tr>
             <tr>
               <td>An audio cue is silent after moving files</td>
-              <td>Its file has moved. The row says <em>missing</em>; use the relink bar at the top of the window, and see <a href="./formats.html#workspace">the workspace file</a>.</td>
+              <td>Its file has moved. The <strong>Check</strong> lamp at the right of the bar says the cue <em>has lost its file</em>; press <strong>Find it</strong> beside that line, and see <a href="./formats.html#workspace">the show file</a>.</td>
             </tr>
             <tr>
-              <td>The cue list order differs from the file you saved</td>
-              <td>The file's cue grouping was damaged — children scattered, a cue naming a group that is not in the file, or groups inside each other — and was repaired as the show opened. A bar at the top of the window says how many repairs were made. The file on disk is unchanged until you save, which writes the repaired grouping.</td>
+              <td>The running order differs from the file you saved</td>
+              <td>The file's cue grouping was damaged — children scattered, a cue naming a group that is not in the file, or groups inside each other — and was repaired as the show opened. A note at the top of the window says how many repairs were made, and <strong>See what changed</strong> lists them. The file on disk is unchanged until you save, which writes the repaired grouping.</td>
             </tr>
             <tr>
-              <td>Everything goes quiet at once and the rows say <em>audio device lost</em></td>
-              <td>The sound device went away mid-show — unplugged, taken by another program in exclusive mode, or a driver that stopped calling. The engine released the cues it was playing and said so in the alarm strip, the transport bar's alarm chip and the log. Settings → Audio shows the device and the engine's own readout of it, and is where another interface is chosen. When the device is back, <strong>Reconnect device</strong> sends the show's settings again and the engine reopens it: the readout updates at once, and the failure text clears. The alarm the loss raised is not the engine's to take down — it stands in the alarm strip until it is dismissed there.</td>
+              <td>Everything goes quiet at once and the rows say <em>Failed: audio device lost</em></td>
+              <td>The sound device went away mid-show — unplugged, taken by another program in exclusive mode, or a driver that stopped calling. The engine released the cues it was playing and said so in a short line beside <strong>Pause</strong> on the transport, in an alarm on the Activity page and in the log. The Sound sheet — press the meter beside <strong>Stop</strong> — shows the device and what the engine says of it, and is where another interface is chosen. When the device is back, <strong>Try again</strong> there, or <strong>Open the device again</strong> under <em>Chasing a crackle or a delay?</em>, sends the show's settings again and the engine reopens it: the sheet updates at once, and the failure text clears. The alarm the loss raised is not the engine's to take down — it stands on the Activity page until it is dismissed there.</td>
             </tr>
             <tr>
               <td>The show plays out of the wrong outputs after it is opened on another machine</td>
-              <td>The show names an output device this machine does not have. The engine refuses it and stays on the device it already had open, and the transport bar says <em>Output device refused</em>. Press it, or open Settings → Audio, and choose this machine's device.</td>
+              <td>The show names an output device this machine does not have. The engine refuses it and stays on the device it already had open, and the <strong>Check</strong> lamp says <em>The sound card refused</em> with the engine's reason. Press <strong>Open Sound</strong> beside that line, or the meter beside <strong>Stop</strong>, and choose this machine's device in the Sound sheet; <strong>Use the usual output</strong> there goes back to the computer's own. Where one of the show's named outputs is on a device that is absent, a note at the top of the window says it <em>is playing through</em> the main one <em>instead</em>, with the same <strong>Open Sound</strong>.</td>
             </tr>
             <tr>
-              <td>No audio cue plays, and the transport bar says <em>Audio engine not answering</em></td>
-              <td>The engine process did not start, or has stopped. Waits and the cues that do not make sound still run. Settings → Audio → Reconnect device starts it again, and the Log has the engine's own reason.</td>
+              <td>No audio cue plays, and the <strong>Check</strong> lamp says <em>The sound engine is not answering</em></td>
+              <td>The engine process did not start, or has stopped. Waits and the cues that do not make sound still run. The Sound sheet — press the meter beside <strong>Stop</strong> — says the same, and <strong>Try again</strong> there starts it again; the history on the Activity page has the engine's own reason.</td>
             </tr>
             <tr>
               <td>A MIDI cue does nothing</td>
-              <td>No port: the cue names none and the show has no default output, or the interface is gone. Settings → MIDI, and the Monitor reports an interface that disappeared.</td>
+              <td>No port: the cue names none and the show has no default output, or the interface is gone. The default is the sentence <strong>MIDI cues are sent on …</strong> in Settings → MIDI, and the Activity page reports an interface that disappeared.</td>
             </tr>
             <tr>
               <td>A Stop or Fade cue does nothing</td>
-              <td>A cue it was aimed at has been deleted. Its tab shows <em>— not in this show —</em> in the target list, and a Stop or Fade cue fired like that is marked <em>failed</em> with how many were gone. Remove it and choose another.</td>
+              <td>A cue it was aimed at has been deleted. Its sentence names <em>a cue that is gone</em>, the <strong>Check</strong> lamp lists the cue as one that <em>stops nothing</em> or <em>fades nothing</em>, and a Stop or Fade cue fired like that says <em>Failed</em> with how many were gone. Press the words in the sentence and choose another.</td>
             </tr>
             <tr>
               <td>A show control cue does nothing</td>
@@ -96,27 +97,27 @@
             </tr>
             <tr>
               <td>A network cue fails with "Failed to fetch"</td>
-              <td>Nothing answered at that address: wrong host or port, or the target is not running. The Last run block has the exact error.</td>
+              <td>Nothing answered at that address: wrong host or port, or the target is not running. The line in the cue's panel that begins <em>Last ran at</em> ends with the exact error.</td>
             </tr>
             <tr>
               <td>A network cue succeeds but the show stalls</td>
-              <td>The cue holds the show until the server answers. Lower its timeout, or put it in a group set to fire everything at once.</td>
+              <td>The cue holds the show until the server answers. Shorten how long it waits — add <strong>How long to wait for an answer</strong> to the cue, and its sentence gains <em>giving up after …</em> with the time to press — or put it in a group that runs the things inside <em>together, each at its own time</em>.</td>
             </tr>
             <tr>
               <td>A script cue never finishes</td>
-              <td>Its timeout is 0, which waits for ever. Set one, or check what the script is waiting on in the log.</td>
+              <td>Its timeout is 0, which waits for ever: the cue's sentence reads <em>for as long as it takes</em>. Press those words and set one, or check what the script is waiting on in the history on the Activity page.</td>
             </tr>
             <tr>
-              <td>A video, image or text cue fails with <em>the show has no video output</em></td>
-              <td>The show has no output, or the cue names one that was removed. Add one in the dock's Outputs tab, or choose another on the cue's Picture tab.</td>
+              <td>A video, image or text cue fails with <em>the show has no screen</em></td>
+              <td>The show has no screen, or the cue names one that was removed (the message then reads <em>the screen this cue names is not in the show</em>). With none, the cue's sentence reads <em>a screen to add</em>: press it, and <strong>Add a screen</strong> on the Screens page. With one removed it reads <em>a screen that is gone</em>: press it and choose another.</td>
             </tr>
             <tr>
-              <td>An output has a red banner across it</td>
-              <td>The display it was placed on is not connected, so it opened as a window. Plug the display in and it moves back; or choose another on its card. A banner naming a camera means that camera is not connected (or another program has it); a banner naming a mask means its file could not be read.</td>
+              <td>A screen's card on the Screens page carries a warning</td>
+              <td><em>… is not connected, so it is in a window for now</em>: the display it was placed on is not connected, so it opened as a window. Plug the display in and it moves back; or choose another on its card. <em>Its window was closed.</em> has <strong>Open it again</strong> beside it. A warning naming a camera means that camera is not connected (or another program has it); <em>Its mask could not be read, so it is drawn without one.</em> means the mask's file could not be read.</td>
             </tr>
             <tr>
-              <td>The camera list says to open an output</td>
-              <td>Only an output window may open a camera, so the list comes from one. Add or open an output. On a Mac, allow Cuerunner under Camera in the Mac's Privacy &amp; Security settings.</td>
+              <td>The camera list says <em>Open a screen to see this computer’s cameras</em></td>
+              <td>Only a screen's window may open a camera, so the list comes from one. Add or open a screen on the Screens page. On a Mac, allow Cuerunner under Camera in the Mac's Privacy &amp; Security settings.</td>
             </tr>
             <tr>
               <td>A camera cue fails with <em>RTSP streams are not supported</em></td>
@@ -124,11 +125,11 @@
             </tr>
             <tr>
               <td>A video plays with no sound</td>
-              <td>The file has no sound track (its Sound tab says so), or — a WebM or MKV on Windows — the computer has no decoder for its sound. The picture still plays; convert the file to MP4 for sound everywhere.</td>
+              <td>The file has no sound track (the cue's panel says <em>This video has no sound of its own, so only its picture plays.</em>), or — a WebM or MKV on Windows — the computer has no decoder for its sound. The picture still plays; convert the file to MP4 for sound everywhere.</td>
             </tr>
             <tr>
               <td>A trigger does not fire the cue</td>
-              <td>The input is off (Settings → Network or MIDI), the cue is disarmed, the address does not match exactly, or the repeat guard is swallowing a second message. The Monitor shows what actually arrived.</td>
+              <td>The input is off, the cue is skipped tonight, the address does not match exactly, or a second message arrived inside the time in <strong>GO ignores a second press within 0.3s</strong> on the Settings page. An input that is off is said under the trigger in the cue's panel — <em>OSC is not being listened for.</em> with <strong>Turn it on</strong>, <em>MIDI is not being listened for.</em> with <strong>Choose an input</strong> — and is switched on in Settings → Remote control, or for MIDI in Settings → MIDI. The history on the Activity page, set to show <strong>what came in</strong>, lists what actually arrived.</td>
             </tr>
           </tbody>
         </table>
@@ -142,24 +143,24 @@
           <thead><tr><th>Symptom</th><th>Cause and fix</th></tr></thead>
           <tbody>
             <tr>
-              <td>A banner says the interface stopped unexpectedly</td>
-              <td>The window crashed and was recovered. The show itself kept playing — the engine is in another process. The banner carries the error; the log has the rest.</td>
+              <td>A note at the top of the window says it <em>stopped at 21:14 and started again</em></td>
+              <td>The window crashed and was started again. That closed the show: the saved file is untouched, and work not yet saved is offered back by a second note, <em>Unsaved work on “…” was kept</em>, with <strong>Bring it back</strong>. The engine is in another process, and as the window went it silenced what was playing, because nothing was left that could stop it. The note carries the reason in brackets, <strong>Report this</strong> on it opens the problem report, and the log has the rest.</td>
+            </tr>
+            <tr>
+              <td>The window shows only <em>Cuerunner hit an error it could not recover from</em></td>
+              <td>The window could not draw itself. The file on disk is untouched. <strong>Reload Cuerunner</strong> starts the window again, and work the autosave caught is offered back once it is up; anything since the last autosave is gone.</td>
             </tr>
             <tr>
               <td>Cuerunner quit unexpectedly on a Mac</td>
-              <td>Open it again: it comes straight back to its window, where the window last was. macOS's "reopen windows?" alert, which would hold the launch until someone clicks it, is turned off for Cuerunner. The crash dump is listed in the problem report (Support).</td>
+              <td>Open it again: it comes straight back to its window, where the window last was. macOS's "reopen windows?" alert, which would hold the launch until someone clicks it, is turned off for Cuerunner. The crash dump is listed in the problem report: File → Report a problem…, in the File menu behind the mark at the top left of the bar.</td>
             </tr>
             <tr>
-              <td>The cue list looks empty after opening a show</td>
-              <td>Every group is collapsed. <strong>Expand</strong> in the toolbar opens the top level.</td>
-            </tr>
-            <tr>
-              <td>The wireless panel shows no readings</td>
-              <td>No source, or the source is unreachable — Settings → Wireless reports which. <strong>Demo</strong> proves the panel works.</td>
+              <td>The Packs page shows no readings</td>
+              <td>No receiver, or the receiver is unreachable — Packs → Receivers lists each one and says how it stands. With none, the page reads <em>No packs yet</em> and offers <strong>Look for receivers</strong>; <em>No receivers answered.</em> means none is on the same network as this computer. <strong>Try with a pretend rack</strong> proves the page works.</td>
             </tr>
             <tr>
               <td>Where are the error messages?</td>
-              <td>The Log tab, and the Last run block on the cue. Alarms also appear in the transport bar, whatever panel is open.</td>
+              <td>The history at the foot of the Activity page, which can be set to show <strong>problems</strong> only, and the line in the cue's panel that begins <em>Last ran at</em>. Alarms are listed at the top of the Activity page until they are dismissed. What stands in the way of the show is counted by the <strong>Check</strong> lamp at the right of the bar in every room, and the sound engine's own remarks are a short line beside <strong>Pause</strong>.</td>
             </tr>
           </tbody>
         </table>
@@ -173,10 +174,10 @@
         <li>One crossfade at a time per output: a second that starts while one is running lands the first at once. Blend modes other than normal are not offered.</li>
         <li>No cue-level audio effects beyond level, pan, rate and fades.</li>
         <li>ASIO® runs a single driver at a time and at most 32 channels: a rig that needs two interfaces on two ASIO drivers at once is not covered.</li>
-        <li>OSC input is UDP only.</li>
-        <li>The channel ceiling a desk model states is the number the console publishes rather than a measurement: a show with more channels than the selected model takes is named under the desk connection, with the number, and every channel is sent as it always was. Only the count control stops at it, and a show already larger than the ceiling keeps its own whole range on the dial rather than being trimmed back to it.</li>
-        <li>An SQ's membership is written over the desk's own control service — TCP 51326 outbound, with a keepalive datagram to the desk's UDP 51324 — a protocol Allen &amp; Heath publish nothing about, spoken here from frames measured off an SQ-6 on firmware 1.6.1. The desk's own answer to a membership has never been read, so nothing here says a desk has accepted one: what a recall leaves out is worked out against what Cuerunner last sent, not against the desk. The channel mutes ride the MIDI service beside it, on 51325. The session leaves by the desk's own door when the show stops, and one the desk loses without that goodbye leaves it mute until it is reset — said in the log, on the device row and in an alarm, which is why a lost session is not dialled again in a loop.</li>
-        <li>The lighting is DMX over the network, not a console: a patch, faders, groups and Light cues with tracking — no palettes, no command line, no pixel-matrix fixtures, and no fixture library beyond an Open Fixture Library file or a GDTF file read in — a GDTF fixture split over several DMX breaks is refused rather than patched as one. 64 universes and 2048 fixtures to a show. The packets are held byte for byte to the sACN and Art-Net documents and to a listener on this machine; no hardware node has been part of a run. The tracking sheet reads the Light cues in list order and does not account for what a Stop or Fade cue does at show time.</li>
+        <li>Remote control hears OSC over UDP only.</li>
+        <li>The channel ceiling a desk model states is the number the console publishes rather than a measurement: a show with more channels than the selected model takes is told so at the foot of the Mics page, with the number — <em>An SQ has 48 inputs, so the last 2 mics are past its end.</em> — and every channel is sent as it always was. Only the number in <strong>Mics take the first … inputs on the desk</strong> stops at the ceiling, and a show already larger than it keeps its own whole range there rather than being trimmed back to it.</li>
+        <li>An SQ's membership is written over the desk's own control service — TCP 51326 outbound, with a keepalive datagram to the desk's UDP 51324 — a protocol Allen &amp; Heath publish nothing about, spoken here from frames measured off an SQ-6 on firmware 1.6.1. The desk's own answer to a membership has never been read, so nothing here says a desk has accepted one: what a recall leaves out is worked out against what Cuerunner last sent, not against the desk. The channel mutes ride the MIDI service beside it, on 51325. The session leaves by the desk's own door when the show stops, and one the desk loses without that goodbye leaves it mute until it is reset — said in the log, on the <strong>Sound desk</strong> line under <strong>Connected</strong> on the Activity page and in an alarm there, which is why a lost session is not dialled again in a loop.</li>
+        <li>The lighting is DMX over the network, not a console: a patch, faders, groups and Light cues with tracking — no palettes, no command line, no pixel-matrix fixtures, and no fixture library beyond an Open Fixture Library file or a GDTF file read in — a GDTF fixture split over several DMX breaks is refused rather than patched as one. 64 universes and 2048 fixtures to a show. The packets are held byte for byte to the sACN and Art-Net documents and to a listener on this machine; no hardware node has been part of a run. What a Light cue's panel says <em>carries on from earlier cues</em> is read from the Light cues in list order and does not account for what a Stop or Fade cue does at show time.</li>
         <li>A redundant pair both send their lights when both have outputs: the standby's levels are not the live machine's, and receivers merging two sources at one priority take the higher of each slot. Give the standby no outputs, or a lower sACN priority.</li>
         <li>The tablet view is read-only by design.</li>
         <li>Cuerunner is distributed outside the app stores, and the release notes say whether a build is signed: Windows warns when an unsigned installer is run, and macOS warns about an unidentified developer at first launch — Gatekeeper refuses such an app on a machine that has not seen it. Each release publishes its digests twice: a <code>SHA256SUMS</code> beside the assets on its release page, naming the files that page carries, and <code>latest/SHA256SUMS</code> on the download host, naming the files the cards link.</li>

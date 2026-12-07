@@ -41,109 +41,150 @@
     <section class="panel reveal">
       <h1>Settings</h1>
       <p class="doc-lede">
-        <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>,</kbd>, or Cuerunner ▾ → Settings…, whose sidebar
-        splits them by where they are kept: <strong>this show</strong> travels in the
-        <code>.cuerunner</code> file, <strong>this computer</strong> stays on the machine.
+        The gear at the foot of the rail in the Build room, or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> +
+        <kbd>,</kbd>. The page is written in sentences: a word that can be changed is pressed,
+        and each connection to other gear is a row with a switch and a sheet of its own. Sound
+        has a sheet of its own as well, and screens, mics and packs are set on their own pages;
+        this page covers all of them. Each section says what is saved with the show, in the
+        <code>.cuerunner</code> file, and what stays on this computer.
         The window's own place stays on the machine too: it opens at the size and position
         you left it, maximised if it was, and on the primary display when the monitor it
         was on is no longer connected.
       </p>
-    </section>
-
-    <section class="panel reveal delay-1" id="general">
-      <h2>General</h2>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
-          <tbody>
-            <tr><td>Repeat guard</td><td>300 ms</td><td>Ignores a second GO arriving this soon after the first, from the space bar, a trigger or a console. 0 turns it off.</td></tr>
-            <tr><td>STOP fade</td><td>0 ms</td><td>How long STOP — <kbd>Esc</kbd>, the button, a remote's <code>/stop</code> — fades everything over. 0 cuts at once. With a fade, the show lets go at once and the sound fades; a second STOP during the fade cuts what is left. Saved with the show.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="panel reveal delay-1" id="audio">
-      <h2>Audio</h2>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
-          <tbody>
-            <tr><td>Audio system</td><td>the platform's own</td><td>Which audio system drives the show: the platform's own, or ASIO® on Windows, which drives an interface through its own driver rather than the system mixer.</td></tr>
-            <tr><td>Output device</td><td>system default</td><td>Where the show plays.</td></tr>
-            <tr><td>Sample rate</td><td>device default</td><td>What the engine runs at. Files at other rates are resampled.</td></tr>
-            <tr><td>Buffer</td><td>engine default</td><td>Frames per block: lower is tighter, higher is safer.</td></tr>
-            <tr><td>Channels</td><td>device default</td><td>How many outputs the device offers the routing matrix.</td></tr>
-            <tr><td>Exclusive</td><td>off</td><td>Keeps other apps off the device, for every channel it has and steadier timing. A driver that refuses says why.</td></tr>
-            <tr><td>Output patches</td><td>none</td><td>Named sets of outputs — "Mains" is <code>1-2</code>, "Foldback" <code>5, 6</code> — that cues play through by name. Each has a name, the device it plays on and its outputs; <strong>Add patch</strong> takes the next free pair. The device is the show's own or any other output device on the machine: the engine plays every device the show's patches name at once, each opened when the show loads and kept open, each held to the show's device's clock (see <strong>Output devices</strong>). A patch whose device this machine has not got, or one lost mid-show, plays on the show's device's outputs of the same numbers; the window says which patch, where to and why, across the top and in the log, and the patch keeps its device, so the show taken back to the machine it was made on plays as made. <strong>Look for devices</strong> lists them again and reopens any that came back. Up to 16. Saved with the show.</td></tr>
-            <tr><td>Output devices</td><td>the show's own</td><td>A line for each device the show plays on: the show's own device, whose clock the others follow, then each one a patch names — <strong>Playing</strong>, its rate and channels, how far its clock runs from the show's device in parts per million as the engine measures it, and how far behind the show's device it sounds (the buffer the engine holds plus the device's own) — or <strong>Lost</strong> and why, with <strong>Reconnect</strong> beside it. Two devices never share a clock, and a few hundred parts per million apart is ordinary: left alone, a cue sent to both would drift 18 ms apart a minute. The engine resamples each extra device to the show's device's timeline instead and holds it there: the engine's own test fails if, over five minutes of a 300 ppm clock error, the two devices move more than a tenth of a millisecond either side of where the engine holds them. A cue on two devices stays in phase for the whole show. A lost device ends only the cues on its patches; everything else plays on.</td></tr>
-            <tr><td>Audition output</td><td>none</td><td>The patch <strong>Audition</strong> plays on — headphones at the desk, a booth monitor. With none chosen, audition is off rather than playing into the house.</td></tr>
-            <tr><td>Normalize to</td><td>−23 LUFS</td><td>The integrated loudness (EBU R128) <strong>Normalize</strong> sets a cue's trim for. −23 is broadcast; −16 to −18 suits a show's music.</td></tr>
-            <tr><td>True-peak ceiling</td><td>−1 dBTP</td><td>A normalised cue is never set louder than its true peak allows under this.</td></tr>
-            <tr><td>Trim silence</td><td>off</td><td>A default for new audio cues, not a switch over the show. Cues already in the list keep the trim they were made with.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="asio-mark"><img src="../assets/asio-compatible.svg" alt="ASIO Compatible" /> ASIO is a registered trademark of Steinberg Media Technologies GmbH.</p>
       <p>
-        Under them, what the engine is actually doing: backend, rate, device, latency,
-        voices playing, media memory, and any dropouts. That block is a reading, not a
-        setting. The <strong>Mixer</strong>, beside the master in the transport, has a strip for every output
-        patch and every device output — each a fader (double-click for 0 dB), a mute and a meter read after
-        them — and the master. The patch and output faders are saved with the show; the master is this
-        computer's. Under the engine reading sits <strong>Reconnect device</strong>, which sends the show's
-        settings to the engine again so a device it lost is reopened — a no-op while the
-        device is already running them, and the way back once the interface is plugged in
-        again. It is disabled while the engine runs a backend with no device at all, where
-        a device request can only be refused.
+        A sentence in bold is the window's own, printed here as a new show has it wherever it
+        can be. The window writes its own name CueRunner.
       </p>
+    </section>
+
+    <section class="panel reveal delay-1" id="running">
+      <h2>Running the show</h2>
+      <p>
+        The first part of the Settings page: how GO and Stop behave, and what happens to the
+        silence in a new sound.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>The window says</th><th>At first</th><th>What it sets</th></tr></thead>
+          <tbody>
+            <tr><td><strong>GO ignores a second press within 0.3s.</strong></td><td>0.3s</td><td>Press the time to change it, from 0 to 2 seconds. A second GO arriving this soon after the first is ignored, whether it came from the space bar, a trigger or a console: it catches a pedal that bounces or a key held down. Saved with the show.</td></tr>
+            <tr><td><strong>GO takes every press, however close together.</strong></td><td>—</td><td>What the same row says with the time at 0, where nothing is ignored. Press the words to give it a time again.</td></tr>
+            <tr><td><strong>Stop cuts everything at once.</strong></td><td>Cuts at once</td><td>What Stop does, from <kbd>Esc</kbd>, the button or a remote's <code>/stop</code>. Press the words for <strong>Fades everything out</strong> and the sentence gains a time, <strong>over 2s</strong>, pressed in its turn (0.1 to 10 seconds). With a fade, the show lets go at once and the sound fades; a second Stop during the fade cuts what is left. Saved with the show.</td></tr>
+            <tr><td><strong>New sounds keep the silence at their start and end.</strong></td><td>Keep</td><td><strong>Lose</strong> trims the silence off each sound added from then on. It is a default for new sounds and changes nothing already in the running order: those cues keep the trim they were made with. Saved with the show.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel reveal delay-1" id="gear">
+      <h2>Other gear</h2>
+      <p>
+        Six connections to other gear. Each is a row with a light, <strong>Set up</strong> and a
+        switch. Pressing the row or <strong>Set up</strong> opens the connection's own sheet,
+        which starts with how the connection stands and the same switch; the sections below take
+        the sheets one at a time. Switching on MIDI, Tablet view, Backup machine or Timecode
+        opens its sheet as well, because each has something to choose first.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Off, the row says</th><th>At first</th><th>Its sheet</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Remote control lets other gear on the network press GO.</strong></td><td>On</td><td><a href="#remote">Remote control</a></td></tr>
+            <tr><td><strong>MIDI lets a MIDI controller fire cues.</strong></td><td>Off</td><td><a href="#midi">MIDI</a></td></tr>
+            <tr><td><strong>Tablet view lets a tablet or phone follow the show.</strong></td><td>Off</td><td><a href="#tablet">Tablet view</a></td></tr>
+            <tr><td><strong>Network watch notices sound gear on the network coming and going.</strong></td><td>Off</td><td><a href="#watch">Network watch</a></td></tr>
+            <tr><td><strong>Backup machine keeps a second computer in step, ready to take over.</strong></td><td>Off</td><td><a href="#backup">Backup machine</a></td></tr>
+            <tr><td><strong>Timecode fires cues from a clock sent by other gear.</strong></td><td>Off</td><td><a href="#timecode">Timecode</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Switched on, a row says how its connection stands:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>The row says</th><th>What it means</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Tablet view lets a tablet or phone follow the show.</strong></td><td>Off. The row says what the connection is for.</td></tr>
+            <tr><td><strong>MIDI is on, but this copy of CueRunner has no MIDI.</strong></td><td>Switched on, and it cannot work on this computer. MIDI is the one row that says it.</td></tr>
+            <tr><td><strong>Network watch is on.</strong></td><td>Switched on, with nothing more to report.</td></tr>
+            <tr><td><strong>Remote control is not working.</strong></td><td>It could not start, and the reason is under the sentence. For Remote control that is most often a port another program holds.</td></tr>
+            <tr><td><strong>Timecode is having trouble.</strong></td><td>It is running with a fault, which is said under the sentence.</td></tr>
+            <tr><td><strong>Backup machine is starting…</strong></td><td>On its way up.</td></tr>
+            <tr><td><strong>Tablet view is on, <em>what it reports</em>.</strong></td><td>Running. After the comma comes the connection's own report, in its own words: the port it listens on, who is connected, how the clock stands.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel reveal delay-2" id="remote">
+      <h2>Remote control</h2>
+      <p>
+        OSC in both directions: what other gear may tell the show, what the show tells a remote,
+        and the places OSC cues are sent to. It is saved with the show, except the two choices
+        of network, which are this computer's. <a href="control.html#remote">The remote</a> lists
+        every address it answers.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>The sheet says</th><th>At first</th><th>What it sets</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Other gear sends OSC to 192.168.1.20, port 53000.</strong></td><td>Any network, port 53000</td><td>Takes cues and commands from consoles, desks and tablets. The address is where this computer can be reached. Press it for <strong>Any network</strong> or one of this computer's networks alone; that choice is kept on this computer and does not travel with the show. A network that has gone is said in the sentence, and the port opens on every network until it is back. The port is Cuerunner's alone: one another program holds, QLab or a second Cuerunner, is refused and said under the row and once in the log (<code>EADDRINUSE</code>), rather than shared with it in silence. It is reported as a status and raises no alarm: a second show on the machine is not the stage going wrong.</td></tr>
+            <tr><td><strong>A remote can run the show: GO, Stop and cues by number.</strong></td><td>Can</td><td>Answers the transport addresses: <code>/go</code>, <code>/stop</code>, <code>/cue/12/start</code> and the rest, in Cuerunner's namespace and QLab's. With <strong>Cannot run the show</strong> they are not answered.</td></tr>
+            <tr><td><strong>It takes orders from anyone.</strong></td><td>Anyone</td><td>Addresses or IPv4 ranges (<code>10.0.0.5, 192.168.1.0/24</code>). Anyone else's datagrams are dropped before a trigger, the remote or the Activity page sees them, and each refused sender is named once in the log.</td></tr>
+            <tr><td><strong>It tells 127.0.0.1, port 53001, where the show is, and how far each cue has got 10 times a second.</strong></td><td>Not there</td><td>Added with <strong>Tell a remote where the show is</strong>, and taken away with the cross beside it, <strong>Stop telling a remote</strong>. It sends the playhead, what is running and its progress to that address and port. The rate is 0 to 30 a second; at 0 the sentence reads <strong>never</strong> and progress is not sent. A remote can also ask for itself: <code>/cuerunner/feedback/subscribe</code>, or QLab's <code>/updates 1</code>. See <a href="control.html#feedback">feedback</a>.</td></tr>
+            <tr><td><strong>OSC cues leave by any network.</strong></td><td>Any network</td><td>Under <strong>What the show sends</strong>. The network OSC cues are sent out of, kept on this computer like the one the show listens on.</td></tr>
+            <tr><td><strong>Lighting desk is 10.0.0.20, port 8000.</strong></td><td>None</td><td>A place to send to: a name, an address and a port that an OSC cue's messages choose by name, so a show moved to another venue changes one address. <strong>A place to send to</strong> adds one, named Place 1 and so on, at 127.0.0.1, port 8000; a show holds up to 256. Removing one that cues send through asks first: <strong>Press the cross again to remove it.</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section class="panel reveal delay-2" id="midi">
       <h2>MIDI</h2>
+      <p>MIDI in and out, saved with the show.</p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+          <thead><tr><th>The sheet says</th><th>At first</th><th>What it sets</th></tr></thead>
           <tbody>
-            <tr><td>Send on</td><td>none</td><td>The port MIDI cues use unless they name their own.</td></tr>
-            <tr><td>Listen to MIDI</td><td>off</td><td>Opens the input ports you tick — all of them if you tick none — so cues can fire from notes and controllers.</td></tr>
+            <tr><td><strong>Listen to MIDI</strong>, the switch</td><td>Off</td><td>On, notes and controllers can fire cues, and what arrives is written on the Activity page.</td></tr>
+            <tr><td><strong>It listens to every controller.</strong></td><td>Every controller</td><td>Press the words to tick the inputs to open. With none chosen, it listens to every one.</td></tr>
+            <tr><td><strong>MIDI cues are sent on no port yet.</strong></td><td>No port</td><td>The port MIDI cues use. A cue that names its own port uses that one.</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <section class="panel reveal delay-2" id="network">
-      <h2>Network</h2>
+    <section class="panel reveal delay-2" id="tablet">
+      <h2>Tablet view</h2>
+      <p>
+        A view of the show for a tablet or phone on the same network, saved with the show. The
+        sheet shows the address to open, as a square to scan and in full, with
+        <strong>Copy the address</strong>. A tablet watches the running order and the script;
+        nothing on it can fire a cue.
+      </p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+          <thead><tr><th>The sheet says</th><th>At first</th><th>What it sets</th></tr></thead>
           <tbody>
-            <tr><td>OSC control</td><td>on, port 53000</td><td>Takes cues and commands from consoles, desks and tablets. The port is Cuerunner's alone: one another program holds — QLab, a second Cuerunner — is refused and said here and once in the log (<code>EADDRINUSE</code>), rather than shared with it in silence. It is a status, not an alarm: a second show on the machine is not the stage going wrong.</td></tr>
-            <tr><td>↳ Network interface</td><td>any</td><td>This machine's, not the show's. <strong>Listen on</strong> binds the port to one interface; <strong>Send from</strong> sends OSC cues out of one. An interface that has gone is said, and the port opens on every interface until it is back.</td></tr>
-            <tr><td>↳ Feedback</td><td>off, 127.0.0.1:53001, 10 Hz</td><td><strong>Push state</strong> sends the playhead, what is running and its progress to <strong>Send to</strong> : <strong>Port</strong>, progress <strong>Progress (Hz)</strong> times a second (0–30). Remotes can also ask for it themselves. See <a href="control.html#feedback">feedback</a>.</td></tr>
-            <tr><td>↳ OSC patches</td><td>none</td><td>Named destinations — a name, a host, a port — that an OSC cue's messages choose by name, so a show moved to another venue changes one address. Removing one that cues send through asks first.</td></tr>
-            <tr><td>↳ Remote</td><td>on</td><td>Answers the transport addresses — <code>/go</code>, <code>/stop</code>, <code>/cue/12/start</code> and the rest, in Cuerunner's namespace and QLab's. See <a href="control.html#remote">the remote</a>.</td></tr>
-            <tr><td>↳ Allow from</td><td>anyone</td><td>Addresses or IPv4 ranges (<code>10.0.0.5, 192.168.1.0/24</code>). Anyone else's datagrams are dropped before a trigger, the remote or the Monitor sees them, and each refused sender is named once in the log.</td></tr>
-            <tr><td>Find devices</td><td>off</td><td>Lists gear that announces itself on the network — Dante endpoints among them — in the Monitor, and warns when one drops off.</td></tr>
-            <tr><td>↳ Service types</td><td><code>_netaudio-arc._udp.local</code>, <code>_netaudio-cmc._udp.local</code></td><td>Under Advanced. What to browse for.</td></tr>
-            <tr><td>↳ Gone after</td><td>30 s</td><td>Under Advanced. How long a device can go unseen before it counts as gone.</td></tr>
-            <tr><td>Tablet view</td><td>off, port 53100</td><td>Serves a read-only view of the show on the local network. An access code is required; anyone without it is refused.</td></tr>
+            <tr><td><strong>The code in the address is <em>the code</em>.</strong></td><td>Made when it is first switched on</td><td>An access code is required: anyone without it is refused. <strong>New code</strong> makes another, and turns away every tablet that has the old address.</td></tr>
+            <tr><td><strong>It is served on port 53100.</strong></td><td>53100</td><td>The port the view is served on, on the local network.</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <section class="panel reveal delay-2" id="wireless">
-      <h2>Wireless</h2>
+    <section class="panel reveal delay-2" id="watch">
+      <h2>Network watch</h2>
+      <p>
+        Watches for gear that announces itself on the network, Dante endpoints among them. What
+        it finds is listed on the Activity page, and a warning is raised when one drops off.
+        Saved with the show.
+      </p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+          <thead><tr><th>The sheet says</th><th>At first</th><th>What it sets</th></tr></thead>
           <tbody>
-            <tr><td>Sources</td><td>none</td><td>Where readings come from: a Sennheiser EW-DX receiver, an HTTP address, a file on disk, or the demo rack. An EW-DX source takes the receiver's address and its password, receivers on the network are found and offered, and a receiver whose address changes is found again by its serial; the others read <a href="./formats.html#telemetry">the document format</a>.</td></tr>
-            <tr><td>Battery below</td><td>25%</td><td>Warns at this level.</td></tr>
-            <tr><td>Battery urgent</td><td>10%</td><td>Raises an alarm at this level.</td></tr>
-            <tr><td>Signal below</td><td>−75 dBm</td><td>Warns when RF is weaker than this.</td></tr>
-            <tr><td>Pack silent for</td><td>6 s</td><td>How long a pack that has reported can go quiet before it counts as offline.</td></tr>
+            <tr><td><strong>It looks for Dante gear that announces itself on the network.</strong></td><td><code>_netaudio-arc._udp.local</code>, <code>_netaudio-cmc._udp.local</code></td><td>What to browse for: the names gear announces itself by (mDNS service types), with commas between. The two a new show has read as <strong>Dante gear</strong>.</td></tr>
+            <tr><td><strong>One that has said nothing for 30 seconds counts as gone, and you are warned.</strong></td><td>30 seconds</td><td>How long a device can go unseen before it counts as gone, from 5 seconds to an hour.</td></tr>
           </tbody>
         </table>
       </div>
@@ -151,105 +192,120 @@
 
     <section class="panel reveal delay-3" id="backup">
       <h2>Backup machine</h2>
-      <p>Kept on the computer, not in the show. The <a href="../redundancy.html">walkthrough</a> has the whole thing.</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
-          <tbody>
-            <tr><td>Redundant playback</td><td>off</td><td>Pairs this computer with another running the same show.</td></tr>
-            <tr><td>This computer is</td><td>Live</td><td><strong>Live</strong> runs the show; <strong>Standby</strong> follows it.</td></tr>
-            <tr><td>Called</td><td>machine name</td><td>What the pair calls this computer in its status and log lines.</td></tr>
-            <tr><td>If the other one stops</td><td>Tell me</td><td>Or take the show over by itself.</td></tr>
-            <tr><td>↳ Ports, address, access code</td><td>53110</td><td>Under Advanced. The access code must match on both computers; without one, any machine that finds the port can claim the pair.</td></tr>
-            <tr><td>↳ Gone after</td><td>3000 ms</td><td>Under Advanced. Silence before the partner counts as gone.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="panel reveal delay-3" id="outputs">
-      <h2>Outputs</h2>
       <p>
-        In the dock's <strong>Outputs</strong> tab. What an output <em>is</em> is kept with
-        <strong>this show</strong>; where it goes is kept on <strong>this computer</strong>, by
-        output, so a show opened on another machine keeps its outputs and finds them places of
-        that machine's own.
+        A second computer running the same show, in step and ready to take over. All of it is
+        kept on this computer and does not travel with the show; the other computer is set up
+        the same way, as the other half. The <a href="../redundancy.html">walkthrough</a> has the
+        whole thing.
       </p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Setting</th><th>Kept</th><th>Default</th><th>What it does</th></tr></thead>
+          <thead><tr><th>The sheet says</th><th>At first</th><th>What it sets</th></tr></thead>
           <tbody>
-            <tr><td>Name</td><td>show</td><td>Output 1, 2…</td><td>What the cues and the card call it, and what Identify draws.</td></tr>
-            <tr><td>Display</td><td>computer</td><td>A window</td><td>A window you can move and size, or one of this computer's displays. A display that is not connected opens it as a window with a banner saying which.</td></tr>
-            <tr><td>Fullscreen</td><td>computer</td><td>off</td><td>Fills the display chosen. A fullscreen output never takes the keyboard.</td></tr>
-            <tr><td>Size</td><td>show</td><td>1920 × 1080</td><td>The size it composes at in a window, or when its display cannot say. Fullscreen, the display's own pixels are used.</td></tr>
-            <tr><td>Timer</td><td>show</td><td>No timer</td><td>Time of day, the show clock (from the first GO), or the time left on the cue with an end that started last — and where on the output.</td></tr>
-            <tr><td>Test pattern</td><td>—</td><td>off</td><td>Grid, centre, corners and colour bars over the output, at its own resolution.</td></tr>
-            <tr><td>Corner pin</td><td>show</td><td>0%</td><td>Moves each corner of the finished frame by a share of the output; the frame is laid on that shape in perspective. Needs the GPU.</td></tr>
-            <tr><td>Soft edge</td><td>show</td><td>0%</td><td>Fades each edge to black over a share of the frame, for overlapping projectors. <strong>Edge curve</strong> (1) bends the ramp.</td></tr>
-            <tr><td>Identify</td><td>—</td><td>—</td><td>Draws every output's name across it for three seconds.</td></tr>
-            <tr><td>Floating timer</td><td>computer</td><td>Off</td><td>A small always-on-top window counting the time of day, the show clock or the cue remaining.</td></tr>
-            <tr><td>Shows</td><td>show</td><td>Its own pictures</td><td>Or <strong>the same as</strong> another output: a mirror, showing that output's pictures as it composes them, at its size — a confidence monitor, a stacked projector. It keeps its own display, timer and corner pin; a picture cue cannot name a mirror.</td></tr>
-            <tr><td>Mask</td><td>show</td><td>none</td><td>An image laid over the output's pictures, stretched to it: <strong>Mask reads</strong> its brightness (white shows) or its transparency (opaque shows), and <strong>Invert</strong> turns it round. Drawn before the corner pin, under the timer and test pattern. A mirror with no mask of its own shows its source's. Until the file is read the output's pictures stay black. Its file is kept by its path, and is not carried into a bundle.</td></tr>
-            <tr><td>Next GO</td><td>show</td><td>off</td><td>On, every picture whose cue leaves it to the show is taken down on the next GO.</td></tr>
+            <tr><td><strong>Off. This computer runs the show on its own.</strong></td><td>Off</td><td>The switch pairs this computer with another running the same show.</td></tr>
+            <tr><td><strong>It is called <em>this computer's name</em> and is the live one.</strong></td><td>The machine's name, the live one</td><td>The name is what the pair calls this computer in its status and log lines. <strong>The live one</strong> runs the show; <strong>the standby</strong> follows the other one.</td></tr>
+            <tr><td><strong>If the other one stops, it tells me, and waits to be told.</strong></td><td>Tells me</td><td>Or it <strong>takes the show over by itself</strong>.</td></tr>
+            <tr><td><strong>The other one counts as stopped after 3s of silence.</strong></td><td>3s</td><td>Silence before the partner counts as gone, from 1 to 30 seconds.</td></tr>
+            <tr><td><strong>This one listens on port 53110.</strong></td><td>53110</td><td>Under <strong>How the two find each other</strong>. The port this computer hears the other one on.</td></tr>
+            <tr><td><strong>The other one is at wherever it calls from, port 53110.</strong></td><td>Wherever it calls from, 53110</td><td>The other computer's address, where one is typed, and its port.</td></tr>
+            <tr><td><strong>Both use the code <em>the code</em>.</strong></td><td>Not set</td><td>The access code must match on both computers; without one, any machine that finds the port can claim the pair, and the sheet says so. <strong>Make a code</strong> and <strong>New code</strong> make one here, to be typed on the other computer.</td></tr>
           </tbody>
         </table>
       </div>
+      <p>
+        Once the two have found each other, <strong>Where the pair stands</strong> says which is
+        running the show and which is standing by, and whether both have the same show open. The
+        one standing by has <strong>Take the show over now</strong>; a standby that has taken
+        the show has <strong>Give the show back</strong>.
+      </p>
     </section>
 
     <section class="panel reveal delay-3" id="timecode">
       <h2>Timecode</h2>
-      <p>Two halves. <strong>Source</strong> and where it arrives — the MIDI input, the audio input and channel, the UDP port — are kept on the computer: which port the clock is on is a fact about this rack. Everything under <strong>This show</strong> — rate, freewheel, chase, what happens when it stops, offset and tolerance — is saved in the show file, so the show follows its clock the same way on any machine that opens it; a show that leaves them all at their defaults carries nothing for them, and an edit to them goes back with undo. The <a href="../guides/console.html#timecode">guide</a> shows it in use.</p>
+      <p>
+        Two halves. How the clock arrives (the MIDI input, the sound input and its channel, the
+        network port) is kept on this computer: which port the clock is on is a fact about this
+        rack. Everything under <strong>How this show follows it</strong> is saved in the show
+        file, so the show follows its clock the same way on any machine that opens it; a show
+        that leaves all of it as it starts carries nothing for it, and a change goes back with
+        undo. The <a href="../guides/console.html#timecode">guide</a> shows it in use.
+      </p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+          <thead><tr><th>The sheet says</th><th>At first</th><th>What it sets</th></tr></thead>
           <tbody>
-            <tr><td>Source</td><td>None</td><td>Where the clock comes from: <strong>MTC</strong> on a MIDI input (the first one there is, if none is chosen; a port MIDI input already has open is shared with it), <strong>LTC</strong> on a channel of an audio input, read by the audio engine, or <strong>Art-Net</strong> ArtTimeCode on a UDP port (6454).</td></tr>
-            <tr><td>Rate</td><td>Detect from the stream</td><td>Takes the rate MTC and ArtTimeCode declare, and measures the rest: 29.97 non-drop is told from 30 by timing the stream (a few seconds of it), and LTC's 24, 25 and 30 by its frame numbers. A fixed rate reads every label at that rate instead.</td></tr>
-            <tr><td>Freewheel</td><td>1000 ms</td><td>How long a clock that stops arriving is carried on at its own rate before it counts as lost (0–10000). A cue on a frame inside the gap still fires.</td></tr>
-            <tr><td>Chase</td><td>off</td><td>The cue list goes where the clock goes: a locate starts each audio or wait cue whose trigger is behind the clock and whose length reaches past it, that far into itself, and stops what the clock started and has left behind. Off, a locate only arms again what the clock is now before.</td></tr>
-            <tr><td>When it stops</td><td>Hold</td><td>With chase on, what the cues the clock started do when it stops or is lost: <strong>Hold</strong> stops them and picks them up again where the clock comes back; <strong>Stop</strong> stops them; <strong>Let them run on</strong>.</td></tr>
-            <tr><td>Offset</td><td>00:00:00:00</td><td>Added to the incoming clock before any cue reads it, written in 30 fps labels; a leading minus subtracts. How a show written at 10:00:00:00 runs against a clock that starts at 01:00:00:00.</td></tr>
-            <tr><td>Tolerance</td><td>10 frames</td><td>How far the clock may skip forward and still fire the triggers it skipped (0–300). A jump further than that is a locate.</td></tr>
+            <tr><td><strong>The clock arrives as MTC on the first MIDI input there is.</strong></td><td>No clock: the row is off</td><td>Where the clock comes from. <strong>MTC, over MIDI</strong>, on a MIDI input: the first one there is if none is chosen, and a port MIDI input already has open is shared with it. <strong>LTC, as sound on an input</strong>, on a channel of a sound input, read by the audio engine: <strong>on the usual sound input, channel 1</strong>. <strong>Art-Net, over the network</strong>, ArtTimeCode on a UDP port: <strong>on port 6454</strong>.</td></tr>
+            <tr><td><strong>It is read at the rate it declares.</strong></td><td>The rate it declares</td><td>Takes the rate MTC and ArtTimeCode declare, and measures the rest: 29.97 non-drop is told from 30 by timing the stream (a few seconds of it), and LTC's 24, 25 and 30 by its frame numbers. A fixed rate reads every label at that rate instead.</td></tr>
+            <tr><td><strong>The cue list does not follow the clock.</strong></td><td>Does not follow</td><td><strong>Follows the clock</strong> is chase: the cue list goes where the clock goes. A locate starts each audio or wait cue whose trigger is behind the clock and whose length reaches past it, that far into itself, and stops what the clock started and has left behind. While it does not follow, a locate only arms again what the clock is now before, and cues set to fire at a time on the clock still do.</td></tr>
+            <tr><td><strong>When the clock stops, the cues hold, and pick up again when it comes back.</strong></td><td>Hold</td><td>Shown while the cue list follows the clock. What the cues the clock started do when it stops or is lost: they hold and are picked up again where the clock comes back, they <strong>stop</strong>, or they <strong>run on</strong>.</td></tr>
+            <tr><td><strong>A clock that drops out is carried on for 1s.</strong></td><td>1s</td><td>Freewheel: how long a clock that stops arriving is carried on at its own rate before it counts as lost, from 0, <strong>no time at all</strong>, to 10 seconds. A cue on a frame inside the gap still fires.</td></tr>
+            <tr><td><strong>A skip of up to 10 frames still fires what it skipped.</strong></td><td>10 frames</td><td>How far the clock may skip forward and still fire the triggers it skipped (0–300). A jump further than that is a locate.</td></tr>
+            <tr><td><strong>00:00:00:00 is added to the clock before any cue reads it.</strong></td><td>Not there</td><td>Added with <strong>An offset</strong>. Written in 30 fps labels; a leading minus subtracts. How a show written at 10:00:00:00 runs against a clock that starts at 01:00:00:00.</td></tr>
           </tbody>
         </table>
       </div>
-      <p>The panel under the source reads back the clock as it is heard: position, <strong>Locked</strong>, <strong>Freewheel</strong>, <strong>Stopped</strong>, <strong>Lost</strong> or <strong>Waiting</strong>, the rate and whether it was detected, and what the timecode cues are sending. The same readout is in the transport bar and the show monitor.</p>
+      <p>
+        Under the first sentence the sheet reads the clock back as it is heard: its position,
+        <strong>Locked</strong>, <strong>Freewheel</strong>, <strong>Stopped</strong>,
+        <strong>Lost</strong> or <strong>Waiting</strong>, the rate and whether it was detected,
+        and what the timecode cues are sending. The Activity page carries the same readout.
+      </p>
+    </section>
+
+    <section class="panel reveal delay-3" id="computer">
+      <h2>This computer</h2>
+      <p>
+        The last part of the Settings page: the sound device, the version that is running, and
+        where to turn when something has gone wrong.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>The window says</th><th>What it is</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Sound comes out of this computer's usual output.</strong></td><td>The device the show plays on. <strong>Change</strong> opens <a href="#sound">the Sound sheet</a>, where it is chosen.</td></tr>
+            <tr><td><strong>This is CueRunner <em>x.y.z</em>. It is up to date. Last checked today at 14:02.</strong></td><td>The version running, and where it stands with newer ones. <strong>Check</strong> looks for one now; when one is known the button reads <strong>See it</strong>. Both open <a href="#updates">Updates</a>, and so does pressing the sentence.</td></tr>
+            <tr><td><strong>Something went wrong?</strong></td><td><strong>Open the log folder</strong> shows the folder Cuerunner writes its logs to. <strong>Report it</strong> opens the <strong>Report a problem</strong> sheet.</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section class="panel reveal delay-3" id="updates">
       <h2>Updates</h2>
       <p>
-        Newer versions of Cuerunner, and when this machine may look for them. Kept on the computer,
-        not in the show, and free. A check only asks whether there is something newer; nothing is
-        downloaded until you press <strong>Download</strong>, nothing is installed until you press
-        <strong>Restart now</strong> or quit, and neither happens while anything in the show is
-        running. The <a href="../guides/running.html#updates">guide</a> walks it through.
+        Newer versions of Cuerunner, and when this computer may look for them. It is kept on
+        this computer and it is free. A check only asks whether there is something newer;
+        nothing is downloaded until you press <strong>Get it</strong>, nothing is installed until
+        you press <strong>Restart now</strong> or quit, and neither happens while anything in the
+        show is running. The <a href="../guides/running.html#updates">guide</a> walks it through.
       </p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+          <thead><tr><th>The sheet says</th><th>At first</th><th>What it sets</th></tr></thead>
           <tbody>
-            <tr><td>This version</td><td>—</td><td>The version running, and how it was installed: Windows installer, macOS app, AppImage, .deb package, or a development build run from source.</td></tr>
-            <tr><td>Check now</td><td>—</td><td>Asks the update feed now, and says what it found beside the button: up to date, a newer version with its notes, or that the server could not be reached. Refused, with the reason, during the show hours or in Show Mode with a show open.</td></tr>
-            <tr><td>Check automatically</td><td>on</td><td>Checks twenty seconds after launch and then once a day. A check that cannot reach the server says nothing at all — a show machine with no network is an ordinary machine. Off, only <strong>Check now</strong> checks.</td></tr>
-            <tr><td>Show hours</td><td>off, 18:00–23:30</td><td>No checks and no downloads between <strong>From</strong> and <strong>To</strong>, by this computer's clock. A window that ends before it starts runs past midnight.</td></tr>
-            <tr><td>In Show Mode</td><td>on</td><td>No checks while a show file is open in Show Mode.</td></tr>
+            <tr><td><strong>This is CueRunner <em>x.y.z</em>, installed with the Windows installer. It is up to date. Last checked today at 14:02.</strong></td><td>—</td><td>The version running and how it was installed: with the Windows installer, as the macOS app, the AppImage, from the .deb package or as another system package, or a development build. Then where it stands: up to date and when it last looked, a newer version, or why a check did not finish.</td></tr>
+            <tr><td><strong>Check now</strong>, the button</td><td>—</td><td>Asks the update feed now, and the sentence above says what it found. Refused, with the reason, during the hours it must never look in, or with a show open in the Show room when it does not look there.</td></tr>
+            <tr><td><strong>It looks for a newer version when it starts and once a day.</strong></td><td>When it starts and once a day</td><td>It looks twenty seconds after launch and then once a day. A look that cannot reach the server raises nothing: a show machine with no network is an ordinary machine. With <strong>Only when asked</strong>, <strong>Check now</strong> is the only look.</td></tr>
+            <tr><td><strong>With a show open in the Show room, it does not look.</strong></td><td>Does not look</td><td>No checks while a show file is open in the Show room, unless this reads <strong>still looks</strong>.</td></tr>
+            <tr><td><strong>It never looks between 18:00 and 23:30.</strong></td><td>Not there</td><td>Added with <strong>Hours it must never look in</strong>, and taken away with the cross beside it. No checks and no downloads between the two times, by this computer's clock. An end before the start runs past midnight.</td></tr>
           </tbody>
         </table>
       </div>
-      <p>What an update offered on this machine can say:</p>
+      <p>What an update offered on this machine can say, in the sheet and in a notice across the top of the window:</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>It says</th><th>What it means</th></tr></thead>
           <tbody>
-            <tr><td>Cuerunner <em>x.y.z</em> is available.</td><td>A newer release is published. <strong>Release notes</strong> shows every version between this one and it; <strong>Download</strong> fetches it; <strong>Later</strong> puts the bar away until the next launch. The bar is never drawn in Show Mode.</td></tr>
-            <tr><td>Held: something in the show is running.</td><td>A download or a restart was asked for while a cue was running, paused or waiting, or while sound or a MIDI file was playing. Nothing was fetched or installed; ask again once the show is idle. A cue started while a download is under way stops the download the same way.</td></tr>
-            <tr><td>Refused: the download did not match the checksum its release published…</td><td>The bytes that arrived are not the bytes the release's feed names (SHA-512). They were deleted, and nothing was installed.</td></tr>
-            <tr><td>Refused: the update is not signed by the publisher…</td><td>Windows checks that the new installer is signed by the publisher this copy was signed by, and macOS that the new app carries a valid signature. A download that fails either is deleted, and nothing was installed.</td></tr>
-            <tr><td>Cuerunner <em>x.y.z</em> is ready.</td><td>Downloaded and checked. It installs when Cuerunner quits — the one thing that happens without a press — or now with <strong>Restart now</strong>, which asks you to save the show first. The installer runs silently and starts the new version.</td></tr>
-            <tr><td>Up to date, on Monterey</td><td>Cuerunner 0.18.2 is the last version for Monterey: later versions need macOS 13 or later, and the Mac feed says so, so this Mac is not offered an update it could not open. It keeps working as it is. To move on, update macOS first.</td></tr>
-            <tr><td>…installed from the .deb package, which cannot replace itself</td><td>A <code>.deb</code> belongs to the package manager that installed it: the app says when there is a newer version and <strong>Open the download page</strong> takes you to it. Install the new <code>.deb</code> over the old one; your settings stay.</td></tr>
+            <tr><td><strong>CueRunner <em>x.y.z</em> is out.</strong></td><td>A newer release is published. The notice has <strong>Get it</strong>, which fetches it, <strong>Later</strong>, which puts the notice away until the next launch, and <strong>What it changes</strong>, which opens the sheet. There the button reads <strong>Get <em>x.y.z</em></strong>, and <strong>What it changes</strong> shows every version between this one and it. The notice is never drawn in the Show room.</td></tr>
+            <tr><td><strong>Getting CueRunner <em>x.y.z</em>, 40%</strong></td><td>The download is under way.</td></tr>
+            <tr><td><strong>Held: something in the show is running.</strong></td><td>A download or a restart was asked for while a cue was running, paused or waiting, or while sound or a MIDI file was playing. Nothing was fetched or installed; ask again once the show is idle. A cue started while a download is under way stops the download the same way.</td></tr>
+            <tr><td><strong>Refused: the download did not match the checksum its release published…</strong></td><td>The bytes that arrived are not the bytes the release's feed names (SHA-512). They were deleted, and nothing was installed.</td></tr>
+            <tr><td><strong>Refused: the update is not signed by the publisher…</strong></td><td>Windows checks that the new installer is signed by the publisher this copy was signed by, and macOS that the new app carries a valid signature. A download that fails either is deleted, and nothing was installed.</td></tr>
+            <tr><td><strong>CueRunner <em>x.y.z</em> is waiting.</strong></td><td>A download that was held or refused. <strong>Get it again</strong> asks once more.</td></tr>
+            <tr><td><strong>CueRunner <em>x.y.z</em> is ready. It goes in when CueRunner quits, or now if you restart.</strong></td><td>Downloaded and checked. It installs when Cuerunner quits, the one thing that happens without a press, or now with <strong>Restart now</strong>. With changes not yet saved the sheet answers <strong>Save the show first: restarting closes it.</strong> The installer runs silently and starts the new version.</td></tr>
+            <tr><td><strong>Up to date, on Monterey</strong></td><td>Cuerunner 0.18.2 is the last version for Monterey: later versions need macOS 13 or later, and the Mac feed says so, so this Mac is not offered an update it could not open. It keeps working as it is. To move on, update macOS first.</td></tr>
+            <tr><td><strong>This copy was installed from the .deb package, which cannot replace itself…</strong></td><td>A <code>.deb</code> belongs to the package manager that installed it: the app says when there is a newer version and <strong>Open the download page</strong> takes you to it. Install the new <code>.deb</code> over the old one; your settings stay.</td></tr>
+            <tr><td><strong>CueRunner was updated to <em>x.y.z</em>.</strong></td><td>The first launch after an update. <strong>See what is new</strong> opens the notes of every version installed since this machine last ran Cuerunner, newest first: skip two releases and you read both. It is shown once.</td></tr>
           </tbody>
         </table>
       </div>
@@ -260,59 +316,219 @@
         release's own files under <code>versions/</code>. The settings and the version this
         machine last ran are kept in <code>updates.json</code> in the app's data folder.
       </p>
+    </section>
+
+    <section class="panel reveal delay-3" id="sound">
+      <h2>Sound</h2>
       <p>
-        After an update, the first launch shows <strong>What's new</strong>: the notes of every
-        version installed since this machine last ran Cuerunner, newest first — skip two releases
-        and you read both. It is shown once.
+        The Sound sheet: press the meter beside Stop in the transport, or <strong>Change</strong>
+        on the Settings page. What it sets is saved with the show, except <strong>Volume</strong>,
+        which is this computer's. Its first sentence is the device, and each word of it is
+        pressed; changing one stops what is playing.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>The sheet says</th><th>At first</th><th>What it sets</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Sound comes out of this computer's usual output</strong></td><td>This computer's usual output</td><td>Where the show plays: the usual output, or a device by name. A show set up on a device this computer has not got says <strong>The one this show was set up on (not plugged in)</strong>.</td></tr>
+            <tr><td><strong>through Windows audio</strong></td><td>Windows audio</td><td>On Windows: which audio system drives the show, Windows audio or ASIO®, which drives an interface through its own driver in place of the system mixer. Changing it goes back to the usual output.</td></tr>
+            <tr><td><strong>at its own rate</strong></td><td>The device's own rate</td><td>What the engine runs at. Files at other rates are resampled. Where the device itself runs at another rate the sheet says so, since sound is then converted on its way out.</td></tr>
+            <tr><td><strong>with the usual buffer</strong></td><td>Let CueRunner choose</td><td>How much sound is handed over at a time: 128, 256, 512, 1024 or 2048 samples, named from <strong>very small</strong> to <strong>very large</strong>. A small buffer answers GO sooner; a large one is the cure for crackles.</td></tr>
+            <tr><td><strong>using all 8 of its outputs</strong></td><td>As the device is set up</td><td>On a device with more than two outputs: how many of them the show uses.</td></tr>
+            <tr><td><strong>keeping other apps off it</strong></td><td>Not there</td><td>Added with the plus at the end of the sentence, <strong>Keep other apps off this device</strong>, where the audio system allows it. Kept to itself, a device gives steadier timing and every output it has, and other apps go quiet meanwhile. A device that refuses is said: <strong>failing to keep other apps off it</strong>.</td></tr>
+            <tr><td><strong>Volume</strong></td><td>Normal</td><td>The level of everything, from −60 to +6 dB, with <strong>Back to normal</strong> once it has moved. Above it is a meter with a bar for each output; press a bar for that output's own level and to turn it off. An output's level runs from −60 to +12 dB, and a double-click puts it back to normal. Output levels are saved with the show.</td></tr>
+            <tr><td><strong>Play a test</strong></td><td>—</td><td>Plays the first few seconds of the show's first sound, and leaves the show where it is.</td></tr>
+            <tr><td><strong>Mains is outputs 1–2</strong></td><td>None</td><td>An output with a name: a set of the device's outputs that cues play through by name, such as Mains on 1–2 and Foldback on 5, 6. <strong>Another output</strong> adds one on the next free pair; each has its name, its outputs, a switch, a meter and a level. With <strong>of</strong> and a device's name it plays on another output device on this computer: the engine plays every device the show names at once, each opened when the show loads and kept open, each held to the main output's clock. One whose device this computer has not got, or one lost mid-show, plays on the main output's outputs of the same numbers, and says <strong>On the main output for now.</strong> The sheet says which outputs, and why, in a warning, the log records it, and the output keeps its device, so the show taken back to the machine it was made on plays as made. <strong>Reconnect</strong> or <strong>Look again</strong> beside the warning reopens a device that came back. Up to 16.</td></tr>
+            <tr><td><strong>A cue heard on its own, away from the audience, plays through nothing yet.</strong></td><td>Nothing yet</td><td>The named output a cue is auditioned on: headphones at the desk, a booth monitor. With <strong>Nothing, so a cue cannot be heard on its own</strong>, audition is off and nothing is played into the house.</td></tr>
+            <tr><td><strong>A sound matched to the show plays at −23 LUFS, with its peaks kept under −1 dB.</strong></td><td>−23 LUFS, −1 dB</td><td>Shown with <strong>The loudness sounds are matched to</strong>. The first is the integrated loudness (EBU R128) a matched cue's trim is set for: −23 is what broadcasters use, and −16 to −18 suits a show's music. The second is the true-peak ceiling: a matched cue is never set louder than its true peak allows under it.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="asio-mark"><img src="../assets/asio-compatible.svg" alt="ASIO Compatible" /> ASIO is a registered trademark of Steinberg Media Technologies GmbH.</p>
+      <p>
+        <strong>Chasing a crackle or a delay?</strong> at the foot of the sheet opens what the
+        engine is doing now: the audio system and the device, its rate, its outputs and how many
+        samples it hands over at a time, how long sound takes to leave the device, what has
+        dropped out, the sounds playing, and the memory kept ready for them. All of it is read
+        from the engine and none of it is set there. Each extra device has a line of its own:
+        its rate and outputs, how far behind the main output it sounds (what the engine holds to
+        keep in step, plus the device's own delay), and how far its clock runs from the main one
+        in parts per million. Two devices never share a clock, and a few hundred parts per
+        million apart is ordinary: left alone, a cue sent to both would drift 18 ms apart a
+        minute. The engine resamples each extra device to the main output's timeline and holds
+        it there: the engine's own test fails if, over five minutes of a 300 ppm clock error,
+        the two devices move more than a tenth of a millisecond either side of where the engine
+        holds them. A cue on two devices stays in phase for the whole show, and a lost device
+        ends only the cues on its outputs; everything else plays on.
+      </p>
+      <p>
+        <strong>Open the device again</strong>, under that reading, sends the show's settings to
+        the engine again, so a device that was unplugged is brought back; one that is working is
+        left alone. When the sheet itself has something wrong to report, the way out is beside
+        the warning: <strong>Try again</strong>, <strong>Use the device's own settings</strong>,
+        <strong>Use the usual output</strong>, or a larger buffer after dropouts.
       </p>
     </section>
 
-    <section class="panel reveal delay-3" id="show">
-      <h2>Show Settings</h2>
+    <section class="panel reveal delay-3" id="screens">
+      <h2>Screens</h2>
       <p>
-        The settings under Cuerunner ▾ → Show Settings… are the show's own, and travel in
-        the file.
+        The Screens page of the rail. Each screen that pictures are shown on is a card, and the
+        card's sentence says where it shows. What a screen is (its name, its size, what it
+        copies, its mask, its clock, its corners and edges) is saved with the show; where it
+        goes is kept on this computer, screen by screen, so a show opened on another machine
+        keeps its screens and finds them places of that machine's own. <strong>Add a
+        screen</strong> makes another, up to 16.
       </p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Tab</th><th>What is on it</th></tr></thead>
+          <thead><tr><th>The page says</th><th>Kept</th><th>At first</th><th>What it sets</th></tr></thead>
           <tbody>
-            <tr><td>Channels</td><td>The desk connection — OSC, MIDI or MIDI over TCP, with its address, the MIDI-over-TCP port being 51325 as an SQ and an Avantis both serve it — the channel strips on the console and the faders the show drives, each with a Count beside its heading that sizes the list. An SQ is opened on its own control service as well — TCP 51326 outbound, kept alive with a datagram to the desk's UDP 51324 — because its MIDI service carries the mutes and nothing else: the membership has no route there. A shorter strip count drops the last strips, which leaves every scene and unpatches whoever was on them; a shorter fader count drops the last faders and takes every scene's row for those places with them, and unpatches nobody. A strip is a name and a number — the per-channel fader select this tab used to carry is deleted, not deprecated — and which fader it rides is the scene's decision, made in the Scenes grid, so a show sets up its channels and its faders here and places them scene by scene. Each fader carries one desk number, for a desk that counts its DCAs differently from the show. Under the faders, Allow a channel to ride more than one fader is the rule the grid follows: off, placing a strip on a row takes it off that scene's other rows, and a recall folds whatever a file still carries down to the lowest-numbered fader. Beside it, Highest fader wins — an SQ over the network only — keeps a channel on several faders on the highest of them: Cuerunner reads the SQ's DCA masters on the MIDI service, 51325, asks where they stand when it first needs them, and moves the channel's membership as one fader overtakes another, between recalls as well as at them. Changes made at the desk to a channel's DCA assignment are not seen, so a show using it leaves assignment to Cuerunner. The line under the connection reads back exactly what will be sent, and names a show larger than the desk model states, with the number of inputs it exceeded. A recall that fails says which failure it was: nothing answered at that address, or the desk took the connection and reset it. The second is what a desk whose MIDI port another program is holding does, and there the address is right.</td></tr>
-            <tr><td>Cast</td><td>Performers, their parts, the channel each is on, and any note. Groups are built in the Scenes view, from the strips a row should carry.</td></tr>
-            <tr><td>Mic plot</td><td>Packs, the channel each is patched to, and who is wearing it. Changing a performer on a pack records a swap.</td></tr>
+            <tr><td><strong>Screen 1</strong>, the first word of the sentence</td><td>show</td><td>Screen 1, 2…</td><td>The screen's name: what the cues and the card call it, and what <strong>Show names</strong> draws.</td></tr>
+            <tr><td><strong>shows in a window on this screen</strong></td><td>computer</td><td>A window on this screen</td><td>A window you can move and size, or one of this computer's displays: <strong>shows on Display 2</strong>. A display that is not connected leaves the screen in a window for now, and the card says which display it is waiting for.</td></tr>
+            <tr><td><strong>, filling it</strong></td><td>computer</td><td>Filling it</td><td>On a display: the screen fills it, or sits <strong>in a window</strong> there. A screen that fills a display never takes the keyboard.</td></tr>
+            <tr><td><strong>at 1920 × 1080</strong></td><td>show</td><td>1920 × 1080</td><td>In a window: the size it is drawn at, one of 1920 × 1080, 1280 × 720, 1024 × 768 and 3840 × 2160, or one typed, from 16 to 8192 each way. It is also the size used when its display cannot say; filling a display, the display's own pixels are used.</td></tr>
+            <tr><td><strong>It copies Screen 1.</strong></td><td>show</td><td>Not there</td><td>Added with the plus, <strong>Copy another screen</strong>: a mirror, showing that screen's pictures as it draws them, at its size, for a confidence monitor or a stacked projector. It keeps its own display, clock and corners. A picture cue cannot name a copy, and a screen never copies a copy.</td></tr>
+            <tr><td><strong>Its pictures show only where <em>the file</em> is white.</strong></td><td>show</td><td>Not there</td><td>Added with <strong>Cut the picture to a shape</strong>: a mask, an image laid over the screen's pictures and stretched to it. It is read by its brightness, where <strong>white</strong> shows or <strong>black</strong> does, or by its transparency, where <strong>solid</strong> shows or <strong>see-through</strong> does. Drawn before the corners are pinned, under the clock and the test picture. A copy with no mask of its own shows its source's. Until the file is read the screen's pictures stay black; a mask that cannot be read is said, and the screen is drawn without it. Its file is kept by its path, and is not carried when the show is packed to hand over.</td></tr>
+            <tr><td><strong>It also shows the time, top right.</strong></td><td>show</td><td>Not there</td><td>Added with <strong>A clock over the picture</strong>: the time of day, the show clock (from the first GO), or the time left in the cue with an end that started last, and where on the screen it sits.</td></tr>
+            <tr><td><strong>Test picture</strong></td><td>—</td><td>Off</td><td>Grid, centre, corners and colour bars over the screen, at its own resolution, until <strong>Hide the test picture</strong>.</td></tr>
+            <tr><td><strong>Line it up</strong></td><td>show</td><td>Untouched</td><td>Drag a corner to where the picture should reach: each corner of the finished picture moves by a share of the screen, and the picture is laid on that shape in perspective, which needs the graphics card. Pull an edge inward to fade the picture out towards it over a share of the picture, for overlapping projectors; <strong>Soft edges fade on a curve of 1</strong> bends the ramp, from 0.1 to 5. <strong>Start again</strong> puts all of it back.</td></tr>
+            <tr><td><strong>Show names</strong></td><td>—</td><td>—</td><td>Draws every screen's name across it for three seconds.</td></tr>
+            <tr><td><strong>Pictures stay up until their own cue takes them down.</strong></td><td>show</td><td>Their own cue</td><td>With <strong>the next GO</strong>, every picture whose cue leaves it to the show is taken down on the next GO.</td></tr>
+            <tr><td><strong>A floating clock on this screen shows nothing.</strong></td><td>computer</td><td>Nothing</td><td>A small always-on-top window counting the time of day, the show clock or the time left in the cue.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel reveal delay-3" id="mics">
+      <h2>Mics</h2>
+      <p>
+        The Mics page of the rail: the desk the mics are sent to, the mics themselves, and the
+        scenes that turn them on and off. All of it is the show's own and travels in the file.
+        The page opens with a sentence that says which desk the mics go to and how it is
+        reached, and each word of it is pressed. The desk is one of these, from the list behind
+        its name:
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Desk</th><th>What it is told</th></tr></thead>
+          <tbody>
+            <tr><td><strong>A desk that takes OSC</strong></td><td>Any desk or program that takes OSC. Each mic is switched at an address, with 1 to turn it on and 0 to turn it off. A new show starts here, sending to this computer on port 8000.</td></tr>
+            <tr><td><strong>Allen &amp; Heath SQ</strong></td><td>An SQ. Over the network it is told each mic's mute and its DCA; through a MIDI port it is only told on and off.</td></tr>
+            <tr><td><strong>Allen &amp; Heath Avantis</strong></td><td>An Avantis, by either route: each mic's mute as a note, and its DCA as an NRPN on the same MIDI channel.</td></tr>
+            <tr><td><strong>A desk that takes MIDI notes</strong></td><td>Any other desk, by note: mic 1 is note 1, mic 2 is note 2 and so on. Note on turns a mic on and note off turns it off.</td></tr>
+            <tr><td><strong>No desk</strong></td><td>Nothing is sent, and the button for the desk's own sheet is not shown.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The opening sentence is written one of four ways, by the desk and the route to it:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>The page says</th><th>What it sets</th></tr></thead>
+          <tbody>
+            <tr><td><strong>This show sends its mics to no desk.</strong></td><td>With no desk chosen. Press <strong>no desk</strong> to say which desk it is.</td></tr>
+            <tr><td><strong>Mics are sent to a desk that takes OSC at this computer.</strong></td><td>An OSC desk. The address is typed, a host name or an IP address; <strong>this computer</strong> is 127.0.0.1, which a new show starts with.</td></tr>
+            <tr><td><strong>Mics are sent to an Allen &amp; Heath SQ over the network at 192.168.1.20, connected.</strong></td><td>A MIDI desk reached over the network, as MIDI over TCP. The sentence ends with how the link stands: <strong>connected</strong>, <strong>connecting</strong>, <strong>not connected</strong> or <strong>not answering</strong>, with the reason under it.</td></tr>
+            <tr><td><strong>Mics are sent to an Allen &amp; Heath SQ through a MIDI port, no port chosen yet.</strong></td><td>A MIDI desk on one of this computer's MIDI ports. A desk just moved to a MIDI port takes the port MIDI cues are already sent on, the one under <a href="#midi">MIDI</a>.</td></tr>
           </tbody>
         </table>
       </div>
       <p>
-        The Channels tab's own controls, in the order the tab shows them:
+        What is set once and left is behind the button beside that sentence, Mics → The desk.
+        Its sheet carries the desk's name for an SQ or an Avantis, and starts with the port and
+        the channel:
       </p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Control</th><th>What it sets</th></tr></thead>
+          <thead><tr><th>The sheet says</th><th>What it sets</th></tr></thead>
           <tbody>
-            <tr><td>Model</td><td>Which desk this is — any desk's note on and note off, an SQ, or an Avantis — and so what the desk takes as an open and a close.</td></tr>
-            <tr><td>Host</td><td>The desk's address, the one thing nobody can guess.</td></tr>
-            <tr><td>Port</td><td>The desk's MIDI-over-TCP port, 51325 on an SQ and on an Avantis, or the port an OSC desk's addresses are sent to.</td></tr>
-            <tr><td>Address</td><td>The OSC address a fader is sent to, with <code>{n}</code> standing for its number.</td></tr>
-            <tr><td>Channel</td><td>The MIDI channel the desk's own MIDI is set to — <em>Utility → General → MIDI</em> on an SQ.</td></tr>
-            <tr><td>GO button</td><td>The mute group the operator's GO key is assigned to at the desk, or <em>no GO button</em> for a show run from the window.</td></tr>
-            <tr><td>BACK button</td><td>The mute group the operator's BACK key is assigned to.</td></tr>
-            <tr><td>GO note</td><td>The MIDI note the operator's GO key transmits, for a soft key set to MIDI Note — a press that steps the show once and leaves nothing lit. Offered on an SQ, whose own traffic cannot be a note.</td></tr>
-            <tr><td>BACK note</td><td>The MIDI note the operator's BACK key transmits.</td></tr>
-            <tr><td>Count</td><td>Sizes the list beside it: the strips under the Channels heading, the faders under the DCAs one. A shorter count drops the last of them.</td></tr>
-            <tr><td>Allow a channel to ride more than one fader</td><td>The rule the Scenes grid follows: on, a strip rides as many faders as a scene places it on; off, the grid keeps one fader per channel and a recall folds a leftover down to the lowest-numbered one.</td></tr>
-            <tr><td>Highest fader wins</td><td>An SQ adds every DCA a channel is on, so one of its faders at -inf silences it. On, a channel a scene places on several faders rides only the highest of them, and Cuerunner moves it as the faders cross; a muted DCA counts as -inf. Offered on an SQ over the network with the rule above on, and off until asked for.</td></tr>
+            <tr><td><strong>It listens for OSC on port 8000.</strong></td><td>The port an OSC desk's addresses are sent to.</td></tr>
+            <tr><td><strong>A mic is switched at /dca/{n}/on.</strong></td><td>The OSC address, with <code>{n}</code> standing for the mic's number; without it the number goes on the end. The sheet reads the result back under the sentence: <strong>Mic 1 goes on with /dca/1/on 1 and off with /dca/1/on 0.</strong></td></tr>
+            <tr><td><strong>It listens on port 51325 and MIDI channel 1.</strong></td><td>A desk reached over the network: its MIDI-over-TCP port, 51325 on an SQ and on an Avantis, and the channel the desk's own MIDI is set to, <em>Utility → General → MIDI</em> on an SQ.</td></tr>
+            <tr><td><strong>It listens on MIDI channel 1.</strong></td><td>A desk on a MIDI port: the channel alone, since the port is in the page's opening sentence.</td></tr>
           </tbody>
         </table>
       </div>
       <p>
-        The desk's own buttons are read from the same connection, so they are set up with it: the
-        two groups above are the mute groups the operator's GO and BACK keys are assigned to at
-        the desk, and the two notes are for soft keys set to MIDI Note — offered on an SQ, whose
-        own traffic cannot be a note. An Avantis answers for its keys four channels above its own,
-        so a desk set to MIDI channel 13 or higher leaves them past what MIDI has: the fields are
-        not drawn there, the show is run from the window, and a recall still sends.
+        <strong>DCAs</strong> is there for a desk that is told each mic's DCA: an Avantis, and an
+        SQ over the network.
       </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>The sheet says</th><th>What it sets</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Mics are put on 12 of its DCAs.</strong></td><td>How many DCAs the show drives: 12 in a new show, and at most 12, or as many as the desk has where that is fewer. Fewer takes the mics off the ones that go, in every scene. A show with more than the desk has is told so under the sentence, with the DCAs that are never sent.</td></tr>
+            <tr><td><strong>A mic can be on more than one DCA in a scene.</strong></td><td>The rule the grid follows. With <strong>One DCA</strong>, putting a mic on a DCA takes it off that scene's others, and a mic a scene still has on two is sent to the lower one.</td></tr>
+            <tr><td><strong>A mic on several DCAs follows all of them.</strong></td><td>On an SQ over the network, while a mic can be on more than one DCA. An SQ adds every DCA a mic is on, so pulling any one of them down takes the mic down with it. <strong>The highest one</strong> keeps the mic on the highest of its DCAs alone, and Cuerunner moves it as the DCAs cross; a muted DCA counts as fully down.</td></tr>
+            <tr><td><strong>DCA 1 here is DCA 5 on the desk.</strong></td><td>One for each DCA the desk numbers differently, added with <strong>A DCA with another number on the desk</strong>: for a show whose first DCA is not the desk's first. The cross beside it sends the DCA under its own number again. Two of the show's DCAs given the same one on the desk are named under the list.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <strong>Keys on the desk</strong> is there for an SQ or an Avantis, once its address or
+        its port is set. The desk's own keys are read from the same connection, so they are set
+        up with it. An Avantis answers for its keys four MIDI channels above its own, so a desk
+        set to MIDI channel 13 or higher leaves them past what MIDI has: the sheet says so in
+        place of the sentence, the scenes are stepped from the window, and mics are still sent.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>The sheet says</th><th>What it sets</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Mute group 1 sends the next scene and mute group 2 the one before.</strong></td><td>The two keys on the desk that step the scenes. Each is the mute group the key is given at the desk; with neither set, the sentence reads <strong>No key sends the next scene and no key the one before.</strong> On an SQ a key can be a MIDI note as well (0–127), for a soft key set to MIDI Note, which does not stay lit; an SQ's soft keys send 48 to 63. One mute group cannot be both keys, and nor can one note.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        An SQ over the network is opened on its own control service as well as its MIDI one: TCP
+        51326 outbound, kept alive with a datagram to the desk's UDP 51324, because the MIDI
+        service carries the mutes and nothing else, and a mic's DCA has no route there. While a
+        mic on several DCAs follows the highest one, Cuerunner reads the SQ's DCA masters on the
+        MIDI service, 51325, asks where they stand when it first needs them, and moves the mic
+        as one DCA overtakes another, between scenes as well as at them. Changes made at the
+        desk to a mic's DCA are not seen, so a show using it leaves that to Cuerunner. A scene
+        the desk does not take is said on the page, with which failure it was: nothing answered
+        at that address, or the desk took the connection and reset it. The second is what a
+        desk whose MIDI port another program is holding does, and there the address is right.
+      </p>
+      <p>The rest of the page is the mics and the scenes:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>On the page</th><th>What it is</th></tr></thead>
+          <tbody>
+            <tr><td>The grid</td><td>Mics down the side, numbered as they are plugged into the desk, and scenes across the top. A mic is a name and a number; which DCA it is on is the scene's decision. Press a square to turn a mic on in a scene. On a desk that is told DCAs the square says which, <strong>DCA 3</strong>, and pressing it moves the mic, or puts it on another DCA as well where a mic can be on more than one.</td></tr>
+            <tr><td><strong>Name the next mic</strong></td><td>Typed under the last mic, it names the next input in line.</td></tr>
+            <tr><td><strong>+ Scene</strong></td><td>Adds a scene, which starts as a copy of the last. A scene's head has its name and <strong>Send</strong>, which sends it to the desk now; the scene the desk has reads <strong>On now</strong>, and one changed since reads <strong>Send again</strong>. <strong>All off</strong>, in the line above the grid, turns every mic off.</td></tr>
+            <tr><td><strong>A group of mics that go on together</strong></td><td>A chorus, a band: a row of the grid that carries several mics as one.</td></tr>
+            <tr><td><strong>In the show</strong></td><td>Under each scene, the numbers of the cues that send it. The plus adds a cue that sends the scene to the running order.</td></tr>
+            <tr><td><strong>Mics take the first 12 inputs on the desk.</strong></td><td>How many inputs the show's mics take: 12 in a new show, and as many as 96, or as many as the desk has. Fewer takes the last ones away, and what the scenes had them doing. A show with more mics than an SQ or an Avantis has inputs is told so, with how many are past its end.</td></tr>
+            <tr><td>Mics → Cast</td><td>Opens <strong>The cast</strong>: who is in the show, the part each plays, the mic each wears, and any note, one sentence each: <strong>Alex plays Hamlet and wears mic 3.</strong> The plus on a sentence adds <strong>The part they play</strong> or <strong>A note</strong>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel reveal delay-3" id="packs">
+      <h2>Packs</h2>
+      <p>
+        The Packs page of the rail: battery and signal for every radio mic, and who is wearing
+        it. The packs, the receivers they are read from and the levels below are saved with the
+        show; a receiver's password stays on this computer.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>The page says</th><th>At first</th><th>What it sets</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Receivers</strong>, with <strong>Look for receivers</strong> and <strong>Add one by hand</strong></td><td>None</td><td>Where readings come from: <strong>A Sennheiser EW-DX receiver</strong>, <strong>A web page of readings</strong>, <strong>A file of readings</strong>, or <strong>A pretend rack</strong>, twelve packs that are not real, with a cast to wear them. Receivers on the network are found and offered, each with <strong>Add</strong>. An EW-DX receiver takes its address and its password, which is set in Sennheiser WSM, where third-party access is turned on. One whose address changes is found again by its serial, and its sheet offers <strong>Use the new address</strong>. The web page and the file read <a href="./formats.html#telemetry">the document format</a>.</td></tr>
+            <tr><td><strong>Rack A is a Sennheiser EW-DX receiver at 192.168.1.50.</strong></td><td>—</td><td>A receiver's own sheet: its name, what it is and where. The plus adds <strong>How often it is asked</strong>, every 2 seconds to start with (0.5 to 60), and <strong>How long it is given to answer</strong>, 1.5 seconds to start with (0.2 to 30).</td></tr>
+            <tr><td><strong>A battery at 25% or less needs a look, and at 10% or less is not ready.</strong></td><td>25%, 10%</td><td>The two battery levels, under the packs: the first warns, and the second raises an alarm.</td></tr>
+            <tr><td><strong>A signal at −75 dBm or less counts as weak.</strong></td><td>−75 dBm, not shown</td><td>Added to that sentence with the plus, <strong>When a signal counts as weak</strong>: warns when a pack's signal is weaker than this. It is for receivers that give a level and no verdict of their own.</td></tr>
+            <tr><td><strong>A pack that says nothing for 6 seconds counts as gone.</strong></td><td>6 seconds, not shown</td><td>Added with <strong>When a quiet pack counts as gone</strong>: how long a pack that has reported can go quiet before it counts as offline, from 2 seconds to 10 minutes.</td></tr>
+            <tr><td><strong>Pack 1 is worn by nobody yet and is heard on no receiver yet.</strong></td><td>—</td><td>A pack's own sheet, opened from its square on the page: its label, who is wearing it, and the receiver channel it is heard on. Changing who wears a pack records a swap.</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
   </main>
 

@@ -240,12 +240,12 @@ export function mapQLabShow(show: QLabShow, newId: IdSource): MappedShow {
       ? MAIN_CUE_LIST_ID
       : /^[A-Za-z0-9-]{1,64}$/.test(own) && !taken.has(own) && own !== MAIN_CUE_LIST_ID ? own : uniqueFrom(newId, taken)
     taken.add(id)
-    const name = list.name.trim() || (isMain ? MAIN_CUE_LIST_NAME : list.cart ? 'Cart' : 'Cue List')
+    const name = list.name.trim() || (isMain ? MAIN_CUE_LIST_NAME : list.cart ? 'Cart' : 'List')
     cueLists.push(canonicalCueList({ id, name, cart: list.cart }))
     if (list.cart) {
       context.notes.push({
         cueId: '', number: '', name, qlabType: 'Cart', kind: 'approximated',
-        detail: 'a cart is a grid of buttons in QLab; here it is a cart list, its tiles in the order the cart held them'
+        detail: 'a cart is a grid of buttons in QLab; here it is a list that is a wall of buttons, in the order the cart held them'
       })
     }
     const from = context.out.length
@@ -363,7 +363,7 @@ function mapCue(cue: QLabCue, parentId: string | null, ids: Map<QLabCue, string>
 
   const placeholder = (why: string, extra: string[] = []): WaitCue => {
     count(context, cue, null)
-    const lines = [`[From QLab: ${label(cue)} cue. ${capitalise(why)}, so it is disarmed here and does nothing.]`, ...extra]
+    const lines = [`[From QLab: ${label(cue)} cue. ${capitalise(why)}, so it is skipped here and does nothing.]`, ...extra]
     const cr: WaitCue = {
       ...base,
       isArmed: false,
@@ -478,7 +478,7 @@ function mapAudio(cue: QLabCue, base: CueBase, context: Context): AudioCue {
   if (rawRate !== audio.playbackRate) {
     note(context, audio, cue, 'approximated', `QLab’s rate ${rawRate.toFixed(2)}× is outside 0.25×–4×, so it plays at ${audio.playbackRate}×`)
   }
-  if (filePath === '') note(context, audio, cue, 'approximated', 'QLab did not say which file it plays: pick one in the inspector')
+  if (filePath === '') note(context, audio, cue, 'approximated', 'QLab did not say which file it plays: choose its file')
   return audio
 }
 
@@ -589,10 +589,10 @@ function mapFade(cue: QLabCue, base: CueBase, context: Context): FadeCue | null 
 
 function targetNotes(cue: QLabCue, mapped: Cue, targetCueId: string, context: Context, accepts: QLabKind[]): void {
   if (!cue.target || (cue.target.uniqueID === '' && cue.target.number === '')) {
-    note(context, mapped, cue, 'approximated', 'QLab gave it no target: pick one in the inspector')
+    note(context, mapped, cue, 'approximated', 'QLab gave it no target: choose the cue it acts on')
   } else if (targetCueId === '') {
     note(context, mapped, cue, 'approximated',
-      `its target${cue.target.number ? `, cue ${cue.target.number},` : ''} is not in this show: pick one in the inspector`)
+      `its target${cue.target.number ? `, cue ${cue.target.number},` : ''} is not in this show: choose the cue it acts on`)
   } else {
     const kind = context.kindOf.get(targetCueId)
     if (kind !== undefined && !accepts.includes(kind)) {
@@ -745,7 +745,7 @@ function mapMidi(cue: QLabCue, base: CueBase, context: Context): MidiCue | MscCu
       note(context, mapped, cue, 'approximated',
         `MSC format 0x${hex(msc.format)} is sent as the general ${format} format`)
     }
-    if (midi.port === '') note(context, mapped, cue, 'approximated', 'QLab’s MIDI patch did not name a port: pick one in the inspector')
+    if (midi.port === '') note(context, mapped, cue, 'approximated', 'QLab’s MIDI patch did not name a port: choose its MIDI port')
     return mapped
   }
 

@@ -165,7 +165,7 @@ async function prepare(sources: ZipSource[]): Promise<Prepared[]> {
     if (total > MAX_ARCHIVE_BYTES) {
       throw new Refusal(
         `this show comes to more than ${Math.round(MAX_ARCHIVE_BYTES / 1e9)} GB, which is more `
-        + 'than a bundle this app writes can hold'
+        + 'than a packed show this app writes can hold'
       )
     }
     prepared.push({ name, data: source.data, file: source.file, size })

@@ -1,9 +1,13 @@
-// The OSC port is the show's alone. A port another program holds — even one that shares with
-// address reuse, as QLab's listener does — is refused and said in Settings and in the log, and
-// a port this show holds cannot be joined by such a program.
+// The OSC port is the show's alone. A port another program holds (even one that shares with
+// address reuse, as QLab's listener does) is refused and said in Remote control's set-up, on
+// its Settings row, on the Activity page and in the log, and a port this show holds cannot be
+// joined by such a program.
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import { createSocket, type Socket } from 'node:dgram'
-import { closeApp, launchApp, oscPortOfItsOwn } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import {
+  closeSheet, logLine, openActivity, openSetup, oscPortOfItsOwn, settingsRow, typeWord
+} from './window'
 
 let app: ElectronApplication
 let page: Page
@@ -29,36 +33,48 @@ function bindSharing(port: number): Promise<{ socket: Socket; error: string | nu
   })
 }
 
-async function networkSettings() {
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu [data-action="settings"]').click()
-  const dialog = page.getByRole('dialog', { name: 'Settings' })
-  await dialog.getByRole('button', { name: 'Network', exact: true }).click()
-  return dialog
-}
-
-test('a port another program shares is refused, and the Settings status and the log say why', async () => {
-  // Bound with reuse, the way QLab and other listeners do — the case the old listener joined in silence.
+test('a port another program shares is refused, and the set-up, Activity and the log say why', async () => {
+  // Bound with reuse, the way QLab and other listeners do: the case the old listener joined in silence.
   const { socket, error } = await bindSharing(0)
   expect(error).toBeNull()
   const port = socket.address().port
 
-  const dialog = await networkSettings()
-  await dialog.locator('#settings-osc-port').fill(String(port))
-  await dialog.locator('#settings-osc-port').blur()
-  const status = dialog.locator('.settings-service[data-service="osc-in"]')
-  await expect(status).toHaveAttribute('data-state', 'degraded')
-  await expect(status).toContainText(`port ${port} is in use by another program`)
-  // The platform's own code for a port held by another socket: EADDRINUSE, or WSAEACCES on
-  // Windows — the sentence before it is the same either way.
-  await expect(status).toContainText(/\((EADDRINUSE|EACCES)\)/)
-  await dialog.getByRole('button', { name: 'Close' }).click()
+  const remote = await openSetup(page, 'Remote control')
+  const standing = remote.locator('.rd-st-standing')
+  const said = remote.locator('.rd-row').filter({ hasText: 'Other gear sends OSC to' })
+  await typeWord(said.locator('.rd-tok').last(), port)
 
-  await page.locator('.btn-log').click()
-  await expect(page.locator('.log-panel')).toContainText(new RegExp(
-    `OSC input: port ${port} is in use by another program \\(QLab, another Cuerunner, a bridge\\) — ` +
+  // Said as two sentences an operator can act on; the system's code for it is the log's.
+  await expect(standing).toHaveAttribute('data-level', 'look')
+  await expect(standing).toContainText('Having trouble.')
+  await expect(standing).toContainText(
+    `Port ${port} is in use by another program (QLab, another Cuerunner, a bridge). ` +
+    'This show cannot hear OSC there until it is let go or the port is changed.'
+  )
+  await closeSheet(remote)
+  // The same on the row the set-up was opened from, without opening anything.
+  await expect(settingsRow(page, 'Remote control')).toContainText('Remote control is having trouble.')
+  await expect(settingsRow(page, 'Remote control')).toContainText(`Port ${port} is in use by another program`)
+
+  await openActivity(page)
+  // It needs a look, and is offered again from where it is said.
+  const trouble = page.locator('.rd-page[data-page="activity"] .rd-row').filter({ hasText: 'Remote control (OSC) is having trouble.' })
+  await expect(trouble).toContainText(`Port ${port} is in use by another program`)
+  await expect(trouble.getByRole('button', { name: 'Try again' })).toBeVisible()
+  // The log keeps the platform's own code for a port held by another socket: EADDRINUSE, or
+  // WSAEACCES on Windows. The sentence before it is the same either way.
+  await expect(logLine(page, new RegExp(
+    `port ${port} is in use by another program \\(QLab, another Cuerunner, a bridge\\) — ` +
     'this show cannot hear OSC there until it is let go or the port is changed \\((EADDRINUSE|EACCES)\\)'
-  ))
+  )).first()).toBeVisible()
+
+  // The other program lets go, and trying again from here is all it takes.
+  socket.close()
+  held.splice(held.indexOf(socket), 1)
+  await trouble.getByRole('button', { name: 'Try again' }).click()
+  await expect(trouble).toHaveCount(0)
+  await expect(page.locator('.rd-page[data-page="activity"] .rd-row').filter({ hasText: /^Remote control \(OSC\)/ }))
+    .toHaveText(`Remote control (OSC)Listening on port ${port}.`)
 })
 
 test('a port this show holds cannot be joined by a program that shares ports', async () => {
@@ -68,9 +84,9 @@ test('a port this show holds cannot be joined by a program that shares ports', a
   // on a port held with SO_EXCLUSIVEADDRUSE.
   expect(error).toBe(process.platform === 'win32' ? 'EACCES' : 'EADDRINUSE')
   // And this show is still the one listening on it.
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu [data-action="settings"]').click()
-  const dialog = page.getByRole('dialog', { name: 'Settings' })
-  await dialog.getByRole('button', { name: 'Network', exact: true }).click()
-  await expect(dialog.locator('.settings-service[data-service="osc-in"]')).toContainText(`listening on port ${port}`)
+  const remote = await openSetup(page, 'Remote control')
+  await expect(remote.locator('.rd-st-standing')).toHaveAttribute('data-level', 'ok')
+  await expect(remote.locator('.rd-st-standing')).toContainText(`listening on port ${port}`)
+  await closeSheet(remote)
+  await expect(settingsRow(page, 'Remote control')).toContainText(`Remote control is on, listening on port ${port}`)
 })

@@ -210,6 +210,7 @@ export class DmxTransmitter {
   configure(config: DmxConfig, identity: DmxIdentity, binding: DmxBinding): void {
     this.config = config
     this.identity = identity
+    this.lastError = null
     if (this.socket !== null && this.bound !== null && sameBinding(this.bound, binding)) return
     this.closeSocket()
     this.bound = binding

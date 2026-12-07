@@ -47,33 +47,33 @@
     <ol class="howto">
       <li class="panel reveal">
         <h2>Set the volume and fades</h2>
-        <p>Select the cue and open its <strong>Audio</strong> tab. Set <strong>Volume</strong>, and <strong>Fade in</strong> and <strong>Fade out</strong> in seconds.</p>
-        <figure class="figure">
-          <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: An audio cue’s Audio tab: the file, volume, pan, fades and output routing.">
-            <img src="../assets/guide/03-inspector-audio.png" alt="An audio cue’s Audio tab: the file, volume, pan, fades and output routing." width="340" height="370" />
+        <p>Stand on the cue. Its panel says it in one sentence — <em>Play rain.flac at 55%</em> — and the coloured words are its settings: press the level to change it. The <strong>+</strong> at the end of the sentence adds <strong>A fade in</strong> and <strong>A fade out at its end</strong>.</p>
+        <figure class="figure shot-narrow">
+          <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: A sound cue’s panel: the sentence that says how it plays, with the file, the level, the looping and the fade in as coloured words, the note under it and the waveform.">
+            <img src="../assets/guide/03-inspector-audio.png" alt="A sound cue’s panel: the sentence that says how it plays, with the file, the level, the looping and the fade in as coloured words, the note under it and the waveform." width="384" height="636" />
           </button>
           <div id="zoom-1" class="lightbox" popover>
             <button type="button" class="lightbox-close" popovertarget="zoom-1" popovertargetaction="hide" aria-label="Close the enlarged picture">
-              <img class="lightbox-img" src="../assets/guide/03-inspector-audio.png" alt="An audio cue’s Audio tab: the file, volume, pan, fades and output routing." loading="lazy" style="--max: 680px; --ratio: 0.9189" />
+              <img class="lightbox-img" src="../assets/guide/03-inspector-audio.png" alt="A sound cue’s panel: the sentence that says how it plays, with the file, the level, the looping and the fade in as coloured words, the note under it and the waveform." loading="lazy" style="--max: 768px; --ratio: 0.6038" />
             </button>
           </div>
-          <figcaption>The Audio tab.</figcaption>
+          <figcaption>A sound cue. The coloured words are its settings.</figcaption>
         </figure>
       </li>
       <li class="panel reveal">
         <h2>Fade music out under a scene</h2>
-        <p>Add a <strong>Fade</strong> cue, point it at the music, set how long, and tick <strong>Stop when done</strong>.</p>
+        <p>On the music's own panel, press <strong>Fade it out later</strong>. A Fade cue is added after it, already aimed: <em>Fade House music to silence over 6s, then stop it.</em> Press the time to change it, and drag the row to where the fade belongs.</p>
       </li>
       <li class="panel reveal">
         <h2>Loop until you are ready</h2>
-        <p>For music that holds through a scene change, press <strong>Make this a vamp</strong>. A <strong>Devamp</strong> cue later lets it finish its loop and play out to the end.</p>
-        <figure class="figure">
-          <button type="button" class="zoom" popovertarget="zoom-2" aria-label="Enlarge: A sliced cue on the waveform: an intro played once, a held loop, a skipped bar and a bridge played twice.">
-            <img src="../assets/guide/20-slices.png" alt="A sliced cue on the waveform: an intro played once, a held loop, a skipped bar and a bridge played twice." width="1280" height="191" />
+        <p>For music that holds through a scene change, press <strong>once</strong> in its sentence and choose <strong>looping until stopped</strong>. Then <strong>Release it later</strong> adds the cue that lets it finish its loop and play out to the end.</p>
+        <figure class="figure shot-narrow">
+          <button type="button" class="zoom" popovertarget="zoom-2" aria-label="Enlarge: A sliced cue on its waveform while it plays: one slice played once, one held in a loop and lit, one skipped.">
+            <img src="../assets/guide/20-slices.png" alt="A sliced cue on its waveform while it plays: one slice played once, one held in a loop and lit, one skipped." width="349" height="249" />
           </button>
           <div id="zoom-2" class="lightbox" popover>
             <button type="button" class="lightbox-close" popovertarget="zoom-2" popovertargetaction="hide" aria-label="Close the enlarged picture">
-              <img class="lightbox-img" src="../assets/guide/20-slices.png" alt="A sliced cue on the waveform: an intro played once, a held loop, a skipped bar and a bridge played twice." loading="lazy" style="--max: 2560px; --ratio: 6.7016" />
+              <img class="lightbox-img" src="../assets/guide/20-slices.png" alt="A sliced cue on its waveform while it plays: one slice played once, one held in a loop and lit, one skipped." loading="lazy" style="--max: 698px; --ratio: 1.4016" />
             </button>
           </div>
           <figcaption>For songs with several places to hold, cut the cue into slices on the waveform.</figcaption>
@@ -81,11 +81,11 @@
       </li>
       <li class="panel reveal">
         <h2>Play only part of a file</h2>
-        <p>Drag the start and end on the waveform at the bottom, or press <strong>Trim silence</strong> to cut the quiet at either end.</p>
+        <p>Hold the handle at either end of the waveform and move it, or press <strong>Skip silence at its ends</strong> to cut the quiet at either end.</p>
       </li>
       <li class="panel reveal">
         <h2>Choose where it plays</h2>
-        <p>Pick your sound card or headphone socket in <strong>Settings → Audio</strong>. A cue plays on its channels in order; for a different speaker, change <strong>Output routing</strong> on the cue.</p>
+        <p>Press the meter beside Stop, at the foot of the window, for the <strong>Sound</strong> sheet, and choose your sound card or headphone socket in its first sentence. A cue plays on its channels in order; for a different speaker, add <strong>Where it comes out</strong> on the cue.</p>
       </li>
     </ol>
 

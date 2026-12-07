@@ -5,7 +5,7 @@
  * quarantined, or will not launch — used to fail in two silent ways. The show clock stood
  * at zero until an engine gave it a reading, so every wait, pre-wait and advance hung for
  * ever, though none of them needs a device to count. And nothing on screen said the engine
- * was not there: the only sign was a line in a log panel nobody had open.
+ * was not there: the only sign was a line in a log nobody had open.
  *
  * The app is pointed at an engine binary that does not exist, which is the state itself
  * rather than a simulation of it.
@@ -13,7 +13,11 @@
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import os from 'node:os'
 import path from 'node:path'
-import { closeApp, launchApp, toolbarCueBtn } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import {
+  addCue, checkLamp, checkRow, expectRunning, go, lastRan, openCheck, pressAt, selectPress, sentence, sheet, soundMeter,
+  soundWarning, typeWord, word
+} from './window'
 
 let app: ElectronApplication
 let page: Page
@@ -29,31 +33,47 @@ test.afterAll(async () => {
 })
 
 test('a wait still counts and completes with no engine to tell it the time', async () => {
-  await toolbarCueBtn(page, 'Wait').click()
-  await page.locator('.inspector-tab', { hasText: 'Wait' }).click()
-  await page.locator('.field-row').filter({ hasText: 'Duration' }).locator('input').fill('0.3')
-  const row = page.locator('.cue-row').first()
-  await row.click()
+  await addCue(page, 'Wait')
+  await typeWord(word(sentence(page), /^\d+(\.\d+)?s$/), 0.3)
+  await expect(sentence(page)).toHaveText('Wait 0.3s. Then wait for GO.')
+  const row = pressAt(page, 0)
+  await selectPress(row)
 
-  await page.getByRole('button', { name: /GO/ }).click()
+  await go(page)
 
-  await expect(row).toHaveAttribute('data-running', 'true')
+  await expectRunning(row)
   // It ends, which is the whole of the claim: on a clock that never moved it never did.
-  await expect(row).toHaveAttribute('data-running', 'false')
-  await row.click()
-  await page.locator('.inspector-tab', { hasText: 'Wait' }).click()
-  await expect(page.locator('.last-run-badge')).toHaveText('ok')
+  await expectRunning(row, false)
+  await selectPress(row)
+  await expect(lastRan(page)).toHaveAttribute('data-failed', 'false')
+  await expect(lastRan(page)).toContainText(/took 0\.3\d?s/)
 })
 
-test('the transport says the engine is not answering, and leads to the panel that can restart it', async () => {
+test('the transport says sound needs a look, and leads to the sheet that says why and can try again', async () => {
   // Past a grace, so an engine that is merely still starting is not announced.
-  const badge = page.locator('.audio-status')
-  await expect(badge).toHaveText('Audio engine not answering', { timeout: 20_000 })
+  const meter = soundMeter(page)
+  await expect(meter).toHaveAttribute('data-trouble', 'true', { timeout: 20_000 })
+  await expect(meter).toHaveAttribute('title', 'Sound needs a look')
 
-  await badge.click()
+  // The lamp counts it, and the check says what it is.
+  await expect(checkLamp(page)).toHaveAttribute('data-trouble', 'true')
+  const check = await openCheck(page)
+  await expect(checkRow(check, 'The sound engine is not answering')).toHaveAttribute('data-level', 'broken')
+  await check.getByRole('button', { name: 'Close' }).click()
 
-  const dialog = page.getByRole('dialog', { name: 'Settings' })
-  await expect(dialog).toBeVisible()
-  await expect(dialog).toContainText('The audio engine is not answering.')
-  await expect(dialog.locator('#settings-audio-reconnect')).toBeEnabled()
+  await meter.click()
+
+  const sound = sheet(page, 'Sound')
+  await expect(sound).toBeVisible()
+  const warning = soundWarning(sound, 'The sound engine is not answering.')
+  await expect(warning).toBeVisible()
+  const again = warning.getByRole('button', { name: 'Try again' })
+  await expect(again).toBeEnabled()
+
+  // Another try on a machine with no engine does not start one, and says so where the press
+  // was made: the button comes back, and the reason is under the sentence.
+  await again.click()
+  await expect(again).toBeEnabled()
+  await expect(warning.locator('small')).not.toBeEmpty()
+  await expect(meter).toHaveAttribute('data-trouble', 'true')
 })

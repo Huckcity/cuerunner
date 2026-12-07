@@ -37,7 +37,11 @@ describe('a key trigger', () => {
     expect(hotkeyConflict('Shift+Escape')).toBe('Shift+Escape is the app’s key for PANIC')
     // The preload in the tests says Windows, so the key is named the way a PC labels it.
     expect(hotkeyConflict('Mod+S')).toBe('Ctrl+S is the app’s key for save')
-    expect(hotkeyConflict('1')).toBe('1 is the app’s key for a cart tile')
+    expect(hotkeyConflict('Mod+Shift+A')).toBe('Ctrl+Shift+A is the app’s key for skip a cue tonight and put it back')
+    expect(hotkeyConflict('1')).toBe('1 is the app’s key for a button on the wall')
+    // The window's own names for its rooms and for a list of buttons.
+    expect(hotkeyConflict('F5')).toBe('F5 is the app’s key for the Show room')
+    expect(hotkeyConflict('F6')).toBe('F6 is the app’s key for a wall of buttons')
     expect(hotkeyConflict('Enter')).toBe('Enter presses the button that has focus')
     expect(hotkeyConflict('F7')).toBeNull()
     expect(hotkeyConflict('Shift+Q')).toBeNull()
@@ -90,13 +94,13 @@ describe('a key trigger', () => {
       { id: 'sfx', name: 'SFX', kind: 'cart', tileKeys: [{ cueId: 'x', key: 'q' }, { cueId: 'y', key: 'f9' }, { cueId: 'z', key: '-' }] }
     ] as unknown as Parameters<typeof tileKeysOf>[0]
     const tileKeys = tileKeysOf(lists)
-    expect(hotkeyConflict('Q', { tileKeys, platform: 'win32' })).toBe('Q plays a tile in the cart “SFX”')
+    expect(hotkeyConflict('Q', { tileKeys, platform: 'win32' })).toBe('Q plays a button on the wall “SFX”')
     // Shift only changes the letter's case; the tile still answers it.
-    expect(hotkeyConflict('Shift+Q', { tileKeys, platform: 'darwin' })).toBe('⇧Q plays a tile in the cart “SFX”')
-    expect(hotkeyConflict('F9', { tileKeys })).toBe('F9 plays a tile in the cart “SFX”')
-    expect(hotkeyConflict('-', { tileKeys })).toBe('- plays a tile in the cart “SFX”')
+    expect(hotkeyConflict('Shift+Q', { tileKeys, platform: 'darwin' })).toBe('⇧Q plays a button on the wall “SFX”')
+    expect(hotkeyConflict('F9', { tileKeys })).toBe('F9 plays a button on the wall “SFX”')
+    expect(hotkeyConflict('-', { tileKeys })).toBe('- plays a button on the wall “SFX”')
     // The keypad's minus gives the same key.
-    expect(hotkeyConflict('Num-', { tileKeys })).toBe('Num- plays a tile in the cart “SFX”')
+    expect(hotkeyConflict('Num-', { tileKeys })).toBe('Num- plays a button on the wall “SFX”')
     // A tile never answers a press with Ctrl, ⌘ or Alt.
     expect(hotkeyConflict('Mod+Shift+Q', { tileKeys })).toBeNull()
     expect(hotkeyConflict('Alt+Q', { tileKeys })).toBeNull()

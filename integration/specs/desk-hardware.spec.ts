@@ -38,7 +38,9 @@
 // stands.
 import { test, expect } from '@playwright/test'
 import type { ElectronApplication, Page } from '@playwright/test'
-import { closeApp, launchApp, openFromRecent, openLogPanel, openScenesView } from '../../e2e/helpers'
+import { closeApp, launchApp } from '../../e2e/helpers'
+import { logAbout, logLine, openActivity, openFromRecent } from '../../e2e/window'
+import { expectOnNow, openMics, sceneHead, sendScene } from '../../e2e/mics'
 import { startDeskRelay } from '../deskRelay.ts'
 import type { DeskRelay } from '../deskRelay.ts'
 import { writeDeskShow, DCA_ID, membershipFrames } from './deskFixture'
@@ -174,20 +176,13 @@ function readBack(): number[] {
 }
 
 /**
- * The show's two scenes as the fixture writes them: the first places the first mic on the one fader
- * — so a recall of it opens that mic — and the second hands the fader to the show's other mic,
- * which is what the opening and the close of the case about a fader's membership are. They are
- * named by id rather than by "the scene that is not all closed", because this show has two scenes
- * the desk's own keys walk between.
- */
-const OPENING_SCENE = '.matrix-scene[data-scene-id="s-1"] .matrix-recall'
-const CLOSING_SCENE = '.matrix-scene[data-scene-id="s-2"] .matrix-recall'
-
-/**
- * The show itself: two mics and two scenes that hand the one fader between them. A channel's
- * place in this list is its input number, so `ch-1` is input 1, and the fader's number is the one
- * its place derives — and the membership expectation below is built from these rather than typed,
- * because what the relay's record is checked against is this show's own placement.
+ * The show itself: two mics and two scenes that hand the one fader between them — the first
+ * places the first mic on it, so a recall of it opens that mic, and the second hands the fader to
+ * the show's other mic, which is what the opening and the close of the case about a fader's
+ * membership are. A channel's place in this list is its input number, so `ch-1` is input 1, and
+ * the fader's number is the one its place derives — and the membership expectation below is built
+ * from these rather than typed, because what the relay's record is checked against is this show's
+ * own placement.
  */
 const CHANNELS = ['Ruth', 'Ada']
 const FADERS: DeskShowFader[] = [{ id: DCA_ID, label: 'DCA 1', deskNumber: null }]
@@ -199,6 +194,19 @@ let page: Page
 let userDataDir: string
 let wire: DeskWire
 let relay: DeskRelay | undefined
+
+/**
+ * A scene recalled by hand: Send, in the head of its column on the Mics page. The page offers it
+ * only for a scene that would tell the desk something. A scene the show's own record says the
+ * desk already holds reads "On now" and has nothing to press — the recall that changes nothing
+ * and sends nothing — so there the head is held to saying so, and nothing is sent.
+ */
+async function recall(scene: DeskShowScene): Promise<void> {
+  await openMics(page)
+  const head = sceneHead(page, scene.name)
+  if (await head.locator('.rd-mx-send').count() > 0) await sendScene(head)
+  else await expectOnNow(head)
+}
 
 /** What the desk's own value says about one input, or null when it has not answered in time. */
 async function inputValue(address: SqAddress): Promise<boolean | null> {
@@ -294,7 +302,11 @@ test.beforeAll(async () => {
   })
   ;({ app, page, userDataDir } = await launchApp())
   await openFromRecent(page, userDataDir, show)
-  await openScenesView(page)
+  // The Mics page is where a scene is sent by hand: each of the show's two heads a column
+  // there, by its own name, and that is the app saying the show is in.
+  await openMics(page)
+  await expect(sceneHead(page, OPENING.name)).toBeVisible()
+  await expect(sceneHead(page, CLOSING.name)).toBeVisible()
 })
 
 test.afterAll(async () => {
@@ -341,13 +353,13 @@ test('a scene recall moves the desk, and the desk’s own value says so', { tag:
   // instead, which this lane's relay carries now and which the case about a fader's membership
   // reads the relay's own record of. Here the desk is the one speaking: the get is its own
   // answer about where the parameter stands, and the poll asks again until it says so.
-  await page.locator(OPENING_SCENE).click()
+  await recall(OPENING)
   await expect.poll(() => inputValue(SQ_INPUT_1), { timeout: 10_000 }).toBe(false)
 
   // And the half that never worked before the profile: the mic comes off the fader with the
   // same sequence and the other fine byte, and the desk says so. The scene that takes it off
   // places the show's other mic instead, which the case about a fader's membership is about.
-  await page.locator(CLOSING_SCENE).click()
+  await recall(CLOSING)
   await expect.poll(() => inputValue(SQ_INPUT_1), { timeout: 10_000 }).toBe(true)
 })
 
@@ -372,18 +384,16 @@ test('a key pressed at the desk runs the show, and the desk moves with it', { ta
   // Where the show stands decides what a GO means, and the case above left it at the last
   // scene: recalling the first one is what makes the key's step a scene with a desk message
   // behind it rather than "already at the last scene".
-  await page.locator(OPENING_SCENE).click()
+  await recall(OPENING)
   if (PROFILE === 'sq') {
     await expect.poll(() => inputValue(SQ_INPUT_1), { timeout: 10_000 }).toBe(false)
   }
 
-  await openLogPanel(page)
-  // The scene the walk lands on *and* the label the key writes, in one row: the recall this
-  // case started with names the first scene, and case 2's own recall named the second, so
-  // neither would do on its own.
-  const keyRow = page.locator('.log-panel .log-row')
-    .filter({ hasText: 'Desk GO' })
-    .filter({ hasText: 'Scene "Interval"' })
+  await openActivity(page)
+  // The scene the walk lands on *and* the name the key writes it under, in one line of the log:
+  // the recall this case started with names the first scene, and case 2's own recall named the
+  // second, so neither would do on its own.
+  const keyRow = logAbout(page, 'Desk GO').filter({ hasText: `Scene "${CLOSING.name}"` })
   try {
     await expect(keyRow).toHaveCount(1, { timeout: 90_000 })
   } catch (error) {
@@ -434,9 +444,9 @@ test('a console transmitting show control fires the cue that answers it', { tag:
     cueList: MSC_CUE_LIST
   })} from "${MSC_PORT}"`
 
-  await openLogPanel(page)
+  await openActivity(page)
   try {
-    await expect(page.locator('.log-panel')).toContainText(expected, { timeout: 120_000 })
+    await expect(logLine(page, expected)).not.toHaveCount(0, { timeout: 120_000 })
   } catch (error) {
     throw new Error(`${(error as Error).message}\n\n${transmit}`)
   }
@@ -461,16 +471,16 @@ test('the mic the scene places is open, and the mic that left is silent', { tag:
   // desk speaking, read on this spec's own socket. Beside them stands the other half of the same
   // act, on the route the relay now carries: the membership frames these two recalls wrote, read
   // out of the relay's own record and decoded with the app's codec — measured from where that
-  // record stood before the first click, because the cases before this one made recalls of their
+  // record stood before the first send, because the cases before this one made recalls of their
   // own and a tail of that shared ring would hold their frames just as well. What the desk then
   // made of them is the one thing still outside every socket here, and the walkthrough says so.
   const before = relay?.native?.toDesk.length ?? 0
   try {
-    await page.locator(OPENING_SCENE).click()
+    await recall(OPENING)
     await expect.poll(() => inputValue(SQ_INPUT_1), { timeout: 10_000 }).toBe(false)
     await expect.poll(() => inputValue(SQ_INPUT_2), { timeout: 10_000 }).toBe(true)
 
-    await page.locator(CLOSING_SCENE).click()
+    await recall(CLOSING)
     await expect.poll(() => inputValue(SQ_INPUT_1), { timeout: 10_000 }).toBe(true)
     await expect.poll(() => inputValue(SQ_INPUT_2), { timeout: 10_000 }).toBe(false)
 

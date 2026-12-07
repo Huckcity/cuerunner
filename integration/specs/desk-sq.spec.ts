@@ -27,7 +27,7 @@
 // recall that changes nothing sends nothing, and an assertion about the wire would then be
 // about the app's bookkeeping instead of about the desk. Leaving them at: 1 open — the four the
 // capture places, and the five the scene names nowhere closed — 2 all nine closed by the
-// all-closed column, 3 unmoved (the desk's own recall fires a cue and writes nothing), 4 open
+// All off button, 3 unmoved (the desk's own recall fires a cue and writes nothing), 4 open
 // again, 5 wherever the two recalls that poll it leave them, since the close it attempts first
 // is refused by a desk that is not there — which is the point of that case — and 6 open on the
 // peer's state, since the last case is the decoder's and primes the desk by hand. An editor who
@@ -43,14 +43,19 @@ import {
   type SqNativePairFrame,
   type SqNativePeer
 } from '../peers/sqNative'
-import { closeApp, launchApp, openFromRecent, openLogPanel, openScenesView, openShowSettings } from '../../e2e/helpers'
+import { closeApp, launchApp } from '../../e2e/helpers'
+import {
+  closeSheet, deskAnswered, expectDisarmed, goToPage, line, logAbout, logLine, openActivity, openFromRecent, pressAt,
+  presses, selectPress
+} from '../../e2e/window'
+import { allOff, micsNote, openDesk, openMics, sceneHead, sendScene, sheetRow } from '../../e2e/mics'
 import { writeDeskShow } from './deskFixture'
 import type { DeskShowFader, DeskShowScene } from './deskFixture'
 import { BACK_GROUP, GO_GROUP } from './deskButtonsFixture'
 import { openDeskWire, sqMuteGet, sqMuteValue, SQ_INPUT_1 } from './deskReadBack'
-// The app's own reading of a show control command, so the text this case expects is what the
-// app composes rather than a wording typed here.
-import { describeMsc } from '../../src/renderer/src/utils/msc'
+// The app's own names for a show control command's parts, so the sentence this case expects is
+// made of what the app says rather than of wording typed here.
+import { MSC_COMMAND_NAME, MSC_FORMAT_NAME } from '../../src/renderer/src/utils/msc'
 
 /**
  * A loopback alias, and not 127.0.0.1: the desk's ports are the machine's rather than this
@@ -185,7 +190,10 @@ test.beforeAll(async () => {
   })
   ;({ app, page, userDataDir } = await launchApp())
   await openFromRecent(page, userDataDir, show)
-  await openScenesView(page)
+  // The Mics page is where a scene is sent by hand, and the show's scene heading its column
+  // there is the app saying the show is in.
+  await openMics(page)
+  await expect(sceneHead(page, SCENES[0].name)).toBeVisible()
   running = true
 })
 
@@ -197,7 +205,7 @@ test.afterAll(async () => {
 })
 
 test('a recall writes the capture’s own membership, and both fader ranges’ mics follow it', async () => {
-  await page.locator('.matrix-scene:not([data-all-closed]) .matrix-recall').click()
+  await sendScene(sceneHead(page, SCENES[0].name))
 
   // The membership half, on the desk's own control service: the four pairs the capture places,
   // decoded by that peer out of the app's own bytes and matched against the capture's. The
@@ -290,7 +298,7 @@ test('the close is the same frames cleared, and the mics of both ranges come dow
   const pairsBefore = assignments(native).length
   const flagsBefore = flags(native).length
   const mutesBefore = mutes(peer).length
-  await page.locator('.matrix-scene[data-all-closed] .matrix-recall').click()
+  await allOff(page).click()
 
   // The half that never worked before the profile: the app used to close a DCA with a note-off,
   // which is not a mute to an SQ at all. The mic is closed with the desk's own form and the
@@ -317,9 +325,11 @@ test('the desk’s own scene recall fires the cue that answers to it', async () 
   // on the base channel, and the show has a cue that answers to program 6.
   peer.recallScene(7)
 
-  await openLogPanel(page)
-  await expect(page.locator('.log-panel')).toContainText('Triggered by MIDI')
-  await expect(page.locator('.log-panel')).toContainText(`${HOST}:${peer.port}`)
+  // The cue's own line in the log, at the foot of the Activity page: what fired it, and the
+  // desk it came from.
+  await openActivity(page)
+  await expect(logAbout(page, '1 Desk called a scene').filter({ hasText: 'Triggered by MIDI' }))
+    .toContainText(`from "${HOST}:${peer.port}"`)
 })
 
 test('survives the burst an SQ sends the moment a client connects', async () => {
@@ -331,7 +341,8 @@ test('survives the burst an SQ sends the moment a client connects', async () => 
   // The mics were closed by the case above, so this recall is a change and has somewhere to
   // go — which is what makes the assertion about the burst rather than about the app
   // deciding there was nothing to send.
-  await page.locator('.matrix-scene:not([data-all-closed]) .matrix-recall').click()
+  await openMics(page)
+  await sendScene(sceneHead(page, SCENES[0].name))
 
   await expect.poll(() => mutes(peer).length).toBe(before + placedPairs.length)
   // What arrived after the burst is the whole open, not a fragment of it mistaken for one: the
@@ -341,29 +352,41 @@ test('survives the burst an SQ sends the moment a client connects', async () => 
 })
 
 test('a desk that goes away is reported, and the next recall reaches it when it is back', async () => {
+  const desk = `${HOST}:${peer.port}`
   await peer.close()
-  await openLogPanel(page)
 
-  // The app finds out on its own, and says so where the operator is already looking: the
-  // desk's row turns offline. Waiting for that is what makes the next assertion honest —
-  // a write into a socket the far end has closed still succeeds, because that is TCP, so
-  // the recall below only means something once the link is known to be gone.
-  await expect(page.locator('.log-panel')).toContainText(`${HOST}:${peer.port}`)
-  await expect(page.locator('.log-panel')).toContainText('offline')
+  // The app finds out on its own, and says so in what came in: the desk, by its address, gone
+  // offline. Waiting for that is what makes the next assertion honest — a write into a socket
+  // the far end has closed still succeeds, because that is TCP, so the recall below only means
+  // something once the link is known to be gone.
+  await openActivity(page)
+  await expect(logAbout(page, 'Device').filter({ hasText: `${desk} offline` })).not.toHaveCount(0)
 
   // A recall at a desk that is not there is a failure the operator reads, not a cue that
-  // hangs: the show carries on. The mic is open from the case above, so this closes it.
-  await page.locator('.matrix-scene[data-all-closed] .matrix-recall').click()
-  await expect(page.locator('.log-panel')).toContainText('Could not reach the desk')
+  // hangs: the show carries on. The mic is open from the case above, so this closes it — and
+  // the page it was pressed on says the desk did not take it, where the hand still is.
+  await openMics(page)
+  await allOff(page).click()
+  await expect(micsNote(page)).toContainText('The desk did not take that.')
+  await openActivity(page)
+  await expect(logLine(page, 'Could not reach the desk')).not.toHaveCount(0)
 
   // The desk comes back on the same address. Nothing is touched in the app: the link dials
   // again on its own, which is what makes a desk that reboots mid-show survivable. Both
   // recalls are tried because the show's own state is whatever the failed one left it as,
-  // and one of the two is a change either way.
+  // and one of the two is a change either way — the page offers each only while it would be
+  // one: "All off" is not pressable once every mic is off at the desk, and a scene the desk
+  // holds as written has no Send.
   peer = await startDeskPeer({ host: HOST, profile: 'sq', midiChannel: CHANNEL, port: peer.port })
+  await openMics(page)
+  const scene = sceneHead(page, SCENES[0].name)
   await expect.poll(async () => {
-    await page.locator('.matrix-scene[data-all-closed] .matrix-recall').click()
-    await page.locator('.matrix-scene:not([data-all-closed]) .matrix-recall').click()
+    // Each press is given its answer before the page is asked what it offers next: while a
+    // send is on its way neither is pressable.
+    if (await allOff(page).isEnabled()) await allOff(page).click()
+    await deskAnswered(page)
+    if (await scene.locator('.rd-mx-send').count() > 0) await sendScene(scene)
+    await deskAnswered(page)
     return peer.received.length
   }, { timeout: 15_000 }).toBeGreaterThan(0)
 })
@@ -426,28 +449,27 @@ test.describe('the show the fixture writes', () => {
 
   test('the desk’s keys and the console’s cue are in the show the app opens', async () => {
     // The groups the file names are the show's own fields, so they read back where an
-    // operator sets them.
-    await openShowSettings(page, 'channels')
-    const settings = page.locator('.show-settings-dialog')
-    await expect(settings.locator('.desk-button-go')).toHaveValue(String(GO_GROUP))
-    await expect(settings.locator('.desk-button-back')).toHaveValue(String(BACK_GROUP))
+    // operator sets them: the desk's own sheet on the Mics page, under "Keys on the desk".
+    const desk = await openDesk(page)
+    const keys = sheetRow(desk, 'sends the next scene')
     // The file assigns no notes — the mute groups are the route this show uses — and every
-    // field the show declares is in it, so an unassigned note reads back empty rather than
-    // as a value, and the "both buttons" line stays off two fields nobody set.
-    await expect(settings.locator('.desk-note-go')).toHaveValue('')
-    await expect(settings.locator('.desk-note-back')).toHaveValue('')
-    await expect(settings.locator('.desk-gap')).toHaveCount(0)
-    await settings.locator('.show-settings-done').click()
+    // field the show declares is in it, so the sentence names the two groups and no note
+    // beside either, and the line about one key doing both stays off it.
+    await expect(keys).toHaveText(`Mute group ${GO_GROUP} sends the next scene and mute group ${BACK_GROUP} the one before.`)
+    await closeSheet(desk)
 
-    // And the cue that answers the console is there, armed, carrying the command's own
-    // fields: every one of them is identity, so what the file says is what a console has to
-    // send for the cue to fire. The text is the app's own reading of the command, so a
-    // wording the app changes does not have to be chased here.
-    await expect(page.locator('.cue-row')).toHaveCount(2)
-    await expect(page.locator('.cue-row').nth(1)).toHaveAttribute('data-armed', 'true')
-    await page.locator('.cue-row').nth(1).click()
-    await page.locator('.inspector-tab', { hasText: 'Triggers' }).click()
-    await expect(page.locator('.trigger-row[data-kind="msc"] .trigger-text'))
-      .toHaveText(`Show Control ${describeMsc(CONSOLE_COMMAND)} from "${CONSOLE_PORT}"`)
+    // And the cue that answers the console is there, in tonight's show, carrying the
+    // command's own fields: every one of them is identity, so what the file says is what a
+    // console has to send for the cue to fire. The sentence is made of the app's own names
+    // for the command and its format, so a wording the app changes there is not chased here.
+    await goToPage(page, 'Order')
+    await expect(presses(page)).toHaveCount(2)
+    await expectDisarmed(pressAt(page, 1), false)
+    await selectPress(pressAt(page, 1))
+    await expect(line(page, 'show control command')).toHaveText(
+      `Also fires when ${CONSOLE_PORT} sends the show control command ${MSC_COMMAND_NAME[CONSOLE_COMMAND.command]} ` +
+      `for ${MSC_FORMAT_NAME[CONSOLE_COMMAND.format].toLowerCase()} to device ${CONSOLE_COMMAND.deviceId}, ` +
+      `naming cue ${CONSOLE_COMMAND.cueNumber} in list ${CONSOLE_COMMAND.cueList}.`
+    )
   })
 })

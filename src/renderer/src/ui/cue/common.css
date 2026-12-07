@@ -1,0 +1,39 @@
+/* What every cue has: the other ways it is fired, and how it behaves. See common.tsx. */
+
+.rd-common { display: flex; flex-direction: column; gap: 12px; }
+.rd-common:empty { display: none; }
+/* The cross that takes a sentence away sits at the end of its first line, out of the words. */
+
+/* A word that still needs choosing, and a sentence that says why something will not work. */
+.rd-common-need { color: var(--rd-warn); }
+.rd-common-trouble { color: var(--rd-warn); font-size: 14px; }
+
+/* What a word opens to. */
+.rd-common-pop { display: flex; flex-direction: column; gap: 8px; }
+.rd-common-pop[data-wide='true'] { width: 268px; white-space: normal; }
+.rd-common-pop .rd-pick { min-width: 0; }
+.rd-common-pop .rd-pick .rd-num-edit { padding: 4px 6px; }
+.rd-common-pop .rd-btn { justify-content: center; }
+.rd-common-typed { width: 100%; min-width: 150px; box-sizing: border-box; font: 600 15px var(--rd-ui); color: var(--rd-ink); background: var(--rd-page); border: 1px solid var(--rd-rule); border-radius: 7px; padding: 6px 9px; }
+.rd-common-typed::placeholder { color: var(--rd-faint); font-weight: 500; }
+.rd-common-say { color: var(--rd-warn); font-size: 13px; font-weight: 600; line-height: 1.4; white-space: normal; }
+.rd-common-note { color: var(--rd-soft); font-size: 13px; line-height: 1.45; white-space: normal; }
+
+/* The box that takes the next key pressed. */
+.rd-common-catch { display: grid; place-items: center; height: 58px; border: 1.5px dashed var(--rd-faint); border-radius: 9px; background: var(--rd-wash); color: var(--rd-soft); font-weight: 700; cursor: default; outline: none; }
+.rd-common-catch:focus { border-color: var(--rd-blue); background: var(--rd-blue-wash); color: var(--rd-blue); }
+
+/* The days a time of day answers. */
+.rd-common-days { display: flex; gap: 3px; }
+.rd .rd-common-days button { width: 38px; padding: 5px 0; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--rd-soft); background: var(--rd-wash); }
+.rd .rd-common-days button:hover { color: var(--rd-ink); }
+.rd .rd-common-days button[aria-pressed='true'] { background: var(--rd-blue-wash); color: var(--rd-blue); font-weight: 700; }
+
+/* Listening for a message: a lamp that breathes, what is being listened for, and the way round it. */
+.rd-common-live { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; line-height: 1.45; }
+.rd-common-live i { flex: none; width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: var(--rd-ok); animation: rd-common-breathe 1.4s ease-in-out infinite; }
+@keyframes rd-common-breathe { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.7); } }
+@media (prefers-reduced-motion: reduce) { .rd-common-live i { animation: none; } }
+.rd-common-or { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-top: 8px; border-top: 1px solid var(--rd-rule); color: var(--rd-faint); font-size: 13px; }
+.rd .rd-common-or button { padding: 3px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--rd-soft); }
+.rd .rd-common-or button:hover { background: var(--rd-blue-wash); color: var(--rd-blue); }

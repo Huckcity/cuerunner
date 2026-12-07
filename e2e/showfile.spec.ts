@@ -12,11 +12,13 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { closeApp, launchApp } from './helpers'
+import { nameCue, openFromRecent, press, saveShow, selectPress, showName, unsavedDot } from './window'
 
 let app: ElectronApplication
 let page: Page
 let root: string
 let showPath: string
+let userDataDir: string
 
 function audioCue(id: string, number: string, name: string, filePath: string): unknown {
   return {
@@ -81,9 +83,8 @@ test.beforeAll(async () => {
     )}\n`
   )
 
-  const userDataDir = path.join(root, 'userdata')
+  userDataDir = path.join(root, 'userdata')
   fs.mkdirSync(userDataDir, { recursive: true })
-  fs.writeFileSync(path.join(userDataDir, 'recent.json'), JSON.stringify([showPath]))
   ;({ app, page } = await launchApp({ userDataDir }))
 })
 
@@ -92,55 +93,47 @@ test.afterAll(async () => {
   fs.rmSync(root, { recursive: true, force: true })
 })
 
-async function save(): Promise<void> {
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu button[data-action="save"]').click()
-  // The dot beside the name clears when the save has landed.
-  await expect(page.locator('.workspace-name')).not.toContainText('●')
-}
-
-async function renameSelectedCue(name: string): Promise<void> {
-  await page.locator('.inspector-tab', { hasText: 'Basics' }).click()
-  await page.locator('.field-row').filter({ hasText: 'Name' }).locator('input').fill(name)
-}
-
 test('saving an unedited show writes the same bytes, and an edit writes different ones', async () => {
   test.setTimeout(120_000)
 
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu-recent', { hasText: 'Press Night.cuerunner' }).click()
-  await expect(page.locator('.cue-row', { hasText: 'Walk-in Music' })).toBeVisible()
+  await openFromRecent(page, userDataDir, showPath)
+  await expect(showName(page)).toHaveText('Press Night')
+  const walkIn = press(page, 'Walk-in Music')
+  await expect(walkIn).toBeVisible()
 
   // A real edit, so the save certainly runs (renaming a cue to the name it already has
-  // is not an edit: React does not report a change for a value that did not change, and
-  // the spec would then be asserting that an unsaved file equals itself). The file is
-  // brought up to this build's shape on this first save — it was written without the
-  // show-services section, which the window's own defaults stand in for — so what follows
-  // compares this version's output with this version's output.
-  await page.locator('.cue-row', { hasText: 'Walk-in Music' }).click()
-  await renameSelectedCue('Walk-in (house to half)')
-  await save()
+  // is not an edit, and the spec would then be asserting that an unsaved file equals
+  // itself). The file is brought up to this build's shape on this first save — it was
+  // written without the show-services section, which the window's own defaults stand in
+  // for — so what follows compares this version's output with this version's output.
+  await selectPress(walkIn)
+  await nameCue(page, 'Walk-in (house to half)')
+  await expect(unsavedDot(page)).toBeVisible()
+  await saveShow(page)
   const settled = fs.readFileSync(showPath, 'utf-8')
   expect(settled).toContain('Walk-in (house to half)')
   const identity = JSON.parse(settled).id
   const createdAt = JSON.parse(settled).createdAt
+  expect(identity).toBe('w-press-night')
+  expect(createdAt).toBe('2026-01-01T00:00:00.000Z')
 
-  // Rename it back and forth: the workspace is dirty, the content is exactly what was
-  // just written, and the save therefore has to put the same bytes back — identity,
-  // creation date and all. A save that mints its own id or stamps the clock fails here,
-  // and a save that quietly does nothing cannot pass either, because the workspace is
-  // dirty when it is asked for.
-  await renameSelectedCue('Walk-in Music')
-  await renameSelectedCue('Walk-in (house to half)')
-  await save()
+  // Rename it back and forth: the show is dirty, the content is exactly what was just
+  // written, and the save therefore has to put the same bytes back — identity, creation
+  // date and all. A save that mints its own id or stamps the clock fails here, and a save
+  // that quietly does nothing cannot pass either, because the show is dirty when it is
+  // asked for.
+  await nameCue(page, 'Walk-in Music')
+  await nameCue(page, 'Walk-in (house to half)')
+  await expect(unsavedDot(page)).toBeVisible()
+  await saveShow(page)
   const rewritten = fs.readFileSync(showPath, 'utf-8')
   expect(rewritten).toBe(settled)
   expect(JSON.parse(rewritten).id).toBe(identity)
   expect(JSON.parse(rewritten).createdAt).toBe(createdAt)
 
   // A real change is a real diff, and still does not mint a new show.
-  await renameSelectedCue('Walk-in (house to half, Q2)')
-  await save()
+  await nameCue(page, 'Walk-in (house to half, Q2)')
+  await saveShow(page)
   const edited = fs.readFileSync(showPath, 'utf-8')
   expect(edited).not.toBe(settled)
   expect(edited).toContain('Walk-in (house to half, Q2)')

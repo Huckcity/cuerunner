@@ -10,12 +10,14 @@
 //
 // Only a real window has a context bridge — the unit suite's `window.cuerunner` is a mock
 // that hands a rejection over untouched — so this is the spec that holds it: the refusal
-// is read through the bridge itself, and then off the row an operator would be looking at.
+// is read through the bridge itself, and then off what an operator would be looking at: the
+// cue's own panel, and the pre-show check, which is where the row's "missing" went.
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { closeApp, launchApp, toolbarCueBtn } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import { addCue, addSound, checkRow, cueName, cuePanel, openCheck, press, sentence, word } from './window'
 
 test.describe('A file the engine cannot read', () => {
   let app: ElectronApplication
@@ -58,33 +60,40 @@ test.describe('A file the engine cannot read', () => {
     expect(String(caught?.message)).toContain('unrecognised media format')
   })
 
-  test('its row stops measuring and says the file could not be read', async () => {
-    await toolbarCueBtn(page, 'Audio').click()
-    await page.locator('.inspector-tab', { hasText: 'Audio' }).click()
+  test('its cue says the file cannot be played, and the check goes on saying so', async () => {
+    // The file dialog belongs to the OS; it is answered in the main process, and the pick, the
+    // measurement and what the window says of them are the app's own. The pick is taken, and
+    // the cue took its file's name.
+    await addSound(app, page, notAudio)
+    await expect(word(sentence(page), 'notes.wav')).toBeVisible()
 
-    // The file dialog belongs to the OS; it is answered in the main process, and the
-    // pick, the measurement and the row are the app's own.
-    await app.evaluate(async ({ dialog }, picked) => {
-      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [picked] })
-    }, notAudio)
-    await page.locator('.inspector-btn', { hasText: 'Browse' }).click()
-    await expect(page.locator('.audio-file-name')).toHaveValue('notes.wav')
-    // Under the file, in the engine's words: the pick is taken, and the cue says what is
-    // wrong with it rather than leaving the operator to find out on GO.
-    await expect(page.locator('.audio-file-fault')).toContainText('This file cannot be played')
-    await expect(page.locator('.audio-file-fault')).toContainText('unrecognised media format')
+    // Under the file, in the engine's words: the cue says what is wrong with it rather than
+    // leaving the operator to find out on GO.
+    const fault = cuePanel(page).locator('.rd-csd-trouble')
+    await expect(fault).toContainText('This file cannot be played')
+    await expect(fault).toContainText('unrecognised media format')
+    // It has no length to show, on its row or anywhere.
+    const row = press(page, 'notes')
+    await expect(row.locator('.rd-thing-time')).toHaveText('')
 
-    // The cue took its file's name when the file was picked.
-    const row = page.locator('.cue-row', { hasText: 'notes' })
-    // The settled answer, not the one before it: `measuring` is what the row read for
-    // good while the refusal's code was being lost on the way to the window.
-    await expect(row.locator('.col-dur-media')).toHaveAttribute('data-media', 'missing')
-    await expect(row.locator('.col-dur-media')).toHaveText('missing')
+    // The settled answer is on the lamp: found, and no use, so it is not counted as lost.
+    let check = await openCheck(page)
+    const line = checkRow(check, '1 notes has a file that cannot be played')
+    await expect(line).toHaveAttribute('data-level', 'broken')
+    await expect(line.locator('p')).toHaveText('notes.wav')
+    await expect(checkRow(check, 'has lost its file')).toHaveCount(0)
+    await check.getByRole('button', { name: 'Close' }).click()
 
     // An edit that has nothing to do with the file does not put the question back: the
-    // answer is the session's, and the row keeps it.
-    await toolbarCueBtn(page, 'Wait').click()
-    await expect(page.locator('.cue-row', { hasText: 'Wait' })).toBeVisible()
-    await expect(row.locator('.col-dur-media')).toHaveAttribute('data-media', 'missing')
+    // answer is the session's, and the check keeps it. Its press goes to the cue.
+    await addCue(page, 'Wait')
+    await expect(cuePanel(page)).toHaveAttribute('data-type', 'wait')
+    check = await openCheck(page)
+    await expect(checkRow(check, '1 notes has a file that cannot be played')).toHaveAttribute('data-level', 'broken')
+    await checkRow(check, '1 notes has a file that cannot be played').getByRole('button', { name: 'Show' }).click()
+    await expect(check).toHaveCount(0)
+    await expect(cuePanel(page)).toHaveAttribute('data-type', 'audio')
+    await expect(cueName(page)).toHaveValue('notes')
+    await expect(fault).toContainText('unrecognised media format')
   })
 })

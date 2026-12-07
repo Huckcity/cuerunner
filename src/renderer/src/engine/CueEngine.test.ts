@@ -1735,7 +1735,7 @@ describe('CueEngine — scene cues', () => {
     runner.go()
     // Wait for the recall to finish rather than for the first message: the log lines and
     // the remembered desk state come after the sends.
-    await vi.waitFor(() => expect(useStore.getState().log).toHaveLength(2))
+    await vi.waitFor(() => expect(useStore.getState().log).toHaveLength(1))
 
     // The mic's mute is what reaches this desk, addressed by the channel's own number —
     // the first strip, not the first fader.
@@ -1747,11 +1747,9 @@ describe('CueEngine — scene cues', () => {
     // same label, so the log reads as one story.
     expect(appendLog).toHaveBeenCalledWith([expect.objectContaining({ message: 'started' })])
     expect(useStore.getState().log.map(entry => [entry.label, entry.message])).toEqual([
-      ['12 · Wedding Scene', 'Scene "Wedding" — 1 opened'],
-      // This desk takes no assignment, and the recall says so rather than going quiet
-      // about the half of it that did nothing.
-      ['12 · Wedding Scene',
-        'Cannot be told to this desk — Ch 1 · Ada → DCA 1: a note desk takes no assignment']
+      // This desk takes no assignment at all, so the mute is the whole recall and the log
+      // has nothing more to say.
+      ['12 · Wedding Scene', 'Scene "Wedding" — 1 opened']
     ])
     expect(useStore.getState().deskSceneId).toBe('s-1')
   })

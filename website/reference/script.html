@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>The script panel — Cuerunner</title>
-  <meta name="description" content="Loading a script, pinning cues to lines, following along and the tablet view." />
+  <title>The script page — Cuerunner</title>
+  <meta name="description" content="Loading a script, pinning presses to lines, following along and the tablet view." />
   <meta property="og:type" content="article" />
-  <meta property="og:title" content="The script panel — Cuerunner" />
-  <meta property="og:description" content="Loading a script, pinning cues to lines, following along and the tablet view." />
+  <meta property="og:title" content="The script page — Cuerunner" />
+  <meta property="og:description" content="Loading a script, pinning presses to lines, following along and the tablet view." />
   <link rel="icon" href="../assets/logo-mark.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../styles.css" />
 </head>
@@ -35,64 +35,76 @@
       <nav class="crumbs" aria-label="Breadcrumb">
         <a href="../reference/index.html">Reference</a>
         <span aria-hidden="true">/</span>
-        <span>The script panel</span>
+        <span>The script page</span>
       </nav>
 
     <section class="panel reveal">
-      <h1>The script panel</h1>
+      <h1>The script page</h1>
       <p class="doc-note">The whole of it, for looking things up. The short walkthrough is <a href="../guides/script.html">Following the script</a>.</p>
       <p class="doc-lede">
-        The book, beside the cue list, with the cues pinned to the lines they go on.
+        The book, beside the show, with the presses pinned to the lines they go on.
       </p>
     </section>
 
     <section class="panel reveal delay-1">
       <h2>1. Load the script</h2>
       <p>
-        The <strong>Script</strong> tab in the dock, then <strong>Choose file…</strong>.
-        A plain text file is what it wants; the lines are numbered as they are read, and
-        the file is left alone — Cuerunner keeps the pins, not the script.
+        Open the <strong>Script</strong> page from the rail, then <strong>Choose the
+        script…</strong>. A plain text file is what it wants; the lines are numbered as they
+        are read, and the file is left alone: Cuerunner keeps only the pins. The
+        file's name at the top of the page is a word to press: <strong>Choose another…</strong>,
+        <strong>Read it again</strong> after the file has been edited, or <strong>Take it
+        away</strong>.
       </p>
       <figure class="figure">
-        <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The script panel: numbered lines of a script with a cue pinned to one of them.">
-          <img src="../assets/guide/15-script.png" alt="The script panel: numbered lines of a script with a cue pinned to one of them." width="1280" height="401" />
+        <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The Script page: the numbered lines of a script with the presses pinned to them, each a label on its line, and beside it the list of presses with the line each is on.">
+          <img src="../assets/guide/15-script.png" alt="The Script page: the numbered lines of a script with the presses pinned to them, each a label on its line, and beside it the list of presses with the line each is on." width="1216" height="664" />
         </button>
         <div id="zoom-1" class="lightbox" popover>
           <button type="button" class="lightbox-close" popovertarget="zoom-1" popovertargetaction="hide" aria-label="Close the enlarged picture">
-            <img class="lightbox-img" src="../assets/guide/15-script.png" alt="The script panel: numbered lines of a script with a cue pinned to one of them." loading="lazy" style="--max: 2560px; --ratio: 3.1920" />
+            <img class="lightbox-img" src="../assets/guide/15-script.png" alt="The Script page: the numbered lines of a script with the presses pinned to them, each a label on its line, and beside it the list of presses with the line each is on." loading="lazy" style="--max: 2432px; --ratio: 1.8313" />
           </button>
         </div>
-        <figcaption>A cue pinned to the line it fires on.</figcaption>
+        <figcaption>Each press pinned to the line it goes on.</figcaption>
       </figure>
     </section>
 
     <section class="panel reveal delay-1">
-      <h2>2. Pin the cues</h2>
+      <h2>2. Pin the presses</h2>
       <p>
-        Select a cue, then click the line number it goes on. The cue's number appears
-        beside that line, and the panel now reads like a marked-up book. Clicking a pin
-        selects that cue, so the script becomes a way to navigate the show.
+        The presses of the running order are listed down the side. Choose one there — the
+        page says <em>Click the line where 7 Phone answered goes</em> — and click the line.
+        The press's number and name appear on that line, and the page now reads like a
+        marked-up book. Clicking a label stands on that press, so the script becomes a way to
+        move about the show; the cross on a label takes it off its line.
       </p>
       <p>
-        <strong>A− / A+</strong> change the text size; the panel remembers it. The pins are
-        saved with the show.
+        <strong>A−</strong> and <strong>A+</strong> change the text size; the page remembers it.
+        The pins are saved with the show. After a different script is chosen the page asks
+        whether to <strong>Keep the pins</strong>, which were made for the last one, or
+        <strong>Unpin everything</strong>.
       </p>
     </section>
 
     <section class="panel reveal delay-2">
       <h2>3. Follow along</h2>
       <p>
-        As the show runs, the panel keeps the line of the cue that just fired in view, so
-        the book follows the show without a hand on it.
+        As the show runs, the page keeps the line of the press you are standing on in view, so
+        the book follows the show without a hand on it. Scroll away to read ahead and
+        <strong>Follow</strong> appears; press it to go back to where the show is. In the Show
+        and Rehearse rooms the line a press is pinned to is shown large on the press GO fires
+        next, with the two lines before it.
       </p>
     </section>
 
     <section class="panel reveal delay-2">
       <h2>4. Put it on a tablet</h2>
       <p>
-        Settings → <strong>Network</strong> → <strong>Tablet view</strong>. Switch it on,
-        set an access code, and open the address it reports in a browser on the same
-        network. It shows the cue list and the script, and follows the show.
+        Settings → Tablet view. Switch it on, and the sheet shows the address as a square to
+        scan, with <strong>Copy the address</strong> beside it; open it in a browser on the same
+        network. The address carries a code — <strong>New code</strong> makes another and turns
+        away every tablet that has the old one. The tablet shows the running order and the
+        script, and follows the show.
       </p>
       <div class="note">
         The tablet watches. It cannot fire a cue, edit the show, or stop anything — which

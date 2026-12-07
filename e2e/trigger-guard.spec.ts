@@ -1,25 +1,21 @@
-// The two things R6 promises a show: a doubled message is one firing, and a cue that is
-// already running is not cut off by the second half of that message.
+// The firing window, the sentence in Settings that reads "GO ignores a second press within…":
+// a doubled message is one firing, a different message in the same breath is a second
+// instruction, the window is as long as the show says and over when it is over, and it is the
+// show's own, written in its file.
 //
 // The message is a real OSC datagram through the real listener, and what is observed is a
-// network cue's HTTP request — the far end of the app, reached only if the cue actually
-// ran. Through the UI this would be the keyboard; a datagram is the harder half of the
-// same path, so it is the one pinned here.
-import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
+// web request cue's HTTP request: the far end of the app, reached only if the cue actually
+// ran. Through the window this would be the keyboard; a datagram is the harder half of the
+// same path, so it is the one held here.
+import { test, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { closeApp, launchApp, sendOsc, startServer, type TestServer } from './helpers'
 import {
-  addCueFromMoreMenu,
-  closeApp,
-  launchApp,
-  openFromRecent,
-  oscPortOfItsOwn,
-  sendOsc,
-  setGuardWindow,
-  startServer,
-  type TestServer
-} from './helpers'
+  addCue, addLine, line, logAbout, openActivity, openFromRecent, openSettings, openWord, oscPortOfItsOwn, saveShow,
+  sentence, setGuardWindow, settingsRow, typeWord, word, wordEditor
+} from './window'
 
 let app: ElectronApplication
 let page: Page
@@ -35,90 +31,102 @@ test.afterEach(async () => {
   server = undefined
 })
 
-/** A network cue that answers to one OSC address, with the request as the proof. */
-async function triggeredNetworkCue(address: string): Promise<void> {
-  await addCueFromMoreMenu(page, 'Network')
-  await page.locator('.inspector-tab', { hasText: 'Network' }).click()
-  await page.locator('.field-row', { hasText: 'URL' }).locator('input')
-    .fill(`${server!.baseUrl}/fired`)
-  await page.locator('.inspector-tab', { hasText: 'Triggers' }).click()
-  await page.locator('#trigger-osc-address').fill(address)
-  await page.locator('.trigger-section[data-kind="osc"] .trigger-add').click()
-  await expect(page.locator('.trigger-row[data-kind="osc"]')).toContainText(address)
+/** A web request cue that answers to one OSC address, with the request to this path as the proof. */
+async function triggeredRequestCue(address: string, to = '/fired'): Promise<void> {
+  await addCue(page, 'Web request')
+  await typeWord(word(sentence(page), 'a web address'), `${server!.baseUrl}${to}`)
+  await addLine(page, 'A message from other gear')
+  await wordEditor(page).getByRole('button', { name: 'OSC', exact: true }).click()
+  const field = wordEditor(page).locator('input')
+  await field.fill(address)
+  await field.press('Enter')
+  await expect(line(page, `Also fires when the OSC message ${address} arrives.`)).toHaveCount(1)
 }
 
-function hits(): number {
-  return server?.hits.length ?? 0
+function hits(to = '/fired'): number {
+  return server?.hits.filter(hit => hit.url === to).length ?? 0
+}
+
+/** What came in over OSC, as Activity writes it: every datagram, whether or not it fired anything. */
+function heard(address: string): Locator {
+  return logAbout(page, 'Remote control').filter({ hasText: `${address} from 127.0.0.1` })
+}
+
+/** The times the log says this message fired a cue. */
+function firedBy(address: string): Locator {
+  return page.locator('.rd-ac-line').filter({ hasText: `Triggered by OSC ${address}` })
 }
 
 test('two identical datagrams in one breath fire one cue', async () => {
   server = await startServer()
   const port = await oscPortOfItsOwn(page)
-  await triggeredNetworkCue('/eos/cue/12/fire')
+  await triggeredRequestCue('/eos/cue/12/fire')
+  await openActivity(page)
 
   // A bounce, or a desk with two sends of the same message: on the wire twice, and the
   // second one lands a few milliseconds behind the first.
   await sendOsc(port, '/eos/cue/12/fire')
   await sendOsc(port, '/eos/cue/12/fire')
-  await page.waitForTimeout(800)
 
+  // Both arrived, and the cue ran once: the second was the first again.
+  await expect(heard('/eos/cue/12/fire')).toHaveCount(2)
+  await expect.poll(hits).toBe(1)
+  await expect(firedBy('/eos/cue/12/fire')).toHaveCount(1)
   expect(hits()).toBe(1)
 })
 
 test('the window is the show’s, and it is over when it is over', async () => {
   server = await startServer()
   const port = await oscPortOfItsOwn(page)
-  await triggeredNetworkCue('/eos/cue/12/fire')
+  await triggeredRequestCue('/eos/cue/12/fire')
 
-  // One and a half seconds: far longer than any desk's double send, and a config the
-  // operator typed rather than the third-of-a-second default.
-  await setGuardWindow(page, 1500)
+  // Two seconds: far longer than any desk's double send, and a length the operator typed
+  // rather than the third of a second a show starts with.
+  await setGuardWindow(page, 2000)
+  await openActivity(page)
 
   // The window opens when the first datagram is accepted, so every later send is timed from
-  // that send — not from when the poll below happened to see its hit, which on a loaded
-  // runner can be most of a second later and would push the second send out of the window.
+  // that send, not from when the poll below happened to see its hit, which on a loaded
+  // machine can be most of a second later.
   const firstSent = Date.now()
   await sendOsc(port, '/eos/cue/12/fire')
   await expect.poll(hits).toBe(1)
   const untilAfterFirst = (ms: number): Promise<void> =>
     page.waitForTimeout(Math.max(0, firstSent + ms - Date.now()))
 
-  // Inside the window, and long after the cue itself has finished: it is the guard that
-  // has to refuse this one, not the re-fire interlock.
-  await untilAfterFirst(1000)
+  // Inside the window, and long after the cue itself has finished: it is the window that
+  // has to refuse this one, not the cue still being busy.
+  await untilAfterFirst(800)
   await sendOsc(port, '/eos/cue/12/fire')
-  await untilAfterFirst(1400)
+  await expect(heard('/eos/cue/12/fire')).toHaveCount(2)
+  await expect(firedBy('/eos/cue/12/fire')).toHaveCount(1)
   expect(hits()).toBe(1)
 
   // And a window is a window: once it has passed, the same datagram is heard again.
-  await untilAfterFirst(2500)
+  await untilAfterFirst(3000)
   await sendOsc(port, '/eos/cue/12/fire')
   await expect.poll(hits).toBe(2)
+  await expect(firedBy('/eos/cue/12/fire')).toHaveCount(2)
 })
 
 test('a second message in the same breath is a second instruction', async () => {
-  // The guard keys on the message, not on the cue that happened to run: two different
+  // The window is kept per message, not per cue that happened to run: two different
   // addresses from one desk in the same breath are two cues, however close together.
   server = await startServer()
   const port = await oscPortOfItsOwn(page)
-  await triggeredNetworkCue('/eos/cue/12/fire')
-
-  await addCueFromMoreMenu(page, 'Network')
-  await page.locator('.inspector-tab', { hasText: 'Network' }).click()
-  await page.locator('.field-row').filter({ hasText: 'URL' }).locator('input')
-    .fill(`${server.baseUrl}/second`)
-  await page.locator('.inspector-tab', { hasText: 'Triggers' }).click()
-  await page.locator('#trigger-osc-address').fill('/eos/cue/13/fire')
-  await page.locator('.trigger-section[data-kind="osc"] .trigger-add').click()
+  await triggeredRequestCue('/eos/cue/12/fire')
+  await triggeredRequestCue('/eos/cue/13/fire', '/second')
 
   await sendOsc(port, '/eos/cue/12/fire')
   await sendOsc(port, '/eos/cue/13/fire')
-  await expect.poll(hits).toBe(2)
+
+  await expect.poll(() => hits()).toBe(1)
+  await expect.poll(() => hits('/second')).toBe(1)
 })
 
-// A show carries its guard: the window is answered to the desk that is in the room, so
-// it is written in the file rather than kept as this machine's preference.
-test('the guard travels with the show and comes back with it', async () => {
+// A show carries its window: it is answered to the desk that is in the room, so it is written
+// in the file rather than kept as this machine's preference.
+test('the window travels with the show and comes back with it', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cuerunner-guard-'))
   const showPath = path.join(root, 'Guard.cuerunner')
   fs.writeFileSync(showPath, `${JSON.stringify({
@@ -132,37 +140,32 @@ test('the guard travels with the show and comes back with it', async () => {
   }, null, 2)}\n`)
   const userDataDir = path.join(root, 'userdata')
   fs.mkdirSync(userDataDir, { recursive: true })
-  fs.writeFileSync(path.join(userDataDir, 'recent.json'), JSON.stringify([showPath]))
 
   await closeApp(app)
   ;({ app, page } = await launchApp({ userDataDir }))
-
   await openFromRecent(page, userDataDir, showPath)
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu button[data-action="settings"]').click()
-  const dialog = page.getByRole('dialog', { name: 'Settings' })
-  // A show written before the guard existed opens on the default: a third of a second.
-  await expect(dialog.locator('#settings-guard-window')).toHaveValue('300')
+  await openSettings(page)
+  // The sentence, in whichever window is up: the app is closed and opened again below.
+  const said = (): Locator => settingsRow(page, /^GO (ignores a second press|takes every press)/)
+  // A show written before the window existed opens on the usual one: a third of a second.
+  await expect(said()).toHaveText('GO ignores a second press within 0.3s.')
 
-  await dialog.locator('#settings-guard-window').fill('450')
-  await dialog.locator('#settings-guard-window').press('Enter')
-  await dialog.getByRole('button', { name: 'Close' }).click()
-
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu button[data-action="save"]').click()
-  await expect(page.locator('.workspace-name')).not.toContainText('●')
+  await setGuardWindow(page, 450)
+  await expect(said()).toHaveText('GO ignores a second press within 0.45s.')
+  await saveShow(page)
 
   const written = JSON.parse(fs.readFileSync(showPath, 'utf-8'))
   expect(written.triggerGuard).toEqual({ windowMs: 450 })
 
-  // And the show it comes back as says the same thing, which is what an operator sees
-  // when they open the file on another machine.
+  // And the show it comes back as says the same thing, which is what an operator sees when
+  // they open the file on another machine.
   await closeApp(app)
   ;({ app, page } = await launchApp({ userDataDir }))
   await openFromRecent(page, userDataDir, showPath)
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu button[data-action="settings"]').click()
-  await expect(page.locator('#settings-guard-window')).toHaveValue('450')
+  await openSettings(page)
+  await expect(said()).toHaveText('GO ignores a second press within 0.45s.')
+  const editor = await openWord(said().locator('.rd-tok'))
+  await expect(editor.locator('input')).toHaveValue('0.45')
 
   // The show's own directory goes after the app holding it: on Windows the temp tree is
   // still locked while the window is up, and the remove is what fails.

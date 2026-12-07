@@ -246,7 +246,7 @@ describe('reportText', () => {
 
     const text = reportText(rows, AT)
 
-    expect(text).toContain('Mic plot report — 2 packs')
+    expect(text).toContain('Packs report — 2 packs')
     expect(text).toMatch(/Pack 1 — unassigned, lowest 5% at \d{2}:\d{2}:\d{2}, 1 dropout/)
     expect(text).toContain('Pack 2 — Sancho (comic lead), no reading, no dropouts')
     expect(text).toContain('Swaps (1):')

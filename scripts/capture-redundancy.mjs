@@ -4,6 +4,17 @@
 //
 //   npm run build && npm run screenshots:redundancy
 //
+//   CUERUNNER_E2E_OUT=<dir>  the electron-vite build to run (default: out), the same choice
+//                            `e2e/helpers.ts` gives the suite, so a session that must not
+//                            disturb the build in `out` shoots one of its own:
+//                            `npx electron-vite build --outDir /tmp/x`, then CUERUNNER_E2E_OUT=/tmp/x.
+//   CUERUNNER_AUDIO_BACKEND=auto  play through this computer's sound device. Left unset, both
+//                            copies run the engine's silent backend, as the e2e suite's do, and
+//                            the window says so ("Running silent" beside GO, and on the Check
+//                            lamp). The published figures are of a rig, so they are taken with
+//                            the device, sent to a sink that goes nowhere:
+//                            `pactl load-module module-null-sink sink_name=x`, then PULSE_SINK=x.
+//
 // Two machines are what this feature is, so two copies of the built app are launched
 // here — one set to run the show and one to stand by for it — against a workspace and a
 // track this script writes, each with its own user-data directory (the role and the
@@ -20,14 +31,16 @@
 // The capture is pinned to the window's own size, and runs on a display of its own (see
 // scripts/virtual-display.mjs), so the figures are the same whichever desk it was started
 // from and no window appears on that desk while it runs. Figures come out at the size the
-// app draws them — a dialog 520 pixels wide, the window 1280 — and the page shows each one
-// at that size rather than blowing it up.
+// app draws them — a sheet as wide as the window gives it, the window 1280 — and the page
+// shows each one at that size rather than blowing it up.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { closeApp, launchApp, openFromRecent } from '../e2e/helpers.ts'
+import { closeApp, launchApp } from '../e2e/helpers.ts'
+import { closeSheet, go, goToPage, logLine, openActivity, openFromRecent, openSetup, press, sheet, waitUntilRunning } from '../e2e/window.ts'
+import { defaultShowSettings } from '../src/shared/show.ts'
 import { underVirtualDisplay } from './virtual-display.mjs'
 
 // Before anything is launched: on Linux this re-runs the script under Xvfb, so the windows
@@ -36,11 +49,14 @@ import { underVirtualDisplay } from './virtual-display.mjs'
 await underVirtualDisplay()
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const appEntry = path.join(root, 'out/main/index.js')
+// The build the two copies are launched from: `e2e/helpers.ts` reads the same variable when it
+// launches them, so the check here and the launch there cannot name two different builds.
+const build = path.resolve(root, process.env.CUERUNNER_E2E_OUT ?? 'out')
+const appEntry = path.join(build, 'main/index.js')
 const outDir = path.join(root, 'website/assets/redundancy')
 
 if (!fs.existsSync(appEntry)) {
-  console.error(`No build at ${appEntry}. Run: npm run build`)
+  console.error(`No build at ${appEntry}. Run: npm run build (or point CUERUNNER_E2E_OUT at one)`)
   process.exit(1)
 }
 fs.mkdirSync(outDir, { recursive: true })
@@ -85,6 +101,10 @@ fs.writeFileSync(showPath, JSON.stringify({
   createdAt: '2026-01-01T00:00:00.000Z',
   audioSettings: { outputDeviceId: 'default' },
   midiSettings: { outputPortName: '' },
+  // The show's own settings, as this build writes them, with remote control off: the two
+  // machines here are two copies on one computer, and only one of them could hold the OSC
+  // port — the other would say so on every figure, about a rig no pair is.
+  showSettings: { ...defaultShowSettings(), oscIn: { ...defaultShowSettings().oscIn, enabled: false } },
   cues: [
     {
       id: 'a1', number: '1', name: 'Walk-in Music', type: 'audio', colorLabel: 'blue',
@@ -125,8 +145,9 @@ for (const [dir, settings] of [
 /* ── Capture ─────────────────────────────────────────────────────────────── */
 
 // The apps are launched and closed the way the e2e suite launches and closes them, from
-// e2e/helpers.ts, so standing a pair up has one implementation rather than two; the
-// capture adds only what is its own — the workspace, the machines' settings, and the
+// e2e/helpers.ts, and worked the way the suite works them, through e2e/window.ts, so standing
+// a pair up and finding a thing in the window each have one implementation rather than two;
+// the capture adds only what is its own — the workspace, the machines' settings, and the
 // frames. Both are shut down through one path, because a capture that fails half way must
 // not leave two windows behind for whoever started it to find.
 let liveApp = null
@@ -134,87 +155,128 @@ let live = null
 let backupApp = null
 let backup = null
 
+/** The name the window gives the pair's set-up: its row on the Settings page, and its sheet. */
+const BACKUP = 'Backup machine'
+/** The window's own size, which every figure is taken at unless it says otherwise. */
+const WINDOW = { width: 1280, height: 800 }
+
 async function capture() {
-  // Both machines are stood up the way the e2e suite stands one up, from e2e/helpers.ts:
-  // the same arguments, the same ozone pin, the same silent backend
-  // handling. A capture that launched its own app would be a second implementation of the
-  // thing the suite already owns, and the two would drift.
-  ;({ app: liveApp, page: live } = await launchApp({ userDataDir: liveDir }))
-  ;({ app: backupApp, page: backup } = await launchApp({ userDataDir: backupDir }))
+  // Silent unless the device was asked for by name: a capture started with nothing said plays
+  // nothing on the desk it was started from.
+  const audio = { backend: process.env.CUERUNNER_AUDIO_BACKEND === 'auto' ? 'auto' : 'silent' }
+  ;({ app: liveApp, page: live } = await launchApp({ userDataDir: liveDir, audio }))
+  ;({ app: backupApp, page: backup } = await launchApp({ userDataDir: backupDir, audio }))
 
   // And the show is opened the way a user opens it — through the recents list the file
   // menu shows — rather than by a script reaching into the store.
   await openFromRecent(live, liveDir, showPath)
   await openFromRecent(backup, backupDir, showPath)
-  await live.locator('.cue-row', { hasText: 'Walk-in Music' }).waitFor({ timeout: 15_000 })
-  await backup.locator('.cue-row', { hasText: 'Walk-in Music' }).waitFor({ timeout: 15_000 })
+  await press(live, 'Walk-in Music').waitFor({ timeout: 15_000 })
+  await press(backup, 'Walk-in Music').waitFor({ timeout: 15_000 })
 
-  const shot = async (page, file, selector) => {
-    const target = page.locator(selector).first()
+  const shot = async (target, file) => {
     await target.waitFor({ timeout: 15_000 })
-    await page.waitForTimeout(250)
+    await target.page().waitForTimeout(250)
     await target.screenshot({ path: path.join(outDir, file) })
     console.log(`  ${file}`)
   }
 
-  /** Settings on the Backup machine tab: this machine's half of the pair, and the status. */
-  async function openRedundancyTab(page, { tall = 1180 } = {}) {
-    // Through the menu rather than the accelerator: this is the door a user comes in by,
-    // and it is the one the e2e suite uses for the same reason.
-    await page.locator('.toolbar-brand').click()
-    await page.locator('.file-menu [data-action="settings"]').click()
-    const dialog = page.locator('.settings-dialog')
-    await dialog.waitFor()
-    await dialog.getByRole('button', { name: 'Backup machine', exact: true }).click()
-    // The tab is taller than the box a window of this size gives a dialog, and a figure
-    // that scrolls would leave either the settings or the status below the fold.
-    await page.setViewportSize({ width: 1280, height: tall })
-    await dialog.locator('.redundancy-status, .inspector-hint').first().waitFor()
-    await page.waitForTimeout(300)
-    return dialog
+  /** A figure of several things that sit one under another: from the top of the first to the foot of the last. */
+  const shotSpan = async (first, last, file) => {
+    await first.waitFor({ timeout: 15_000 })
+    await last.waitFor({ timeout: 15_000 })
+    const page = first.page()
+    await page.waitForTimeout(250)
+    const [from, to] = [await first.boundingBox(), await last.boundingBox()]
+    const left = Math.min(from.x, to.x)
+    const right = Math.max(from.x + from.width, to.x + to.width)
+    const pad = 14
+    await page.screenshot({
+      path: path.join(outDir, file),
+      clip: { x: left - pad, y: from.y - pad, width: right - left + pad * 2, height: to.y + to.height - from.y + pad * 2 }
+    })
+    console.log(`  ${file}`)
   }
 
-  const closeDialog = async page => {
-    await page.locator('.settings-dialog').getByRole('button', { name: 'Close' }).click()
-    await page.setViewportSize({ width: 1280, height: 800 })
+  /**
+   * Settings → Backup machine: this machine's half of the pair, and how the pair stands. The
+   * sheet is as tall as the window and scrolls inside it, and a figure that scrolls would
+   * leave either the standing or the set-up below the fold, so the window is made tall enough
+   * to show the whole of it, and no taller: the sheet's last line sits a little above its foot.
+   */
+  async function openBackupSheet(page, { tall = 840 } = {}) {
+    await page.setViewportSize({ width: WINDOW.width, height: tall })
+    const opened = await openSetup(page, BACKUP)
+    await page.waitForTimeout(300)
+    return opened
+  }
+
+  const closeBackupSheet = async page => {
+    await closeSheet(sheet(page, BACKUP))
+    await page.setViewportSize(WINDOW)
     await page.waitForTimeout(150)
+  }
+
+  /** The part of the sheet that says how the pair stands: both halves, the show, and the last thing that happened. */
+  const standing = page => sheet(page, BACKUP).locator('.rd-part', { hasText: 'Where the pair stands' })
+
+  // A desk that already has a copy of the app running (the one this was written on does)
+  // holds the port remote control listens on, and each of these two says so once as it
+  // starts: a line in the log and an alarm that are about that desk and not about a pair.
+  // Where that happened, the alarm is dismissed and the log cleared from the screen, both
+  // with the window's own buttons, before anything the figures are about has begun. A desk
+  // with the port free keeps its log from the first line.
+  for (const page of [live, backup]) {
+    await openActivity(page)
+    const activity = page.locator('.rd-page[data-page="activity"]')
+    if (await logLine(page, /port \d+ is in use/).count() > 0) {
+      const stale = activity.locator('.rd-row', { hasText: 'OSC input turned off' })
+      await stale.first().waitFor({ timeout: 5_000 }).catch(() => {})
+      while (await stale.count() > 0) await stale.first().locator('button[title="Dismiss"]').click()
+      await activity.locator('button[title^="Clear the screen"]').click()
+    }
+    await goToPage(page, 'Order')
   }
 
   /* ── 1. What the machine that runs the show is set to ────────────────────── */
 
-  const liveDialog = await openRedundancyTab(live)
-  await shot(live, '01-settings-live.png', '.settings-dialog')
-  await liveDialog.getByRole('button', { name: 'Close' }).click()
-  await live.setViewportSize({ width: 1280, height: 800 })
+  await openBackupSheet(live)
+  await standing(live).locator('.rd-st-pair', { hasText: 'is answering' }).waitFor({ timeout: 15_000 })
+  await shot(sheet(live, BACKUP), '01-settings-live.png')
+  await closeBackupSheet(live)
 
-  /* ── 2. The same tab on the machine standing by, once the two have met ───── */
+  /* ── 2. The same sheet on the machine standing by, once the two have met ─── */
 
   // The pair finds each other while the show stands still, and the two halves say which
-  // one each is. The backup's tab is the one that matters: it is the machine nobody is
+  // one each is. The backup's sheet is the one that matters: it is the machine nobody is
   // looking at until it is needed.
-  await backup.waitForTimeout(1500)
-  const backupDialog = await openRedundancyTab(backup)
-  await shot(backup, '02-settings-standby.png', '.settings-dialog')
-  await shot(backup, '03-status.png', '.redundancy-status')
+  await openBackupSheet(backup)
+  await standing(backup).locator('.rd-st-pair', { hasText: 'Both have the same show open' }).waitFor({ timeout: 15_000 })
+  await shot(sheet(backup, BACKUP), '02-settings-standby.png')
+  await shot(standing(backup), '03-status.png')
 
   /* ── 3. The show, running on the machine that drives it ──────────────────── */
 
-  await closeDialog(backup)
-  await live.locator('.cue-row', { hasText: 'Walk-in Music' }).click()
-  await live.getByRole('button', { name: /GO/ }).click()
+  await closeBackupSheet(backup)
+  await goToPage(live, 'Order')
+  await press(live, 'Walk-in Music').click()
+  await go(live)
+  await waitUntilRunning(press(live, 'Walk-in Music'))
   await live.waitForTimeout(2500)
-  await shot(live, '04-running-live.png', '.cue-list-container')
+  // The running order of a two-cue show is a short thing in a tall window, so the figure is
+  // the list — from its head to its last press — and not the room under it.
+  await shotSpan(live.locator('.rd-main .rd-order-head'), press(live, 'Entrance'), '04-running-live.png')
 
   // The backup mirrors it: a cue running on the machine at the other end of the wire, and
-  // the media for it warmed in this machine's own engine. This is what the panel says while
-  // nothing is wrong — and the tab is opened again for it, because the panel that showed
-  // the same machine a moment ago was closed.
-  await openRedundancyTab(backup)
-  await backup.locator('.redundancy-status').waitFor()
+  // the media for it ready in this machine's own engine. This is what the sheet says while
+  // nothing is wrong — and it is opened again for it, because the sheet that showed the
+  // same machine a moment ago was closed.
+  await openBackupSheet(backup)
+  await standing(backup).locator('.rd-st-pair', { hasText: 'running 1 cue' }).waitFor({ timeout: 15_000 })
   await backup.waitForTimeout(500)
-  await shot(backup, '05-mirror.png', '.redundancy-status')
-  await shot(backup, '06-settings-mirror.png', '.settings-dialog')
-  await closeDialog(backup)
+  await shot(standing(backup), '05-mirror.png')
+  await shot(sheet(backup, BACKUP), '06-settings-mirror.png')
+  await closeBackupSheet(backup)
 
   /* ── 4. The act itself, photographed frame by frame ──────────────────────── */
 
@@ -252,15 +314,13 @@ async function capture() {
   const frameTimer = setInterval(() => void captureFrame(), FRAME_MS)
   const clipStartedAt = Date.now()
 
-  // The show, running on the machine that drives it, with the machine standing by looking at
-  // its own status: which half it is, who it has heard from, and whether the two have the
-  // same show open.
-  await live.locator('.cue-row', { hasText: 'Walk-in Music' }).click()
-  await live.getByRole('button', { name: /GO/ }).click()
+  // The show is already running on the machine that drives it (the figure above was taken of
+  // it, and its cue loops), and the machine standing by is looking at how the pair stands:
+  // which half it is, who it has heard from, and whether the two have the same show open.
   await live.waitForTimeout(3000)
 
-  await openRedundancyTab(backup, { tall: 800 })
-  await backup.locator('.redundancy-status').waitFor()
+  await openBackupSheet(backup, { tall: WINDOW.height })
+  await standing(backup).waitFor()
   await backup.waitForTimeout(3000)
 
   // The machine running the show goes away the way a machine in a rack goes down: process,
@@ -268,16 +328,15 @@ async function capture() {
   // fired by hand, and the show is never reloaded.
   liveStopped = true
   await liveApp.evaluate(({ app }) => app.exit(0)).catch(() => {})
-  const stoppedAt = Date.now()
 
-  // The alarm, and then the takeover, both of which happen in the panel on screen.
-  await backup.waitForTimeout(Math.max(0, 4200 - (Date.now() - stoppedAt)))
-  await backup.locator('.redundancy-line[data-field="machine"]').waitFor()
-  await backup.waitForTimeout(2000)
+  // The silence, and then the takeover, both of which are said in the sheet on screen.
+  await standing(backup).locator('.rd-st-pair', { hasText: '(this computer) is running the show' }).waitFor({ timeout: 20_000 })
+  await backup.waitForTimeout(2500)
 
-  // And the show, carried on: the dialog is put away and the cue is playing on the machine
+  // And the show, carried on: the sheet is put away and the cue is playing on the machine
   // that was standing by, at the position the mirror had rather than from the top.
-  await closeDialog(backup)
+  await closeBackupSheet(backup)
+  await goToPage(backup, 'Order')
   await backup.waitForTimeout(3500)
   clearInterval(frameTimer)
   await captureFrame()
@@ -293,6 +352,13 @@ async function capture() {
     // capture actually managed: a slow machine makes a slower capture, not a clip that lies
     // about how long the takeover took.
     const fps = Math.max(1, Math.min(10, frames / clipSeconds)).toFixed(2)
+    // H.264 either way, which is what every browser plays from an MP4. Not every ffmpeg is
+    // built with x264 (Fedora's is not), so the encoder is the one this machine's ffmpeg has:
+    // x264 by quality, or OpenH264 by a bit rate that is generous for two still windows.
+    const encoders = execFileSync('ffmpeg', ['-hide_banner', '-encoders'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+    const h264 = /\blibx264\b/.test(encoders)
+      ? ['-c:v', 'libx264', '-preset', 'slow', '-crf', '30']
+      : ['-c:v', 'libopenh264', '-b:v', '600k']
     execFileSync('ffmpeg', [
       '-y', '-loglevel', 'error',
       '-framerate', fps, '-i', path.join(framesDir, 'live-%04d.png'),
@@ -300,7 +366,7 @@ async function capture() {
       '-filter_complex',
       '[0:v]scale=1280:800[a];[1:v]scale=1280:800[b];[a][b]hstack=inputs=2,scale=1600:-2[out]',
       '-map', '[out]',
-      '-c:v', 'libx264', '-preset', 'slow', '-crf', '30', '-pix_fmt', 'yuv420p',
+      ...h264, '-pix_fmt', 'yuv420p',
       '-movflags', '+faststart',
       out
     ])
@@ -321,46 +387,40 @@ async function capture() {
 
   /* ── 6. What the takeover did, and what it could not ─────────────────────── */
 
-  // The alarm in the monitor, which stays raised: the machine that was running the show has
-  // not answered since.
-  await backup.locator('.btn-monitor').click()
-  const redundancyRow = backup.locator('.monitor-service[data-state="degraded"]', { hasText: 'Redundant playback' })
-  await redundancyRow.waitFor()
-  // The services column scrolls, and a figure of a panel is no good if the row it is
-  // about is below the fold.
-  await redundancyRow.scrollIntoViewIfNeeded()
-  await backup.waitForTimeout(300)
-  await shot(backup, '07-alarm.png', '.monitor-panel')
-  await backup.locator('.btn-monitor').click()
+  // The Activity page, whose top is what needs a look: the pair's own row, which says what
+  // this machine is doing about the silence, and the alarms the silence raised, which stay
+  // until they are dismissed.
+  await openActivity(backup)
+  const activity = backup.locator('.rd-page[data-page="activity"]')
+  const needsALook = activity.locator('.rd-part').first()
+  await needsALook.locator('.rd-row', { hasText: BACKUP }).first().waitFor({ timeout: 15_000 })
+  await shotSpan(activity.locator('.rd-lead'), needsALook, '07-alarm.png')
 
-  const takenDialog = await openRedundancyTab(backup)
-  await takenDialog
-    .locator('.redundancy-line[data-field="machine"]', { hasText: 'running the show' })
-    .waitFor()
-  await shot(backup, '08-took-over.png', '.settings-dialog')
-  await closeDialog(backup)
+  // What the takeover did, named line by line at the foot of the same page: what was picked
+  // up, what could not be, and how much of the show went by unheard.
+  await logLine(backup, /took the show over/).first().waitFor({ timeout: 15_000 })
+  await backup.setViewportSize({ width: WINDOW.width, height: 1000 })
+  const history = activity.locator('.rd-part', { has: backup.locator('.rd-ac-log') })
+  await history.scrollIntoViewIfNeeded()
+  await shot(history, '09-run-log.png')
+  await backup.setViewportSize(WINDOW)
 
-  // What the takeover did, named line by line: what was picked up, what could not be, and
-  // how much of the show went by unheard.
-  await backup.locator('.btn-log').click()
-  await backup.locator('.log-row').first().waitFor()
-  await backup.evaluate(() => (document.querySelector('.dock').style.height = '340px'))
-  await backup.waitForTimeout(300)
-  await shot(backup, '09-run-log.png', '.log-panel')
-  await backup.locator('.btn-log').click()
+  await openBackupSheet(backup)
+  await standing(backup).locator('.rd-st-pair', { hasText: '(this computer) is running the show' }).waitFor()
+  await shot(sheet(backup, BACKUP), '08-took-over.png')
+  await closeBackupSheet(backup)
 
   // And the show itself, carried on: the cue the live machine was playing is playing on
-  // this machine's engine, seven seconds in rather than from the top of the file — which
-  // is what the waveform's playhead and the clock beside it say. The row it is on is a
-  // two-pixel bar at the bottom of the cue list, so the cue is selected and its audio
-  // inspector is what the figure shows; the running row is asserted first, so the figure
-  // can only be of a cue that really is playing.
-  await backup.locator('.cue-row[data-running="true"]').waitFor()
-  await backup.locator('.cue-row', { hasText: 'Walk-in Music' }).click()
-  await backup.locator('.inspector-tab', { hasText: 'Audio' }).click()
-  await backup.locator('.waveform-panel').waitFor()
+  // this machine's engine, part-way in rather than from the top of the file — which is what
+  // the line across the waveform and the clock under it say. The press is asserted running
+  // first, so the figure can only be of a cue that really is playing; choosing it opens its
+  // panel, and the waveform in that panel is the figure.
+  await goToPage(backup, 'Order')
+  await waitUntilRunning(press(backup, 'Walk-in Music'))
+  await press(backup, 'Walk-in Music').click()
+  await backup.locator('.rd-sw-canvas').waitFor()
   await backup.waitForTimeout(1200)
-  await shot(backup, '10-still-running.png', '.waveform-panel')
+  await shot(backup.locator('.rd-sw'), '10-still-running.png')
 
   await backupApp.close()
 }

@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Running the show — Cuerunner</title>
-  <meta name="description" content="GO, stop and panic, what the bar at the top tells you, and the checks before the house opens." />
+  <meta name="description" content="GO, stop and panic, the Show room, and the checks before the house opens." />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="Running the show — Cuerunner" />
-  <meta property="og:description" content="GO, stop and panic, what the bar at the top tells you, and the checks before the house opens." />
+  <meta property="og:description" content="GO, stop and panic, the Show room, and the checks before the house opens." />
   <link rel="icon" href="../assets/logo-mark.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../styles.css" />
 </head>
@@ -40,7 +40,7 @@
 
     <section class="guide-hero reveal">
       <h1>Running the show</h1>
-      <p class="doc-lede">Three keys and one bar.</p>
+      <p class="doc-lede">Three keys and one room.</p>
       <p class="guide-time">3 minutes</p>
     </section>
 
@@ -49,39 +49,39 @@
         <h2>The three keys</h2>
         <div class="key-row">
           <div class="key-card key-go"><span><kbd>Space</kbd></span><strong>GO</strong><span>Plays the next cue.</span></div>
-          <div class="key-card key-stop"><span><kbd>Esc</kbd></span><strong>STOP</strong><span>Stops everything, at once.</span></div>
-          <div class="key-card key-panic"><span><kbd>Shift</kbd> + <kbd>Esc</kbd></span><strong>PANIC</strong><span>Everything out with a short fade.</span></div>
+          <div class="key-card key-stop"><span><kbd>Esc</kbd></span><strong>Stop</strong><span>Stops everything, at once.</span></div>
+          <div class="key-card key-panic"><span><kbd>Shift</kbd> + <kbd>Esc</kbd></span><strong>Panic</strong><span>Everything out with a short fade.</span></div>
         </div>
         <p><kbd>P</kbd> pauses the whole show and carries on from exactly where it was.</p>
       </li>
       <li class="panel reveal">
-        <h2>Read the bar at the top</h2>
-        <p>Left: what is playing and how long is left. Right, in big letters: what GO plays next, with your note on it.</p>
+        <h2>Go to the Show room</h2>
+        <p>Press <strong>Show</strong> in the bar, or <kbd>F5</kbd>. In big letters: what GO plays next, with your note or its line of the script. On the right: what is playing and how long is left. Nothing in this room can change the show.</p>
       </li>
       <li class="panel reveal">
         <h2>Before the house opens</h2>
         <ul class="ticks">
           <li>Press GO once on a cue you can afford to hear.</li>
-          <li>Check <strong>Settings → Audio</strong> has the right output.</li>
-          <li>Look for any cue that says <em>missing</em> where its length should be.</li>
-          <li>Check nothing you need is disarmed.</li>
+          <li>Press the <strong>Check</strong> lamp at the top right. It lists a cue that has lost its file, a sound nothing stops, and anything not connected.</li>
+          <li>Press the meter beside Stop and check the Sound sheet names the right output.</li>
+          <li>Check nothing you need is skipped: a skipped cue is dimmed in the list.</li>
           <li>Save — a dot beside the show's name means unsaved changes.</li>
-          <li>With a backup computer, check the pair are in step in <strong>Settings → Backup machine</strong>.</li>
+          <li>With a backup computer, check the pair are in step in Settings → Backup machine.</li>
         </ul>
       </li>
       <li class="panel reveal">
         <h2>When something goes wrong</h2>
-        <p>The <strong>Log</strong> tab at the bottom lists every cue fired and every failure, with the reason.</p>
+        <p>The <strong>Activity</strong> page — the pulse at the foot of the rail, in the Build room — lists every cue fired and every failure, with the reason.</p>
         <figure class="figure">
-          <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The run log: every cue fired and every message sent, with a failure in red and its reason.">
-            <img src="../assets/guide/08-run-log.png" alt="The run log: every cue fired and every message sent, with a failure in red and its reason." width="1280" height="311" />
+          <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The Activity page: every cue fired and every message sent, line by line, with a failure in red and its reason.">
+            <img src="../assets/guide/08-run-log.png" alt="The Activity page: every cue fired and every message sent, line by line, with a failure in red and its reason." width="1216" height="664" />
           </button>
           <div id="zoom-1" class="lightbox" popover>
             <button type="button" class="lightbox-close" popovertarget="zoom-1" popovertargetaction="hide" aria-label="Close the enlarged picture">
-              <img class="lightbox-img" src="../assets/guide/08-run-log.png" alt="The run log: every cue fired and every message sent, with a failure in red and its reason." loading="lazy" style="--max: 2560px; --ratio: 4.1158" />
+              <img class="lightbox-img" src="../assets/guide/08-run-log.png" alt="The Activity page: every cue fired and every message sent, line by line, with a failure in red and its reason." loading="lazy" style="--max: 2432px; --ratio: 1.8313" />
             </button>
           </div>
-          <figcaption>The run log, with a failure in red.</figcaption>
+          <figcaption>The Activity page, with a failure in red.</figcaption>
         </figure>
       </li>
     </ol>

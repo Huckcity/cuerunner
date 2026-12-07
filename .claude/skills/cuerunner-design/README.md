@@ -1,291 +1,244 @@
-# Cuerunner Design System
+# Cuerunner's window
 
-## About
+Cuerunner is show control for live performance: sound, lights, mics, screens and messages to
+other gear, fired in order by one operator pressing GO. The window is one Electron window,
+drawn by `src/renderer/src/ui/` (`Shell.tsx` opens it). This folder says how it looks, how it
+reads and how a change to it is checked.
 
-**Cuerunner** is a cross-platform QLab alternative for Windows — a professional show-control desktop application built with Electron + React + TypeScript. It is the primary product by Huckcity.
+| Here | What it is |
+| --- | --- |
+| `README.md` | The rules. |
+| `colors_and_type.css` | The two rooms and the type as a stylesheet to carry out of the repository. `scripts/theme.test.ts` fails when it differs from `ui/shell.css`. |
+| `preview/rooms.html` | Every token in both rooms, with each contrast measured on the page. |
+| `preview/language.html` | The parts below in the app's own markup and stylesheets, in both rooms. |
 
-QLab is the industry-standard macOS show-control tool used in live theatre, concerts, and events to trigger audio, MIDI, OSC, video, and lighting cues. Cuerunner brings this capability to Windows.
+The previews link `src/renderer/src/ui/*.css` and the bundled faces in `node_modules`, so they
+are opened from the repository and show whatever the app's stylesheets say today.
 
-### Source
+## The idea
 
-- **Codebase:** GitHub — `Huckcity/cuerunner` (public, `main` branch)
-- **Figma:** None provided
-- **Design system:** Derived entirely from the codebase CSS and component files
+An operator in the dark with a show running reads the window in a glance and presses one
+thing. So the window says little, says it in plain sentences, and puts each thing in one place.
 
----
+- **A show is presses.** The running order is one row for each press of GO
+  (`ui/RunningOrder.tsx`, `ui/presses.ts`). A sound that plays on past its press is a coloured
+  line down the margin to the press that takes it away.
+- **A cue is a sentence, and its words are pressed.** "Play thunder.flac at 100%, once. Then
+  wait for GO." The words that can change are the controls: press one and it opens under
+  itself as a choice, a number or a field (`ui/words.tsx`: `Tok`, `Pick`, `Num`, `Text`).
+  There is no label beside a field anywhere in the window.
+- **Details are lines.** What a cue also does is more sentences in one box under the first
+  (`Lines` and `Line` in `ui/cue/parts.tsx`), each with a small cross that takes it out again
+  (`Drop`). What it could do and does not is offered at the foot by name (`Adder`); more
+  than two offers fold behind one quiet line ("More it can do", "How else it is fired").
+- **Drawn things sit on a dark Instrument.** A waveform, a routing grid, a curve, a picture
+  to crop: what has to be seen to be understood is set into a dark box in either room
+  (`Instrument` in `ui/cue/parts.tsx`), like a meter set into a desk.
+- **A page opens with one sentence** that is its headline and its state at once (`Lead` in
+  `ui/page.tsx`), then rows: a lamp, a sentence, what can be done (`Rows`, `Row`).
+- **What needs room is a sheet.** It slides over the right of the window (`Sheet` in
+  `ui/page.tsx`): a connection's set-up, History, Compare, a report, Sound. While one is up,
+  Space and Escape are its own.
+- **One Check lamp.** Everything that could spoil tonight is behind the lamp at the top right
+  (`ui/checks.ts`): it reads "Check", "Ready" or "2 to check", and opens a list where each
+  line has the press that fixes it. There are no other badges, chips or status bars.
+- **One notice at a time**, bottom left above the transport (`ui/Notices*.tsx`).
 
-## Products / Surfaces
+## The rooms
 
-| Surface | Description |
-|---|---|
-| **Desktop App** | Electron + React renderer — the only current surface. A single-window, full-screen dark UI. |
+Three rooms, chosen by the tabs in the middle of the bar. Going between light and dark, the
+window goes to black for a third of a second and comes back as the other room.
 
-The app is a single-window layout with four main zones:
-1. **Toolbar** — file menu (Cuerunner ▾), workspace name, + Add Cue buttons
-2. **Cue List** — virtualized table of cues, drag-to-reorder, file-drop support
-3. **Inspector** — right panel, tabbed settings for the selected cue
-4. **Waveform Panel** — canvas-rendered audio waveform below the cue list
-5. **Context bar** — live on the left, next on the right, each with the cue's number, name and first note
-6. **Transport Bar** — STOP and GO, the running count and standing alarms, and the keys
+| Room | Light | For | Drawn by |
+| --- | --- | --- | --- |
+| Build | light (dark by the moon in the bar) | making the show: every page, the cue panel | `Shell.tsx` and the pages |
+| Rehearse | dark | running it with the cue panel one tab away | `ui/ShowView.tsx` |
+| Show | dark | running it; nothing can be changed | `ui/ShowView.tsx` |
 
----
+The Build room has a rail down the left: **Order, Script, Mics, Packs, Lights, Screens**, and
+at its foot **Activity** and **Settings**. The bar holds the mark (the file menu is behind it),
+the show's name, the rooms, undo and redo, and the Check lamp. The transport is along the foot
+in every room: stand on the press before or after, Pause, GO, the Sound meter (which opens the
+Sound sheet), the volume, Stop. In the dark rooms it is twice the height and GO and Stop name
+their keys.
 
-## CONTENT FUNDAMENTALS
+## Colour
 
-### Tone & Voice
-- **Terse, technical, professional.** This is a tool for audio engineers and show operators, not a consumer app.
-- **No marketing fluff.** Labels are direct: "Audio", "MIDI", "OSC", "Fade", "Stop", "Panic".
-- **Lowercase is preferred** for status text and secondary labels: "idle", "playing", "pre-wait", "post-wait" — but the transport's two presses are UPPERCASE: "STOP", "GO".
-- **A hint fits on one line.** It says when a setting matters and stops. If it cannot, the explanation belongs in the reference docs on the site, not on the panel. No lectures about ports, CORS or which process does the work.
-- **No emoji** anywhere in the UI.
-- **Minimal copy.** Empty states say exactly what they need: "No cues. Add cues using the toolbar above, or drag audio files here." / "Select a cue to inspect it."
-- **Technical abbreviations are fine:** Pre-W, Post-W, Adv, ms, dB, Hz.
-- **Keyboard shortcut style:** macOS-style (⌘N, ⇧⌘S, ⌘O) — likely because the app targets Windows but the developer is macOS-native. Shortcuts shown inline in menus next to item label.
+Every colour is a `--rd-*` token given by `.rd-light` or `.rd-dark` in `ui/shell.css`. A
+stylesheet never types a colour for words or a glyph, with the exceptions listed in
+`scripts/theme.test.ts` ("writes in nothing else").
 
-### Casing Rules
-| Context | Case |
-|---|---|
-| Transport buttons | ALL CAPS |
-| Section headers in inspector | UPPERCASE, small, letter-spaced |
-| Column headers in cue list | UPPERCASE, small, letter-spaced |
-| Menu items, tabs | Title Case |
-| Labels & status text | lowercase |
-| Cue types (in buttons) | Title Case: Audio, MIDI, OSC, Wait, Fade, Stop, Group, Network, Script |
+| Token | Light | Dark | For |
+| --- | --- | --- | --- |
+| `--rd-page` | `#ffffff` | `#05070e` | Where the work is: the running order, a page, a sentence's box. Also the words on a filled control. |
+| `--rd-desk` | `#eceff4` | `#05070e` | Behind everything; the well the room tabs sit in. |
+| `--rd-wash` | `#f4f6fa` | `#0c111f` | Panels beside the page: the rail, the cue panel, a hovered row, the desk in the dark rooms. |
+| `--rd-lift` | `#ffffff` | `#141b30` | What stands above: buttons, menus, an open word. |
+| `--rd-ink` | `#141a2b` | `#eef1fa` | What matters: names, numbers, sentences. |
+| `--rd-soft` | `#4b5469` | `#a7b0c9` | What supports it: headings, quiet buttons, icons, a second sentence. |
+| `--rd-faint` | `#606a81` | `#878fa7` | What can wait: a press's note, counts, placeholders, the plus and the cross. |
+| `--rd-rule` | `#dde2eb` | `#1d2640` | Lines between things. Never words. |
+| `--rd-blue` | `#2740d8` | `#86a2ff` | A word that can be pressed, the selection, focus. |
+| `--rd-blue-wash` | `#e9edff` | `#131c3a` | Behind a pressable word; the selected row. |
+| `--rd-ok` | `#13753f` | `#2bd46c` | Running, connected, ready. |
+| `--rd-warn` | `#a35400` | `#ffb729` | Needs a look; a word still to be chosen. |
+| `--rd-warn-wash` | `#fff3df` | `rgba(255, 183, 41, 0.12)` | Behind it. |
+| `--rd-bad` | `#b3261e` | `#ff6f64` | Broken, failed, Stop, delete. |
+| `--rd-standby` | `#a35400` | `#ffb729` | The press GO fires next; held and paused. |
+| `--rd-standby-wash` | `#fff3df` | `rgba(255, 183, 41, 0.10)` | Behind it. |
+| `--rd-t0` … `--rd-t3` | `#12a39b` `#8a63e6` `#e0508c` `#2f8fd8` | `#2ed3ca` `#a98bff` `#ff7fb0` `#5cc0ff` | Threads: which sound a line in the margin belongs to. Lines and dots only. |
+| `--rd-shadow` | `0 10px 30px rgba(20, 26, 43, 0.16)` | `0 14px 40px rgba(0, 0, 0, 0.6)` | Under menus, open words and sheets. |
+| `--rd-scroll`, `--rd-scroll-held` | `#c3cad8` `#a8b1c2` | `#27304d` `#35406a` | The scrollbar's thumb, and the thumb under the pointer. |
+| `--cue-color-plain` | `#c3cad8` | `#2a3556` | The tab of a cue that has been given no colour. |
 
-### Language Patterns
-- **Cue types** are nouns/verbs, not descriptions: "Audio", "MIDI", "Fade", "Stop"
-- **Actions** are imperative: "Browse", "Add Message", "Add Argument", "Reset start time"
-- **States** are past participles or nouns: "playing", "pre-wait", "idle", "running"
-- **Placeholders** are lowercase, parenthetical: "play to end", "No file selected", "F0 41 10 42 12 ... F7"
+The eight colours an operator can give a cue (`--cue-color-*` in `:root`, from
+`utils/cueColors.ts`) are the same in both rooms and are a tab beside the cue's number.
 
----
+**Rules, each held by a test.**
 
-## VISUAL FOUNDATIONS
+- Words are written in three steps and no more: ink, soft, faint. Each step is at least 1.35
+  times the contrast of the next, so the eye can tell them apart. Do not add a fourth grey.
+- Ink, soft, faint, blue, warn, ok, bad and standby each clear 4.5:1 on every surface and
+  every wash, in both rooms. A glyph is held to the same bar as a word: an icon here is a word.
+- A filled control (a pressed button, a chip, a held key) is filled with ink or one of the
+  colours that say something, and its words are `--rd-page`.
+- A row tinted with a few per cent of `--rd-bad` or `--rd-ok` carries ink, soft and that
+  colour. On a tint, what would be faint is written in soft.
+- Nothing is made quiet by fading its letters below the bar. `opacity` under 1 on words is for
+  what is switched off, and only for that (below).
+- GO is the one saturated press in the window. It keeps its own green and its own ink
+  (`.rd-go` in `ui/shell.css`); nothing else is given a gradient or a glow of that weight.
+- A dark island gives itself the dark room by taking `rd-dark` on its own box (`Instrument`,
+  the fade curve's inset). The stage on the Lights page and the page a crash leaves repeat the
+  dark room's values by hand, and the test holds them equal.
 
-### Color
+**What is let off the 4.5:1 bar, and nothing else:** large type (24px and up, or 18.66px and
+up in bold) needs 3:1; a disabled control; what the operator has taken out of tonight's show
+(`data-disarmed` on a cue, `data-skipped` on its button on a wall, `data-out` on a list) and
+what is switched off (`data-off`); GO's rim; the mark in an empty cue panel. The list is in
+`unreadableText` in `e2e/helpers.ts`. Adding to it is a design decision; never add to it to make a test pass.
 
-The Cuerunner palette is a **deep dark theme** with a single amber accent and a blue interactive accent. Backgrounds are near-black neutrals with a slight blue-ink bias — one panel steps off another without a border doing the work — and only interactive elements and status indicators use colour.
+`scripts/theme.test.ts` holds the tokens (run it after touching any colour: it reads the
+stylesheets, so a failure names the token and the surface). `e2e/legibility.spec.ts` walks the
+drawn window in both rooms and fails on anything below the bar, with its colour, its ground
+and the ratio.
 
-**There are four text tones and every one of them is readable.** Each clears 4.5:1 against
-every surface it can sit on; `scripts/theme.test.ts` reads `App.css` and fails the build if
-that stops being true. A fifth, `--fg-disabled`, is deliberately below the bar and is for
-disabled controls, which WCAG exempts. Do not introduce a sixth grey.
+## Type
 
-| Role | Value | Usage |
-|---|---|---|
-| **bg-base** | `#14171b` | App background, body |
-| **bg-surface** | `#1a1d22` | Toolbar, inspector panel |
-| **bg-raised** | `#171a1f` | Cue list header, transport bar |
-| **bg-well** | `#0f1216` | Waveform panel |
-| **bg-card** | `#20242a` | MIDI message blocks, group child rows |
-| **bg-input** | `#272c33` | Form inputs, cue type buttons |
-| **bg-hover** | `#30363e` | Button/input hover |
-| **border** | `#2b3038` | Primary panel borders |
-| **border-soft** | `#272c33` | Subtle dividers |
-| **border-input** | `#3b424c` | Input borders |
-| **fg-primary** | `#cdd3da` / `#eef1f4` | Main text |
-| **fg-secondary** | `#a3adb8` / `#cdd3da` | Secondary text |
-| **fg-muted** | `#a3adb8` | Labels, numbers |
-| **fg-dim** | `#8e98a4` | Hints, column headers |
-| **fg-ghost** | `#8e98a4` | Empty states, placeholders |
-| **accent-amber** | `#f0b429` | Brand color — Cuerunner wordmark, dirty-dot, start-time marker, waveform start marker |
-| **accent-blue** | `#5aa9ff` | Interactive — selected tab underline, focused input border, drop indicator, audio playhead, progress fill |
-| **accent-blue-dim** | `#2e4f73` | Waveform fill (unplayed) |
-| **state-green** | `#1c7a3c` | GO button background |
-| **state-green-hover** | `#22924a` | GO button hover |
-| **state-red** | `#8e2b28` | Panic, from the menu |
-| **state-red-hover** | `#a83430` | Panic hover |
-| **state-selected** | `#1b2a3b` | Selected cue row background (blue-tinted dark) |
-| **state-playing** | `#16281d` | Playing cue row background (green-tinted dark) |
-| **state-prewait** | `#2a2413` | Pre-wait cue row (amber-tinted dark) |
+Three faces, bundled with `@fontsource` (imported in `src/renderer/src/main.tsx`, Latin
+subsets, only the weights used): a show machine has no network to fetch a font from.
 
-#### Cue Color Labels
-Cues can be assigned a color label: none, red, orange, yellow, green, blue, purple, pink.
-These show as a 6×20px colored bar on the left of each cue row.
+| Token | Face | For |
+| --- | --- | --- |
+| `--rd-ui` | Atkinson Hyperlegible Next | Everything that is not below. |
+| `--rd-clockface` | Atkinson Hyperlegible Mono | Clocks, running times, timecode, channel numbers, addresses: figures that must not jitter. |
+| `--rd-script` | Courier Prime | The script: its page, and the lines said before a cue in the dark rooms. |
 
-| Label | Hex |
-|---|---|
-| none | transparent |
-| red | `#e0443a` |
-| orange | `#f08c2a` |
-| yellow | `#f2c94c` |
-| green | `#3bb66b` |
-| blue | `#3d8fe0` |
-| purple | `#9b59d0` |
-| pink | `#e8489b` |
+Figures in a column or a count take `font-variant-numeric: tabular-nums`.
 
-### Typography
+| Size | Weight | Where |
+| --- | --- | --- |
+| 76px | 800 | The number of the press standing by, in the dark rooms. |
+| 38px | 800 | Its name. |
+| 25–32px | 700–800 | A page's opening sentence, a sheet's title, the empty show. |
+| 21px | 800 | A press's number in the running order. |
+| 16.5px, line 1.95 | 400, pressable words 700 | A cue's sentence. |
+| 15px, line 1.9 | 400 | A line under it. |
+| 15px | 700 | A press's name. |
+| 14px, line 1.4 | 400 | The base size of the window. |
+| 13.5px | 600 | Buttons. |
+| 12.5–13px | 400–700 | Notes, counts, small headings (700, soft). |
+| 11–11.5px | 600 | Rail labels, key caps, a ruler's figures. The one thing smaller is the channel number over each of the 512 levels heard on a lighting line (9.5px, `ui/lights.css`). |
 
-The app **bundles IBM Plex** (latin subsets, via `@fontsource`, imported in
-`src/renderer/src/main.tsx`). A show machine has no network to fetch a webfont from, and
-the system UI font is a different face on every platform Cuerunner ships to — which is how
-the same panel came out one size on Windows and another on macOS.
+Weights: 400 for sentences, 500 for a quiet choice, 600 for controls, 700 for names and
+pressable words, 800 for numbers and headlines. Headlines tighten a little
+(`letter-spacing: -0.012em` to `-0.03em`); nothing is set in capitals except GO.
 
-```
---font-ui:   'IBM Plex Sans', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
---font-cond: 'IBM Plex Sans Condensed', 'IBM Plex Sans', 'Segoe UI', sans-serif;
---font-mono: 'IBM Plex Mono', 'Cascadia Mono', Consolas, 'SF Mono', monospace;
-font-size: 13px (base)
--webkit-font-smoothing: antialiased
-```
+## Shape and measure
 
-Condensed carries cue numbers, column headers, small caps labels, GO and dialog titles.
-Mono carries times, ports and addresses, with tabular figures so a running clock does not
-jitter. Everything else is the sans.
+- Corners: 12px for a box that holds sentences (a sentence, lines, an Instrument, a menu), 10px
+  for the desk's keys, 8px for buttons, 6–7px for a word and small things, 999px for the
+  lamp, the room tabs and the offers.
+- Borders are 1px `--rd-rule`. A panel is told from the page by its surface before its border.
+- Heights: bar 48px; rail 64px wide; a button 30px; the desk 60px with GO 42px, and in the
+  dark rooms 112px with GO 76px.
+- Widths: the cue panel `clamp(340px, 30vw, 420px)`; a sheet `min(520px, 92vw)`; a page's
+  column 980px.
+- Icons are drawn, never typed. Interface icons are `Ico` in `ui/icons.tsx` (16px box, 1.6
+  stroke, `currentColor`); cue type icons are `CueIcon` in `utils/cueIcons.tsx` (16px, 1.5
+  stroke). No emoji, no icon font.
+- Motion is short and means something: the curtain between rooms (0.34s), a switch (0.12s),
+  a dot that breathes while the app listens for a trigger. What moves on its own stops under
+  `prefers-reduced-motion`.
+- Focus is a 2px `--rd-blue` outline on whatever the keyboard is on.
 
-One scale, and each step has a job. Most of the window is `--text-base`: a field label,
-its value and a cue row are all the same size, which is what makes a column of them line
-up.
+## Words
 
-| Token | Size | Role |
-|---|---|---|
-| `--text-xs` | 11px | Small caps labels, column headers, badges |
-| `--text-sm` | 12px | Hints, meta, times |
-| `--text-base` | 13px | Labels, values, cue rows — the workhorse |
-| `--text-md` | 14px | Panel headings |
-| `--text-lg` | 16px | Dialog titles, the live cue, GO |
-| `--text-xl` | 20px | The next cue's name |
-| `--text-2xl` | 28px | The next cue's number |
+- **Plain words.** Say it the way one operator would say it to another: "Skip this cue
+  tonight", "Bring in a QLab show…", "Take this out". No jargon where a plain word exists; the
+  protocol's own name (MIDI, OSC, sACN) where it is the plain word.
+- **Low text.** If the window reads fine without a word, the word goes. Most parts of a page
+  have no heading.
+- **No hints.** No helper text under a control, no placeholder that explains, no tooltip
+  that says more than the name of the thing. A sentence that needs explaining is rewritten.
+  Longer explanation belongs in the reference on the site (`website/docs/reference.mjs`).
+- **Nothing on screen twice.** A state is said in one place. The lamp beside a sentence is
+  the same statement as the sentence, in colour, and never the only sign.
+- **Things appear only when used.** A cue shows the facts it has. What it could have is one
+  press away behind the plus or the quiet line, and is gone again once chosen or left.
+- **Sentences, with their full stops.** Sentence case everywhere: "Open the demo show", "Save
+  as…". A word still to be chosen reads as something to do, in warn.
+- **Never the "X, not Y" punchline**, in the window or in anything written about it. Say
+  what the thing is.
+- Shortcuts are written for the keyboard the machine has (`utils/shortcuts.ts`): `Ctrl+Shift+S`
+  on Windows and Linux, `⇧⌘S` on a Mac.
 
-| Role | Font | Size | Weight | Colour |
-|---|---|---|---|---|
-| Brand / wordmark | condensed | 16px | 700 | `#f0b429`, uppercase, ls 0.06em |
-| Cue rows, field values | sans | 13px | 400 | `#cdd3da` |
-| Field labels | sans | 13px | 400 | `#a3adb8` |
-| Column / section headers | condensed | 11px | 600 | `#a3adb8`, uppercase, ls 0.08em |
-| Times, ports, addresses | mono | 12px | 400 | `#cdd3da`, tabular nums |
-| GO | condensed | 16px | 700 | white on `#1c7a3c` |
+## Names
 
-### Spacing & Layout
+- Every class is `rd-…`. The shell's and the shared parts' are plain (`rd-press`, `rd-tok`,
+  `rd-line`, `rd-row`, `rd-sheet`); a page's own carry its prefix: `rd-ac-` Activity, `rd-fs-`
+  file sheets, `rd-ls-` lists and walls, `rd-lx-` Lights, `rd-mx-` Mics, `rd-nt-` notices,
+  `rd-pk-` Packs, `rd-sc-` Script, `rd-sn-` Screens, `rd-so-` Sound, `rd-st-` Settings, and in
+  the cue panel `rd-common-`, `rd-cc-` (control cues), `rd-pc-` (pictures), `rd-sends-`,
+  `rd-csd-` (a sound's details), `rd-sw-` (the waveform), `rd-shape-` (fade curves).
+- State is a `data-` attribute, never a second class: `data-on`, `data-sel`, `data-open`,
+  `data-live`, `data-level` (`ok`, `look`, `broken`, `off`), `data-disarmed`.
+- Colours are `--rd-*` from the two rooms. A stylesheet may name colours of its own for one
+  instrument that looks the same in both rooms (`--rd-so-*` for the meter, `--rd-sn-*` for the
+  line-up handles); the theme test holds those to 4.5:1 on their own ground.
+- A stylesheet sits beside the component it dresses and is imported by it (`ui/page.css` by
+  `ui/page.tsx`, `ui/cue/parts.css` by `ui/cue/parts.tsx`).
 
-- **Grid:** 4px base unit. Gaps of 4, 8, 12, 16, 20, 24px (`--space-1`…`--space-6`).
-- **Toolbar height:** 48px
-- **Context bar (live / next):** 80px
-- **Cue row height:** 34px
-- **Cue list header:** 30px
-- **Waveform panel:** 120px total (26px header + canvas)
-- **Transport bar:** 64px
-- **Inspector width:** 340px (fixed)
-- **Inspector body padding:** 16px
-- **Input height:** 30px; buttons 28 / 30 / 40px
-- **Field grid:** one label column, `--field-label-w` 112px, `--field-gap` 10px. Every
-  label-and-control pair in the window — inspector, settings, show settings, dialogs — is
-  a `.field-row` on that grid. That is what makes a stack of fields a column rather than a
-  ragged edge.
-- **Scrollbar:** 8px wide, `#3b424c` thumb, `#171a1f` track
+## Verifying a change
 
-### Borders & Radius
+Look at it, then prove it. All of this runs with no window on the desk and no sound.
 
-- **Border color:** `#2b3038` (panel dividers), `#3b424c` (input/button borders), `#272c33` (subtle)
-- **Border width:** 1px everywhere
-- **Radius:** 3–6px. Inputs and buttons: 5px. Dialogs and trays: 6px. Pills: 11px. The cue colour stripe is 3px wide, full height, on the row's left edge.
-- **No large or decorative radii.** Everything is tight and utilitarian.
-
-### Backgrounds & Surfaces
-
-- **No background images or illustrations.** Pure flat color.
-- **No gradients** (except the waveform has a subtle one from played/unplayed coloring).
-- **No textures.** The UI is entirely flat color blocks divided by 1px borders.
-- **Panels are distinguished by subtle steps** in background darkness (111→1a1a1a→1e1e1e→252525→2a2a2a).
-
-### Animation & Interaction
-
-- **Transitions are fast and minimal:** 0.05–0.1s on background/color. No bounces, springs, or elaborate easing.
-- **Playing cue row:** subtle `pulse` animation (background oscillates between `#16281d` ↔ `#1c3222`), 2s ease-in-out infinite.
-- **Hover states:** background lightens by one step (e.g. `#272c33` → `#30363e`). No scale transforms, no opacity.
-- **Active/press states:** background darkens (e.g. GO button `#1c7a3c` → `#165f2f`).
-- **Focus ring:** replaced by a blue border (`#5aa9ff`) on inputs.
-- **Drop indicator:** blue 2px line with a blue glow (`box-shadow: 0 0 6px rgba(74,158,255,0.6)`).
-- **Drag opacity:** dragged rows fade to 35% opacity.
-
-### Shadows & Elevation
-
-- **Flat UI with one exception:** the file-menu dropdown has `box-shadow: 0 8px 24px rgba(0,0,0,0.5)`.
-- **No inner shadows, no card shadows.** Elevation is communicated purely through background color steps.
-
-### Cards
-
-- Cards (MIDI message blocks, group child rows) have `background: #20242a`, `border-radius: 3–4px`, no border, no shadow.
-
-### Imagery
-
-- **No imagery.** No photos, illustrations, or icons beyond ASCII/Unicode glyphs used as type icons.
-
----
-
-## ICONOGRAPHY
-
-### Approach
-Cuerunner uses **no icon library and no icon font**: the cue type icons are drawn by the app
-itself, in `src/renderer/src/utils/cueIcons.tsx`. One 16×16 box, 1.5 stroke,
-`currentColor`, `fill: none`, rendered through `<CueIcon type="…" />` which stamps
-`data-type` on the SVG for stylesheets and tests to key off.
-
-They were Unicode glyphs until 0.14, and that is a font's business rather than the app's:
-`⏱` renders as a colour emoji on Windows, `{ }` is three characters wide where every other
-icon is one, and none of them line up.
-
-| Cue type | Drawing |
-|---|---|
-| audio | Five meter bars — the shape the app's own mark is built from |
-| midi | A 5-pin DIN socket |
-| osc | A message leaving a point |
-| wait | A clock |
-| fade | A level ramping down |
-| stop | A rounded square |
-| group | Rows under a header — **but in the cue list a group's slot holds its chevron**, which opens it |
-| network | A globe |
-| script | Braces |
-| scene | Two faders |
-| devamp | A loop, and the way out of it |
-| msc | A command leaving this desk for another |
-
-| Transport | Icon |
-|---|---|
-| GO | A filled play triangle, inline SVG |
-| STOP | The word alone |
-
-There is **no PANIC button**: it is ⇧Esc and the Playback menu, so it cannot be hit by a
-sleeve mid-show. Other glyphs still used as text: `▾` (menu caret), `●` (dirty dot), `↻`
-(reset), `✕` (remove / close).
-
----
-
-## FILE INDEX
-
-```
-README.md                   — This file
-SKILL.md                    — Agent skill definition
-colors_and_type.css         — CSS custom properties for all colors + type tokens
-
-assets/                     — No binary assets; all iconography is Unicode text
-
-preview/                    — Design system card previews. Colours track the tokens; the
-                              component cards are illustrative and may lag the app by a
-                              release — src/renderer/src is the authority.
-  colors-base.html          — Base background color ramp
-  colors-fg.html            — Foreground / text colors
-  colors-accent.html        — Accent colors (amber, blue, states)
-  colors-cue-labels.html    — Cue color label swatches
-  type-scale.html           — Typography scale specimen
-  type-tokens.html          — Type token reference
-  spacing-tokens.html       — Spacing & layout tokens
-  component-toolbar.html    — Toolbar component
-  component-cuelist.html    — Cue list + cue row
-  component-inspector.html  — Inspector panel tabs
-  component-transport.html  — Transport bar (STOP / GO)
-  component-waveform.html   — Waveform panel
-  component-buttons.html    — Button states (cue-type, transport, menu)
-  component-inputs.html     — Form fields (input, select, checkbox, textarea)
-  component-badges.html     — State pills, running badge
-
-ui_kits/
-  app/
-    README.md               — App UI kit notes
-    index.html              — Full interactive prototype
-    Toolbar.jsx             — Toolbar component
-    CueList.jsx             — Cue list + cue row components
-    Inspector.jsx           — Inspector panel
-    TransportBar.jsx        — Transport bar
-    WaveformPanel.jsx       — Waveform panel
-```
+1. **Build a copy of your own.** `npx electron-vite build --outDir /tmp/<name>`. Leave `out/`
+   alone.
+2. **Tokens and types.** `npx vitest run scripts/theme.test.ts` and
+   `npx tsc --noEmit -p tsconfig.web.json`.
+3. **Look at the pages.** `scripts/rd-shots/run-all.sh /tmp/<name> <shots dir> [names…]`
+   drives the real app through one script per page under a null sink and writes PNGs and a
+   `run.log` for each: `order`, `shell`, `several`, `cue-common`, `cue-sound`, `cue-picture`,
+   `cue-control`, `cue-sends`, `demo-script`, `mics`, `show-mics`, `packs`, `lights`,
+   `screens`, `lists`, `sound`, `settings`, `notices`, `filework`. With no names it runs every
+   script in the folder. Read the PNGs. A step that
+   failed is a line starting `!` in `run.log` and a `…-FAILED.png`. One script alone:
+   `RD_OUT=/tmp/<name> PULSE_SINK=<sink> SDL_AUDIODRIVER=dummy node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/rd-shots/<page>.mjs <shots dir>`
+   after `pactl load-module module-null-sink sink_name=<sink>` (unload it afterwards). Run from
+   the repository root: the app looks for the audio engine in `native/audio/build/` under the
+   working directory, and with no engine nothing plays.
+4. **After any change to dragging or to keys, run the three sweeps** (same command, names
+   `timeline`, `drags`, `keys`), and read their logs. A picture does not show a drag that
+   something else took, or a key that reached the show.
+   - `drags.mjs` and `keys.mjs` print one `ok` or `BAD` line for each thing they try. The last
+     line is "every drag did what the hand asked" or "the keyboard did what was typed and
+     nothing else" when all of it held, and `BAD: …` naming each failure when it did not. Any
+     `BAD` is a failure, and so is a step that failed (a line starting `!`).
+   - `timeline.mjs` prints what moved. Each press it opens must read
+     `bar moved: true, running order unchanged: true` and `renaming opened by the drag: 0`,
+     and the last line `dragging the row by its name moved the press: true`.
+5. **Legibility in the drawn window.**
+   `CUERUNNER_E2E_OUT=/tmp/<name> node scripts/run-e2e.js e2e/legibility.spec.ts`.
+6. An operator-visible change also has its own e2e spec (driven through `e2e/window.ts`) and
+   its page under `website/docs/`, as `AGENTS.md` says.

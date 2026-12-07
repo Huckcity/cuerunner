@@ -1,8 +1,8 @@
 // MIDI Show Control: a cue that tells the console at the other end of the room to go, and
 // a trigger that lets that console's own go fire a cue here.
 //
-// What this lane holds is the surface and the app's account of itself: the fields a new
-// cue is born with, which of them the command in it takes, and what the operator is told
+// What this lane holds is the surface and the app's account of itself: the sentence a new
+// cue is born saying, which of its words the command in it takes, and what the operator is told
 // when the show's desk is one that cannot carry the message. What goes on the wire is the
 // integration harness's job (`integration/specs/msc.spec.ts`), which has a desk to say so
 // and a peer that answers.
@@ -12,13 +12,11 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { defaultShowSettings } from '../src/shared/show'
+import { closeApp, launchApp } from './helpers'
 import {
-  addCueFromMoreMenu,
-  closeApp,
-  launchApp,
-  openFromRecent,
-  openLogPanel
-} from './helpers'
+  addClause, addCue, addLine, chooseWord, cuePanel, go, goToPage, lastRan, line, logProblems, openActivity,
+  openFromRecent, openWord, press, pressAt, removeLine, selectPress, sentence, typeWord, word, wordEditor
+} from './window'
 
 let app: ElectronApplication
 let page: Page
@@ -46,23 +44,15 @@ test.afterAll(async () => {
   fs.rmSync(root, { recursive: true, force: true })
 })
 
-/** One row of the inspector's fields, by the label the operator reads it under. */
-function field(label: string) {
-  return page.locator('.field-row').filter({ has: page.locator('label', { hasText: label }) })
-}
-
-/** Opens one of the selected cue's inspector tabs, the way an operator does. */
-async function openTab(name: string): Promise<void> {
-  await page.locator('.inspector-tab', { hasText: name }).click()
-}
+/** What the cue panel says when the show's desk cannot carry the command. */
+const NO_MIDI_DESK = 'This show’s desk takes OSC, which cannot carry this. Choose a MIDI port for it.'
 
 /**
  * A show whose desk is on its own socket and whose second cue answers that desk's own go.
  *
- * Written as a workspace file rather than typed into the view, for the same reason the
- * integration harness writes one: what the trigger names is the desk's socket as
- * "host:port", which no form types, and what this case is about is the file being read
- * back rather than the setting being made.
+ * Written as a workspace file rather than typed into the window, as the integration harness
+ * writes one: what this case is about is the file being read back (the desk's socket as
+ * "host:port", every part of the command) rather than the setting being made.
  */
 function writeTriggerShow(): string {
   const showPath = path.join(root, 'Show Control Triggers.cuerunner')
@@ -148,104 +138,130 @@ function writeTriggerShow(): string {
   return showPath
 }
 
-test('a new Show Control cue is born addressed to whoever is listening', async () => {
-  await addCueFromMoreMenu(page, 'Show Control')
+test('a new Show control cue is born addressed to whoever is listening', async () => {
+  await addCue(page, 'Show control')
 
-  // The cue that was just added is the one the inspector is on, and the tab it carries is
-  // the one only a show control cue has.
-  await expect(page.locator('.inspector-tab')).toHaveText(['Basics', 'Show Control', 'Triggers'])
-  await openTab('Show Control')
+  // The cue that was just added is the one the panel is on, and it says the whole command:
+  // who is told, what, and which of that desk's cues. Left unnamed, the cue is the desk's
+  // next one, which is what the word says where the operator leaves it.
+  await expect(sentence(page)).toHaveText('Tell the show’s desk to GO its next cue. Then wait for GO.')
+  // A cue number this app has nothing to check against, so it is typed rather than picked.
+  const editor = await openWord(word(sentence(page), 'its next cue'))
+  await expect(editor.locator('input')).toHaveValue('')
+  await expect(editor.locator('input')).toHaveAttribute('placeholder', 'Empty is its next cue')
+  await page.keyboard.press('Escape')
+  await expect(editor).toHaveCount(0)
 
   // The all-call and the all-types, which is the pair a desk's own document writes for
   // "go, whoever is listening": a cue nobody has addressed yet still reaches the console
-  // in the room, and the console says so on its front panel.
-  await expect(field('Command').locator('select')).toHaveValue('go')
-  await expect(field('Command').locator('select option:checked')).toHaveText('Go')
-  await expect(field('For').locator('select')).toHaveValue('all')
-  await expect(field('For').locator('select option:checked')).toHaveText('Everything')
-  await expect(field('Device').locator('input')).toHaveValue('127')
+  // in the room. It is not said until somebody asks to address one desk, and then it reads
+  // as what the cue already was.
+  await expect(line(page, /It is addressed to/)).toHaveCount(0)
+  await addLine(page, 'Address one desk')
+  await expect(wordEditor(page).locator('input')).toHaveValue('127')
+  await page.keyboard.press('Escape')
+  await expect(line(page, /It is addressed to/))
+    .toHaveText('It is addressed to every kind of gear with device ID 127, which is everyone.')
+  await removeLine(line(page, /It is addressed to/))
 
-  // A cue number this app has nothing to check against, so it is a field rather than a
-  // picker — and left empty it means the desk's next cue, which is what the field says
-  // where the operator leaves it.
-  await expect(field('Cue').locator('input')).toHaveValue('')
-  await expect(field('Cue').locator('input')).toHaveAttribute('placeholder', 'its next cue')
-
-  // The show's desk is an OSC one, and the read-back below the fields says so while the
-  // cue is being set up rather than when GO is pressed. It is the first hint in the tab:
-  // the Last Run section under it has a hint of its own, about a different thing.
-  await expect(page.locator('.inspector-body .inspector-hint').first()).toHaveText(
-    'This show has no desk that takes MIDI. Set one up in Show Settings, or send this cue to a MIDI port instead.'
-  )
+  // The show's desk is an OSC one, and the panel says so while the cue is being set up
+  // rather than when GO is pressed.
+  await expect(line(page, /This show’s desk/)).toHaveText(NO_MIDI_DESK)
 })
 
 test('a command that carries no cue data is not offered any', async () => {
-  const command = field('Command').locator('select')
+  // GO names a cue, and so can name the desk's list it is on.
+  await typeWord(word(sentence(page), 'its next cue'), '12')
+  await expect(sentence(page)).toContainText('Tell the show’s desk to GO cue 12.')
+  await addClause(page, 'A cue list on that desk')
+  await page.keyboard.press('Escape')
 
   // LOAD names a cue the way GO does: the desk is told which of its cues to arm.
-  await command.selectOption('load')
-  await expect(field('Cue')).toBeVisible()
-  await expect(field('List')).toBeVisible()
+  await chooseWord(word(sentence(page), 'GO'), 'LOAD')
+  await expect(sentence(page)).toContainText('Tell the show’s desk to LOAD cue 12.')
+  const plus = await openWord(sentence(page).locator('.rd-tok-add'))
+  await expect(plus.getByRole('button', { name: 'A cue list on that desk' })).toBeVisible()
+  await page.keyboard.press('Escape')
 
-  // RESET takes none — the specification gives that command no data — so the two fields
-  // are not drawn, rather than being drawn and then dropped on the way out.
-  await command.selectOption('reset')
-  await expect(field('Cue')).toHaveCount(0)
-  await expect(field('List')).toHaveCount(0)
+  // RESET takes none (the specification gives that command no data), so the words for a
+  // cue and its list are not said, rather than being said and then dropped on the way out.
+  await chooseWord(word(sentence(page), 'LOAD'), 'RESET')
+  await expect(sentence(page)).toContainText('Tell the show’s desk to RESET.')
+  const plusOnReset = await openWord(sentence(page).locator('.rd-tok-add'))
+  await expect(plusOnReset.getByRole('button', { name: 'A delay first' })).toBeVisible()
+  await expect(plusOnReset.getByRole('button', { name: 'A cue list on that desk' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
 
-  // And back: which fields a cue offers is its command's business, not how far this
-  // session happens to have walked, and the cue data itself is still where it was.
-  await command.selectOption('go')
-  await expect(field('Cue')).toBeVisible()
-  await expect(field('List')).toBeVisible()
-  await expect(field('Cue').locator('input')).toHaveValue('')
+  // And back: which words a cue has is its command's business, not how far this session
+  // happens to have walked, and the cue data itself is still where it was.
+  await chooseWord(word(sentence(page), 'RESET'), 'GO')
+  await expect(sentence(page)).toContainText('Tell the show’s desk to GO cue 12.')
+  await typeWord(word(sentence(page), '12'), '')
+  await expect(sentence(page)).toHaveText('Tell the show’s desk to GO its next cue. Then wait for GO.')
 })
 
-test('a cue pointed at a MIDI port is offered the port it goes out on', async () => {
-  const send = field('Send').locator('select')
-
+test('a cue pointed at a MIDI port says the port it goes out on', async () => {
   // A show has already been pointed at a desk, so that is where a new cue's command goes
   // until the operator says the console is on a cable of this machine's instead.
-  await expect(send).toHaveValue('desk')
-  await expect(field('Port')).toHaveCount(0)
+  const who = await openWord(word(sentence(page), 'the show’s desk'))
+  const desk = who.getByRole('button', { name: /^The show’s desk/ })
+  await expect(desk).toHaveAttribute('data-on', 'true')
+  // The choice says why it is the wrong one for this show, before it is made.
+  await expect(desk).toContainText('This show’s desk takes OSC, which cannot carry this')
 
-  await send.selectOption('port')
-  await expect(field('Port')).toBeVisible()
-  // The row is the choice made visible, and the read-back says where the command goes now
-  // — the first hint in the tab, as the Last Run section below has one of its own.
-  await expect(page.locator('.inspector-body .inspector-hint').first()).toHaveText(
-    'Sent on this machine’s MIDI, like any other MIDI cue.'
-  )
+  // A port by name: the console is on an interface that is not plugged in today.
+  await who.getByRole('textbox', { name: 'Port name' }).fill('Console')
+  await who.getByRole('textbox', { name: 'Port name' }).press('Enter')
+  await expect(sentence(page)).toHaveText('Tell the desk on Console to GO its next cue. Then wait for GO.')
+  // Nothing about the show's desk is in the way of a cue that does not use it.
+  await expect(line(page, /This show’s desk/)).toHaveCount(0)
+  const again = await openWord(word(sentence(page), /^the desk on Console$/))
+  await expect(again.getByRole('button', { name: /^Console/ })).toContainText('not connected')
+  await expect(again.getByRole('button', { name: /^Console/ })).toHaveAttribute('data-on', 'true')
 
-  await send.selectOption('desk')
-  await expect(field('Port')).toHaveCount(0)
+  // The show's own MIDI port is the other answer, and none is chosen on this machine.
+  await again.getByRole('button', { name: /^The show’s MIDI port/ }).click()
+  await expect(sentence(page)).toHaveText('Tell the desk on a MIDI port to choose to GO its next cue. Then wait for GO.')
+
+  await chooseWord(word(sentence(page), /^the desk on/), /^The show’s desk/)
+  await expect(sentence(page)).toHaveText('Tell the show’s desk to GO its next cue. Then wait for GO.')
+  await expect(line(page, /This show’s desk/)).toHaveText(NO_MIDI_DESK)
 })
 
 test('a command at a desk that cannot take it says so in the log', async () => {
   // The desk this show drives is an OSC one, and an address is not a MIDI message: there
   // is no honest way to put a show control command on that connection, and a run that
   // reported a send it did not make would be the operator's problem at the worst moment.
-  await page.locator('.cue-row').first().click()
-  await page.keyboard.press('Space')
+  await selectPress(pressAt(page, 0))
+  await go(page, 'key')
 
-  await openLogPanel(page)
-  const refusal = page.locator('.log-panel .log-row[data-level="error"]', {
+  await openActivity(page)
+  const refusal = logProblems(page).filter({
     hasText: 'the show’s desk is driven over OSC, which does not carry MIDI Show Control'
   })
   await expect(refusal).toHaveCount(1)
   // The line names the cue that refused, so it reads as this cue's and not as the show
   // saying something in general.
-  await expect(refusal).toContainText('Show Control')
+  await expect(refusal.locator('b')).toHaveText('1 Show control')
 
   // And the cue's own readout says the same, rather than the run having gone quietly. GO
   // hands the selection on and there is no cue after this one to hand it to, so the cue
   // is picked up again to read it.
-  await page.locator('.cue-row').first().click()
-  await openTab('Show Control')
-  await expect(page.locator('.last-run-badge')).toHaveText('failed')
+  await goToPage(page, 'Order')
+  await expect(pressAt(page, 0)).toHaveAttribute('data-failed', 'true')
+  await selectPress(pressAt(page, 0))
+  await expect(lastRan(page)).toHaveAttribute('data-failed', 'true')
+  await expect(lastRan(page)).toContainText(
+    'and it failed: the show’s desk is driven over OSC, which does not carry MIDI Show Control.'
+  )
+
+  // Sent by hand to try the connection, it is refused in the same words, beside the button.
+  await cuePanel(page).getByRole('button', { name: 'Send it now' }).click()
+  await expect(cuePanel(page).locator('.rd-sends-now [role="status"]'))
+    .toHaveText('Not sent: the show’s desk is driven over OSC, which does not carry MIDI Show Control')
 })
 
-test('a show file’s own Show Control trigger reads back in the Triggers tab', async () => {
+test('a show file’s own Show Control trigger reads back under its cue', async () => {
   const showPath = writeTriggerShow()
   const userDataDir = path.join(root, 'userdata')
   fs.mkdirSync(userDataDir, { recursive: true })
@@ -257,11 +273,16 @@ test('a show file’s own Show Control trigger reads back in the Triggers tab', 
   await openFromRecent(page, userDataDir, showPath)
 
   // The cue the desk's own go answers to, rather than the cue that tells the desk to go.
-  await page.locator('.cue-row', { hasText: 'Desk called a cue' }).click()
-  await openTab('Triggers')
+  await selectPress(press(page, 'Desk called a cue'))
 
-  // What the trigger reads as: the command it answers, the cue it names, and the address
-  // it arrived from — the desk's own socket, as the desk service names it.
-  await expect(page.locator('.trigger-row[data-kind="msc"] .trigger-text'))
-    .toHaveText(`Show Control Go cue ${CUE} from "${DESK_HOST}:${DESK_PORT}"`)
+  // What the trigger reads as: the address it arrives from (the desk's own socket, as the
+  // desk service names it), the command it answers and the cue it names.
+  await expect(line(page, /^Also fires when/)).toHaveText(
+    `Also fires when ${DESK_HOST}:${DESK_PORT} sends the show control command Go for everything to device 127, naming cue ${CUE} in no list.`
+  )
+
+  // And the cue that tells that desk to go is at a desk that takes MIDI: nothing is in its way.
+  await selectPress(press(page, 'LX Go'))
+  await expect(sentence(page)).toHaveText(`Tell the show’s desk to GO cue ${CUE}. Then wait for GO.`)
+  await expect(line(page, /This show/)).toHaveCount(0)
 })

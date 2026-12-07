@@ -1,10 +1,15 @@
-// The show's STOP fade, heard: with a fade set in Settings → General, Esc fades the output out
-// rather than cutting it, and a second Esc during the fade cuts what is left.
+// The show's Stop fade, heard: with Settings saying "Stop fades everything out over…", Escape
+// fades the output out rather than cutting it, and a second Escape during the fade cuts what
+// is left.
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { capturedOutputPeak, closeApp, launchApp } from './helpers'
+import {
+  chooseWord, expectRunning, go, goToPage, openFromRecent, openSettings, press, selectPress, settingsRow, stop,
+  typeWord, word
+} from './window'
 
 let app: ElectronApplication | undefined
 let page: Page
@@ -29,7 +34,7 @@ test.afterEach(async () => {
   fs.rmSync(root, { recursive: true, force: true })
 })
 
-test('Esc fades the show out over the STOP fade, and a second Esc cuts it', async ({}, testInfo) => {
+test('Escape fades the show out over the Stop fade, and a second Escape cuts it', async () => {
   test.setTimeout(60_000)
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'cuerunner-parity-sweep-stop-fade-'))
   const media = path.join(root, 'tone.wav')
@@ -48,34 +53,38 @@ test('Esc fades the show out over the STOP fade, and a second Esc cuts it', asyn
   }, null, 2)}\n`)
   const userDataDir = path.join(root, 'userdata')
   fs.mkdirSync(userDataDir, { recursive: true })
-  fs.writeFileSync(path.join(userDataDir, 'recent.json'), JSON.stringify([showPath]))
-  const capturePath = testInfo.outputPath('engine-output.wav')
+  // Beside the show, not in the suite's results folder, which every run that starts empties.
+  const capturePath = path.join(root, 'engine-output.wav')
   ;({ app, page } = await launchApp({ userDataDir, env: { CUERUNNER_TEST_AUDIO_CAPTURE: capturePath } }))
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu-recent', { hasText: 'Stop.cuerunner' }).click()
-  const tone = page.locator('.cue-row', { hasText: 'Tone' })
-  await expect(tone.locator('.col-dur')).toHaveText('20.0s')
+  await openFromRecent(page, userDataDir, showPath)
+  const tone = press(page, 'Tone')
+  // The file has been read: the row says how long it is.
+  await expect(tone.locator('.rd-thing-time')).toHaveText('20s')
 
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu [data-action="settings"]').click()
-  await page.locator('#settings-stop-fade').fill('4000')
-  await page.locator('#settings-stop-fade').press('Enter')
-  await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Close' }).click()
+  // Out of the box Stop is a cut. The show is told to fade instead, over four seconds.
+  await openSettings(page)
+  const row = settingsRow(page, /^Stop /)
+  await expect(row).toContainText('Stop cuts everything at once.')
+  await chooseWord(word(row, 'cuts everything at once'), 'Fades everything out')
+  await typeWord(word(row, '2s'), 4)
+  await expect(row).toContainText('Stop fades everything out over 4s.')
+  await expect(row).toContainText('A second Stop during the fade cuts what is left.')
+  await goToPage(page, 'Order')
 
-  await tone.click()
-  await page.keyboard.press('Space')
+  await selectPress(tone)
+  await go(page, 'key')
   await expect.poll(() => capturedOutputPeak(capturePath, 200), { timeout: 8000 }).toBeGreaterThan(0.3)
   const full = capturedOutputPeak(capturePath, 200)
 
-  await page.keyboard.press('Escape')
+  await stop(page, 'key')
   // The row lets go at once; the sound is on its way down, not gone.
-  await expect(tone).toHaveAttribute('data-running', 'false')
+  await expectRunning(tone, false)
   await page.waitForTimeout(600)
   const fading = capturedOutputPeak(capturePath, 150)
   expect(fading).toBeGreaterThan(0.05)
   expect(fading).toBeLessThan(full)
 
   // The second press is the hard stop.
-  await page.keyboard.press('Escape')
+  await stop(page, 'key')
   await expect.poll(() => capturedOutputPeak(capturePath, 200), { timeout: 3000 }).toBe(0)
 })

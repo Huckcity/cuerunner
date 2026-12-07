@@ -3,7 +3,6 @@ import { normalizeSummary, planNormalize } from './normalize'
 import { audioEngine } from '../engine/audioEngineClient'
 import type { AudioCue, Cue } from '../../../shared/cue'
 import { createCue } from './cueDefaults'
-import { parseChannels } from '../components/audio/AudioRoutingSection'
 
 vi.mock('../engine/audioEngineClient')
 const engine = vi.mocked(audioEngine)
@@ -41,22 +40,5 @@ describe('normalising a selection', () => {
       { cueId: 'a', plan: { trim: 1, gainDb: 0, limitedBy: 'ceiling', resultLufs: -20 }, measured: null, problem: null },
       { cueId: 'b', plan: { trim: 1, gainDb: 0, limitedBy: 'target', resultLufs: -23 }, measured: null, problem: null }
     ])).toBe('normalised 2 cues, 1 held short of the target')
-  })
-})
-
-describe('a patch\'s outputs as an operator types them', () => {
-  it('reads ranges and lists, one-based, into device outputs', () => {
-    expect(parseChannels('1-2')).toEqual([0, 1])
-    expect(parseChannels('5, 6')).toEqual([4, 5])
-    expect(parseChannels('3')).toEqual([2])
-    expect(parseChannels('1–4')).toEqual([0, 1, 2, 3])
-  })
-
-  it('refuses what is not outputs', () => {
-    expect(parseChannels('')).toBeNull()
-    expect(parseChannels('0')).toBeNull()
-    expect(parseChannels('2-1')).toBeNull()
-    expect(parseChannels('33')).toBeNull()
-    expect(parseChannels('left')).toBeNull()
   })
 })

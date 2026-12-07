@@ -654,6 +654,7 @@ export const AUDIO_CHANNELS = {
   outputClose: 'audio:outputClose',
   outputStatus: 'audio:outputStatus',
   pickFile: 'audio:pickFile',
+  pickFiles: 'audio:pickFiles',
   /** Main pushes AudioEngineEvent[] here; preload subscribes with `onEvents`. */
   events: 'audio:events'
 } as const
@@ -1484,6 +1485,8 @@ export interface AudioEngineBridge {
   onEvents(callback: (events: AudioEngineEvent[]) => void): () => void
   /** File dialog for choosing a cue's media. */
   pickFile(): Promise<string | null>
+  /** File dialog for adding one or more sound files to the show. */
+  pickFiles(): Promise<string[]>
 }
 
 /** Payloads for each invoke channel, for preload and the main handlers. */

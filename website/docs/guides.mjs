@@ -6,9 +6,13 @@
 // tables in reference.mjs. When a guide grows a paragraph, the paragraph belongs on the topic
 // page.
 
-/** A screenshot from the guide's figures, which the renderer makes enlarge in place. */
-const shot = (file, alt, caption) => `
-        <figure class="figure">
+/**
+ * A screenshot from the guide's figures, which the renderer makes enlarge in place. A picture of
+ * one panel or one sheet is narrower than the column and says so with `shape` — `shot-narrow` for
+ * a cue panel, `shot-native` for a sheet — so it is drawn at the size the app draws it.
+ */
+const shot = (file, alt, caption, shape = '') => `
+        <figure class="figure${shape === '' ? '' : ` ${shape}`}">
           <a href="../assets/guide/${file}">
             <img src="../assets/guide/${file}" alt="${alt}" />
           </a>
@@ -65,7 +69,7 @@ export const GUIDES = [
         <a class="card doc-card" href="./guides/cue-list.html">
           <span class="doc-card-meta">5 minutes</span>
           <h3>Building a cue list</h3>
-          <p>Names, notes, groups, and cues that follow on by themselves.</p>
+          <p>Adding cues, names, notes, groups, and cues that follow on by themselves.</p>
         </a>
         <a class="card doc-card" href="./guides/sound.html">
           <span class="doc-card-meta">5 minutes</span>
@@ -95,11 +99,11 @@ export const GUIDES = [
       <div class="cards three-col doc-cards">
         <a class="card doc-card" href="./guides/lighting.html">
           <h3>Lighting from the cue list</h3>
-          <p>Patch your lights, set a look, record it into a cue.</p>
+          <p>Add your lights, set a look, save it as a cue.</p>
         </a>
         <a class="card doc-card" href="./guides/desk.html">
           <h3>Scenes and the desk</h3>
-          <p>Who is on which fader, scene by scene, and the desk following along.</p>
+          <p>Which mics are on, scene by scene, and the desk following along.</p>
         </a>
         <a class="card doc-card" href="./guides/wireless.html">
           <h3>Watching the radio mics</h3>
@@ -107,7 +111,7 @@ export const GUIDES = [
         </a>
         <a class="card doc-card" href="./guides/script.html">
           <h3>Following the script</h3>
-          <p>Cues pinned to their lines, and the same view on a tablet.</p>
+          <p>Each press pinned to its line, and the same view on a tablet.</p>
         </a>
         <a class="card doc-card" href="./guides/console.html">
           <h3>GO from a desk or footswitch</h3>
@@ -148,15 +152,15 @@ export const GUIDES = [
       </li>
       <li class="panel reveal">
         <h2>Look at the demo</h2>
-        <p><strong>Cuerunner ▾ → Open Demo Workspace</strong> opens a show that already works. Press <kbd>Space</kbd> and listen.</p>${shot('01-window.png', 'The Cuerunner window with the demo show: what is playing and what is next across the top, the cue list, the selected cue’s settings on the right, and GO at the bottom.', 'Top: what is playing and what is next. Middle: the cue list. Right: the selected cue. Bottom: GO.')}
+        <p>Press the mark at the top left of the window: that is the File menu. File → Open the demo show opens a show that already works. Press <kbd>Space</kbd> and listen.</p>${shot('01-window.png', 'The Cuerunner window with the demo show playing: the bar with the three rooms across the top, the rail of pages down the left, the running order in the middle, the cue you are standing on at the right, and GO at the bottom.', 'Left: the pages. Middle: the running order, one row per press of GO. Right: the cue you are standing on. Bottom: GO.')}
       </li>
       <li class="panel reveal">
         <h2>Start your own</h2>
-        <p><strong>Cuerunner ▾ → New</strong>, then double-click the name in the toolbar to call it something.</p>
+        <p>File → New show, then double-click the show's name beside the mark to call it something.</p>
       </li>
       <li class="panel reveal">
         <h2>Drop in your sounds</h2>
-        <p>Drag your sound files onto the list. Each file becomes a cue, in the order you dropped them. WAV, AIFF, FLAC, MP3, M4A and OGG all play.</p>
+        <p>Drag your sound files onto the window. Each file becomes a cue, in the order you dropped them. WAV, AIFF, FLAC, MP3, M4A and OGG all play.</p>
       </li>
       <li class="panel reveal">
         <h2>Press GO</h2>
@@ -183,16 +187,16 @@ ${more('getting-started', 'Installing and getting started', 'cue-list', 'Buildin
       </li>
       <li class="panel reveal">
         <h2>Open it</h2>
-        <p><strong>Cuerunner ▾ → Import QLab Workspace…</strong>, then choose the <code>.qlab5</code>, <code>.qlab4</code> or <code>.cues</code> file. The QLab file is never changed.</p>
+        <p>Press the mark at the top left for the File menu. File → Bring in a QLab show…, then <strong>Choose a QLab file</strong> and pick the <code>.qlab5</code>, <code>.qlab4</code> or <code>.cues</code> file. The QLab file is never changed.</p>
       </li>
       <li class="panel reveal">
         <h2>Read the report</h2>
-        <p>A report opens with the show and lists, cue by cue, anything that could not come across exactly. Cue types Cuerunner does not have yet become disarmed placeholders, so the running order keeps its shape.</p>
-        <p>If sound files are missing, <strong>Find in Folder…</strong> relinks them all from one folder.</p>
+        <p>A report opens with the show and lists, cue by cue, anything that could not come across exactly. Cue types the import has no match for stand in, switched off, so the running order keeps its shape.</p>
+        <p>If sound files are missing, <strong>Look in a folder</strong> finds them all in one folder.</p>
       </li>
       <li class="panel reveal">
         <h2>Listen through, then save</h2>
-        <p>Run the show once, especially any cue with loops or slices, then save it as a Cuerunner show.</p>
+        <p>Run the show once, especially any cue with loops or slices, then save it: it is a new show with no file until you do.</p>
       </li>
     </ol>
 ${more('qlab', 'QLab import', 'running', 'Running the show')}`
@@ -203,31 +207,31 @@ ${more('qlab', 'QLab import', 'running', 'Running the show')}`
     section: 'Guides',
     title: 'Building a cue list',
     blurb: 'Add cues, name and number them, group them, and make cues follow on by themselves.',
-    body: `${intro('Building a cue list', 'The list is your running order: one row per cue, top to bottom.', '5 minutes')}
+    body: `${intro('Building a cue list', 'The list is your running order: one row for each press of GO, top to bottom.', '5 minutes')}
     <ol class="howto">
       <li class="panel reveal">
         <h2>Add cues</h2>
-        <p>Drag sound files onto the list, or use the toolbar: <strong>Audio</strong>, <strong>Group</strong>, <strong>Fade</strong>, <strong>Wait</strong>, <strong>Stop</strong>, and more under <strong>More</strong>. Drag a row to move it.</p>${shot('02-cue-list.png', 'The cue list: numbered rows with names, durations, waits and advance, and a group opened to show the cues inside it.', 'The cue list, with a group opened.')}
+        <p>Drag sound files onto the window, or press <strong>Add</strong> at the top of the running order: <strong>Sound</strong>, <strong>Fade</strong>, <strong>Stop</strong>, <strong>Wait</strong>, <strong>Group</strong>, <strong>Heading</strong>, and the rest under <strong>More</strong>. A new cue lands after the one you are standing on. Drag a row to move it.</p>${shot('02-cue-list.png', 'The running order: numbered rows, each with its name, the first line of its note and how long it lasts, coloured lines down the margin for the sounds that play on, and one press opened to show the two things it does.', 'The running order. The lines down the margin are sounds still playing.')}
       </li>
       <li class="panel reveal">
         <h2>Name and number them</h2>
-        <p>Double-click a row to rename it — name it for the moment in the show, not the file. Numbers can be anything: <code>12.5</code> or <code>LX 12</code>.</p>
+        <p>Double-click a row to rename it, and name it for the moment in the show. The number is the box beside the name at the top of the cue panel, and can be anything: <code>12.5</code> or <code>LX 12</code>.</p>
       </li>
       <li class="panel reveal">
         <h2>Write yourself a note</h2>
-        <p>Each cue has notes on its <strong>Basics</strong> tab. The first line shows in the bar at the top when that cue is next: "wait for the door".</p>
+        <p>Under the cue's sentence is a box that reads <strong>Go when…</strong>. What you type there is the cue's note, and its first line shows under the cue's name in the running order: "wait for the door".</p>
       </li>
       <li class="panel reveal">
         <h2>Make cues follow on</h2>
-        <p>On <strong>Basics</strong>, <strong>Advance</strong> fires the next cue by itself — <strong>On start</strong> to go together, <strong>On end</strong> to follow when this one finishes. <strong>Pre-wait</strong> delays a cue after GO.</p>
+        <p>A cue's sentence ends <strong>Then wait for GO</strong>. Press those words and choose <strong>start the next one too</strong> to go together, or <strong>start the next one when this ends</strong> to follow on. The <strong>+</strong> at the end of the sentence adds <strong>A delay first</strong>.</p>
       </li>
       <li class="panel reveal">
         <h2>Group cues</h2>
-        <p>A <strong>Group</strong> holds cues and fires them in order, all at once, at random, on a timeline, or one per GO.</p>${shot('07-timeline.png', 'A timeline group: each cue inside it drawn as a bar at the moment it fires.', 'A timeline group: drag a cue to change when it fires.')}
+        <p>A <strong>Group</strong> holds cues and runs them one after another, together with each at its own time, one for each GO, or one at random. With the group chosen, what you add goes inside it.</p>${shot('07-timeline.png', 'A press opened in the running order: a ruler in seconds, and a bar for each thing the press does at the moment it starts.', 'A press that does two things: slide a bar to change when it starts.')}
       </li>
       <li class="panel reveal">
         <h2>Take a cue out without deleting it</h2>
-        <p>Right-click it and disarm it. GO skips it, and it is still there if the director changes their mind. <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> undoes.</p>
+        <p>Press the eye at the top of the cue panel: <strong>Skip this cue tonight</strong>. GO passes it by, and it is still there if the director changes their mind. <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> undoes.</p>
       </li>
     </ol>
 ${more('cue-list', 'The cue list', 'sound', 'Working with sound')}`
@@ -242,23 +246,23 @@ ${more('cue-list', 'The cue list', 'sound', 'Working with sound')}`
     <ol class="howto">
       <li class="panel reveal">
         <h2>Set the volume and fades</h2>
-        <p>Select the cue and open its <strong>Audio</strong> tab. Set <strong>Volume</strong>, and <strong>Fade in</strong> and <strong>Fade out</strong> in seconds.</p>${shot('03-inspector-audio.png', 'An audio cue’s Audio tab: the file, volume, pan, fades and output routing.', 'The Audio tab.')}
+        <p>Stand on the cue. Its panel says it in one sentence — <em>Play rain.flac at 55%</em> — and the coloured words are its settings: press the level to change it. The <strong>+</strong> at the end of the sentence adds <strong>A fade in</strong> and <strong>A fade out at its end</strong>.</p>${shot('03-inspector-audio.png', 'A sound cue’s panel: the sentence that says how it plays, with the file, the level, the looping and the fade in as coloured words, the note under it and the waveform.', 'A sound cue. The coloured words are its settings.', 'shot-narrow')}
       </li>
       <li class="panel reveal">
         <h2>Fade music out under a scene</h2>
-        <p>Add a <strong>Fade</strong> cue, point it at the music, set how long, and tick <strong>Stop when done</strong>.</p>
+        <p>On the music's own panel, press <strong>Fade it out later</strong>. A Fade cue is added after it, already aimed: <em>Fade House music to silence over 6s, then stop it.</em> Press the time to change it, and drag the row to where the fade belongs.</p>
       </li>
       <li class="panel reveal">
         <h2>Loop until you are ready</h2>
-        <p>For music that holds through a scene change, press <strong>Make this a vamp</strong>. A <strong>Devamp</strong> cue later lets it finish its loop and play out to the end.</p>${shot('20-slices.png', 'A sliced cue on the waveform: an intro played once, a held loop, a skipped bar and a bridge played twice.', 'For songs with several places to hold, cut the cue into slices on the waveform.')}
+        <p>For music that holds through a scene change, press <strong>once</strong> in its sentence and choose <strong>looping until stopped</strong>. Then <strong>Release it later</strong> adds the cue that lets it finish its loop and play out to the end.</p>${shot('20-slices.png', 'A sliced cue on its waveform while it plays: one slice played once, one held in a loop and lit, one skipped.', 'For songs with several places to hold, cut the cue into slices on the waveform.', 'shot-narrow')}
       </li>
       <li class="panel reveal">
         <h2>Play only part of a file</h2>
-        <p>Drag the start and end on the waveform at the bottom, or press <strong>Trim silence</strong> to cut the quiet at either end.</p>
+        <p>Hold the handle at either end of the waveform and move it, or press <strong>Skip silence at its ends</strong> to cut the quiet at either end.</p>
       </li>
       <li class="panel reveal">
         <h2>Choose where it plays</h2>
-        <p>Pick your sound card or headphone socket in <strong>Settings → Audio</strong>. A cue plays on its channels in order; for a different speaker, change <strong>Output routing</strong> on the cue.</p>
+        <p>Press the meter beside Stop, at the foot of the window, for the <strong>Sound</strong> sheet, and choose your sound card or headphone socket in its first sentence. A cue plays on its channels in order; for a different speaker, add <strong>Where it comes out</strong> on the cue.</p>
       </li>
     </ol>
 ${more('sound', 'Audio cues', 'running', 'Running the show')}`
@@ -269,27 +273,27 @@ ${more('sound', 'Audio cues', 'running', 'Running the show')}`
     section: 'Guides',
     title: 'Video and projection',
     blurb: 'Put video, pictures and text on a projector or second screen.',
-    body: `${intro('Video and projection', 'Pictures go to outputs — one window per projector or screen — and cues put them there.', '5 minutes')}
+    body: `${intro('Video and projection', 'Pictures go to screens — one window per projector or TV — and cues put them there.', '5 minutes')}
     <ol class="howto">
       <li class="panel reveal">
-        <h2>Add an output</h2>
-        <p>Open the <strong>Outputs</strong> tab at the bottom and press <strong>+ Add output</strong>. Under <strong>Display</strong>, pick the projector and tick <strong>Fullscreen</strong>.</p>
+        <h2>Add a screen</h2>
+        <p>Open the <strong>Screens</strong> page from the rail, press <strong>Add a screen</strong> and pick the projector. It fills that display.</p>
       </li>
       <li class="panel reveal">
         <h2>Line it up</h2>
-        <p><strong>Test pattern</strong> puts a grid on the screen for focusing the projector. If the picture is keystoned, the corner pin pulls each corner into place.</p>
+        <p><strong>Test picture</strong> puts a grid on the screen for focusing the projector. If the picture is keystoned, <strong>Line it up</strong> lets you drag each corner into place.</p>
       </li>
       <li class="panel reveal">
         <h2>Add a video cue</h2>
-        <p>Toolbar → <strong>More</strong> → <strong>Video</strong>, then <strong>Browse</strong> for the file. MP4 and WebM play, and the sound comes out of the same speakers as your audio cues.</p>
+        <p>On the Order page, press <strong>Add</strong>, then <strong>More</strong>, then <strong>Video</strong>, and press <strong>a video to choose</strong> in its sentence for the file. MP4 and WebM play, and the sound comes out of the same speakers as your audio cues.</p>
       </li>
       <li class="panel reveal">
         <h2>Pictures and words</h2>
-        <p>An <strong>Image</strong> cue shows a still, and a <strong>Text</strong> cue shows a title or a caption.</p>
+        <p>A <strong>Picture</strong> cue shows a still, and a <strong>Text</strong> cue shows a title or a caption.</p>
       </li>
       <li class="panel reveal">
         <h2>Press GO</h2>
-        <p>One picture follows another with no black flash between them. A fullscreen output never takes the keyboard, so <kbd>Space</kbd> still runs the show.</p>
+        <p>One picture follows another with no black flash between them. A screen that fills a display never takes the keyboard, so <kbd>Space</kbd> still runs the show.</p>
       </li>
     </ol>
 ${more('video', 'Video and outputs', 'running', 'Running the show')}`
@@ -299,36 +303,36 @@ ${more('video', 'Video and outputs', 'running', 'Running the show')}`
     path: 'guides/running.html',
     section: 'Guides',
     title: 'Running the show',
-    blurb: 'GO, stop and panic, what the bar at the top tells you, and the checks before the house opens.',
-    body: `${intro('Running the show', 'Three keys and one bar.', '3 minutes')}
+    blurb: 'GO, stop and panic, the Show room, and the checks before the house opens.',
+    body: `${intro('Running the show', 'Three keys and one room.', '3 minutes')}
     <ol class="howto">
       <li class="panel reveal">
         <h2>The three keys</h2>
         <div class="key-row">
           <div class="key-card key-go"><span><kbd>Space</kbd></span><strong>GO</strong><span>Plays the next cue.</span></div>
-          <div class="key-card key-stop"><span><kbd>Esc</kbd></span><strong>STOP</strong><span>Stops everything, at once.</span></div>
-          <div class="key-card key-panic"><span><kbd>Shift</kbd> + <kbd>Esc</kbd></span><strong>PANIC</strong><span>Everything out with a short fade.</span></div>
+          <div class="key-card key-stop"><span><kbd>Esc</kbd></span><strong>Stop</strong><span>Stops everything, at once.</span></div>
+          <div class="key-card key-panic"><span><kbd>Shift</kbd> + <kbd>Esc</kbd></span><strong>Panic</strong><span>Everything out with a short fade.</span></div>
         </div>
         <p><kbd>P</kbd> pauses the whole show and carries on from exactly where it was.</p>
       </li>
       <li class="panel reveal">
-        <h2>Read the bar at the top</h2>
-        <p>Left: what is playing and how long is left. Right, in big letters: what GO plays next, with your note on it.</p>
+        <h2>Go to the Show room</h2>
+        <p>Press <strong>Show</strong> in the bar, or <kbd>F5</kbd>. In big letters: what GO plays next, with your note or its line of the script. On the right: what is playing and how long is left. Nothing in this room can change the show.</p>
       </li>
       <li class="panel reveal">
         <h2>Before the house opens</h2>
         <ul class="ticks">
           <li>Press GO once on a cue you can afford to hear.</li>
-          <li>Check <strong>Settings → Audio</strong> has the right output.</li>
-          <li>Look for any cue that says <em>missing</em> where its length should be.</li>
-          <li>Check nothing you need is disarmed.</li>
+          <li>Press the <strong>Check</strong> lamp at the top right. It lists a cue that has lost its file, a sound nothing stops, and anything not connected.</li>
+          <li>Press the meter beside Stop and check the Sound sheet names the right output.</li>
+          <li>Check nothing you need is skipped: a skipped cue is dimmed in the list.</li>
           <li>Save — a dot beside the show's name means unsaved changes.</li>
-          <li>With a backup computer, check the pair are in step in <strong>Settings → Backup machine</strong>.</li>
+          <li>With a backup computer, check the pair are in step in Settings → Backup machine.</li>
         </ul>
       </li>
       <li class="panel reveal">
         <h2>When something goes wrong</h2>
-        <p>The <strong>Log</strong> tab at the bottom lists every cue fired and every failure, with the reason.</p>${shot('08-run-log.png', 'The run log: every cue fired and every message sent, with a failure in red and its reason.', 'The run log, with a failure in red.')}
+        <p>The <strong>Activity</strong> page — the pulse at the foot of the rail, in the Build room — lists every cue fired and every failure, with the reason.</p>${shot('08-run-log.png', 'The Activity page: every cue fired and every message sent, line by line, with a failure in red and its reason.', 'The Activity page, with a failure in red.')}
       </li>
     </ol>
 ${more('running', 'Running and updates', 'console', 'GO from a desk or footswitch')}`
@@ -343,15 +347,15 @@ ${more('running', 'Running and updates', 'console', 'GO from a desk or footswitc
     <ol class="howto">
       <li class="panel reveal">
         <h2>Let it listen</h2>
-        <p>Over the network: <strong>Settings → Network → OSC control</strong> is on, on port 53000. Over MIDI: tick the inputs in <strong>Settings → MIDI → Listen to MIDI</strong>.</p>
+        <p>Settings is the gear at the foot of the rail. Over the network: Settings → Remote control is on, on port 53000. Over MIDI: switch on Settings → MIDI → Listen to MIDI and choose the inputs.</p>
       </li>
       <li class="panel reveal">
         <h2>Watch what arrives</h2>
-        <p>Open the <strong>Monitor</strong> tab at the bottom and press the button on the desk. You see each message land.</p>${shot('12-show-monitor.png', 'The monitor: what is listening, and the messages that have arrived.', 'The monitor.')}
+        <p>Open the <strong>Activity</strong> page — the pulse above the gear — and press the button on the desk. You see each message land.</p>${shot('12-show-monitor.png', 'The Activity page: what is connected, and the messages that have arrived.', 'The Activity page.')}
       </li>
       <li class="panel reveal">
         <h2>Give a cue a trigger</h2>
-        <p>Select the cue, open <strong>Triggers</strong>, press <strong>Learn</strong>, then press the button on the desk. That button now fires the cue.</p>${shot('14-triggers.png', 'A cue’s Triggers tab with an OSC trigger.', 'The Triggers tab.')}
+        <p>Stand on the cue, press <strong>A message from other gear</strong> at the foot of its panel, then press the button on the desk. That button now fires the cue.</p>${shot('14-triggers.png', 'A cue panel with the other ways the cue fires written at its foot: a key, a time of day and an OSC message.', 'A cue that also fires from a key, the clock and an OSC message.', 'shot-narrow')}
       </li>
     </ol>
 ${more('console', 'Remote triggers', 'desk', 'Scenes and the desk')}`
@@ -361,24 +365,24 @@ ${more('console', 'Remote triggers', 'desk', 'Scenes and the desk')}`
     path: 'guides/desk.html',
     section: 'Guides',
     title: 'Scenes and the desk',
-    blurb: 'Plan who is on which fader, scene by scene, and have the sound desk follow from the cue list.',
-    body: `${intro('Scenes and the desk', 'A grid of who is on which fader in each scene — and a cue that moves the desk to match.', '10 minutes')}
+    blurb: 'Plan which mics are on, scene by scene, and have the sound desk follow from the cue list.',
+    body: `${intro('Scenes and the desk', 'A grid of which mics are on in each scene — and a cue that moves the desk to match.', '10 minutes')}
     <ol class="howto">
       <li class="panel reveal">
         <h2>Connect the desk</h2>
-        <p><strong>Cuerunner ▾ → Show Settings… → Channels</strong>. Choose how the desk is reached and type its address, then list the desk's channels and how many faders the show uses.</p>${shot('19-show-settings.png', 'Show Settings on the Channels tab: the desk connection, the named channels and the faders.', 'The desk, its channels and its faders.')}
+        <p>Open the <strong>Mics</strong> page from the rail. Its first sentence is the desk: press the words to say which desk it is, how it is reached and its address. Mics → The desk has its port, and how many DCAs the show uses.</p>${shot('19-show-settings.png', 'The desk’s sheet over the Mics page: the port it listens on, how many DCAs mics are put on, and the keys on the desk that step the scenes.', 'The desk’s sheet.', 'shot-native')}
       </li>
       <li class="panel reveal">
-        <h2>Enter the cast</h2>
-        <p>On the <strong>Cast</strong> tab beside it, add each performer and their channel.</p>
+        <h2>Name the mics and the cast</h2>
+        <p>Name the mics down the side, in the order they are plugged into the desk. Mics → Cast adds each performer and the mic they wear.</p>
       </li>
       <li class="panel reveal">
         <h2>Build the scenes</h2>
-        <p>Switch the window to <strong>Scenes</strong> and unlock the padlock. <strong>+</strong> adds a scene; press a box to put a performer or a group on that fader.</p>${shot('18-scenes.png', 'The Scenes view: faders down the side, scenes across the top, and the performers placed on each.', 'Two scenes, Act One and Wedding.')}
+        <p><strong>Scene</strong>, at the top right of the grid, adds a scene. Press a cell to turn that mic on in that scene. <strong>Send</strong>, under a scene's name, moves the desk to it now.</p>${shot('18-scenes.png', 'The Mics page: mics down the side, scenes across the top, and a mark in each cell for whether that mic is on in that scene.', 'Two scenes, Act One and Wedding.')}
       </li>
       <li class="panel reveal">
         <h2>Put the scene in the cue list</h2>
-        <p>Add a <strong>Scene</strong> cue (toolbar → <strong>More</strong>) and choose the scene. GO now moves the desk with the show.</p>
+        <p>In the grid's last row, <strong>In the show</strong>, press <strong>+</strong> under the scene. A Mic scene cue is added after the cue you are standing on, and GO now moves the desk with the show.</p>
       </li>
     </ol>
 ${more('desk', 'Scenes and the desk', 'wireless', 'Watching the radio mics')}`
@@ -393,23 +397,23 @@ ${more('desk', 'Scenes and the desk', 'wireless', 'Watching the radio mics')}`
     <ol class="howto">
       <li class="panel reveal">
         <h2>Add your receivers</h2>
-        <p><strong>Settings → Wireless → Add source</strong>. Sennheiser EW-DX receivers on the network are listed for you. No receivers yet? Add <strong>Demo</strong> to try it.</p>
+        <p>Open the <strong>Packs</strong> page from the rail and press <strong>Look for receivers</strong>. Sennheiser EW-DX receivers on the network are listed for you. No receivers yet? <strong>Try with a pretend rack</strong>.</p>
       </li>
       <li class="panel reveal">
         <h2>Say who wears what</h2>
-        <p>Optional: <strong>Show Settings → Mic plot</strong> gives each pack its performer, and raises an alarm when a pack that should be on is not.</p>${shot('16-plot.png', 'The mic plot: twelve packs, each with the performer wearing it.', 'The mic plot.')}
+        <p>Optional: press a pack and say who wears it. The page then calls the pack by that name, and warns you when a pack that should be on is not.</p>${shot('16-plot.png', 'A pack’s sheet, with the list of people open on the word that says who wears it: Nobody, each person and the pack they have, and a box for someone new.', 'A pack, and who wears it.', 'shot-native')}
       </li>
       <li class="panel reveal">
         <h2>Watch it during the show</h2>
-        <p>The <strong>Wireless</strong> tab at the bottom puts the pack in trouble at the top: battery, signal and who is wearing it.</p>${shot('13-wireless.png', 'The wireless panel: twelve packs with names, battery and signal bars, sorted with the pack in trouble at the top.', 'The pack in trouble at the top.')}
+        <p>The Packs page puts the pack in trouble first: battery, signal and who is wearing it. In the Show room, the batteries sit under what is playing.</p>${shot('13-wireless.png', 'The Packs page: twelve packs with who wears each, battery and signal, sorted with the packs in trouble first.', 'The packs in trouble first.')}
       </li>
       <li class="panel reveal">
         <h2>Check before the doors</h2>
-        <p><strong>Check</strong> says in one line whether every pack is ready — or which are not, and why.</p>
+        <p>The sentence at the top of the page says whether every pack is ready — or which are not. <strong>Copy</strong>, then <strong>The check</strong>, puts it on the clipboard for whoever is on the deck.</p>
       </li>
       <li class="panel reveal">
         <h2>Read the report afterwards</h2>
-        <p><strong>Report</strong> shows each pack's lowest battery, worst signal and any swaps. Copy it before you quit.</p>
+        <p><strong>Copy</strong>, then <strong>The report</strong>, has each pack's lowest battery, its dropouts and any swaps. Copy it before you quit.</p>
       </li>
     </ol>
 ${more('wireless', 'Radio mics', 'lighting', 'Lighting from the cue list')}`
@@ -419,28 +423,28 @@ ${more('wireless', 'Radio mics', 'lighting', 'Lighting from the cue list')}`
     path: 'guides/lighting.html',
     section: 'Guides',
     title: 'Lighting from the cue list',
-    blurb: 'Patch your lights, set a look on the faders, record it into a cue, and run lights and sound from one GO.',
+    blurb: 'Add your lights, set a look by eye, save it as a cue, and run lights and sound from one GO.',
     body: `${intro('Lighting from the cue list', 'Lights and sound in the same list, from the same GO. Cuerunner sends sACN or Art-Net to a DMX node on your network.', '10 minutes')}
     <ol class="howto">
       <li class="panel reveal">
         <h2>Add your lights</h2>
-        <p>Switch the window to <strong>Lighting</strong>, then <strong>Patch</strong>. Choose a type and how many, and press <strong>Patch</strong>. <strong>Identify</strong> flashes one so you can find it in the rig.</p>${shot('21-lighting-patch.png', 'The Lighting view on its Patch tab: four colour washes and two moving heads patched on universe 1.', 'Four washes and two moving heads.')}
+        <p>Open the <strong>Lights</strong> page from the rail and press <strong>Add lights</strong>. Press the words to say how many and which kind, then <strong>Add</strong>. Press a light and then <strong>Flash</strong> to find it in the rig.</p>${shot('21-lighting-patch.png', 'The Lights page with the sentence that adds lights open above six colour washes and two moving heads.', 'Six washes and two moving heads, and the sentence that adds more.')}
       </li>
       <li class="panel reveal">
         <h2>Send it to the rig</h2>
-        <p>On <strong>Network</strong>, press <strong>Add output</strong> and choose sACN or Art-Net.</p>
+        <p>The page's first sentence says how the lights are sent. Press its last words and choose sACN or Art-Net, and where it goes.</p>
       </li>
       <li class="panel reveal">
-        <h2>Set a look and record it</h2>
-        <p>On <strong>Faders</strong>, set the lights by eye, then press <strong>New Light cue</strong>.</p>${shot('22-lighting-faders.png', 'The Lighting view on its Faders tab: the washes at a warm amber and the moving heads up, with New Light cue above them.', 'A look on the faders, ready to record.')}
+        <h2>Set a look and save it</h2>
+        <p>Press the lights you want, set their brightness and colour by eye, then press <strong>Save as a cue</strong>.</p>${shot('22-lighting-faders.png', 'The Lights page with a look held by hand: washes in blue and warm amber, the brightness slider and colours under them, and Save as a cue below.', 'A look held by hand, ready to save.')}
       </li>
       <li class="panel reveal">
         <h2>Press GO</h2>
-        <p>The Light cue fades to its look over its <strong>Fade</strong> time. Put it before a sound cue with <strong>Advance</strong> set to <strong>On start</strong>, and one GO does both.</p>
+        <p>The Lights cue fades to its look over the time in its sentence. Put it before a sound cue and change the end of its sentence to <strong>start the next one too</strong>, and one GO does both.</p>
       </li>
       <li class="panel reveal">
         <h2>In an emergency</h2>
-        <p><strong>Blackout</strong> takes every light out until it is pressed again. <strong>Release all</strong> fades every cue's lights home.</p>
+        <p><strong>Blackout</strong> takes every light out until it is switched off again. <strong>Fade all out</strong> fades every light out over two seconds.</p>
       </li>
     </ol>
 ${more('lighting', 'Lighting', 'script', 'Following the script')}`
@@ -450,27 +454,27 @@ ${more('lighting', 'Lighting', 'script', 'Following the script')}`
     path: 'guides/script.html',
     section: 'Guides',
     title: 'Following the script',
-    blurb: 'Load the script beside the cue list, pin cues to their lines, and show it on a tablet.',
-    body: `${intro('Following the script', 'The book beside the cue list, with each cue pinned to its line.', '3 minutes')}
+    blurb: 'Load the script beside the show, pin each press to its line, and show it on a tablet.',
+    body: `${intro('Following the script', 'The book beside the show, with each press pinned to its line.', '3 minutes')}
     <ol class="howto">
       <li class="panel reveal">
         <h2>Load the script</h2>
-        <p>Open the <strong>Script</strong> tab at the bottom and press <strong>Choose file…</strong>. A plain text file works best.</p>${shot('15-script.png', 'The script panel: the lines numbered down the page, with cue numbers pinned beside the lines they go on.', 'Cues pinned to their lines.')}
+        <p>Open the <strong>Script</strong> page from the rail and press <strong>Choose the script…</strong>. It wants a plain text file.</p>${shot('15-script.png', 'The Script page: the lines numbered down the page, with each press pinned to the line it goes on, and the list of presses beside it.', 'Each press pinned to its line.')}
       </li>
       <li class="panel reveal">
-        <h2>Pin the cues</h2>
-        <p>Select a cue, then click the line it goes on. Its number appears beside the line.</p>
+        <h2>Pin the presses</h2>
+        <p>Choose a press in the list at the side, then click the line it goes on. Its number and name appear on the line.</p>
       </li>
       <li class="panel reveal">
         <h2>Run the show</h2>
-        <p>The script keeps the line of the last cue in view, so the book follows the show by itself.</p>
+        <p>The page keeps the line of the press you are standing on in view, so the book follows the show by itself. In the Show room, that line is written large on the press GO fires next.</p>
       </li>
       <li class="panel reveal">
         <h2>Put it on a tablet</h2>
-        <p><strong>Settings → Network → Tablet view</strong>: switch it on, set an access code and open the address it gives on the tablet. It watches only, and cannot fire anything.</p>
+        <p>Settings → Tablet view: switch it on, and scan the square it shows with the tablet, or open the address it gives. It watches only, and cannot fire anything.</p>
       </li>
     </ol>
-${more('script', 'The script panel', 'showfile', 'Versions and handover')}`
+${more('script', 'The script page', 'showfile', 'Versions and handover')}`
   },
 
   {
@@ -482,19 +486,19 @@ ${more('script', 'The script panel', 'showfile', 'Versions and handover')}`
     <ol class="howto">
       <li class="panel reveal">
         <h2>See what changed</h2>
-        <p><strong>Cuerunner ▾ → Show History…</strong> lists every save: who, when, and which cues changed.</p>
+        <p>Press the mark at the top left of the window for the File menu. File → History… lists every save: who, when, and which cues changed.</p>
       </li>
       <li class="panel reveal">
         <h2>Compare two versions</h2>
-        <p><strong>Cuerunner ▾ → Compare Show…</strong> and pick last night's copy: it lists the cues added, removed, edited and moved since.</p>
+        <p>File → Compare with another show… and pick last night's copy: it lists the cues added, removed, changed and moved since.</p>
       </li>
       <li class="panel reveal">
         <h2>Merge two people's work</h2>
-        <p><strong>Cuerunner ▾ → Merge Show…</strong> takes the other person's copy and the version you both started from. Where you both changed the same thing, it says so.</p>
+        <p>File → Merge another show in… takes the other person's copy and the version you both started from. Where you both changed the same thing, it says so.</p>
       </li>
       <li class="panel reveal">
         <h2>Hand it over as one file</h2>
-        <p><strong>Cuerunner ▾ → Export Bundle…</strong> puts the show and every sound file into one file. On the other computer, <strong>Import Bundle…</strong> unpacks it and every cue plays.</p>
+        <p>File → Pack the show to hand over… puts the show and every sound file into one file. On the other computer, File → Open a packed show… unpacks it and every cue plays.</p>
       </li>
     </ol>
 ${more('showfile', 'The show file', 'first-show', 'Your first show')}`

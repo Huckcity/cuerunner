@@ -25,7 +25,7 @@ import { TIMECODE_OFFSET_MAX_FRAMES } from './timecode'
 export const MAIN_CUE_LIST_ID = 'main'
 
 /** What the main list is called until somebody calls it something else. */
-export const MAIN_CUE_LIST_NAME = 'Main Cue List'
+export const MAIN_CUE_LIST_NAME = 'Main list'
 
 /** How long a list's name may be: past this it is a sentence, not a tab. */
 export const CUE_LIST_NAME_MAX = 60
@@ -286,8 +286,8 @@ export function withoutList(cues: readonly Cue[], listId: string): Cue[] {
   return cues.filter(cue => membership.get(cue.id) !== listId)
 }
 
-/** A name for a new list that no list of the show already has: "Cue List 2", "Cue List 3"… */
-export function newListName(lists: readonly CueListInfo[], stem = 'Cue List'): string {
+/** A name for a new list that no list of the show already has: "List 2", "List 3"… */
+export function newListName(lists: readonly CueListInfo[], stem = 'List'): string {
   const taken = new Set(lists.map(list => list.name.trim().toLowerCase()))
   for (let n = lists.length + 1; ; n++) {
     const name = `${stem} ${n}`

@@ -6,7 +6,8 @@ import { test, expect, type ElectronApplication, type Page } from '@playwright/t
 import path from 'path'
 import os from 'os'
 import fs from 'fs'
-import { closeApp, launchApp, toolbarCueBtn } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import { addCue, chooseWord, goToPage, mainPage, word } from './window'
 
 let app: ElectronApplication
 let page: Page
@@ -47,11 +48,16 @@ async function askedDefaultPaths(): Promise<Array<string | undefined>> {
   )
 }
 
-/** Loads the script through the panel's own Choose file… button, as the operator would. */
-async function chooseScript(asked: number): Promise<void> {
-  await page.locator('.script-actions button[title="Load a script"]').click()
+/** Loads the script through the Script page's own Choose the script… / filename menu, as the operator would. */
+async function chooseScript(asked: number, replace?: string): Promise<void> {
+  if (await mainPage(page).getAttribute('data-view') !== 'script') await goToPage(page, 'Script')
+  if (replace !== undefined) {
+    await chooseWord(word(page.locator('.rd-sc-head .rd-lead'), replace), 'Choose another…')
+  } else {
+    await page.locator('.rd-main').getByRole('button', { name: 'Choose the script…', exact: true }).click()
+  }
   await expect.poll(async () => (await askedDefaultPaths()).length).toBe(asked)
-  await expect(page.locator('.script-line')).toHaveCount(4)
+  await expect(page.locator('.rd-sc-line')).toHaveCount(4)
 }
 
 test('a file dialog opens in the folder the last one was answered in, after a restart too', async () => {
@@ -60,13 +66,12 @@ test('a file dialog opens in the folder the last one was answered in, after a re
   ;({ app, page, userDataDir } = await launchApp())
 
   await answerOpenDialogs(script)
-  await toolbarCueBtn(page, 'Wait').click()
-  await page.locator('.btn-script').click()
+  await addCue(page, 'Wait')
   await chooseScript(1)
   // The first dialog on a new machine has nothing to remember, so the OS places it.
   expect(await askedDefaultPaths()).toEqual([undefined])
 
-  await chooseScript(2)
+  await chooseScript(2, path.basename(script))
   expect(await askedDefaultPaths()).toEqual([undefined, path.dirname(script)])
 
   // Written down as the dialog closed: wait on the file, not on the window.
@@ -76,8 +81,7 @@ test('a file dialog opens in the folder the last one was answered in, after a re
   await closeApp(app)
   ;({ app, page } = await launchApp({ userDataDir }))
   await answerOpenDialogs(script)
-  await toolbarCueBtn(page, 'Wait').click()
-  await page.locator('.btn-script').click()
+  await addCue(page, 'Wait')
   await chooseScript(1)
   expect(await askedDefaultPaths()).toEqual([path.dirname(script)])
 })

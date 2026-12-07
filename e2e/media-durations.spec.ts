@@ -1,86 +1,29 @@
-// Durations exist as soon as a file does (ROADMAP R1).
+// Lengths exist as soon as a file does.
 //
-// A workspace saved without lengths — the normal state of a show that has just been
-// written, or of one whose media moved — used to show nothing until somebody clicked
-// each cue: a `–` in the Duration cell and a stub where a timeline block should be.
-// Both symptoms are one fault, and this spec reads both off a loaded show with nothing
-// selected and nothing clicked: the cell says the file's length, the group says its
-// children's, the timeline block is as wide as the cue is long, and a file that is not
-// there says so rather than reading as a zero.
+// A show saved without lengths (the normal state of one that has just been written, or of one
+// whose media moved) says how long each sound is as soon as it is open, with nothing selected
+// and nothing pressed: the row says the file's length, a group says its children's, the bar of
+// a sound on an open press's clock is as long as the sound, and a file that is not there says
+// so instead of reading as a sound of no length.
 //
-// The show is handwritten and the media is written by the spec, so the lengths it
-// asserts are its own and not the demo's.
+// The show is handwritten and the media is written by the spec, so the lengths it asserts are
+// its own and not the demo's.
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { closeApp, launchApp } from './helpers'
+import { audioCue, cueBase, writeSineWav } from './audioIo'
+import {
+  checkLamp, checkRow, closeSheet, cueName, cuePanel, openCheck, openFromRecent, press, selectPress, showName, timelineBar,
+  timelineRows, waveform
+} from './window'
 
 const OVERTURE_SECONDS = 3
+const HOLD_SECONDS = 6
 
-/** A PCM WAV of an exact length, so the number the app reports is known to the test. */
-function writeWav(filePath: string, seconds: number): void {
-  const sampleRate = 48000
-  const frames = seconds * sampleRate
-  const dataBytes = frames * 2
-  const buffer = Buffer.alloc(44 + dataBytes)
-  buffer.write('RIFF', 0)
-  buffer.writeUInt32LE(36 + dataBytes, 4)
-  buffer.write('WAVE', 8)
-  buffer.write('fmt ', 12)
-  buffer.writeUInt32LE(16, 16)
-  buffer.writeUInt16LE(1, 20) // PCM
-  buffer.writeUInt16LE(1, 22) // mono
-  buffer.writeUInt32LE(sampleRate, 24)
-  buffer.writeUInt32LE(sampleRate * 2, 28)
-  buffer.writeUInt16LE(2, 32)
-  buffer.writeUInt16LE(16, 34)
-  buffer.write('data', 36)
-  buffer.writeUInt32LE(dataBytes, 40)
-  for (let frame = 0; frame < frames; frame++) {
-    buffer.writeInt16LE(Math.round(Math.sin((2 * Math.PI * 440 * frame) / sampleRate) * 12000), 44 + frame * 2)
-  }
-  fs.writeFileSync(filePath, buffer)
-}
-
-const BASE = {
-  colorLabel: 'none',
-  parentId: null,
-  preWait: 0,
-  postWait: 0,
-  timelineOffset: 0,
-  advance: 'none',
-  isArmed: true,
-  notes: ''
-}
-
-/** An audio cue as the workspace file holds it: `duration: 0`, because nobody measured it. */
-function audioCue(id: string, number: string, name: string, filePath: string, parentId: string | null): unknown {
-  return {
-    ...BASE,
-    id,
-    number,
-    name,
-    parentId,
-    type: 'audio',
-    duration: 0,
-    filePath,
-    startTime: 0,
-    endTime: null,
-    fadeInDuration: 0,
-    fadeOutDuration: 0,
-    volume: 1,
-    pan: 0,
-    outputs: null,
-    loopCount: 0,
-    playbackRate: 1,
-    trim: 1
-  }
-}
-
-function groupCue(id: string, number: string, name: string): unknown {
-  return { ...BASE, id, number, name, type: 'group', duration: 0, mode: 'timeline' }
-}
+/** A group that runs its children together, each at its own time. */
+const group = (id: string, number: string, name: string): unknown => ({ ...cueBase(id, number, name), type: 'group', mode: 'timeline' })
 
 let app: ElectronApplication
 let page: Page
@@ -89,38 +32,37 @@ let root: string
 test.beforeAll(async () => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'cuerunner-durations-'))
   const overture = path.join(root, 'overture.wav')
-  writeWav(overture, OVERTURE_SECONDS)
+  writeSineWav(overture, { seconds: OVERTURE_SECONDS, levelDb: -12 })
 
-  // Two timeline groups: one whose child is a file the spec wrote, one whose child is a
-  // file nobody will find.
+  // A group whose one child is a file the spec wrote, a group whose child is a file nobody
+  // will find, and a group that sets both beside a wait twice as long as the file. Every sound
+  // is as the show file holds one nobody has measured: `duration: 0`.
   const showPath = path.join(root, 'Lengths.cuerunner')
-  fs.writeFileSync(
-    showPath,
-    JSON.stringify({
-      version: 1,
-      id: 'w-lengths',
-      name: 'Lengths',
-      createdAt: '2026-01-01T00:00:00.000Z',
-      audioSettings: { outputDeviceId: 'default' },
-      midiSettings: { outputPortName: '' },
-      cues: [
-        groupCue('g1', '1', 'Act One'),
-        audioCue('a1', '2', 'Overture', overture, 'g1'),
-        groupCue('g2', '3', 'Act Two'),
-        audioCue('a2', '4', 'Sting', path.join(root, 'gone', 'sting.wav'), 'g2')
-      ]
-    })
-  )
+  fs.writeFileSync(showPath, JSON.stringify({
+    version: 1,
+    id: 'w-lengths',
+    name: 'Lengths',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    audioSettings: { outputDeviceId: 'default' },
+    midiSettings: { outputPortName: '' },
+    cues: [
+      group('g1', '1', 'Act One'),
+      audioCue('a1', '2', 'Overture', overture, { parentId: 'g1' }),
+      group('g2', '3', 'Act Two'),
+      audioCue('a2', '4', 'Sting', path.join(root, 'gone', 'sting.wav'), { parentId: 'g2' }),
+      group('g3', '5', 'Act Three'),
+      audioCue('a3', '6', 'Reprise', overture, { parentId: 'g3' }),
+      { ...cueBase('w1', '7', 'Hold'), type: 'wait', duration: HOLD_SECONDS * 1000, parentId: 'g3' },
+      audioCue('a4', '8', 'Echo', path.join(root, 'gone', 'echo.wav'), { parentId: 'g3' })
+    ]
+  }))
 
   const userDataDir = path.join(root, 'userdata')
   fs.mkdirSync(userDataDir, { recursive: true })
-  fs.writeFileSync(path.join(userDataDir, 'recent.json'), JSON.stringify([showPath]))
   ;({ app, page } = await launchApp({ userDataDir }))
-
-  // Opened the way an operator opens it, and no cue is clicked afterwards.
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu-recent', { hasText: 'Lengths.cuerunner' }).click()
-  await expect(page.locator('.workspace-name')).toContainText('Lengths')
+  // Opened the way an operator opens it.
+  await openFromRecent(page, userDataDir, showPath)
+  await expect(showName(page)).toContainText('Lengths')
 })
 
 test.afterAll(async () => {
@@ -128,39 +70,49 @@ test.afterAll(async () => {
   fs.rmSync(root, { recursive: true, force: true })
 })
 
-function row(name: string) {
-  return page.locator('.cue-row', { hasText: name })
-}
+test('the running order has every length it can have, without touching a cue', async () => {
+  // The file's own length, read from the file: the show never held it. A group with one
+  // sound in it is as long as that sound.
+  await expect(press(page, 'Act One').locator('.rd-thing-time')).toHaveText('3s')
+  // A group that runs its things together is as long as the longest of them.
+  await expect(press(page, 'Act Three').locator('.rd-thing-time')).toHaveText('6s')
 
-test('the cue list has every length it can have, without touching a cue', async () => {
-  // The file's own length, measured from its header.
-  await expect(row('Overture').locator('.col-dur')).toHaveText('3.0s')
-  // A group's length is its children's, and it is there without opening the group.
-  await expect(row('Act One').locator('.col-dur')).toHaveText('3.0s')
-
-  // A file the workspace cannot find is legible as such, not as a zero-length cue.
-  await expect(row('Sting').locator('.col-dur')).toHaveText('missing')
-  await expect(row('Act Two').locator('.col-dur')).toHaveText('missing')
+  // A file the show cannot find is not given a length, and the lamp says which cue lost it.
+  await expect(press(page, 'Act Two').locator('.rd-thing-time')).toHaveText('')
+  await expect(checkLamp(page)).toHaveText(/^\d+ to check$/)
+  const check = await openCheck(page)
+  await expect(checkRow(check, 'has lost its file')).toHaveCount(2)
+  await expect(checkRow(check, '4 Sting has lost its file')).toHaveAttribute('data-level', 'broken')
+  await expect(checkRow(check, '4 Sting has lost its file').locator('p')).toHaveText('sting.wav')
+  await closeSheet(check)
 })
 
-test('a timeline block is the cue’s length rather than a stub', async () => {
-  await row('Act One').click()
-  await expect(page.locator('.timeline-panel')).toBeVisible()
+test('a sound’s bar on an open press is the sound’s length rather than a stub', async () => {
+  const act = press(page, 'Act Three')
+  await selectPress(act)
+  await expect(timelineRows(act).locator('.rd-tl-name')).toHaveText(['Reprise', 'Hold', 'Echo'])
 
-  // Zoomed to 100 px/s, so three seconds is 300 px: the width is the length, not the 8px
-  // stub a block of unknown length is drawn as.
-  for (let click = 0; click < 4; click++) await page.locator('.tl-zoom-btn', { hasText: '+' }).click()
-  await expect(page.locator('.tl-zoom-label')).toHaveText('100px/s')
-
-  const box = await page.locator('.tl-block', { hasText: 'Overture' }).boundingBox()
-  expect(box).not.toBeNull()
-  expect(box!.width).toBeGreaterThan(OVERTURE_SECONDS * 100 - 3)
-  expect(box!.width).toBeLessThan(OVERTURE_SECONDS * 100 + 3)
+  // Both bars are on one clock, so three seconds of sound is half of a six-second wait: the
+  // width is the length, and not the sliver a thing of no known length is drawn as.
+  const width = async (index: number): Promise<number> => (await timelineBar(act, index).boundingBox())!.width
+  await expect.poll(async () => await width(0) / await width(1)).toBeCloseTo(OVERTURE_SECONDS / HOLD_SECONDS, 1)
+  expect(await width(0)).toBeGreaterThan(40)
+  // Both start with the press.
+  const left = async (index: number): Promise<number> => (await timelineBar(act, index).boundingBox())!.x
+  expect(Math.abs(await left(0) - await left(1))).toBeLessThan(1)
 })
 
-test('a block whose file cannot be read says so instead of drawing a length', async () => {
-  await row('Act Two').click()
-  const block = page.locator('.tl-block[data-media="missing"]')
-  await expect(block).toHaveCount(1)
-  await expect(block).toHaveAttribute('title', /could not be read/)
+test('a sound whose file cannot be found says so instead of drawing a length', async () => {
+  const act = press(page, 'Act Three')
+  await selectPress(act)
+  await timelineRows(act).nth(2).locator('.rd-tl-name').click()
+  await expect(cuePanel(page)).toHaveAttribute('data-type', 'audio')
+  await expect(cueName(page)).toHaveValue('Echo')
+  // Its panel says why there is nothing to draw, in one line, and draws nothing over it.
+  await expect(cuePanel(page).locator('.rd-csd-trouble')).toHaveText('This file cannot be played: file not found')
+  await expect(waveform(page)).toHaveAttribute('data-gone', 'true')
+  await expect(waveform(page)).toHaveAttribute('data-drawn', 'false')
+  // On the press's clock it is the sliver of a thing with no length, beside a sound that has one.
+  const width = async (index: number): Promise<number> => (await timelineBar(act, index).boundingBox())!.width
+  expect(await width(2)).toBeLessThan(await width(0) / 4)
 })

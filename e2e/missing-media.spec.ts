@@ -1,13 +1,17 @@
 // A show is a folder that gets copied to whichever machine is running it. This is the
 // whole journey in the real app: a saved show whose media sits beside it, the folder
-// moved the way an operator moves one, the app saying exactly what it cannot find, one
-// pick in the file dialog putting all of it back, and a save that survives the next
+// moved the way an operator moves one, the Check lamp saying exactly what it cannot find,
+// one pick in the file dialog putting all of it back, and a save that survives the next
 // reopen.
-import { test, expect } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { closeApp, launchApp, openFromRecent, openLogPanel } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import {
+  answerOpenDialog, checkLamp, checkRow, go, logProblems, openActivity, openCheck, openFromRecent, press, presses, saveShow,
+  selectPress, sentence, unsavedDot, word
+} from './window'
 
 // A real audio file, so everything downstream of the relink — reading metadata, drawing
 // a waveform — deals with a file that is actually playable.
@@ -88,6 +92,18 @@ test.afterAll(() => {
   tempDirs = []
 })
 
+/** The lines of the pre-show check that say a cue has lost its file. */
+const lost = (check: Locator): Locator => checkRow(check, 'has lost its file')
+
+/** Opens the check, reads how many cues have lost their file, and closes it again. */
+async function lostFiles(page: Page): Promise<number> {
+  const check = await openCheck(page)
+  const count = await lost(check).count()
+  await check.getByRole('button', { name: 'Close' }).click()
+  await expect(check).toHaveCount(0)
+  return count
+}
+
 test('a moved show folder reports its missing media and one pick relinks it', async () => {
   const show = movedShow()
   let { app, page, userDataDir } = await launchApp()
@@ -95,37 +111,37 @@ test('a moved show folder reports its missing media and one pick relinks it', as
   try {
     await openFromRecent(page, userDataDir, show.cuerunner)
 
-    // Both files are named by the workspace and neither is where it says.
-    const banner = page.locator('.missing-media-bar')
-    await expect(banner).toBeVisible()
-    await expect(banner).toHaveText(/2 audio files/)
-
-    await page.locator('.missing-media-bar-review').click()
-    const rows = page.locator('.missing-media-row')
-    await expect(rows).toHaveCount(2)
-    await expect(rows.filter({ hasText: 'Walk-in Music' })).toHaveCount(1)
-    await expect(rows.filter({ hasText: 'Sting' })).toHaveCount(1)
-    // The stored path is shown, not just the cue: it is what tells the operator which
-    // copy of the show this is.
-    await expect(rows.first().locator('.missing-media-path')).toContainText('media')
+    // Both files are named by the show and neither is where it says: the lamp counts them,
+    // and the check names each cue with the file it has lost.
+    await expect(checkLamp(page)).toHaveText(/^\d+ to check$/)
+    const check = await openCheck(page)
+    await expect(lost(check)).toHaveCount(2)
+    const walkIn = checkRow(check, '1 Walk-in Music has lost its file')
+    await expect(walkIn).toHaveAttribute('data-level', 'broken')
+    await expect(walkIn.locator('p')).toHaveText('walk-in.wav')
+    await expect(checkRow(check, '2 Sting has lost its file').locator('p')).toHaveText('sting.wav')
+    await check.getByRole('button', { name: 'Close' }).click()
+    // The stored path is on the cue's own file word, not just the name: it is what tells the
+    // operator which copy of the show this is.
+    await selectPress(press(page, 'Walk-in Music'))
+    await expect(word(sentence(page), 'walk-in.wav')).toHaveAttribute('title', path.join(show.root, 'old-machine', 'media', 'walk-in.wav'))
 
     // The file dialog belongs to the OS and cannot be driven; it is answered in the main
     // process, and everything after it — mapping the move, resolving the rest, updating
     // the session — runs for real.
-    await app.evaluate(async ({ dialog }, picked) => {
-      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [picked] })
-    }, show.media[0])
-    await page.locator('.missing-media-locate-all').click()
+    await answerOpenDialog(app, show.media[0])
+    await checkRow(await openCheck(page), '1 Walk-in Music has lost its file').getByRole('button', { name: 'Find it' }).click()
 
     // One pick accounted for both files.
-    await expect(page.locator('.missing-media-bar')).toHaveCount(0)
-    await expect(page.locator('.missing-media-dialog')).toHaveCount(0)
+    await expect(word(sentence(page), 'walk-in.wav')).toHaveAttribute('title', show.media[0])
+    const found = await openCheck(page)
+    await expect(checkRow(found, 'All 2 sound files found')).toHaveAttribute('data-level', 'ok')
+    await expect(lost(found)).toHaveCount(0)
+    await found.getByRole('button', { name: 'Close' }).click()
     // Relinking changed the show, so it is unsaved.
-    await expect(page.locator('.workspace-name')).toContainText('●')
+    await expect(unsavedDot(page)).toHaveCount(1)
 
-    await page.locator('.toolbar-brand').click()
-    await page.locator('.file-menu button[data-action="save"]').click()
-    await expect(page.locator('.workspace-name')).not.toContainText('●')
+    await saveShow(page)
 
     // The saved file carries both locations per file: relative for the media inside the
     // folder, and the absolute path it is at now.
@@ -145,8 +161,8 @@ test('a moved show folder reports its missing media and one pick relinks it', as
     await closeApp(app)
     ;({ app, page } = await launchApp({ userDataDir }))
     await openFromRecent(page, userDataDir, show.cuerunner)
-    await expect(page.locator('.cue-row')).toHaveCount(2)
-    await expect(page.locator('.missing-media-bar')).toHaveCount(0)
+    await expect(presses(page)).toHaveCount(2)
+    expect(await lostFiles(page)).toBe(0)
   } finally {
     await closeApp(app)
   }
@@ -190,12 +206,10 @@ test('a save keeps the stored route when the media is only at the old absolute',
     fs.writeFileSync(cuerunner, JSON.stringify(showWithRoutes(show), null, 2))
 
     await openFromRecent(page, userDataDir, cuerunner)
-    await expect(page.locator('.cue-row')).toHaveCount(2)
-    await expect(page.locator('.missing-media-bar')).toHaveCount(0)
+    await expect(presses(page)).toHaveCount(2)
+    expect(await lostFiles(page)).toBe(0)
 
-    await page.locator('.toolbar-brand').click()
-    await page.locator('.file-menu button[data-action="save"]').click()
-    await expect(page.locator('.workspace-name')).not.toContainText('●')
+    await saveShow(page)
 
     // The route the show already had, in both fields, with the absolute it resolved to
     // kept as the pair's other half. A save that wrote the path this machine happened to
@@ -213,8 +227,8 @@ test('a save keeps the stored route when the media is only at the old absolute',
     await closeApp(app)
     ;({ app, page } = await launchApp({ userDataDir }))
     await openFromRecent(page, userDataDir, cuerunner)
-    await expect(page.locator('.missing-media-bar')).toHaveCount(0)
-    await expect(page.locator('.cue-row')).toHaveCount(2)
+    await expect(presses(page)).toHaveCount(2)
+    expect(await lostFiles(page)).toBe(0)
   } finally {
     await closeApp(app)
   }
@@ -233,19 +247,22 @@ test('a pick that accounts for nothing else leaves the rest missing', async () =
     fs.copyFileSync(DEMO_AUDIO, lone)
 
     await openFromRecent(page, userDataDir, show.cuerunner)
-    await expect(page.locator('.missing-media-bar')).toHaveText(/2 audio files/)
+    const check = await openCheck(page)
+    await expect(lost(check)).toHaveCount(2)
 
-    await app.evaluate(async ({ dialog }, picked) => {
-      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [picked] })
-    }, lone)
-    await page.locator('.missing-media-bar-review').click()
-    await page.locator('.missing-media-row', { hasText: 'Walk-in Music' }).locator('.missing-media-locate').click()
+    await answerOpenDialog(app, lone)
+    await checkRow(check, '1 Walk-in Music has lost its file').getByRole('button', { name: 'Find it' }).click()
 
     // The picked file is found; the other keeps its last known location and stays
-    // visible rather than being written off.
-    await expect(page.locator('.missing-media-row')).toHaveCount(1)
-    await expect(page.locator('.missing-media-bar')).toHaveText(/One audio file/)
-    await expect(page.locator('.missing-media-row .missing-media-path')).toContainText('sting.wav')
+    // on the check rather than being written off.
+    await selectPress(press(page, 'Walk-in Music'))
+    await expect(word(sentence(page), 'walk-in.wav')).toHaveAttribute('title', lone)
+    const after = await openCheck(page)
+    await expect(lost(after)).toHaveCount(1)
+    await expect(checkRow(after, '2 Sting has lost its file').locator('p')).toHaveText('sting.wav')
+    await after.getByRole('button', { name: 'Close' }).click()
+    await selectPress(press(page, 'Sting'))
+    await expect(word(sentence(page), 'sting.wav')).toHaveAttribute('title', path.join(show.root, 'old-machine', 'media', 'sting.wav'))
   } finally {
     await closeApp(app)
   }
@@ -261,18 +278,19 @@ test('firing a cue whose file is gone says the file was not found, not that it i
 
   try {
     await openFromRecent(page, userDataDir, show.cuerunner)
-    await expect(page.locator('.missing-media-bar')).toBeVisible()
+    expect(await lostFiles(page)).toBe(2)
 
-    const row = page.locator('.cue-row', { hasText: 'Walk-in Music' })
-    await row.click()
-    await page.locator('.btn-go').click()
+    const row = press(page, 'Walk-in Music')
+    await selectPress(row)
+    await go(page)
 
     // The row's own word for the last run: GO has moved the selection on by the time it lands.
-    await expect(row.locator('.failed-pill')).toHaveAttribute('title', /file not found/)
-    await expect(row.locator('.failed-pill')).not.toHaveAttribute('title', /format/)
+    await expect(row).toHaveAttribute('data-failed', 'true')
+    await expect(row.locator('.rd-failed')).toContainText('file not found')
+    await expect(row.locator('.rd-failed')).not.toContainText('format')
 
-    await openLogPanel(page)
-    await expect(page.locator('.log-row[data-level="error"]', { hasText: 'file not found' }).first()).toBeVisible()
+    await openActivity(page)
+    await expect(logProblems(page).filter({ hasText: 'file not found' }).first()).toBeVisible()
   } finally {
     await closeApp(app)
   }

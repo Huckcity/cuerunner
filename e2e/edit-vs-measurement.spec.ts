@@ -10,7 +10,8 @@ import { test, expect, type ElectronApplication, type Page } from '@playwright/t
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { closeApp, launchApp, openFromRecent } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import { fileMenu, openFromRecent, press, selectPress, sentence, showName, typeWord, unsavedDot, word } from './window'
 
 const OVERTURE_SECONDS = 3
 
@@ -109,7 +110,7 @@ test.beforeAll(async () => {
   ;({ app, page } = await launchApp({ userDataDir }))
 
   await openFromRecent(page, userDataDir, showPath)
-  await expect(page.locator('.workspace-name')).toContainText('Measures')
+  await expect(showName(page)).toContainText('Measures')
 })
 
 test.afterAll(async () => {
@@ -127,22 +128,23 @@ function savedShow(): SavedShow {
   return JSON.parse(fs.readFileSync(showPath, 'utf-8')) as SavedShow
 }
 
-async function save(page: Page): Promise<void> {
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu button[data-action="save"]').click()
+/** Saves from the file menu. What the save wrote is read off the file, which is what it is judged by. */
+async function save(): Promise<void> {
+  await fileMenu(page, 'save')
+  await expect(unsavedDot(page)).toHaveCount(0)
 }
 
 test('a save records a typed duration and not the length the app measured', async () => {
   test.setTimeout(120_000)
 
-  // The measurement lands on its own: the row reads the file's own length with nobody
-  // having clicked the cue or typed anything.
-  await expect(page.locator('.cue-row', { hasText: 'Overture' }).locator('.col-dur')).toHaveText('3.0s')
+  // The measurement lands on its own: the row reads how long the cue lasts (its three-second
+  // file, played twice) with nobody having selected the cue or typed anything.
+  await expect(press(page, 'Overture').locator('.rd-thing-time')).toHaveText('6s')
 
-  await save(page)
+  await save()
 
-  // The bytes really did change — the file now carries the measured length — and the
-  // history says nothing happened, because nothing did. Wait on the file, not the UI: the
+  // The bytes really did change: the file now carries the measured length. And the
+  // history says nothing happened, because nothing did. Wait on the file, not the window: the
   // measured duration on disk is the save, so the history read after it is the file's.
   await expect
     .poll(() => savedShow().cues.find(cue => cue.id === 'a1')?.duration, {
@@ -152,12 +154,12 @@ test('a save records a typed duration and not the length the app measured', asyn
     .toBe(3000)
   expect(savedShow().history ?? []).toEqual([])
 
-  // A duration the operator types on a wait cue is an edit, and the file remembers it.
-  await page.locator('.cue-row', { hasText: 'Hold' }).click()
-  await page.locator('.inspector-tab', { hasText: 'Wait' }).click()
-  await page.locator('.field-row').filter({ hasText: 'Duration (s)' }).locator('input').fill('2.5')
+  // A length the operator types into a wait is an edit, and the file remembers it.
+  await selectPress(press(page, 'Hold'))
+  await typeWord(word(sentence(page), '1s'), 2.5)
+  await expect(sentence(page)).toHaveText('Wait 2.5s. Then wait for GO.')
 
-  await save(page)
+  await save()
 
   await expect
     .poll(() => savedShow().cues.find(cue => cue.id === 'w1')?.duration, {

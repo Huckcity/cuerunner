@@ -57,7 +57,7 @@ export async function loadScriptDocument(
   if (stats.size > MAX_SCRIPT_BYTES) {
     return {
       ok: false,
-      error: `${name} is ${size(stats.size)} — the script panel opens documents up to ${size(MAX_SCRIPT_BYTES)}`
+      error: `${name} is ${size(stats.size)} — the Script page opens documents up to ${size(MAX_SCRIPT_BYTES)}`
     }
   }
 
@@ -69,14 +69,14 @@ export async function loadScriptDocument(
   }
 
   if (looksBinary(contents)) {
-    return { ok: false, error: `${name} is not a text file — the script panel shows plain text` }
+    return { ok: false, error: `${name} is not a text file — the Script page shows plain text` }
   }
 
   const lines = scriptLines(contents.toString('utf-8'))
   if (lines.length > MAX_SCRIPT_LINES) {
     return {
       ok: false,
-      error: `${name} has ${lines.length.toLocaleString()} lines — the script panel opens up to ${MAX_SCRIPT_LINES.toLocaleString()}`
+      error: `${name} has ${lines.length.toLocaleString()} lines — the Script page opens up to ${MAX_SCRIPT_LINES.toLocaleString()}`
     }
   }
 

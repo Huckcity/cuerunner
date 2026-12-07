@@ -20,7 +20,6 @@ function harness(cues: Cue[], selected: string | null = null) {
   const deps = {
     getCues: () => cues,
     getSelected: () => selection,
-    getCollapsed: () => new Set<string>(),
     select: vi.fn((id: string | null) => { selection = id }),
     go: vi.fn(),
     stop: vi.fn(),
@@ -68,6 +67,7 @@ describe('runRemote, for a show of several lists', () => {
     runRemote({ kind: 'list', list: 'fx', verb: 'disarm' }, deps, SOURCE)
     runRemote({ kind: 'list', list: 'fx', verb: 'arm' }, deps, SOURCE)
     expect(deps.setListArmed.mock.calls).toEqual([['fx', false], ['fx', true]])
+    expect(lines(deps)).toEqual([`“Effects” left out tonight from ${SOURCE}`, `“Effects” put back in the show from ${SOURCE}`])
   })
 
   it('moves a list’s own playhead with next and previous, leaving the one on screen alone', () => {

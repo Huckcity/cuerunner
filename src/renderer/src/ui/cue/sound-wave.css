@@ -1,0 +1,134 @@
+/* A sound cue's waveform, worked on where it is drawn. See sound-wave.tsx. It sits in an
+   Instrument, so every colour here is the dark room's, in the light room too. */
+
+/* An open chip's choices hang below the drawing, so the instrument cannot cut them off. */
+.rd-instrument:has(> .rd-sw) { overflow: visible; }
+.rd-sw { position: relative; display: flex; flex-direction: column; -webkit-user-select: none; user-select: none; }
+
+/* ── The drawing ── */
+.rd-sw-stage { position: relative; height: 176px; border-radius: 11px 11px 0 0; overflow: hidden; outline: none; touch-action: none; }
+.rd-sw-stage:focus-visible { box-shadow: inset 0 0 0 2px var(--rd-blue); }
+.rd-sw-stage[data-gone='true'] { height: 56px; }
+.rd-sw-stage[data-gone='true'] .rd-sw-canvas { cursor: default; }
+.rd-sw-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: text; }
+.rd-sw-stage[data-holding='cursor'] .rd-sw-canvas { cursor: col-resize; }
+.rd-sw-blank { position: absolute; inset: 0; display: grid; place-items: center; padding: 0 16px; text-align: center; font-size: 13px; color: var(--rd-soft); pointer-events: none; }
+
+/* ── The two ends: a line the height of the drawing, with a tab to find it by ── */
+.rd-sw-edge { position: absolute; top: 0; bottom: 0; z-index: 2; width: 16px; cursor: ew-resize; outline: none; touch-action: none; }
+.rd-sw-edge[data-edge='start'] { margin-left: -4px; }
+.rd-sw-edge[data-edge='end'] { margin-left: -12px; }
+.rd-sw-edge::before { content: ''; position: absolute; top: 0; bottom: 0; width: 2px; background: var(--rd-soft); }
+.rd-sw-edge[data-edge='start']::before { left: 4px; }
+.rd-sw-edge[data-edge='end']::before { left: 10px; }
+.rd-sw-edge > i { position: absolute; top: 50%; width: 9px; height: 34px; margin-top: -17px; background: var(--rd-soft); }
+.rd-sw-edge > i::after { content: ''; position: absolute; top: 9px; bottom: 9px; left: 4px; width: 1px; background: var(--rd-page); opacity: 0.6; }
+.rd-sw-edge[data-edge='start'] > i { left: 6px; border-radius: 0 5px 5px 0; }
+.rd-sw-edge[data-edge='end'] > i { left: 1px; border-radius: 5px 0 0 5px; }
+.rd-sw-edge[data-edge='end'] > i::after { left: 4px; }
+.rd-sw-edge[data-moved='true']::before, .rd-sw-edge[data-moved='true'] > i,
+.rd-sw-edge:hover::before, .rd-sw-edge:hover > i,
+.rd-sw-edge[data-held='true']::before, .rd-sw-edge[data-held='true'] > i,
+.rd-sw-edge:focus-visible::before, .rd-sw-edge:focus-visible > i { background: var(--rd-ink); }
+.rd-sw-edge:focus-visible > i { box-shadow: 0 0 0 2px var(--rd-blue); }
+/* Where the end is, said beside it while it is held. */
+.rd-sw-edge-time { display: none; position: absolute; top: 50%; transform: translateY(-50%); padding: 2px 7px; border-radius: 6px; background: var(--rd-ink); color: var(--rd-page); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+.rd-sw-edge[data-held='true'] .rd-sw-edge-time, .rd-sw-edge:focus-visible .rd-sw-edge-time { display: block; }
+.rd-sw-edge[data-edge='start'] .rd-sw-edge-time { left: 21px; }
+.rd-sw-edge[data-edge='end'] .rd-sw-edge-time { right: 21px; }
+.rd-sw-edge[data-edge='start'][data-flip='true'] .rd-sw-edge-time { left: auto; right: 17px; }
+.rd-sw-edge[data-edge='end'][data-flip='true'] .rd-sw-edge-time { right: auto; left: 17px; }
+
+/* ── Slices ── */
+/* The layer is only a frame: what is in it takes its own place among the two ends, so a tint
+   lies under an end's line and a cut over it. */
+.rd-sw-slices { position: absolute; inset: 0; pointer-events: none; }
+.rd-sw-tint { position: absolute; top: 0; bottom: 0; z-index: 1; }
+.rd-sw-tint[data-kind='held'] { background: var(--rd-warn-wash); box-shadow: inset 0 2px 0 var(--rd-warn); }
+/* A slice that is passed over reads as taken out: its music dimmed and struck through. */
+.rd-sw-tint[data-kind='skipped'] {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--rd-faint) 60%, transparent) 6px 7.5px),
+    color-mix(in srgb, var(--rd-page) 72%, transparent);
+}
+.rd-sw-tint[data-playing='true'] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rd-ok) 55%, transparent); }
+.rd-sw-tint[data-playing='true'][data-kind='held'] { box-shadow: inset 0 2px 0 var(--rd-warn), inset 0 0 0 1px color-mix(in srgb, var(--rd-ok) 55%, transparent); }
+.rd-sw-tint[data-playing='true']:not([data-kind]) { background: color-mix(in srgb, var(--rd-ok) 8%, transparent); }
+
+/* A cut: a line down the drawing, held anywhere along it, with a grip at its top. */
+.rd-sw-cut { position: absolute; top: 0; bottom: 0; z-index: 3; width: 0; }
+.rd-sw-cut::before { content: ''; position: absolute; top: 0; bottom: 0; left: -0.5px; width: 1px; background: var(--rd-ink); opacity: 0.75; }
+.rd-sw-cut[data-selected='true']::before, .rd-sw-cut[data-held='true']::before { left: -1px; width: 2px; background: var(--rd-blue); opacity: 1; }
+.rd-sw-cut > i { position: absolute; top: 0; bottom: 0; left: -5px; width: 10px; pointer-events: auto; cursor: ew-resize; touch-action: none; }
+/* A cut outside the part that plays cuts nothing tonight; it is kept, and drawn as kept. */
+.rd-sw-cut[data-outside='true'], .rd-sw-grip[data-outside='true'] { opacity: 0.45; }
+.rd-sw-row { position: absolute; top: 0; left: 0; right: 0; z-index: 4; height: 30px; }
+.rd-sw-grip { position: absolute; top: 5px; width: 10px; height: 20px; margin-left: -5px; border-radius: 4px; background: var(--rd-ink); pointer-events: auto; cursor: ew-resize; touch-action: none; outline: none; z-index: 1; }
+.rd-sw-grip::after { content: ''; position: absolute; top: 5px; bottom: 5px; left: 4.5px; width: 1px; background: var(--rd-page); opacity: 0.55; }
+.rd-sw-grip[data-selected='true'], .rd-sw-grip[data-held='true'] { background: var(--rd-blue); }
+.rd-sw-grip:focus-visible { box-shadow: 0 0 0 2px var(--rd-page), 0 0 0 4px var(--rd-blue); }
+.rd-sw-at { position: absolute; top: 31px; padding: 2px 7px; border-radius: 6px; background: var(--rd-blue); color: var(--rd-page); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rd-sw-at[data-side='right'] { left: 7px; }
+.rd-sw-at[data-side='left'] { right: 7px; }
+/* The cross a chosen cut wears, for a hand with no Delete key under it. */
+.rd-sw-cut-x { position: absolute; top: 30px; left: -10px; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: var(--rd-blue); color: var(--rd-page); pointer-events: auto; box-shadow: 0 0 0 2px var(--rd-page); }
+.rd-sw-cut-x:hover { background: var(--rd-bad); }
+.rd-sw-cut-x .rd-ico { width: 10px; height: 10px; stroke-width: 2.4; }
+
+/* How a slice plays, worn at its top. */
+.rd-sw-chip { position: absolute; top: 5px; transform: translateX(-50%); display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 999px; overflow: hidden; white-space: nowrap; background: var(--rd-lift); color: var(--rd-ink); box-shadow: inset 0 0 0 1px var(--rd-rule); font-size: 12px; font-weight: 600; line-height: 1; pointer-events: auto; }
+.rd-sw-chip .rd-ico { width: 12px; height: 12px; }
+.rd-sw-chip:hover, .rd-sw-chip[data-open='true'] { box-shadow: inset 0 0 0 1.5px var(--rd-blue); }
+.rd-sw-chip[data-kind='held'] { background: color-mix(in srgb, var(--rd-warn) 22%, var(--rd-page)); color: var(--rd-warn); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rd-warn) 45%, transparent); }
+.rd-sw-chip[data-kind='skipped'] { color: var(--rd-soft); text-decoration: line-through; }
+.rd-sw-chip[data-playing='true'] { box-shadow: inset 0 0 0 1.5px var(--rd-ok); }
+/* Too narrow for a word: the chip is still there to press, and its slice says the rest by its tint. */
+.rd-sw-chip[data-bare='true'] { top: 11px; height: 8px; padding: 0; min-width: 6px; width: 100%; }
+.rd-sw-chip[data-bare='true']:not([data-kind]) { background: var(--rd-soft); box-shadow: none; }
+.rd-sw-chip[data-bare='true'][data-kind='held'] { background: var(--rd-warn); box-shadow: none; }
+.rd-sw-chip[data-bare='true'][data-kind='skipped'] { background: var(--rd-faint); box-shadow: none; }
+.rd-sw-pop { white-space: nowrap; }
+.rd-sw-pop .rd-pick button { display: flex; align-items: center; gap: 7px; }
+.rd-sw-pop .rd-pick .rd-ico { width: 14px; height: 14px; }
+.rd-sw-pop .rd-num-edit { padding: 2px 10px 4px; }
+
+/* The slice the music is going round in, said under its chip while it does. */
+/* It keeps to its own slice (turningPlace), over more lines where the slice is narrow. */
+.rd-sw-turning { position: absolute; z-index: 4; top: 31px; box-sizing: border-box; padding: 2px 8px; border-radius: 6px; overflow-wrap: break-word; line-height: 1.35; background: var(--rd-lift); color: var(--rd-ink); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rd-sw-turning[data-kind='held'] { background: color-mix(in srgb, var(--rd-warn) 22%, var(--rd-page)); color: var(--rd-warn); }
+
+/* A loop going round or a slice passed over: a bracket from where the music was to where it
+   went, gone in under a second, so the eye follows the playhead and does not lose it. */
+.rd-sw-jump { position: absolute; z-index: 4; bottom: 12px; height: 9px; border: 2px solid var(--rd-ink); border-top: 0; border-radius: 0 0 6px 6px; animation: rd-sw-jump 900ms ease-out forwards; }
+.rd-sw-jump::after { content: ''; position: absolute; top: -5px; border: 4px solid transparent; border-bottom-color: var(--rd-ink); }
+.rd-sw-jump[data-direction='back']::after { left: -6px; }
+.rd-sw-jump[data-direction='forward']::after { right: -6px; }
+@keyframes rd-sw-jump { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rd-sw-jump { animation-duration: 1ms; animation-delay: 899ms; } }
+
+/* ── The whole file, while the drawing looks closer ── */
+.rd-sw-strip { padding: 0 10px; border-top: 1px solid var(--rd-rule); cursor: pointer; touch-action: none; }
+.rd-sw-strip > div { position: relative; height: 18px; }
+.rd-sw-strip > div::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 2px; border-radius: 1px; background: var(--rd-rule); }
+.rd-sw-strip-part { position: absolute; top: 8px; height: 2px; border-radius: 1px; background: var(--rd-faint); }
+.rd-sw-strip-window { position: absolute; top: 3px; height: 12px; min-width: 10px; box-sizing: border-box; border-radius: 4px; border: 1.5px solid var(--rd-soft); background: color-mix(in srgb, var(--rd-blue) 22%, transparent); cursor: grab; }
+.rd-sw-strip:hover .rd-sw-strip-window, .rd-sw-strip[data-held='true'] .rd-sw-strip-window { border-color: var(--rd-ink); }
+.rd-sw-strip[data-held='true'], .rd-sw-strip[data-held='true'] .rd-sw-strip-window { cursor: grabbing; }
+
+/* ── Under the drawing ── */
+.rd-sw-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 5px 8px 5px 12px; border-top: 1px solid var(--rd-rule); font-size: 13px; color: var(--rd-soft); }
+.rd-sw-time { margin-right: auto; min-height: 26px; display: inline-flex; align-items: center; gap: 0.35em; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--rd-soft); white-space: nowrap; }
+.rd-sw-time b { font-weight: 600; color: var(--rd-ink); }
+.rd-sw-zoom { display: inline-flex; gap: 2px; }
+.rd-sw-zoom[hidden] { display: none; }
+.rd-sw-zoom-btn { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; color: var(--rd-soft); }
+.rd-sw-zoom-btn:hover:not(:disabled) { background: var(--rd-lift); color: var(--rd-ink); }
+.rd-sw-zoom-btn .rd-ico { width: 15px; height: 15px; }
+.rd-sw-acts { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-bottom: 3px; }
+.rd-sw-btn { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 7px; background: var(--rd-lift); color: var(--rd-ink); font-size: 13px; font-weight: 600; }
+.rd-sw-btn:hover { background: var(--rd-blue-wash); color: var(--rd-blue); }
+.rd-sw-btn[data-on='true'] { background: var(--rd-blue); color: var(--rd-page); }
+.rd-sw-btn .rd-ico { width: 12px; height: 12px; }
+.rd-sw-warn { color: var(--rd-warn); }
+.rd-sw-said { flex: 1 0 100%; margin: 0; padding-bottom: 4px; font-size: 12.5px; line-height: 1.4; color: var(--rd-soft); -webkit-user-select: text; user-select: text; }
+.rd-sw-said:empty { display: none; }

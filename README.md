@@ -25,9 +25,9 @@ exclusively over IPC. The renderer has no Node access; the audio engine is a nat
 process of its own, so a renderer crash does not stop the sound.
 
 The **cue stack**: its cue types, groups and timelines, the waveform editor, the run log,
-workspaces, undo — and the ears it needs: OSC and MIDI input, cue triggers, and the monitor
-that shows what arrived. **The show around it**: wireless and the mic plot, scenes and the
-desk, the script panel with its tablet view, redundant playback, and the showfile as a
+workspaces, undo — and the ears it needs: OSC and MIDI input, cue triggers, and the Activity
+page that shows what arrived. **The show around it**: wireless and the mic plot, scenes and the
+desk, the script with its tablet view, redundant playback, and the showfile as a
 versionable artifact: what each save changed, a comparison with another version, two people's
 copies merged, and the show and its media bundled into one `.cuerunnerx`. Every feature runs on
 every machine.
@@ -88,8 +88,9 @@ npm run dev
 Every build ships a demo show — `resources/demo/Demo Show.cuerunner` — with one of each cue type
 covered: a sequence group, a timeline group, audio with fades, MIDI, OSC, a network request, a
 script, and a stop cue. The show's console carries two scenes as well — Act One and Wedding, four
-strips each — so the Scenes view has a show in it the moment the demo is opened. Open it from
-**Cuerunner ▾ → Open Demo Workspace**, or from the button in an empty cue list. It opens as an
+strips each — so the Mics page has a show in it the moment the demo is opened. Open it from
+**File → Open the demo show** (the File menu is behind the mark at the top left), or from the
+button of the same name in an empty show. It opens as an
 unsaved example (so Save asks where to put your copy, and never writes over the bundled file) and
 its audio is copied into the app's user data folder on open, which is where its cues read it from.
 That file is the serialiser's own output rather than a hand-written example:
@@ -270,8 +271,8 @@ Key fields affecting playback:
 the cue's timeout, 5 s by default) before moving on. The request is made in the main
 process rather than in the window, so a target on the show network needs no CORS headers.
 
-Every cue type shows a **Last Run** section in its own inspector tab: when it last fired,
-how long it took, and the reason for any failure — the HTTP status and start of the
+Every cue type says how its last run went in a line under its details in the cue panel: when
+it last fired, how long it took, and the reason for any failure — the HTTP status and start of the
 response body for network cues (cut off at 4000 characters with a truncation marker), the
 message for a script that threw or timed out, or the port an audio, MIDI or OSC cue could
 not reach. A cue that could not do what it says is marked failed rather than passed over;
@@ -279,7 +280,7 @@ an OSC message that leaves the machine and is never received still counts as sen
 UDP reports nothing. Run results are runtime state — they are never written to the
 `.cuerunner` file.
 
-The **log panel** (LOG button in the transport bar) records every firing: when the cue
+The **Activity** page (the pulse at the foot of the rail) records every firing: when the cue
 started, what it did, the response status, and any failure. Script cues also send their
 `console.log()` / `console.error()` output there, and `shell()` output is logged whether or
 not the script prints it — this is the only place to read script output in a packaged
@@ -321,11 +322,12 @@ files you trust.
 ### Failure Handling
 
 - Saves go through a temporary file and a rename, and keep the previous version as
-  `<name>.cuerunner.bak`. A save that fails says so in a notice bar and the log; it never leaves
+  `<name>.cuerunner.bak`. A save that fails says so in a notice and the log; it never leaves
   a half-written file.
 - Unsaved work is snapshotted to the user-data folder every 30 s. The next launch offers it
-  back with Recover / Discard, and saving or discarding clears it.
-- A renderer crash reloads the window and explains itself in a banner; the interface's own
+  back in a notice — **Bring it back** or **Throw it away** — and saving or throwing it away
+  clears it.
+- A renderer crash reloads the window and explains itself in a notice; the interface's own
   errors, and the main process's, are logged and mirrored into the session log.
 - STOP and PANIC abandon work that is still in flight — a network request or script that
   settles afterwards cannot resume the show.
@@ -523,20 +525,25 @@ cuerunner/
 │   │   └── index.ts                 # IPC bridge (context isolation)
 │   └── renderer/
 │       └── src/
-│           ├── components/          # React components
+│           ├── ui/                  # The window: Shell.tsx, then a file or a few per page
+│           │   └── cue/             # The cue panel's parts, per cue type
 │           ├── engine/              # CueEngine, scheduler, triggers, the desk send
+│           ├── hooks/               # What App.tsx starts: the bridges, triggers, autosave
 │           ├── store/               # Zustand state management
-│           ├── types/               # TypeScript definitions (Cue, Workspace)
+│           ├── output/              # The page a video output window draws
 │           ├── utils/               # Helpers (cueDefaults, formatDuration)
 │           ├── App.tsx              # Root component
-│           └── index.css
+│           └── main.tsx             # Renderer entry
+├── src/shared/                      # Types and wire shapes both processes read (Cue, Workspace)
 ├── e2e/                             # Playwright E2E tests
 ├── src/test/                        # Vitest setup & mocks
 ├── resources/                       # App icons, installer assets, the demo workspace
-├── .github/workflows/               # CI/CD (typecheck, tests, build)
+├── .slipway/                        # CI pipelines (typecheck, tests)
+├── .github/workflows/               # CI for forks and macOS E2E, the release build
 ├── package.json
 ├── tsconfig.json
-├── vite.config.ts
+├── vitest.config.ts
+├── playwright.config.ts
 └── electron.vite.config.ts
 ```
 
@@ -639,7 +646,7 @@ held to the kinds their types write — `triggers`, `refire`, `scriptLine`, `tri
 not declare, `media` among them, is kept rather than refused. Loading repairs a damaged cue
 grouping and reports it as a note beside missing media, and it writes no file. There is no
 conversion either way: a show whose settings predate the scene-owned fader assignment refuses,
-and its channels, faders and placements are set up again in Show Settings and the Scenes grid.
+and its channels, faders and placements are set up again on the Mics page.
 
 The shape is held by tests — `src/main/workspace/migrate.test.ts` for the refusals and what a
 load still does, `src/main/workspace/funnel.test.ts` for one case per entry point,
@@ -656,7 +663,8 @@ and the sentences here, among the sites `scripts/showfile-prose.test.ts` reads.
 - **E2E Tests**: `npm run test:e2e` (Playwright, requires build)
   - Tests UI interactions, drag/drop, playback flow
   - Location: `e2e/`
-  - Use helpers from `e2e/helpers.ts`
+  - Use helpers from `e2e/window.ts` (the one place that knows what the window calls things)
+    and `e2e/helpers.ts` (launching the app, servers, OSC)
   - The suite opens real Electron windows. On Linux it runs on a private Xvfb display
     (`scripts/run-e2e.js`), so no window ever appears on your desktop and a run over ssh
     behaves the same as one at the keyboard. Electron auto-selects a Wayland session's
@@ -817,13 +825,13 @@ before that dispatch, including the check that keeps this file's limitations hon
 
 ## Problem reports
 
-*Cuerunner ▾ → Report a Problem…* composes a report (`src/main/report/report.ts`) and shows
+*File → Report a problem…* composes a report (`src/main/report/report.ts`) and shows
 all of it before anything leaves: versions, platform, the audio engine's state and last
 words, the crash dumps Chromium left
 beside the profile (named, not included), and the tail of the session log, with the home
-folder replaced by `~`. Copy and Save stay on the machine; Email puts the text on the
-clipboard and opens a `mailto:` to `orders@cuerunner.app` — a `mailto:` body cannot carry a
-report, so the operator pastes it. The app sends nothing on its own:
+folder replaced by `~`. **Copy** and **Save as a file** stay on the machine; **Email it** puts
+the text on the clipboard and opens a `mailto:` to `orders@cuerunner.app` — a `mailto:` body
+cannot carry a report, so the operator pastes it. The app sends nothing on its own:
 `crashReporter.start({ uploadToServer: false })` keeps Chromium's dumps local, and
 `scripts/report-address.test.ts` holds the app's address equal to the support page's.
 
@@ -839,16 +847,16 @@ Playback and platform limits:
   (`libasound2-dev`) installed before dependencies, and on every platform node-gyp needs
   Python 3 and a C++ toolchain to build it (on Windows a real Python — the Microsoft Store
   alias is not one). `npm ci` exits 0 without a word when that build fails, so a build
-  without it says so itself rather than swallowing a cue — a **MIDI unavailable** badge in
-  the status bar opens Settings → MIDI, which gives the reason, and a MIDI cue that fires
-  reports the failure in the run log. A packaging job is held to it:
+  without it says so itself rather than swallowing a cue — the Check lamp lists **This copy
+  of CueRunner has no MIDI** with the reason and a button to the MIDI set-up in Settings, and
+  a MIDI cue that fires reports the failure in the run log. A packaging job is held to it:
   `scripts/verify-packaged-midi.mjs` fails `build.yml` when the packaged app has no addon
 - Network cues are sent by the main process as an ordinary HTTP client, so a target server
   needs no CORS headers; a cue still holds until the response or its timeout (5 s by default)
 - Audio cues are written twice: relative to the show folder when the file sits inside it, and
   as the absolute path it had at the last save, so a show folder copied with its media keeps
-  its links. A file still not found is listed in a missing-media bar — locating one file puts
-  the rest of that folder back with it
+  its links. A file still not found is listed by the Check lamp with **Find it** — locating one file
+  puts the rest of that folder back with it
 - E2E tests open real windows: on Linux they run on a private Xvfb display, so they never
   take over the desktop and work over ssh. Windows and macOS runs use the session's display,
   and `npm run test:e2e:headed` runs the suite on your own display deliberately
@@ -866,28 +874,28 @@ Behaviour worth knowing before a show:
   "I changed this" from "you changed it". A cue's audio file is not merged — the two copies
   resolved their media on two different machines — so a disagreement about it is reported and
   the show being merged into keeps its own
-- A save gives no confirmation beyond the dirty dot clearing
-- Group rows derive their length from their children for timeline and sequence groups; playlist
-  and random groups show `–`
-- OSC and MIDI input run on any machine: the app listens, triggers fire, and the monitor
+- A save gives no confirmation beyond the dot beside the show's name clearing
+- A timeline or sequence group takes its length from its children; a playlist or random group
+  shows none
+- OSC and MIDI input run on any machine: the app listens, triggers fire, and the Activity page
   shows what arrived. The rest of the services — the desk link, the radios, the network
   devices and the second machine — start from what the show configures
 
 Desk and console integration:
 
 - A desk is reached over its own MIDI socket — an Allen & Heath SQ or Avantis on port 51325,
-  set up in Show Settings → Channels — as well as through Allen & Heath MIDI Control's virtual
+  set up in the desk's sheet on the Mics page — as well as through Allen & Heath MIDI Control's virtual
   ports. A cue that cannot reach the desk says so in the run log rather than doing nothing
-- **A desk is told in its own arrangement, and a scene owns the assignment.** Show Settings →
-  Channels names the desk — an SQ, an Avantis, or any desk that takes a note on and a note off
-  — and the Scenes grid says which channels ride which fader, scene by scene. A recall writes
+- **A desk is told in its own arrangement, and a scene owns the assignment.** The Mics page
+  names the desk — an SQ, an Avantis, or any desk that takes a note on and a note off
+  — and its grid says which channels ride which fader, scene by scene. A recall writes
   two facts in that order: the **membership** (the channels the scene places, the faders it
   takes them off, over the route the desk takes it on — an SQ's own control service on its
   51326, outbound, held open with a keepalive datagram to the desk's UDP 51324, whose frames
   were measured from the desk; an Avantis's NRPN `40` on the desk link), and then the **mic's
   mute**, whose number is the channel's own and never a fader's, because a DCA is a control
   group and closing one is not how a mic is silenced. Nothing outside the show's own channels
-  is named — the set Show Settings lists is the boundary — and a channel the scene leaves off
+  is named — the set the Mics page lists is the boundary — and a channel the scene leaves off
   every fader in that scene is closed. A mic that changes fader is never muted by the move: it
   keeps playing and takes the new fader's position. A profile with no assignment route — the
   note convention, OSC, and an SQ reached over a plain MIDI port, whose assignment needs the
@@ -908,12 +916,12 @@ Desk and console integration:
 - **A show run from the desk's own buttons, two ways.** A console reports a key press only
   when the key has been assigned to a console function, so the buttons a show runs from are
   spare **mute groups** — and, where a key that latches is not what a press means, **MIDI
-  notes** beside them: Show Settings → Channels names which groups the operator's GO and BACK
-  keys are and which notes two soft keys transmit. A group key toggles its group and the desk
+  notes** beside them: the desk's sheet on the Mics page names which groups the operator's GO
+  and BACK keys are and which notes two soft keys transmit. A group key toggles its group and the desk
   sends the mute, so the indicator latches; a key set to a note sends note on at `7F` while it
   is held and note off at `00` when it is let go, so a press that only means "next cue" leaves
   nothing lit. Either way one press is one step — GO to the next scene, BACK to the one before,
-  in the order the Scenes view shows them — a key held down is not a repeat, and nothing is
+  in the order the Mics page shows them — a key held down is not a repeat, and nothing is
   written back to the desk's own groups, because a latch is the desk's to own. A note that is
   also a cue's MIDI trigger does both — the cue fires and the show steps — since one message
   is two surfaces at once; that pairing is the operator's to make knowingly. The desk's
@@ -929,7 +937,7 @@ Desk and console integration:
   `integration/specs/desk-buttons.spec.ts` drives both routes against the peer
 - **Or any control that sends something.** A soft key assigned to a MIDI note, a footswitch, a
   scene recalled at the desk — whatever the desk transmits is a MIDI trigger on its own
-  connection, and `Learn` writes the trigger from what arrives. A lighting console's own show
+  connection, and a cue that is listening for its trigger writes it from what arrives. A lighting console's own show
   control command is an `msc` trigger, matched on every field it carries, and the codes are held
   to the vendors' worked examples; `integration/specs/msc.spec.ts` drives a Show Control cue into
   the desk peer's SQ cue list and a key at that peer into a cue here — the peers lane, with a

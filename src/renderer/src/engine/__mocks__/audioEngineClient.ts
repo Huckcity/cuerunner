@@ -175,5 +175,6 @@ export const audioEngine = {
     resident: false
   })),
   pickFile: vi.fn(async () => null),
+  pickFiles: vi.fn(async () => []),
   getProgress: vi.fn(() => null)
 } as unknown as AudioEngineClient

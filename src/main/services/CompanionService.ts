@@ -62,7 +62,7 @@ function frame(value: CompanionState): string {
  */
 export class CompanionService implements ShowService {
   readonly id = 'companion'
-  readonly label = 'Companion'
+  readonly label = 'Tablet view'
   /**
    * The companion only: the script the tablet serves is published by the renderer, so a
    * script edit has no business dropping the tablet's stream.

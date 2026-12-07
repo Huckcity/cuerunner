@@ -1,0 +1,35 @@
+/* The open press's clock: what is drawn over its bars, and the drops it takes. */
+.rd-tl-body { position: relative; }
+.rd-tl-over { position: absolute; left: 150px; right: 0; top: 0; bottom: 0; pointer-events: none; }
+
+/* Where the press has reached while it runs: a line across the ruler and every bar. */
+.rd-tl-now { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--rd-ok); }
+.rd-tl-now::before { content: ''; position: absolute; top: 0; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--rd-ok); }
+
+/* Where the next GO starts the group from: a press on the ruler sets it, a press on its time takes it away. */
+.rd-tl-ruler[data-from='true'] > div { cursor: pointer; }
+.rd .rd-tl-from { position: absolute; top: 0; height: 18px; transform: translateX(-50%); padding: 0 5px; border-radius: 4px; font-size: 11.5px; font-weight: 700; color: var(--rd-page); background: var(--rd-blue); font-variant-numeric: tabular-nums; z-index: 1; }
+.rd-tl-fromline { position: absolute; top: 18px; bottom: 0; width: 0; margin-left: -1px; border-left: 2px dashed var(--rd-blue); }
+
+/* A cue picked up from the clock lands in front of the one it is let go on. */
+.rd-tl-row { position: relative; }
+.rd-tl-row[data-drop='true']::before { content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 2px; border-radius: 1px; background: var(--rd-blue); }
+.rd-tl-name[draggable='true'] { cursor: grab; }
+
+/* A heading takes a drop in front of it, the way a press does. */
+.rd-section { position: relative; }
+.rd-section[data-drop='true']::before { content: ''; position: absolute; left: var(--rd-lane-w); right: 12px; top: -1px; height: 2px; background: var(--rd-blue); border-radius: 1px; }
+
+/* A group a press is let go inside: the whole row is the place it lands. */
+.rd-press[data-drop='into'] { background: var(--rd-blue-wash); box-shadow: inset 0 0 0 2px var(--rd-blue); }
+
+/* The one cue inside a group, on the group's row: pressed, it is the cue the panel is about. */
+.rd .rd-lone { display: block; width: 100%; padding: 0; text-align: left; border-radius: 6px; }
+.rd-lone[data-sel='true'] .rd-thing-words { color: var(--rd-blue); font-weight: 700; }
+.rd-press[data-sel='true'] .rd-lone:hover .rd-thing-words { color: var(--rd-blue); }
+.rd-lone[draggable='true'] { cursor: grab; }
+
+/* The group's paragraph in the cue panel: a cue is picked up by its name and let go in front of another. */
+.rd-para-item { position: relative; }
+.rd-para-item[data-drop='true']::before { content: ''; position: absolute; left: -8px; right: -8px; top: -1px; height: 2px; border-radius: 1px; background: var(--rd-blue); }
+.rd-para[data-drop='end'] { box-shadow: inset 0 -2px 0 var(--rd-blue); }

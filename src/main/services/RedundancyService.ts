@@ -88,7 +88,7 @@ interface PeerFacts {
  */
 export class RedundancyService implements ShowService {
   readonly id = 'redundancy'
-  readonly label = 'Redundant playback'
+  readonly label = 'Backup machine'
   /**
    * None: redundancy's role and partner are the machine's rather than the show's — the
    * service reads them from its own settings, handed in as options — so no configure of
@@ -164,7 +164,7 @@ export class RedundancyService implements ShowService {
         context.bus.alert(
           'warning',
           this.id,
-          'Redundant playback: no token set, so any machine on this network that finds the port can claim the pair'
+          'Backup machine: the pair has no code, so any machine on this network that finds the port can claim the show'
         )
       }
     }
@@ -212,7 +212,7 @@ export class RedundancyService implements ShowService {
     // shift. The operator is told instead — except when asking what has been heard, which
     // a stopped machine can answer truthfully.
     if (this.context === null && action !== 'publish' && action !== 'status') {
-      throw new Error('Redundant playback is not running on this machine')
+      throw new Error('Backup machine is not running on this computer')
     }
     switch (action) {
       case 'publish': {
@@ -243,7 +243,7 @@ export class RedundancyService implements ShowService {
         this.listening = false
         this.server = null
         context.setState('degraded', `port ${this.config.port}: ${describe(error)}`)
-        context.bus.alert('warning', this.id, `Redundant playback: port ${this.config.port}: ${describe(error)}`)
+        context.bus.alert('warning', this.id, `Backup machine: port ${this.config.port}: ${describe(error)}`)
       })
       server.on('listening', () => {
         this.listening = true
@@ -386,7 +386,7 @@ export class RedundancyService implements ShowService {
       return
     }
     if (message.token !== this.config.token) {
-      this.refuse(connection, 'the token does not match')
+      this.refuse(connection, 'the code does not match')
       return
     }
     if (message.id === this.config.id) {
@@ -449,7 +449,7 @@ export class RedundancyService implements ShowService {
     if (this.silent) {
       this.silent = false
       this.lastEvent = `${connection.hello.name} is answering again`
-      this.context?.bus.alert('info', this.id, `Redundant playback: ${connection.hello.name} is answering again`)
+      this.context?.bus.alert('info', this.id, `Backup machine: ${connection.hello.name} is answering again`)
     }
     this.updateDriving()
     this.publish()
@@ -502,7 +502,7 @@ export class RedundancyService implements ShowService {
       this.context?.bus.alert(
         'warning',
         this.id,
-        `Redundant playback: ${name} has not answered for ${(quietFor / 1000).toFixed(1)} s`
+        `Backup machine: ${name} has not answered for ${(quietFor / 1000).toFixed(1)} s`
       )
       if (shouldTakeOver({
         enabled: this.config.enabled,
@@ -532,7 +532,7 @@ export class RedundancyService implements ShowService {
       this.driving = true
       const quietFor = this.peer.everHeard ? now - this.peer.lastHeardAt : 0
       this.lastEvent = `took the show over at ${clockTime(now)} (${reason})`
-      this.context?.bus.alert('warning', this.id, `Redundant playback: this machine has the show — ${reason}`)
+      this.context?.bus.alert('warning', this.id, `Backup machine: this machine has the show — ${reason}`)
       this.pending = this.notice({
         kind: 'takeover',
         at: now,
@@ -554,7 +554,7 @@ export class RedundancyService implements ShowService {
     // is the more useful thing for this machine to be saying afterwards.
     this.updateDriving()
     this.lastEvent = `the show was handed back at ${clockTime(at)}`
-    this.context?.bus.alert('info', this.id, 'Redundant playback: the show was handed back')
+    this.context?.bus.alert('info', this.id, 'Backup machine: the show was handed back')
     // A machine that has given the show back is not the sound any more, and says why in
     // its own words rather than the partner's.
     if (!this.driving) {

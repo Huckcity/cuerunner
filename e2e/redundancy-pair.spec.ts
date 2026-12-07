@@ -11,7 +11,11 @@ import fs from 'node:fs'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import { closeApp, launchApp, openFromRecent } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import {
+  closeSheet, go, goToPage, logLine, openActivity, openFromRecent, openSetup, pressAt, runningPresses, selectPress,
+  transport
+} from './window'
 
 const TOKEN = 'pair-token'
 const TRACK_SECONDS = 30
@@ -47,6 +51,17 @@ async function freePort(): Promise<number> {
   const port = (server.address() as net.AddressInfo).port
   await new Promise<void>(resolve => server.close(() => resolve()))
   return port
+}
+
+/** What a machine's engine says about the cue: how far into it, or 0 when nothing plays it. */
+async function position(page: Page): Promise<number> {
+  const progress = await page.evaluate(async () => {
+    const bridge = (window as unknown as {
+      cuerunner: { audio: { progress: (id: string) => Promise<{ elapsedMs: number } | null> } }
+    }).cuerunner
+    return bridge.audio.progress('a1')
+  })
+  return Math.round(progress?.elapsedMs ?? 0)
 }
 
 let liveApp: ElectronApplication
@@ -103,46 +118,46 @@ test.afterAll(async () => {
 test('two apps pair, and the backup picks the show up when the live one dies', async () => {
   test.setTimeout(90_000)
 
-  // They find each other: the live machine's panel says the standby is in sync.
-  await live.locator('.toolbar-brand').click()
-  await live.locator('.file-menu [data-action="settings"]').click()
-  const liveDialog = live.getByRole('dialog', { name: 'Settings' })
-  await liveDialog.getByRole('button', { name: 'Backup machine', exact: true }).click()
-  await expect(liveDialog.locator('.redundancy-line[data-field="machine"]')).toContainText('running the show')
-  await expect(liveDialog.locator('.redundancy-line[data-field="partner"]')).toContainText('desk-backup')
-  await expect(liveDialog.locator('.redundancy-line[data-field="show"]')).toContainText('In sync')
-  await liveDialog.getByRole('button', { name: 'Close' }).click()
+  // They find each other: the live machine's own set-up says the standby has the same show.
+  const liveSetup = await openSetup(live, 'Backup machine')
+  const livePair = liveSetup.locator('.rd-st-pair p')
+  await expect(livePair.nth(0)).toHaveText('desk-live (this computer) is running the show.')
+  await expect(livePair.nth(1)).toContainText('desk-backup, the standby, is answering', { timeout: 15_000 })
+  await expect(livePair.nth(2)).toContainText('Both have the same show open.')
+  await closeSheet(liveSetup)
+  await goToPage(live, 'Order')
 
-  // Fire the cue from the live machine and let it run for a few seconds. The standby
-  // mirrors it as it goes: that mirror is what a takeover starts from.
-  await live.locator('.cue-row').first().click()
-  await live.getByRole('button', { name: /GO/ }).click()
-  await live.waitForTimeout(2000)
+  // Fire the cue from the live machine and let it run. The standby mirrors it as it goes:
+  // that mirror is what a takeover starts from.
+  await selectPress(pressAt(live, 0))
+  await go(live)
+  await expect.poll(() => position(live), { timeout: 15_000 }).toBeGreaterThan(1500)
 
-  await backup.locator('.toolbar-brand').click()
-  await backup.locator('.file-menu [data-action="settings"]').click()
-  const backupDialog = backup.getByRole('dialog', { name: 'Settings' })
-  await backupDialog.getByRole('button', { name: 'Backup machine', exact: true }).click()
-  await expect(backupDialog.locator('.redundancy-line[data-field="machine"]')).toContainText('standing by')
-  await expect(backupDialog.locator('.redundancy-line[data-field="partner"]'))
-    .toContainText('desk-live (live)', { timeout: 15_000 })
-  await expect(backupDialog.locator('.redundancy-line[data-field="partner"]')).toContainText('running 1 cue')
-  await backupDialog.getByRole('button', { name: 'Close' }).click()
-  await live.waitForTimeout(2000)
+  const backupSetup = await openSetup(backup, 'Backup machine')
+  const backupPair = backupSetup.locator('.rd-st-pair p')
+  await expect(backupPair.nth(0)).toHaveText('desk-backup (this computer) is standing by.')
+  await expect(backupPair.nth(1)).toHaveText('desk-live, the live one, is answering and running 1 cue.', { timeout: 15_000 })
+  await closeSheet(backupSetup)
+  // Nothing is playing here yet: the standby follows the show, it does not double it.
+  await expect(transport(backup)).toHaveAttribute('data-running', '0')
+  await expect.poll(() => position(live), { timeout: 15_000 }).toBeGreaterThan(4000)
 
-  // The live machine dies outright — process and socket together.
+  // The live machine dies outright: process and socket together.
   await closeApp(liveApp)
 
-  await backup.locator('.btn-log').click()
-  await expect(backup.locator('.log-panel')).toContainText('took the show over', { timeout: 20_000 })
-  await expect(backup.locator('.log-panel')).toContainText('1 cue picked up at its position')
-  await expect(backup.locator('.cue-row[data-running="true"]')).toHaveCount(1)
+  await openActivity(backup)
+  await expect(logLine(backup, 'took the show over')).not.toHaveCount(0, { timeout: 20_000 })
+  await expect(logLine(backup, '1 cue picked up at its position')).toHaveCount(1)
+  await expect(transport(backup)).toHaveAttribute('data-running', '1')
+  await goToPage(backup, 'Order')
+  await expect(runningPresses(backup)).toHaveCount(1)
 
-  const progress = await backup.evaluate(async () => {
-    const bridge = (window as unknown as {
-      cuerunner: { audio: { progress: (id: string) => Promise<{ elapsedMs: number } | null> } }
-    }).cuerunner
-    return bridge.audio.progress('a1')
-  })
-  expect(Math.round(progress?.elapsedMs ?? 0)).toBeGreaterThan(3000)
+  // Picked up, not started again: the survivor's engine is where the dead machine's had got to.
+  expect(await position(backup)).toBeGreaterThan(3000)
+
+  // And the survivor says which machine has the show, and that its partner is gone.
+  const after = await openSetup(backup, 'Backup machine')
+  await expect(after.locator('.rd-st-pair p').nth(0)).toHaveText('desk-backup (this computer) is running the show.')
+  await expect(after.locator('.rd-st-pair p').nth(1)).toContainText('desk-live, the live one, has gone quiet.')
+  await closeSheet(after)
 })

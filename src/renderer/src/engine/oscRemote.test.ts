@@ -1,7 +1,7 @@
 // What each remote command does to the show, against a recording of the runner's verbs:
 // which cue it finds, where the selection goes, and the line the log keeps.
 import { describe, it, expect, vi } from 'vitest'
-import { runRemote, visibleOrder, type RemoteDeps } from './oscRemote'
+import { runRemote, type RemoteDeps } from './oscRemote'
 import { createCue } from '../utils/cueDefaults'
 import type { AudioCue, Cue } from '../../../shared/cue'
 
@@ -9,12 +9,11 @@ function cueOf(type: Cue['type'], number: string, patch: Partial<Cue> = {}): Cue
   return { ...createCue(type, number), id: `id-${number}`, name: `Cue ${number}`, ...patch } as Cue
 }
 
-function harness(cues: Cue[], selected: string | null = null, collapsed: string[] = []) {
+function harness(cues: Cue[], selected: string | null = null) {
   let selection = selected
   const deps = {
     getCues: () => cues,
     getSelected: () => selection,
-    getCollapsed: () => new Set(collapsed),
     select: vi.fn((id: string | null) => { selection = id }),
     go: vi.fn(),
     stop: vi.fn(),
@@ -169,16 +168,5 @@ describe('runRemote — pause', () => {
 
     runRemote({ kind: 'cue-toggle-pause', cue: { by: 'number', number: '4' } }, deps, SOURCE)
     expect(deps.togglePauseCue).toHaveBeenCalledWith('id-4')
-  })
-})
-
-describe('visibleOrder', () => {
-  it('drops what a folded group hides, a group inside it included', () => {
-    const group = cueOf('group', '1')
-    const inner = cueOf('group', '1.1', { parentId: 'id-1' })
-    const deep = cueOf('wait', '1.1.1', { parentId: 'id-1.1' })
-    const after = cueOf('wait', '2')
-    expect(visibleOrder([group, inner, deep, after], new Set(['id-1'])).map(c => c.number)).toEqual(['1', '2'])
-    expect(visibleOrder([group, inner, deep, after], new Set()).map(c => c.number)).toEqual(['1', '1.1', '1.1.1', '2'])
   })
 })

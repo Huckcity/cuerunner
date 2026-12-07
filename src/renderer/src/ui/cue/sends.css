@@ -1,0 +1,65 @@
+/* Cues that send to other gear (sends*.tsx). */
+
+/* A word that still has to be chosen. */
+
+/* The press that sends the cue's message now, under its sentence. */
+.rd-sends-now { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: -4px; }
+.rd-sends-now .rd-ico { width: 14px; height: 14px; }
+.rd-sends-now > span { font-size: 13.5px; font-weight: 600; color: var(--rd-bad); overflow-wrap: anywhere; }
+.rd-sends-now > span[data-ok='true'] { color: var(--rd-ok); }
+
+/* In a line: the cross that takes it out, a warning, and a thing to do. */
+.rd .rd-sends-act { color: var(--rd-blue); font-weight: 700; }
+.rd .rd-sends-act:hover:not(:disabled) { text-decoration: underline; }
+
+/* A list to choose from that also takes typing: ports, places. */
+.rd-sends-list { min-width: 220px; }
+.rd-sends-list button small { display: block; font-size: 12px; font-weight: 500; color: var(--rd-faint); white-space: normal; }
+.rd-sends-list button .rd-ico { width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; color: var(--rd-warn); }
+.rd-sends-list input { margin: 5px 2px 2px; font: 600 14px var(--rd-ui); color: var(--rd-ink); background: var(--rd-page); border: 1px solid var(--rd-rule); border-radius: 7px; padding: 6px 9px; }
+.rd-sends-list input::placeholder, .rd-sends-clock input::placeholder { color: var(--rd-faint); font-weight: 500; }
+.rd .rd-pick .rd-sends-out { margin-top: 4px; border-top: 1px solid var(--rd-rule); border-radius: 0 0 7px 7px; color: var(--rd-soft); }
+.rd .rd-pick .rd-sends-out:hover { color: var(--rd-bad); }
+
+/* Sixteen channels. */
+.rd-sends-chan { display: flex; flex-direction: column; gap: 6px; }
+.rd-sends-grid { display: grid; grid-template-columns: repeat(8, 30px); gap: 3px; padding: 2px 4px; }
+.rd .rd-sends-grid button { height: 30px; border-radius: 7px; font-weight: 600; font-variant-numeric: tabular-nums; background: var(--rd-wash); }
+.rd .rd-sends-grid button:hover { box-shadow: inset 0 0 0 1.5px var(--rd-blue); }
+.rd .rd-sends-grid button[data-on='true'] { background: var(--rd-blue); color: var(--rd-page); }
+.rd .rd-sends-grid button[data-mark='false'] { color: var(--rd-faint); background: none; }
+.rd .rd-sends-grid button[data-mark='true'] { box-shadow: inset 0 -3px 0 var(--rd-blue); }
+
+/* A value of an OSC message: its kind, then the value. */
+.rd-sends-arg { display: flex; flex-direction: column; gap: 6px; }
+.rd-sends-seg { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--rd-wash); }
+.rd .rd-sends-seg button { flex: 1; padding: 4px 10px; border-radius: 7px; font-weight: 600; color: var(--rd-soft); }
+.rd .rd-sends-seg button[data-on='true'] { background: var(--rd-lift); color: var(--rd-ink); box-shadow: 0 1px 2px rgba(20, 26, 43, 0.18); }
+.rd-sends-arg .rd-num-edit input { width: 100%; }
+
+/* A clock time being typed, and why it is not one. */
+.rd-num-edit.rd-sends-tc { flex-direction: column; align-items: stretch; gap: 4px; }
+.rd-num-edit.rd-sends-tc input { width: 170px; font-family: var(--rd-clockface); font-variant-numeric: tabular-nums; }
+.rd-sends-tc input[aria-invalid='true'], .rd-sends-clock input[aria-invalid='true'] { border-color: var(--rd-warn); }
+.rd-sends-tc em { padding: 0 2px; font-size: 12.5px; font-weight: 500; color: var(--rd-warn); }
+
+/* A file's tracks. */
+.rd-sends-tracks { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; padding: 4px 6px; font-size: 13px; color: var(--rd-soft); }
+.rd-sends-tracks span { display: block; }
+.rd-sends-tracks b { display: block; font-size: 14px; color: var(--rd-ink); }
+
+/* The running clock, set into the desk. */
+.rd-sends-clock { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 16px; }
+.rd-sends-clock b { flex: 1; font: 600 27px/1 var(--rd-clockface); font-variant-numeric: tabular-nums; color: var(--rd-ok); white-space: nowrap; }
+.rd-sends-clock[data-held='true'] b { color: var(--rd-standby); }
+.rd-sends-clock > span { display: flex; gap: 6px; width: 100%; }
+.rd-sends-clock input { flex: 1; min-width: 0; font: 600 14px var(--rd-clockface); color: var(--rd-ink); background: var(--rd-wash); border: 1px solid var(--rd-rule); border-radius: 8px; padding: 5px 9px; }
+
+/* How the last run went. */
+.rd-sends-ran { display: flex; align-items: baseline; gap: 9px; margin: 0; padding: 0 2px; font-size: 13.5px; color: var(--rd-soft); }
+.rd-sends-ran .rd-lampdot { flex: none; transform: translateY(-1px); }
+.rd-sends-ran[data-failed='true'] { color: var(--rd-bad); font-weight: 600; }
+.rd-sends-ran span { overflow-wrap: anywhere; }
+
+.rd .rd-sends-name { color: var(--rd-soft); font-size: 13px; font-weight: 500; }
+.rd .rd-sends-name:hover { color: var(--rd-blue); }

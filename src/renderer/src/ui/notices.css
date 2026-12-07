@@ -1,0 +1,98 @@
+/* Everything the app says unasked. See Notices.tsx. */
+
+.rd-light { --rd-nt-scrim: rgba(20, 26, 43, 0.36); --rd-nt-lip: 0 2px 8px rgba(20, 26, 43, 0.12); }
+.rd-dark { --rd-nt-scrim: rgba(0, 0, 0, 0.62); --rd-nt-lip: 0 2px 10px rgba(0, 0, 0, 0.5); }
+
+/* The one place: bottom left of the room, above the transport and beside the rail. Under an
+   open menu, over the page. */
+.rd-nt { position: absolute; z-index: 35; left: 78px; bottom: 74px; width: min(430px, calc(100vw - 110px)); display: flex; pointer-events: none; }
+.rd-nt > * { pointer-events: auto; }
+.rd[data-mode='rehearse'] .rd-nt, .rd[data-mode='show'] .rd-nt { left: 18px; bottom: 128px; }
+/* A decision dims the room behind it. The transport stays lit: Stop is never out of reach. */
+.rd-nt[data-rank='decide'] { z-index: 56; width: min(580px, calc(100vw - 110px)); }
+.rd-nt-veil { position: absolute; inset: 0 0 60px 0; z-index: 55; background: var(--rd-nt-scrim); }
+.rd[data-mode='rehearse'] .rd-nt-veil, .rd[data-mode='show'] .rd-nt-veil { bottom: 112px; }
+
+.rd-nt-card {
+  flex: 1; min-width: 0; display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; column-gap: 12px; row-gap: 11px; align-items: start;
+  padding: 14px 10px 12px 16px; background: var(--rd-lift); border: 1px solid var(--rd-rule); border-radius: 14px; box-shadow: var(--rd-shadow);
+}
+.rd-dark .rd-nt-card { border-color: color-mix(in srgb, var(--rd-faint) 45%, var(--rd-rule)); }
+.rd-nt-dot { flex: none; display: block; width: 9px; height: 9px; border-radius: 50%; margin-top: 6px; background: var(--rd-blue); }
+[data-rank='failed'] > .rd-nt-dot { background: var(--rd-bad); }
+[data-rank='decide'] > .rd-nt-dot { background: var(--rd-standby); }
+.rd-nt-words { min-width: 0; max-height: 38vh; overflow-y: auto; }
+.rd-nt-say { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.rd-nt-more { margin: 3px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--rd-soft); overflow-wrap: anywhere; }
+.rd-nt-more b { font-weight: 700; color: var(--rd-ink); }
+.rd .rd-nt-fold { width: 26px; height: 26px; margin: -5px 0 0; }
+
+.rd-nt-bar { grid-column: 2 / -1; height: 5px; border-radius: 3px; background: var(--rd-wash); overflow: hidden; margin-right: 6px; }
+.rd-nt-bar i { display: block; height: 100%; background: var(--rd-blue); transition: width 0.2s ease; }
+
+.rd-nt-foot { grid-column: 2 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-right: 6px; }
+.rd .rd-nt-foot .rd-link { font-size: 13.5px; }
+.rd .rd-nt-foot .rd-btn + .rd-link { margin-left: 4px; }
+.rd .rd-nt-next { margin-left: auto; display: inline-flex; align-items: center; gap: 1px; font-size: 13px; font-weight: 600; color: var(--rd-faint); }
+.rd .rd-nt-next .rd-ico { width: 13px; height: 13px; }
+.rd button.rd-nt-next:hover { color: var(--rd-ink); }
+
+/* A decision: each answer on a row of its own, with what it does written beside it. */
+.rd-nt-card[data-rank='decide'] { padding: 18px 16px 16px 20px; row-gap: 14px; box-shadow: var(--rd-shadow), inset 4px 0 0 var(--rd-standby); }
+.rd-nt-card[data-rank='decide'] .rd-nt-say { font-size: 18px; letter-spacing: -0.01em; }
+.rd-nt-card[data-rank='decide'] .rd-nt-more { font-size: 14.5px; margin-top: 4px; }
+.rd-nt-card[data-rank='decide'] > .rd-nt-dot { margin-top: 8px; }
+.rd-nt-choices { grid-column: 2 / -1; display: flex; flex-direction: column; gap: 8px; }
+.rd-nt-choice { display: grid; grid-template-columns: 136px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 36px; }
+.rd-nt-choice .rd-btn { height: 34px; justify-content: center; }
+.rd-nt-choice span { font-size: 13.5px; line-height: 1.4; color: var(--rd-soft); }
+/* The second press of an answer that cannot be undone: asked beside the button that does it. */
+.rd-nt-choice[data-sure='true'] span { text-align: right; font-weight: 600; color: var(--rd-ink); }
+
+/* A note put down. */
+.rd .rd-nt-pill { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 13px 0 11px; border: 1px solid var(--rd-rule); border-radius: 999px; background: var(--rd-lift); box-shadow: var(--rd-nt-lip); font-size: 13px; font-weight: 600; color: var(--rd-soft); }
+.rd .rd-nt-pill:hover { color: var(--rd-ink); border-color: var(--rd-faint); }
+.rd-nt-pill .rd-nt-dot { margin-top: 0; width: 8px; height: 8px; }
+
+/* Release notes, in a sheet. */
+.rd-nt-rel { display: flex; flex-direction: column; gap: 22px; }
+.rd-nt-rel h3 { margin: 0 0 8px; display: flex; align-items: baseline; gap: 10px; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
+.rd-nt-rel h3 span { font-size: 13px; font-weight: 500; color: var(--rd-faint); letter-spacing: 0; }
+.rd-nt-rel h4 { margin: 12px 0 4px; font-size: 12.5px; font-weight: 700; color: var(--rd-soft); }
+.rd-nt-rel ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rd-rule); }
+.rd-nt-rel li { padding: 7px 2px; border-bottom: 1px solid var(--rd-rule); font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.rd-nt-rel li b { font-weight: 700; color: var(--rd-soft); }
+.rd-nt-rel-raw { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--rd-wash); font-family: var(--rd-ui); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Review sheet for suggested track renames (NoticesImportRename.tsx). */
+.rd-rn-list { display: flex; flex-direction: column; border-top: 1px solid var(--rd-rule); }
+.rd-rn-row { display: flex; flex-direction: column; gap: 5px; padding: 10px 2px; border-bottom: 1px solid var(--rd-rule); }
+.rd-rn-from { font-size: 12.5px; color: var(--rd-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-rn-edit { display: flex; align-items: center; gap: 10px; }
+.rd-rn-in {
+  flex: 1; min-width: 0; height: 34px; padding: 0 10px;
+  border: 1px solid var(--rd-rule); border-radius: 8px;
+  background: var(--rd-page); color: var(--rd-ink); font-family: var(--rd-ui); font-size: 14px; font-weight: 600;
+}
+.rd-rn-in:focus { outline: none; border-color: var(--rd-blue); }
+.rd-rn-row[data-kept='true'] .rd-rn-in { color: var(--rd-soft); font-weight: 500; }
+.rd .rd-rn-act { flex: none; font-size: 13px; }
+.rd-rn-foot { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+
+/* What the sound engine says, on the transport. It gives way before any key does, so GO
+   stays in the middle however much it has to say. */
+.rd-nt-play { position: relative; display: flex; min-width: 0; flex: 0 100 auto; }
+.rd .rd-nt-play-key { display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: 290px; height: 38px; padding: 0 12px 0 10px; border-radius: 10px; background: var(--rd-warn-wash); color: var(--rd-warn); font-size: 13.5px; font-weight: 600; }
+.rd .rd-nt-play-key:hover, .rd .rd-nt-play-key[aria-expanded='true'] { box-shadow: inset 0 0 0 1.5px var(--rd-warn); }
+.rd-nt-play-key .rd-ico { flex: none; }
+.rd-nt-play-key span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-nt-play-key b { flex: none; font-size: 12.5px; font-weight: 700; }
+.rd-desk[data-big='true'] .rd-nt-play-key { height: 54px; border-radius: 12px; padding: 0 16px 0 14px; font-size: 15px; max-width: 340px; }
+.rd-nt-play-pop { position: absolute; z-index: 45; left: 0; bottom: calc(100% + 12px); width: min(420px, 80vw); padding: 13px 15px 11px; background: var(--rd-lift); border: 1px solid var(--rd-rule); border-radius: 12px; box-shadow: var(--rd-shadow); }
+.rd-dark .rd-nt-play-pop { border-color: color-mix(in srgb, var(--rd-faint) 45%, var(--rd-rule)); }
+.rd-nt-play-pop ul { margin: 0 0 9px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; }
+.rd-nt-play-pop li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 9px; font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.rd-nt-play-pop li .rd-ico { color: var(--rd-warn); margin-top: 2px; }
+.rd .rd-nt-play-pop .rd-link { font-size: 13.5px; margin-left: 25px; }
+
+@media (prefers-reduced-motion: reduce) { .rd-nt-bar i { transition: none; } }

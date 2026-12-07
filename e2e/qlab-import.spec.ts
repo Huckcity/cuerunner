@@ -1,5 +1,6 @@
-// A QLab show, brought across from the File menu: from its workspace file, and from a QLab
-// that is running.
+// A QLab show, brought across from the file menu: from its workspace file, and from a QLab
+// that is running. Where it comes from is asked in one sheet, and what came across and what
+// did not is said in the next, which carries the show's name.
 //
 // The file is built by the import's own test helper — a real NSKeyedArchiver archive in a
 // real binary plist, holding one of nearly every QLab cue type — and written beside the
@@ -7,11 +8,15 @@
 // the main process; the reading, the conversion, the report and the show the window then
 // holds are all the app's own. The running QLab is a fake that speaks QLab's documented
 // OSC over TCP on a port of its own.
-import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
+import { test, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { closeApp, launchApp } from './helpers'
+import {
+  answerOpenDialog, answerSaveDialog, closeSheet, cuePanel, fileMenu, goToList, listNames, notice, press, pressNames, pressNumbers,
+  selectPress, sentence, sheet, showName, typeWord, unsavedDot, wall, wallButtons
+} from './window'
 import { alias, pressNightWorkspace, qlabCue, qlabWorkspace } from '../src/main/import/archiveFixture'
 import { startFakeQLab, type FakeQLab } from '../src/main/import/fakeQLab'
 
@@ -40,16 +45,14 @@ async function start(): Promise<Page> {
 }
 
 /** The next OS open dialog answers with this path. */
-async function nextPick(target: string): Promise<void> {
-  await app!.evaluate(async ({ dialog }, picked) => {
-    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [picked] })
-  }, target)
-}
+const nextPick = (target: string): Promise<void> => answerOpenDialog(app!, target)
 
-async function openImport(page: Page): Promise<void> {
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu button[data-action="import-qlab"]').click()
-  await expect(page.getByRole('dialog', { name: 'Import QLab Workspace' })).toBeVisible()
+/** "Bring in a QLab show…": the sheet that asks where it comes from. */
+async function openImport(page: Page): Promise<Locator> {
+  await fileMenu(page, 'import-qlab')
+  const chooser = sheet(page, 'Bring in a QLab show')
+  await expect(chooser).toBeVisible()
+  return chooser
 }
 
 test.beforeEach(() => {
@@ -74,32 +77,40 @@ test('a QLab workspace file becomes a new show, with a report on every cue and t
   fs.writeFileSync(workspaceFile, pressNightWorkspace())
 
   const page = await start()
-  await openImport(page)
+  const chooser = await openImport(page)
   await nextPick(workspaceFile)
-  await page.locator('[data-action="qlab-file"]').click()
+  await chooser.locator('[data-action="qlab-file"]').click()
 
-  const report = page.getByRole('dialog', { name: 'QLab import report' })
+  // The account of the import carries the show's own name.
+  const report = sheet(page, 'Press Night')
   await expect(report).toBeVisible()
-  expect(await page.locator('.app-notice').allTextContents(), 'the app reported an error').toEqual([])
-  await expect(report.getByTestId('qlab-summary')).toContainText(
-    'Press Night: 30 cues in 2 cue lists came across from Press Night.qlab5; 6 are placeholders.'
+  expect(await notice(page).allTextContents(), 'the app reported an error').toEqual([])
+  await expect(report.getByTestId('qlab-summary')).toHaveText(
+    '30 cues came across from Press Night.qlab5, in 2 cue lists. 6 have no match here and are standing in, switched off.'
+    + ' It is a new show with no file yet. Save it to keep it.'
   )
 
   // Every QLab type, and what it became.
-  const row = (type: string, became: string) => report.locator(`tr[data-qlab-type="${type}"][data-became="${became}"] .qlab-count`)
-  await expect(row('Audio', 'audio')).toHaveText('6')
-  await expect(row('Fade', 'fade')).toHaveText('1')
-  await expect(row('Group', 'group')).toHaveText('5')
-  await expect(row('MIDI', 'msc')).toHaveText('1')
-  await expect(row('Network', 'osc')).toHaveText('2')
-  await expect(row('Video', 'placeholder')).toHaveText('1')
-  // QLab's Start cue is a Control cue here, not a placeholder.
-  await expect(row('Start', 'control')).toHaveText('1')
+  const row = (type: string, became: string) => report.locator(`li[data-qlab-type="${type}"][data-became="${became}"]`)
+  await expect(row('Audio', 'audio').locator('b')).toHaveText('6')
+  await expect(row('Audio', 'audio')).toContainText('Sound')
+  await expect(row('Fade', 'fade').locator('b')).toHaveText('1')
+  await expect(row('Group', 'group').locator('b')).toHaveText('5')
+  await expect(row('MIDI', 'msc').locator('b')).toHaveText('1')
+  await expect(row('Network', 'osc').locator('b')).toHaveText('2')
+  await expect(row('Video', 'placeholder').locator('b')).toHaveText('1')
+  await expect(row('Video', 'placeholder')).toContainText('stand-in, switched off')
+  // QLab's Start cue is a Control cue here, not a stand-in.
+  await expect(row('Start', 'control').locator('b')).toHaveText('1')
   await expect(report.locator('[data-notes="placeholder"] li')).toHaveCount(6)
-  await expect(report.locator('[data-notes="retimed"]')).toContainText('Fade walk-in')
+  // What only had its times written another way is counted, and named when asked.
+  const retimed = report.locator('[data-notes="retimed"]')
+  await expect(retimed).not.toContainText('Fade walk-in')
+  await retimed.getByRole('button', { name: /^Which ones?$/ }).click()
+  await expect(retimed).toContainText('Fade walk-in')
 
   // Two files are not where QLab said: one never existed here, one is on a stick.
-  await expect(report.getByTestId('qlab-media-missing')).toContainText('2 files are not where QLab said')
+  await expect(report.getByTestId('qlab-media-missing')).toHaveText('2 files are not where QLab said.')
   const stick = path.join(root, 'stick')
   fs.mkdirSync(path.join(stick, 'audio'), { recursive: true })
   writeWav(path.join(stick, 'audio', 'door.wav'))
@@ -108,25 +119,39 @@ test('a QLab workspace file becomes a new show, with a report on every cue and t
   await report.locator('[data-action="qlab-find-media"]').click()
   await expect(report.getByTestId('qlab-media-ok')).toBeVisible()
   await expect(report).toContainText('Found 2 files in that folder.')
-  await report.locator('[data-action="qlab-done"]').click()
-  await expect(report).toHaveCount(0)
+  await closeSheet(report)
 
   // The show the window now holds, unsaved: nothing has been written beside the QLab
-  // workspace. The list is virtualised, so what it holds is read from the file Save As
-  // writes rather than from the rows on screen.
-  await expect(page.locator('.cue-row').filter({ hasText: 'Walk-in' }).first()).toBeVisible()
-  // Each QLab list is a tab: the main sequence in front, the cart beside it.
-  await expect(page.locator('.cue-list-tab .cue-list-tab-name')).toHaveText(['Main Cue List', 'Sound FX'])
-  await expect(page.locator('.cue-list-tab').nth(1)).toHaveAttribute('data-cart', 'true')
+  // workspace. What it holds is read from the file Save as writes as well as from the rows
+  // on screen.
+  await expect(press(page, 'Walk-in')).toBeVisible()
+  // Each QLab list is a list here: the main sequence in front, the cart beside it as a wall
+  // of buttons.
+  expect(await listNames(page)).toEqual(['Main Cue List', 'Sound FX'])
+  await goToList(page, 'Sound FX')
+  await expect(wall(page)).toBeVisible()
+  await expect(wallButtons(page)).toHaveCount(1)
+  await goToList(page, 'Main Cue List')
+  await expect(wall(page)).toHaveCount(0)
+  await expect(showName(page)).toHaveText('Press Night')
+  await expect(unsavedDot(page)).toBeVisible()
   await expect(page).toHaveTitle(/Press Night ● — Cuerunner/)
   expect(fs.readdirSync(show).sort()).toEqual(['Press Night.qlab5', 'audio'])
 
+  // The account can be read again for as long as this is the show that is open.
+  const again = await openImport(page)
+  await expect(again).toContainText('The show that is open came from Press Night.qlab5.')
+  await again.getByRole('button', { name: 'See what came across', exact: true }).click()
+  await expect(report.getByTestId('qlab-summary')).toContainText('30 cues came across from Press Night.qlab5')
+  // And a stand-in it names is a way to that cue, which is in the list switched off.
+  await report.locator('[data-notes="placeholder"] li').first().getByRole('button').click()
+  await expect(report).toHaveCount(0)
+  await expect(cuePanel(page)).toHaveAttribute('data-type', 'wait')
+  await expect(cuePanel(page).getByRole('button', { name: 'Put this cue back in the show', exact: true })).toBeVisible()
+
   const saved = path.join(root, 'Press Night.cuerunner')
-  await app!.evaluate(async ({ dialog }, filePath) => {
-    dialog.showSaveDialog = async () => ({ canceled: false, filePath })
-  }, saved)
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu button[data-action="save-as"]').click()
+  await answerSaveDialog(app!, saved)
+  await fileMenu(page, 'save-as')
   await expect.poll(() => fs.existsSync(saved), { message: 'the saved show' }).toBe(true)
   await expect(page).toHaveTitle(/^Press Night — Cuerunner/)
 
@@ -159,7 +184,7 @@ test('a QLab workspace file becomes a new show, with a report on every cue and t
   expect(cue('FX1').filePath).toBe(path.join('stick', 'audio', 'door.wav'))
 })
 
-test('Find in Folder finds audio a cloud drive renamed, and names the files when two could be one cue', async () => {
+test('Look in a folder finds audio a cloud drive renamed, and names the files when two could be one cue', async () => {
   test.setTimeout(90_000)
   // The show's files came back from Google Drive with every ' turned into _.
   const names = ["IT'S SURE A NICE VIEW HERE.wav", "WORLD'S LARGEST REFRIGERATOR.wav", "SOMETHING'S MISSING.wav"]
@@ -182,19 +207,24 @@ test('Find in Folder finds audio a cloud drive renamed, and names the files when
   writeWav(path.join(downloads, 'SOMETHING’S MISSING.wav'))
 
   const page = await start()
-  await openImport(page)
+  const chooser = await openImport(page)
   await nextPick(workspaceFile)
-  await page.locator('[data-action="qlab-file"]').click()
-  const report = page.getByRole('dialog', { name: 'QLab import report' })
-  await expect(report.getByTestId('qlab-media-missing')).toContainText('3 files are not where QLab said')
+  await chooser.locator('[data-action="qlab-file"]').click()
+  const report = sheet(page, 'Drive Show')
+  await expect(report.getByTestId('qlab-media-missing')).toHaveText('3 files are not where QLab said.')
 
   await nextPick(downloads)
   await report.locator('[data-action="qlab-find-media"]').click()
   await expect(report).toContainText('Found 2 files in that folder.')
-  await expect(report.getByTestId('qlab-media-missing')).toContainText('1 file is not where QLab said')
+  await expect(report.getByTestId('qlab-media-missing')).toHaveText('1 file is not where QLab said.')
   const ambiguous = report.getByTestId('qlab-media-ambiguous')
   await expect(ambiguous).toContainText("3 SOMETHING'S MISSING")
-  await expect(ambiguous).toContainText('Could be any of SOMETHING_S MISSING.wav, SOMETHING’S MISSING.wav: relink it from the cue.')
+  await expect(ambiguous).toContainText('Could be any of SOMETHING_S MISSING.wav, SOMETHING’S MISSING.wav. Choose the file on the cue.')
+  // Which is where pressing its name goes: the cue, with its file still to choose.
+  await ambiguous.getByRole('button', { name: "3 SOMETHING'S MISSING", exact: true }).click()
+  await expect(report).toHaveCount(0)
+  await expect(cuePanel(page)).toHaveAttribute('data-type', 'audio')
+  await expect(sentence(page)).toContainText("SOMETHING'S MISSING.wav")
 })
 
 test('a running QLab is read over OSC: its workspaces listed, one picked, its cues brought across', async () => {
@@ -212,19 +242,32 @@ test('a running QLab is read over OSC: its workspaces listed, one picked, its cu
   })
 
   const page = await start()
-  await openImport(page)
-  await page.locator('#qlab-port').fill(String(qlab.port))
-  await page.locator('[data-action="qlab-find"]').click()
-  await expect(page.locator('#qlab-workspace')).toHaveValue('WS-TOUR')
-  await page.locator('[data-action="qlab-live"]').click()
+  const chooser = await openImport(page)
+  // QLab is asked on its usual port unless another is typed: the quiet plus at the end of
+  // "…a QLab that is running on this computer".
+  await typeWord(chooser.locator('.rd-tok-add'), qlab.port)
+  await expect(chooser).toContainText(`a QLab that is running on this computer, port ${qlab.port}.`)
+  await chooser.locator('[data-action="qlab-find"]').click()
+  // What QLab has open is listed, each with the press that brings it in.
+  const open = chooser.locator('.rd-row').filter({ hasText: 'Tour.qlab5' })
+  await expect(open).toContainText('Open in QLab 5.4.1.')
+  await open.locator('[data-action="qlab-live"]').click()
 
-  const report = page.getByRole('dialog', { name: 'QLab import report' })
-  await expect(report.getByTestId('qlab-summary')).toContainText(`3 cues in 1 cue list came across from QLab at 127.0.0.1:${qlab.port}; 1 is a placeholder.`)
+  const report = sheet(page, 'Tour')
+  await expect(report.getByTestId('qlab-summary')).toContainText(
+    `3 cues came across from QLab at 127.0.0.1:${qlab.port}. 1 has no match here and is standing in, switched off.`
+  )
   // The audio is on the Mac QLab runs on, so the report says where to look for it.
-  await expect(report.getByTestId('qlab-media-missing')).toContainText('1 file is not where QLab said')
-  await expect(report.locator('.qlab-missing')).toContainText('/Users/fm/Tour/audio/overture.wav')
-  await report.locator('[data-action="qlab-done"]').click()
+  await expect(report.getByTestId('qlab-media-missing')).toHaveText('1 file is not where QLab said.')
+  await expect(report.locator('[data-notes="media"]')).toContainText('/Users/fm/Tour/audio/overture.wav')
+  await closeSheet(report)
 
-  await expect(page.locator('.cue-row .cue-number')).toHaveText(['1', '2', '3'])
+  // Three cues, two presses of GO: QLab had the overture carry on into its fade, so here the
+  // fade is part of the overture's press.
+  expect(await pressNames(page)).toEqual(['Overture', 'Live feed'])
+  expect(await pressNumbers(page)).toEqual(['1', '3'])
+  await selectPress(press(page, 'Overture'))
+  await expect(press(page, 'Overture').locator('.rd-tl-row')).toHaveText(['Overture', 'Fade overture'])
+  await expect(sentence(page)).toContainText('Then start the next one when this ends.')
   expect(qlab.requests.slice(0, 3)).toEqual(['/workspaces', '/workspaces', '/workspace/WS-TOUR/connect'])
 })

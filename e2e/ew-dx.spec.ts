@@ -1,21 +1,29 @@
-// A Sennheiser EW-DX receiver, from the settings dialog to the show monitor: the operator adds
-// the source, enters the password WSM set, and the packs that are linked appear with their
-// readings — and a pack that crosses a line says so through the alarms every other source uses.
+// A Sennheiser EW-DX receiver, from the Packs page to the run log: the operator adds the
+// receiver, enters the password WSM set, and the packs that are linked appear with their
+// readings; a pack that crosses a line says so through the alarms every other source uses.
 //
 // The receiver here is `src/main/ewdx/fakeReceiver.ts`, which speaks what a Dante EM 4 was
 // captured saying, over TLS with a self-signed certificate as a real one does. Everything on the
 // app's side is the real thing: the Electron main process, the pinned connection, the machine's
 // own credentials file, and the window.
-import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
+import { test, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { existsSync, mkdtempSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { addCueFromMoreMenu, closeApp, launchApp } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import {
+  addCue, chooseWord, closeSheet, expectRunning, go, goToPage, logLine, logProblems, nameCue, openActivity, openPack, packAlarms,
+  packCard, packCards, packsPage, press, pressAt, receiverRow, selectPress, sentence, setGuardWindow, sheet, typeWord, word
+} from './window'
 import { startFakeReceiver, type FakeReceiver } from '../src/main/ewdx/fakeReceiver'
 import { makeTestCertificate, type TestCertificate } from '../src/main/ewdx/testCertificate'
 import { FIXTURE_SERIAL } from '../src/main/ewdx/fixtures'
 
 const PASSWORD = 'wsm-third-party-password'
+
+/** What a receiver typed in by hand is called until it is named, and what a found one calls itself. */
+const BY_HAND = 'EW-DX receiver'
+const FOUND = 'EW-DX EM 4 Dante'
 
 let app: ElectronApplication
 let page: Page
@@ -49,135 +57,163 @@ test.afterEach(async () => {
   await moved.close()
 })
 
-async function openWireless(): Promise<ReturnType<Page['getByRole']>> {
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu [data-action="settings"]').click()
-  const dialog = page.getByRole('dialog', { name: 'Settings' })
-  await dialog.getByRole('button', { name: 'Wireless', exact: true }).click()
-  return dialog
+/** How a receiver's row says it stands: its light is ok, look (trouble that may pass), broken or off. */
+function lampOf(row: Locator): Locator {
+  return row.locator('.rd-lampdot')
 }
 
-/** Adds a source, makes it an EW-DX one and points it at the fake receiver. */
-async function addReceiver(dialog: ReturnType<Page['getByRole']>): Promise<void> {
-  await dialog.getByRole('button', { name: '+ Add source' }).click()
-  await dialog.getByLabel('Source kind').selectOption('ew-dx')
-  await dialog.getByLabel('Source address').fill(address())
+/**
+ * Adds a receiver by hand and points it at the fake one: Packs, "Add one by hand", the kind,
+ * and its address typed into the word the sheet opens on. Gives back the receiver's sheet.
+ */
+async function addReceiver(): Promise<Locator> {
+  await goToPage(page, 'Packs')
+  await packsPage(page).getByRole('button', { name: 'Add one by hand', exact: true }).click()
+  await packsPage(page).getByRole('menuitem', { name: /^A Sennheiser EW-DX receiver/ }).click()
+  const opened = sheet(page, BY_HAND)
+  await expect(opened).toBeVisible()
+  // One typed in by hand has no address yet, so that is the word that is open.
+  await typeWord(word(opened, 'no address yet'), address())
+  await expect(opened.locator('.rd-pk-sentence')).toHaveText(`${BY_HAND} is a Sennheiser EW-DX receiver at ${address()}. `)
+  return opened
+}
+
+/** Types the receiver's password into its sheet and saves it; the sheet then says it is held. */
+async function enterPassword(opened: Locator, password = PASSWORD): Promise<void> {
+  await opened.getByLabel('Receiver password').fill(password)
+  await opened.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(opened.locator('.rd-pk-held')).toContainText('This computer holds its password.')
+}
+
+/** A receiver added and let in, its sheet closed, and its one linked pack on the page as a card. */
+async function receiverWithItsPack(): Promise<void> {
+  const opened = await addReceiver()
+  await enterPassword(opened)
+  await expect(opened.locator('.rd-pk-read')).toContainText('Certificate')
+  await closeSheet(opened)
+  await expect(packCard(page, '37')).toBeVisible()
 }
 
 test('an operator adds a receiver, enters its password, and the linked pack appears', async () => {
-  const dialog = await openWireless()
-  await addReceiver(dialog)
+  const opened = await addReceiver()
 
-  // Until a password is entered the dialog says where it comes from, and nothing connects.
-  await expect(dialog.locator('.ewdx-credentials')).toContainText('Turn on third-party access in WSM first.')
+  // Until a password is entered the sheet says where it comes from, and nothing connects.
+  await expect(opened.locator('.rd-pk-verdict')).toHaveText('It needs its password.')
+  await expect(opened.locator('.rd-pk-pass')).toContainText('The password is set in Sennheiser WSM, where third-party access is turned on.')
   expect(receiver.sawCredentials()).toBe(false)
 
-  await dialog.getByLabel('Password').fill(PASSWORD)
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await enterPassword(opened)
 
-  // The window never gets the password back: the box empties and says one is held.
-  await expect(dialog.getByLabel('Password')).toHaveValue('')
-  await expect(dialog.getByLabel('Password')).toHaveAttribute('placeholder', 'Saved on this machine')
+  // The window never gets the password back: the box goes, and the sheet says one is held.
+  await expect(opened.getByLabel('Receiver password')).toHaveCount(0)
 
-  // The first connection sees the receiver's certificate, and the dialog shows it.
-  await expect(dialog.locator('.ewdx-fingerprint')).toBeVisible()
-  await expect(dialog.locator('.settings-service[data-service="rf"]')).toHaveAttribute('data-state', 'running')
+  // The first connection sees the receiver's certificate and its serial, and the sheet shows them.
+  const held = opened.locator('.rd-pk-read')
+  await expect(held).toContainText('Certificate')
+  await expect(held).toContainText(FIXTURE_SERIAL)
+  await expect(opened.locator('.rd-pk-verdict')).toHaveCount(0)
 
   // The password is kept in a file of the machine's own, readable by its owner alone.
   const stored = join(userDataDir, 'ew-dx.json')
   expect(existsSync(stored)).toBe(true)
   if (process.platform !== 'win32') expect(statSync(stored).mode & 0o077).toBe(0)
 
-  await dialog.getByRole('button', { name: 'Close' }).click()
-  await page.locator('.btn-monitor').click()
+  await closeSheet(opened)
+  await expect(lampOf(receiverRow(page, BY_HAND))).toHaveAttribute('data-level', 'ok')
 
-  // The linked pack, with what the receiver reported: battery, signal, level, frequency.
-  const pack = page.locator('.monitor-device', { hasText: '37' })
-  await expect(pack).toContainText('76%')
-  await expect(pack).toContainText('-83 dBm')
-  await expect(pack).toContainText('606.200 MHz')
+  // The linked pack, with what the receiver reported: battery on the card; signal and
+  // frequency on the pack itself.
+  const card = packCard(page, '37')
+  await expect(card.locator('.rd-pk-batt')).toHaveText('76%')
+  await expect(card.locator('.rd-pk-words')).toHaveText('Ready')
   // A channel with no transmitter on it is not a pack: it does not appear as one.
-  await expect(page.locator('.monitor-device', { hasText: '38' })).toHaveCount(0)
+  await expect(packCards(page)).toHaveCount(1)
+  await expect(packCard(page, '38')).toHaveCount(0)
   // -83 dBm is under the show's own "weak signal" line, and the receiver says the link is fine
   // (quality 100, no LowSignal): its word stands, so a healthy pack raises no alarm.
-  await expect(page.locator('.monitor-alert')).toHaveCount(0)
+  await expect(packAlarms(page)).toHaveCount(0)
+  await expect(packsPage(page).locator('.rd-lead p')).toHaveText('The one pack is ready.')
+  const pack = await openPack(page, '37')
+  await expect(pack.locator('.rd-pk-read')).toContainText('-83 dBm')
+  await expect(pack.locator('.rd-pk-read')).toContainText('good')
+  await expect(pack.locator('.rd-pk-read')).toContainText('606.200 MHz')
+  await closeSheet(pack)
+
+  // And where everything connected is listed, it is there with the same readings.
+  await openActivity(page)
+  const connected = page.locator('.rd-page[data-page="activity"] .rd-row').filter({ hasText: /^37/ })
+  await expect(connected).toContainText('battery 76%')
+  await expect(connected).toContainText('606.200 MHz')
 })
 
 test('a battery falling through the line raises the same alarm every other source does', async () => {
-  const dialog = await openWireless()
-  await addReceiver(dialog)
-  await dialog.getByLabel('Password').fill(PASSWORD)
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(dialog.locator('.ewdx-fingerprint')).toBeVisible()
-  await dialog.getByRole('button', { name: 'Close' }).click()
-  await page.locator('.btn-monitor').click()
-  await expect(page.locator('.monitor-device', { hasText: '37' })).toContainText('76%')
+  await receiverWithItsPack()
+  await expect(packCard(page, '37').locator('.rd-pk-batt')).toHaveText('76%')
 
   // The receiver pushes the change; the app does not have to ask for it.
   receiver.push('/api/transmitters/0/battery', { type: 'PrimaryCell', gauge: 8 })
 
-  await expect(page.locator('.monitor-device', { hasText: '37' })).toContainText('8%')
-  await expect(page.locator('.monitor-alert[data-level="critical"]')).toContainText('battery critical')
+  await expect(packCard(page, '37').locator('.rd-pk-batt')).toHaveText('8%')
+  await expect(packCard(page, '37')).toHaveAttribute('data-level', 'broken')
+  const alarm = packAlarms(page)
+  await expect(alarm).toHaveCount(1)
+  await expect(alarm).toHaveAttribute('data-level', 'critical')
+  await expect(alarm).toContainText('battery critical')
 })
 
-test('a key that does not match is critical, said once, and shown under the pack until it clears', async () => {
-  const dialog = await openWireless()
-  await addReceiver(dialog)
-  await dialog.getByLabel('Password').fill(PASSWORD)
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(dialog.locator('.ewdx-fingerprint')).toBeVisible()
-  await dialog.getByRole('button', { name: 'Close' }).click()
-  await page.locator('.btn-rf').click()
-  await expect(page.locator('.rf-row', { hasText: '37' })).toBeVisible()
-  await expect(page.locator('.rf-warning')).toHaveCount(0)
+test('a key that does not match is critical, said once, and shown on the pack until it clears', async () => {
+  await receiverWithItsPack()
+  const card = packCard(page, '37')
+  await expect(card.locator('.rd-pk-words')).toHaveText('Ready')
 
   // The pack is linked and the receiver cannot decrypt it: nobody would hear this one.
   receiver.push('/api/channel/0/warnings', ['Aes256Error'])
 
-  const row = page.locator('.rf-row', { hasText: '37' })
-  await expect(row.locator('.rf-warning')).toHaveText('encryption error — no audio')
-  await expect(row).toHaveAttribute('data-state', 'critical')
-  await expect(page.locator('.rf-alert[data-level="critical"]')).toHaveCount(1)
-  await expect(page.locator('.rf-alert')).toContainText('encryption error — no audio')
+  await expect(card.locator('.rd-pk-words')).toHaveText('Encryption error — no audio')
+  await expect(card).toHaveAttribute('data-level', 'broken')
+  await expect(packAlarms(page).and(page.locator('[data-level="critical"]'))).toHaveCount(1)
+  await expect(packAlarms(page)).toHaveText(/encryption error\. No audio\./)
 
-  // It standing is not news again; its clearing takes the line away.
-  await page.waitForTimeout(2500)
-  await expect(page.locator('.rf-alert')).toHaveCount(1)
+  // It standing is not news again. The receiver is heard from once more (a new reading that
+  // lands on the card), and the alarm is still the one.
+  receiver.push('/api/transmitters/0/battery', { type: 'PrimaryCell', gauge: 70 })
+  await expect(card.locator('.rd-pk-batt')).toHaveText('70%')
+  await expect(packAlarms(page)).toHaveCount(1)
+  // Its clearing takes the line off the pack.
   receiver.push('/api/channel/0/warnings', [])
-  await expect(page.locator('.rf-warning')).toHaveCount(0)
-  await expect(row).toHaveAttribute('data-state', 'ok')
+  await expect(card.locator('.rd-pk-words')).toHaveText('Ready')
+  await expect(card).toHaveAttribute('data-level', 'ok')
 })
 
-test('the check says whether every pack is ready, and changes as the receiver does', async () => {
-  const dialog = await openWireless()
-  await addReceiver(dialog)
-  await dialog.getByLabel('Password').fill(PASSWORD)
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(dialog.locator('.ewdx-fingerprint')).toBeVisible()
-  await dialog.getByRole('button', { name: 'Close' }).click()
-  await page.locator('.btn-rf').click()
-  await expect(page.locator('.rf-row', { hasText: '37' })).toBeVisible()
-
-  await page.getByRole('button', { name: 'Check', exact: true }).click()
-  const verdict = page.locator('.rf-check-verdict')
-  await expect(verdict).toHaveText('All 1 pack ready.')
+test('the page says whether every pack is ready, and changes as the receiver does', async () => {
+  await receiverWithItsPack()
+  const verdict = packsPage(page).locator('.rd-lead p')
+  const card = packCard(page, '37')
+  await expect(verdict).toHaveText('The one pack is ready.')
 
   // Clipping is worth a look and not worth stopping for.
   receiver.push('/api/channel/0/warnings', ['AfPeak'])
-  await expect(verdict).toHaveText('0 of 1 pack ready — worth a look at the rest.')
-  await expect(page.locator('.rf-check-row')).toContainText('audio clipping')
+  await expect(verdict).toHaveText('37 needs a look.')
+  await expect(card).toHaveAttribute('data-level', 'look')
+  await expect(card.locator('.rd-pk-words')).toHaveText('Audio clipping')
 
   // A key that does not match is not ready, and it outranks the clipping beside it.
   receiver.push('/api/channel/0/warnings', ['AfPeak', 'Aes256Error'])
-  await expect(verdict).toHaveText('0 of 1 pack ready — 1 not ready.')
-  await expect(page.locator('.rf-check-row[data-readiness="not-ready"]')).toContainText('encryption error — no audio')
+  await expect(verdict).toHaveText('37 is not ready.')
+  await expect(card).toHaveAttribute('data-level', 'broken')
+  await expect(card.locator('.rd-pk-words')).toHaveText('Encryption error — no audio')
+  // The lesser thing is still said, on the pack itself.
+  const pack = await openPack(page, '37')
+  await expect(pack.locator('.rd-pk-also')).toHaveText('Audio clipping')
+  await closeSheet(pack)
 
   // Fixed, and it goes green without anybody pressing anything.
   receiver.push('/api/channel/0/warnings', [])
-  await expect(verdict).toHaveText('All 1 pack ready.')
+  await expect(verdict).toHaveText('The one pack is ready.')
+  await expect(card).toHaveAttribute('data-level', 'ok')
 })
 
-test('a pack that a show would use up is flagged by the check, from what it used last time', async () => {
+test('a pack that a show would use up is flagged, from what it used last time', async () => {
   // Last time this pack was worn it went from 95% to 35% over three hours, on this machine.
   await closeApp(app)
   const userData = mkdtempSync(join(tmpdir(), 'cuerunner-e2e-battery-'))
@@ -195,120 +231,112 @@ test('a pack that a show would use up is flagged by the check, from what it used
     env: { CUERUNNER_TEST_EWDX_ANNOUNCED: JSON.stringify([address()]) }
   }))
 
-  const dialog = await openWireless()
-  await addReceiver(dialog)
-  await dialog.getByLabel('Password').fill(PASSWORD)
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(dialog.locator('.ewdx-fingerprint')).toBeVisible()
-  await dialog.getByRole('button', { name: 'Close' }).click()
-  await page.locator('.btn-rf').click()
-  await expect(page.locator('.rf-row', { hasText: '37' })).toContainText('76%')
+  await receiverWithItsPack()
+  const card = packCard(page, '37')
+  await expect(card.locator('.rd-pk-batt')).toHaveText('76%')
 
   // 76% looks healthy, and a show cost this pack 60%: it would be at the urgent line before the end.
-  await page.getByRole('button', { name: 'Check', exact: true }).click()
-  await expect(page.locator('.rf-check-verdict')).toHaveText('0 of 1 pack ready — worth a look at the rest.')
-  await expect(page.locator('.rf-check-row')).toContainText('battery 76% — a show used 60% last time')
+  await expect(packsPage(page).locator('.rd-lead p')).toHaveText('37 needs a look.')
+  await expect(card).toHaveAttribute('data-level', 'look')
+  await expect(card.locator('.rd-pk-words')).toHaveText('Battery 76%, and a show used 60% last time')
+  const pack = await openPack(page, '37')
+  await expect(pack.locator('.rd-pk-read')).toContainText('used 60% of a battery')
 })
 
-test('a pack that drops out is reported against the cue that was playing, with no plot entered', async () => {
-  // Interval is a 15 s wait: long enough to still be playing when a pack goes quiet six seconds on.
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu button', { hasText: 'Open Demo Workspace' }).click()
-  await page.locator('.cue-row', { hasText: 'Interval' }).waitFor()
+test('a pack that drops out is reported against the cue that was playing, with no list entered', async () => {
+  test.setTimeout(45_000)
+  // Interval is a 30 s wait: long enough to still be playing when a pack goes quiet six seconds on.
+  await addCue(page, 'Wait')
+  await typeWord(word(sentence(page), '2s'), 30)
+  await nameCue(page, 'Interval')
+  const interval = press(page, 'Interval')
+  const number = await interval.getAttribute('data-number')
 
-  const dialog = await openWireless()
-  await addReceiver(dialog)
-  await dialog.getByLabel('Password').fill(PASSWORD)
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(dialog.locator('.ewdx-fingerprint')).toBeVisible()
-  await dialog.getByRole('button', { name: 'Close' }).click()
-  await page.locator('.btn-rf').click()
-  await expect(page.locator('.rf-row', { hasText: '37' })).toBeVisible()
+  await receiverWithItsPack()
+  // Nobody said whose pack it is: it is on the page because it is on the air.
+  await expect(packCard(page, '37')).toHaveAttribute('data-listed', 'false')
 
-  await page.locator('.cue-row', { hasText: 'Interval' }).click()
-  await page.getByRole('button', { name: /GO/ }).click()
-  await expect(page.locator('.context-bar .ctx-live .ctx-name')).toHaveText('Interval')
+  await goToPage(page, 'Order')
+  await selectPress(interval)
+  await go(page)
+  await expectRunning(interval)
+  await goToPage(page, 'Packs')
 
   // The transmitter is switched off: the channel loses its link and, six seconds on, the pack
   // is gone as far as the show can tell.
   receiver.push('/api/channel/0/warnings', ['NoLink'])
-  await expect(page.locator('.rf-row', { hasText: '37' })).toHaveAttribute('data-state', 'offline', { timeout: 20_000 })
+  await expect(packCard(page, '37').locator('.rd-pk-words')).toHaveText('Stopped reporting', { timeout: 20_000 })
+  await expect(packCard(page, '37').locator('.rd-pk-past')).toHaveText('1 dropout')
 
-  await page.getByRole('button', { name: 'Report', exact: true }).click()
-  await expect(page.locator('.rf-report-label')).toHaveText('37')
-  await expect(page.locator('.rf-report-incident')).toHaveText(/\d\d:\d\d:\d\d went quiet during cue 10 Interval$/)
+  // What a pack has been through is on the pack: when, what, and what was playing.
+  const pack = await openPack(page, '37')
+  await expect(pack.locator('.rd-pk-events li')).toHaveText(new RegExp(`^\\d\\d:\\d\\dWent quiet during cue ${number} Interval$`))
+  await closeSheet(pack)
+
+  // And in the report that is copied for whoever is on the deck.
+  await packsPage(page).getByRole('button', { name: 'Copy', exact: true }).click()
+  await packsPage(page).getByRole('menuitem', { name: /^The report/ }).click()
+  await expect(packsPage(page).getByRole('button', { name: 'Copied', exact: true })).toBeVisible()
+  const report = await app.evaluate(({ clipboard }) => clipboard.readText())
+  expect(report).toMatch(new RegExp(`\\d\\d:\\d\\d:\\d\\d went quiet during cue ${number} Interval`))
 })
 
-/**
- * GO until the receiver has been written to again. The firing guard reads the show clock, and on
- * the silent test backend that clock can step back after an idle pause, so a press can land inside
- * the guard's 300 ms window and be dropped. An operator presses again; so does this. It never
- * presses past a write, so a cue that fired once is not fired twice.
- */
-async function goUntilWritten(from: number): Promise<void> {
-  for (let press = 0; press < 6; press += 1) {
-    await page.getByRole('button', { name: /GO/ }).click()
-    for (let wait = 0; wait < 12; wait += 1) {
-      if (receiver.writes.length > from) return
-      await page.waitForTimeout(50)
-    }
-  }
-  throw new Error('GO never wrote to the receiver')
+/** A receiver added, a pack reporting, and a Mic cue made and aimed at it by the words of its sentence. */
+async function receiverWithMicCue(): Promise<void> {
+  await receiverWithItsPack()
+  await goToPage(page, 'Order')
+  // This file presses GO more than once, and each press is meant.
+  await setGuardWindow(page, 0)
+  await addCue(page, 'Mic')
+  await chooseWord(word(sentence(page), 'a mic to choose'), '37')
+  await expect(sentence(page)).toContainText('Mute 37 at its receiver.')
 }
 
-/** A receiver added, a pack reporting, and a Mic cue made and aimed at it through the real menus. */
-async function receiverWithMicCue(action: 'Mute' | 'Unmute' = 'Mute'): Promise<void> {
-  const dialog = await openWireless()
-  await addReceiver(dialog)
-  await dialog.getByLabel('Password').fill(PASSWORD)
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(dialog.locator('.ewdx-fingerprint')).toBeVisible()
-  await dialog.getByRole('button', { name: 'Close' }).click()
-  await page.locator('.btn-rf').click()
-  await expect(page.locator('.rf-row', { hasText: '37' })).toBeVisible()
-
-  await addCueFromMoreMenu(page, 'Mic')
-  await page.locator('.inspector-tab', { hasText: 'Mic' }).click()
-  await page.locator('#mic-cue-channel').selectOption({ label: '37' })
-  await page.locator('#mic-cue-action').selectOption({ label: action })
+/** Fires the mic cue, which GO leaves behind it: it is selected again first. */
+async function fireMicCue(): Promise<void> {
+  await selectPress(pressAt(page, 0))
+  await go(page)
 }
 
-test('a mic cue mutes the pack at its receiver when GO fires it, and the panel shows it muted', async () => {
+test('a mic cue mutes the pack at its receiver when GO fires it, and the page shows it muted', async () => {
   await receiverWithMicCue()
   expect(receiver.writes).toEqual([])
 
-  await goUntilWritten(0)
+  await fireMicCue()
 
   // One request, one boolean, to the channel the cue names: nothing wider.
   await expect.poll(() => receiver.writes).toEqual(['PUT /api/channel/0 {"mute":true}'])
-  await expect(page.locator('.rf-row', { hasText: '37' })).toContainText('muted')
-  await page.locator('.btn-log').click()
-  await expect(page.locator('.log-panel')).toContainText('muted 37')
+  await goToPage(page, 'Packs')
+  await expect(packCard(page, '37').locator('.rd-pk-words')).toHaveText('Muted at the receiver')
+  await openActivity(page)
+  await expect(logLine(page, 'muted 37')).toHaveCount(1)
 })
 
 test('a mic cue unmutes it again, and a mute run twice is not an error', async () => {
   await receiverWithMicCue()
-  await goUntilWritten(0)
-  await expect(page.locator('.rf-row', { hasText: '37' })).toContainText('muted')
+  await fireMicCue()
+  await expect.poll(() => receiver.writes).toHaveLength(1)
+  await goToPage(page, 'Packs')
+  await expect(packCard(page, '37').locator('.rd-pk-words')).toHaveText('Muted at the receiver')
 
   // The same cue fired again: the state it asks for, so nothing to complain about.
-  await page.locator('.cue-row', { hasText: 'Mic Cue' }).click()
-  await goUntilWritten(1)
-  expect(receiver.writes).toHaveLength(2)
-  await page.locator('.btn-log').click()
-  await expect(page.locator('.log-panel')).toContainText('muted 37')
-  await expect(page.locator('.log-panel')).not.toContainText('is not muted')
+  await goToPage(page, 'Order')
+  await fireMicCue()
+  await expect.poll(() => receiver.writes).toHaveLength(2)
+  await openActivity(page)
+  await expect(logLine(page, 'muted 37')).toHaveCount(2)
+  await expect(logLine(page, 'is not muted')).toHaveCount(0)
 
-  // GO moved the selection on, which resets the inspector: choose the cue and its tab again.
-  await page.locator('.cue-row', { hasText: 'Mic Cue' }).click()
-  await page.locator('.inspector-tab', { hasText: 'Mic' }).click()
-  await page.locator('#mic-cue-action').selectOption({ label: 'Unmute' })
-  await expect(page.locator('#mic-cue-action')).toHaveValue('unmute')
-  const before = receiver.writes.length
-  await goUntilWritten(before)
-  expect(receiver.writes.at(-1)).toBe('PUT /api/channel/0 {"mute":false}')
-  await page.locator('.btn-rf').click()
-  await expect(page.locator('.rf-row', { hasText: '37' })).not.toContainText('muted')
+  // The same cue, told to do the other thing.
+  await goToPage(page, 'Order')
+  await selectPress(pressAt(page, 0))
+  await chooseWord(word(sentence(page), 'Mute'), 'Unmute')
+  await expect(sentence(page)).toContainText('Unmute 37 at its receiver.')
+  await go(page)
+  await expect.poll(() => receiver.writes.at(-1)).toBe('PUT /api/channel/0 {"mute":false}')
+  expect(receiver.writes).toHaveLength(3)
+  await goToPage(page, 'Packs')
+  await expect(packCard(page, '37').locator('.rd-pk-words')).toHaveText('Ready')
 })
 
 test('a mic cue says so on its row and in the log when the receiver said yes and did not mute', async () => {
@@ -316,148 +344,183 @@ test('a mic cue says so on its row and in the log when the receiver said yes and
   // The receiver answers 200 and does nothing: a mic that is still open.
   receiver.ignoreWrites(true)
 
-  await goUntilWritten(0)
+  await fireMicCue()
 
   await expect.poll(() => receiver.writes).toEqual(['PUT /api/channel/0 {"mute":true}'])
-  await page.locator('.btn-log').click()
-  await expect(page.locator('.log-panel')).toContainText('receiver said yes and is not muted')
-  // The dock shows one panel at a time: back to the wireless one to see the mic is still open.
-  await page.locator('.btn-rf').click()
-  await expect(page.locator('.rf-row', { hasText: '37' })).not.toContainText('muted')
+  await expect(pressAt(page, 0)).toHaveAttribute('data-failed', 'true')
+  await openActivity(page)
+  // Said as something that went wrong, by the cue and by the receiver's own service.
+  await expect(logProblems(page).filter({ hasText: 'receiver said yes and is not muted' })).not.toHaveCount(0)
+  await expect(logLine(page, 'muted 37')).toHaveCount(0)
+  // And the pack's own card still says the mic is open.
+  await goToPage(page, 'Packs')
+  await expect(packCard(page, '37').locator('.rd-pk-words')).toHaveText('Ready')
 })
 
 test('a mic cue aimed at nothing does nothing and says so, rather than guessing which pack was meant', async () => {
-  const dialog = await openWireless()
-  await addReceiver(dialog)
-  await dialog.getByRole('button', { name: 'Close' }).click()
+  const opened = await addReceiver()
+  await closeSheet(opened)
 
-  await addCueFromMoreMenu(page, 'Mic')
-  await page.getByRole('button', { name: /GO/ }).click()
+  await goToPage(page, 'Order')
+  await addCue(page, 'Mic')
+  await go(page)
 
-  await page.locator('.btn-log').click()
-  await expect(page.locator('.log-panel')).toContainText('no mic chosen')
+  await openActivity(page)
+  await expect(logLine(page, 'no mic chosen')).toHaveCount(1)
   expect(receiver.writes).toEqual([])
 })
 
 test('a wrong password is refused by name, and nothing is shown as a pack', async () => {
-  const dialog = await openWireless()
-  await addReceiver(dialog)
-  await dialog.getByLabel('Password').fill('not the password')
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  const opened = await addReceiver()
+  await enterPassword(opened, 'not the password')
 
-  await expect(dialog.locator('.settings-service[data-service="rf"]')).toContainText('password rejected')
-  await expect(dialog.locator('.settings-service[data-service="rf"]')).toHaveAttribute('data-state', 'degraded')
+  await expect(opened.locator('.rd-pk-verdict')).toHaveText('Password rejected.')
+  await expect(opened.locator('.rd-pk-verdict')).toHaveAttribute('data-level', 'broken')
+  await closeSheet(opened)
 
-  await dialog.getByRole('button', { name: 'Close' }).click()
-  await page.locator('.btn-monitor').click()
-  await expect(page.locator('.monitor-device')).toHaveCount(0)
+  const row = receiverRow(page, BY_HAND)
+  await expect(row).toContainText('Password rejected.')
+  await expect(lampOf(row)).toHaveAttribute('data-level', 'broken')
+  await expect(packCards(page)).toHaveCount(0)
+  await expect(packsPage(page).locator('.rd-lead p')).toHaveText('No pack has been heard from yet.')
 })
 
 test('a receiver that goes away is reported, and comes back by itself', async () => {
-  const dialog = await openWireless()
-  await addReceiver(dialog)
-  await dialog.getByLabel('Password').fill(PASSWORD)
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(dialog.locator('.settings-service[data-service="rf"]')).toHaveAttribute('data-state', 'running')
+  // An outage has to outlast a poll to be reported, and the way back is the client's own retry.
+  test.setTimeout(60_000)
+  const opened = await addReceiver()
+  await enterPassword(opened)
+  await closeSheet(opened)
+  const row = receiverRow(page, BY_HAND)
+  await expect(lampOf(row)).toHaveAttribute('data-level', 'ok')
 
   // A receiver that is down, not one that blinked: the client reopens a dropped session in
   // about a second, quicker than a poll can notice, and that is as it should be. Stalled, it
   // cannot answer, so the outage outlasts the poll and has to be reported.
   receiver.stall(true)
   receiver.dropStreams()
-  await expect(dialog.locator('.settings-service[data-service="rf"]')).toHaveAttribute('data-state', 'degraded', {
-    timeout: 20_000
-  })
-  await expect(dialog.locator('.settings-service[data-service="rf"]')).toContainText(/connection lost|did not answer/)
+  await expect(lampOf(row)).toHaveAttribute('data-level', 'broken', { timeout: 20_000 })
+  await expect(row).toContainText(/Connection lost|did not answer/)
 
   // It comes back by itself: no restart, no re-entering the password.
   receiver.stall(false)
-  await expect(dialog.locator('.settings-service[data-service="rf"]')).toHaveAttribute('data-state', 'running', {
-    timeout: 30_000
-  })
+  await expect(lampOf(row)).toHaveAttribute('data-level', 'ok', { timeout: 30_000 })
+  await expect(row).not.toContainText(/Connection lost|did not answer/)
 })
 
-test('a receiver on the network is found, added in one click, and shown without a plot', async () => {
-  const dialog = await openWireless()
+test('a receiver on the network is found when looked for, added in one press, and shown without a list', async () => {
+  await goToPage(page, 'Packs')
+  await packsPage(page).getByRole('button', { name: 'Look for receivers', exact: true }).click()
 
   // Nobody typed an address: the receiver is offered by the model it identified itself as.
-  const found = dialog.locator('.ewdx-found')
+  const found = packsPage(page).locator('.rd-row').filter({ hasText: 'Found a' })
   await expect(found).toHaveCount(1)
-  await expect(found).toContainText('EW-DX EM 4 Dante')
+  await expect(found).toContainText(FOUND)
   await expect(found).toContainText('127.0.0.1')
 
-  await found.getByRole('button', { name: 'Add' }).click()
+  await found.getByRole('button', { name: 'Add', exact: true }).click()
 
-  // It is a source now and no longer offered; the cursor is where the one missing thing goes.
-  await expect(dialog.locator('.ewdx-found')).toHaveCount(0)
-  await expect(dialog.getByLabel('Source kind')).toHaveValue('ew-dx')
-  await expect(dialog.getByLabel('Password')).toBeFocused()
+  // It is a receiver of the show now and no longer offered; its sheet is open, and the cursor
+  // is where the one missing thing goes.
+  const opened = sheet(page, FOUND)
+  await expect(opened.locator('.rd-pk-sentence')).toContainText(`${FOUND} is a Sennheiser EW-DX receiver at 127.0.0.1:`)
+  await expect(opened.getByLabel('Receiver password')).toBeFocused()
 
   await page.keyboard.type(PASSWORD)
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(dialog.locator('.settings-service[data-service="rf"]')).toHaveAttribute('data-state', 'running')
-  await dialog.getByRole('button', { name: 'Close' }).click()
+  await page.keyboard.press('Enter')
+  await expect(opened.locator('.rd-pk-held')).toContainText('This computer holds its password.')
+  await closeSheet(opened)
+  await expect(packsPage(page).locator('.rd-row').filter({ hasText: 'Found a' })).toHaveCount(0)
+  await expect(lampOf(receiverRow(page, FOUND))).toHaveAttribute('data-level', 'ok')
 
-  // No plot was entered, and the panel is not empty: a reporting channel shows by itself.
-  await page.locator('.btn-rf').click()
-  const row = page.locator('.rf-row', { hasText: '37' })
-  await expect(row).toBeVisible()
-  await expect(row).toContainText('76%')
-  await expect(page.locator('.rf-empty')).toHaveCount(0)
+  // No list was entered, and the page is not empty: a reporting channel shows by itself.
+  const card = packCard(page, '37')
+  await expect(card.locator('.rd-pk-batt')).toHaveText('76%')
+  await expect(card).toHaveAttribute('data-listed', 'false')
+  await expect(packsPage(page).getByRole('heading', { name: 'No packs yet' })).toHaveCount(0)
 })
 
-test('a machine with nothing configured has nothing to say about wireless', async () => {
-  // No source, no plot: the wireless service is off, nothing is on the panel but how to start,
+test('a machine with nothing configured has nothing to say about wireless, and looks for nothing until asked', async () => {
+  // No receiver, no list: the wireless service is off, nothing is on the page but how to start,
   // and no alarm has been raised about a receiver nobody asked it to watch.
-  await page.locator('.btn-rf').click()
-  await expect(page.locator('.rf-empty')).toBeVisible()
-  await expect(page.locator('.rf-row')).toHaveCount(0)
-  await expect(page.locator('.rf-alert')).toHaveCount(0)
+  await goToPage(page, 'Packs')
+  await expect(packsPage(page).getByRole('heading', { name: 'No packs yet' })).toBeVisible()
+  await expect(packCards(page)).toHaveCount(0)
+  await expect(packAlarms(page)).toHaveCount(0)
 
-  await page.locator('.btn-monitor').click()
-  await expect(page.locator('.monitor-alert')).toHaveCount(0)
-  // The receiver the harness announced was not looked for, so it was not added or logged into.
+  await openActivity(page)
+  // Whatever else this desk has to say, none of it is about a radio mic or its receiver.
+  await expect(page.locator('.rd-page[data-page="activity"] .rd-lead')).toBeVisible()
+  await expect(page.locator('.rd-page[data-page="activity"]')).not.toContainText(/Mic packs|EW-DX|receiver/i)
+  // The receiver the harness announced was not looked for, so it was not added or logged into:
+  // the page being open is not a reason to go on the network.
+  await goToPage(page, 'Packs')
   expect(receiver.requests).toEqual([])
+  expect(receiver.sawCredentials()).toBe(false)
+
+  // Asked, it looks: the receiver is asked who it is, and is still not logged into.
+  await packsPage(page).getByRole('button', { name: 'Look for receivers', exact: true }).click()
+  await expect(packsPage(page).locator('.rd-row').filter({ hasText: 'Found a' })).toHaveCount(1)
+  expect(receiver.requests.length).toBeGreaterThan(0)
   expect(receiver.sawCredentials()).toBe(false)
 })
 
-test('a receiver whose address changes is found again by its serial, with nothing touched', async () => {
-  const dialog = await openWireless()
-  await dialog.locator('.ewdx-found').getByRole('button', { name: 'Add' }).click()
+/** Looks for the announced receiver, adds it and lets it in. Gives back its sheet, still open. */
+async function addFoundReceiver(): Promise<Locator> {
+  await goToPage(page, 'Packs')
+  await packsPage(page).getByRole('button', { name: 'Look for receivers', exact: true }).click()
+  await packsPage(page).locator('.rd-row').filter({ hasText: 'Found a' }).getByRole('button', { name: 'Add', exact: true }).click()
+  const opened = sheet(page, FOUND)
+  await expect(opened.getByLabel('Receiver password')).toBeFocused()
   await page.keyboard.type(PASSWORD)
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(dialog.locator('.settings-service[data-service="rf"]')).toHaveAttribute('data-state', 'running')
+  await page.keyboard.press('Enter')
+  await expect(opened.locator('.rd-pk-held')).toContainText('This computer holds its password.')
   // Reaching it is how this machine learns which receiver it is.
-  await expect(dialog.locator('.ewdx-serial')).toHaveText(FIXTURE_SERIAL)
+  await expect(opened.locator('.rd-pk-read')).toContainText(FIXTURE_SERIAL)
+  await expect(opened.locator('.rd-pk-verdict')).toHaveCount(0)
+  return opened
+}
+
+test('a receiver whose address changes is found again by its serial, with nothing touched', async () => {
+  test.setTimeout(60_000)
+  const opened = await addFoundReceiver()
+  const there = moved.origin.replace(/^https:\/\//, '')
 
   // Its lease changes: nothing answers where it was, and the same unit answers somewhere else.
   await receiver.close()
 
   // The show still names the old address. The machine looked for the serial, went to the new one,
-  // and says so; the service is running again and nobody entered anything.
-  await expect(dialog.locator('.ewdx-credentials')).toContainText(`Now at ${moved.origin.replace(/^https:\/\//, '')}`, {
+  // and says so; the receiver is answering again and nobody entered anything.
+  await expect(opened.locator('.rd-pk-moved')).toContainText(`It is now at ${there}. The show still says ${address()}.`, {
     timeout: 30_000
   })
-  await expect(dialog.locator('.settings-service[data-service="rf"]')).toHaveAttribute('data-state', 'running')
-  await expect(dialog.getByLabel('Source address')).toHaveValue(address())
+  await expect(opened.locator('.rd-pk-verdict')).toHaveCount(0)
+  await expect(opened.locator('.rd-pk-sentence')).toContainText(`at ${address()}.`)
   expect(moved.sawCredentials()).toBe(true)
 
-  await dialog.getByRole('button', { name: 'Close' }).click()
-  await page.locator('.btn-rf').click()
-  await expect(page.locator('.rf-row', { hasText: '37' })).toContainText('76%')
+  // The show can be told where it is now, in one press.
+  await opened.getByRole('button', { name: 'Use the new address', exact: true }).click()
+  await expect(opened.locator('.rd-pk-sentence')).toContainText(`at ${there}.`)
+  await expect(opened.locator('.rd-pk-moved')).toHaveCount(0)
+
+  await closeSheet(opened)
+  await expect(lampOf(receiverRow(page, FOUND))).toHaveAttribute('data-level', 'ok')
+  await expect(packCard(page, '37').locator('.rd-pk-batt')).toHaveText('76%')
 })
 
 test('a different receiver at the address is refused before it is sent the password', async () => {
-  const dialog = await openWireless()
-  await dialog.locator('.ewdx-found').getByRole('button', { name: 'Add' }).click()
-  await page.keyboard.type(PASSWORD)
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(dialog.locator('.ewdx-serial')).toHaveText(FIXTURE_SERIAL)
-  await expect(dialog.locator('.settings-service[data-service="rf"]')).toHaveAttribute('data-state', 'running')
+  test.setTimeout(60_000)
+  const opened = await addFoundReceiver()
+  await closeSheet(opened)
+  const row = receiverRow(page, FOUND)
+  await expect(lampOf(row)).toHaveAttribute('data-level', 'ok')
 
   // Somebody else's receiver takes the address: a different serial, on the same certificate.
-  await receiver.close()
+  // The unit's other address goes first, so that when it stops answering here there is nowhere
+  // for the app to find it again: found there for a moment, it would never come back to ask
+  // who is at this one.
   await moved.close()
+  await receiver.close()
   const stranger = await startFakeReceiver({
     password: PASSWORD,
     port: Number(new URL(receiver.origin).port),
@@ -465,9 +528,8 @@ test('a different receiver at the address is refused before it is sent the passw
     serial: '0000000099'
   })
   try {
-    await expect(dialog.locator('.settings-service[data-service="rf"]')).toContainText('a different receiver answers here', {
-      timeout: 30_000
-    })
+    await expect(row).toContainText('A different receiver answers here', { timeout: 30_000 })
+    await expect(lampOf(row)).toHaveAttribute('data-level', 'broken')
     expect(stranger.sawCredentials()).toBe(false)
   } finally {
     await stranger.close()

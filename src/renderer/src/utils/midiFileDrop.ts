@@ -9,12 +9,14 @@ import type { MidiFileCue } from '../../../shared/cue'
 
 export function addMidiFileCuesFromFiles(filePaths: string[], afterId?: string): void {
   let after = afterId
+  const addedIds: string[] = []
   for (const filePath of filePaths) {
     const store = useStore.getState()
     store.addCue('midiFile', after, { filePath, name: cueNameFromFile(filePath) })
     // The cue just added is the one selected; the next file goes after it.
     const id = useStore.getState().selectedId
     if (id === null) return
+    addedIds.push(id)
     after = id
     void window.cuerunner.midi.fileInspect({ filePath }).then(result => {
       if (!result.ok) return
@@ -24,4 +26,5 @@ export function addMidiFileCuesFromFiles(filePaths: string[], afterId?: string):
       if (total !== null) useStore.getState().syncCueDuration(id, Math.round(total))
     })
   }
+  if (addedIds.length >= 2) useStore.getState().noteImportedCues(addedIds)
 }

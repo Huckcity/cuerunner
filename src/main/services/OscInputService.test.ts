@@ -146,7 +146,7 @@ describe('OscInputService', () => {
     service.start(context, settings(true, 53000))
     expect(sockets[0].bound).toEqual({ port: 53000, address: '0.0.0.0' })
     expect(bus.snapshot().alerts.map(alert => alert.message)).toEqual([
-      'OSC input: eth1 is not on this machine — listening on every interface'
+      'Remote control: eth1 is not on this machine — listening on every interface'
     ])
   })
 
@@ -213,7 +213,7 @@ describe('OscInputService', () => {
 
     expect(setState).toHaveBeenCalledWith('degraded', 'stopped listening: recv ENOBUFS')
     expect(bus.snapshot().alerts).toEqual([
-      expect.objectContaining({ level: 'warning', source: 'osc-in', message: 'OSC input: stopped listening: recv ENOBUFS' })
+      expect.objectContaining({ level: 'warning', source: 'osc-in', message: 'Remote control: stopped listening: recv ENOBUFS' })
     ])
   })
 
@@ -270,7 +270,7 @@ describe('OscInputService', () => {
 
       const refusals = bus.snapshot().alerts.filter(alert => alert.message.includes('172.16.0.9'))
       expect(refusals).toHaveLength(1)
-      expect(refusals[0].message).toBe('OSC input: ignored 172.16.0.9, which is not on the allow list')
+      expect(refusals[0].message).toBe('Remote control: ignored 172.16.0.9, which is not on the allow list')
     })
 
     it('hears an IPv4 sender that arrives on a dual-stack socket', () => {

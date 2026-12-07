@@ -1,14 +1,20 @@
-// A vamp and its devamp: a cue loops a section of its file until a devamp cue lets it
-// go, and then it plays out to the end — with the show moving on while it does.
+// A loop and its release: a sound told to loop goes round until a Release loop cue lets it
+// go, and then it plays out to the end, with the show moving on while it does.
 //
-// What is asserted is what the operator sees: the row says the cue is vamping rather
-// than counting down, it is still going long after the file would have ended, and the
-// devamp leaves the music playing while the cue that released it is already finished.
-import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
+// What is asserted is what the operator sees: the card of the playing sound carries the loop
+// mark and says where in the loop it is instead of counting down, it is still going long after
+// the file would have ended, and the release leaves the music playing while the cue that
+// released it is done.
+import { test, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { addCueFromMoreMenu, closeApp, launchApp } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import {
+  addCue, addLine, chooseRoom, chooseWord, cueAction, cuePanel, go, lastRan, line, nameCue, openFromRecent, pickCues,
+  playing, playingCue, playingTime, press, pressAt, presses, rehearseTab, selectPress, sentence,
+  standby, typeWord, waitUntilNothingRuns, word, wordEditor
+} from './window'
 
 let app: ElectronApplication
 let page: Page
@@ -51,16 +57,16 @@ test.beforeEach(async () => {
     createdAt: '2026-01-01T00:00:00.000Z',
     audioSettings: { outputDeviceId: 'default' },
     midiSettings: { outputPortName: '' },
+    // Presses follow one another at once here, on purpose.
+    triggerGuard: { windowMs: 0 },
     cues: [cue(media)]
   }, null, 2)}\n`)
   const userDataDir = path.join(root, 'userdata')
   fs.mkdirSync(userDataDir, { recursive: true })
-  fs.writeFileSync(path.join(userDataDir, 'recent.json'), JSON.stringify([showPath]))
   ;({ app, page } = await launchApp({ userDataDir }))
-
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu-recent', { hasText: 'Vamp.cuerunner' }).click()
-  await expect(page.locator('.cue-row', { hasText: 'Playoff' })).toBeVisible()
+  await openFromRecent(page, userDataDir, showPath)
+  await expect(press(page, 'Playoff').locator('.rd-thing-time')).toHaveText('1s')
+  await selectPress(press(page, 'Playoff'))
 })
 
 test.afterEach(async () => {
@@ -68,145 +74,152 @@ test.afterEach(async () => {
   fs.rmSync(root, { recursive: true, force: true })
 })
 
-/** Makes the selected audio cue a vamp of its own region, from the inspector. */
-async function makeItAVamp(): Promise<void> {
-  await page.locator('.inspector-tab', { hasText: 'Time & Loops' }).click()
-  await expect(page.locator('.vamp-toggle')).toBeVisible()
-  await page.locator('.vamp-toggle').click()
-  await expect(page.locator('.vamp-toggle')).toHaveAttribute('data-active', 'true')
-  // The toggle and the field are one state: -1 is what "forever" is written as.
-  await expect(page.locator('.field-row', { hasText: 'Loop count' }).locator('input')).toHaveValue('-1')
+/** Tells the selected sound to loop until it is stopped, in its sentence. */
+async function makeItLoop(): Promise<void> {
+  await chooseWord(word(sentence(page), 'once'), 'looping until stopped')
+  await expect(sentence(page)).toHaveText(/at 100%, looping\./)
 }
 
-/** Renames the selected cue from the inspector's Basics tab, where its name lives. */
-async function renameSelectedCue(name: string): Promise<void> {
-  const field = page.locator('.field-row').filter({ hasText: 'Name' }).locator('input')
-  await field.fill(name)
-  await field.press('Enter')
+/** The cue the selected sound offers once it loops: a release, made after it and aimed at it. */
+async function releaseItLater(): Promise<void> {
+  await cuePanel(page).getByRole('button', { name: 'Release it later' }).click()
+  await expect(sentence(page)).toHaveText(/^Release .+ from its loop and let it play on\./)
 }
 
-/** A devamp cue pointed at one cue by name, fired the way an operator fires it. */
-async function fireDevampAt(name: string): Promise<void> {
-  await addCueFromMoreMenu(page, 'Devamp')
-  await page.locator('.inspector-tab', { hasText: 'Devamp' }).click()
-  const select = page.locator('.field-row', { hasText: 'Release' }).locator('select')
-  const value = await select.locator('option', { hasText: name }).first().getAttribute('value')
-  if (value === null) throw new Error(`no cue named ${name} to release`)
-  await select.selectOption(value)
-
-  // Adding the cue selected it; firing goes through the row, so the inspector follows
-  // the show rather than the other way round.
-  await page.locator('.cue-row', { hasText: 'Devamp' }).last().click()
-  await page.waitForTimeout(400)
-  await page.getByRole('button', { name: /GO/ }).click()
+/** Round and round: no end to count down to, so the card says where in the loop it is, and carries the loop mark. */
+async function expectLooping(card: Locator): Promise<void> {
+  await expect(card).toHaveAttribute('data-state', 'playing')
+  await expect(playingTime(card)).toHaveText(/^\d+:\d\d$/)
+  await expect(playingTime(card).locator('svg')).toBeVisible()
 }
 
-/** A devamp cue, pointed at the audio cue it releases. */
-async function addDevamp(targetName: string): Promise<void> {
-  await addCueFromMoreMenu(page, 'Devamp')
-  await page.locator('.inspector-tab', { hasText: 'Devamp' }).click()
-  await page.locator('.field-row', { hasText: 'Release' }).locator('select')
-    .selectOption({ label: `1 ${targetName}` })
+/**
+ * A three-second wait called Count, added after the selected cue: the show's own measure of
+ * three seconds, three times the length of the file. When it has run out, a sound that is
+ * still playing is one that went round.
+ */
+async function addCount(): Promise<void> {
+  await addCue(page, 'Wait')
+  await nameCue(page, 'Count')
+  await typeWord(word(sentence(page), '2s'), 3)
 }
 
-test('a vamp loops forever, and a devamp plays it out', async () => {
+/** Fires Count and waits until it has run out. */
+async function countThreeSeconds(): Promise<void> {
+  await expect(standby(page)).toHaveText(/Count$/)
+  await go(page)
+  const count = playingCue(page, 'Count')
+  await expect(count).toHaveCount(1)
+  await expect(count).toHaveCount(0, { timeout: 10_000 })
+}
+
+test('a sound told to loop goes round until a release lets it go, and then plays out', async () => {
   test.setTimeout(60_000)
 
-  await page.locator('.cue-row', { hasText: 'Playoff' }).click()
-  await makeItAVamp()
-  await page.getByRole('button', { name: /GO/ }).click()
+  await makeItLoop()
+  await releaseItLater()
+  await expect(sentence(page)).toHaveText(/^Release Playoff from its loop/)
+  // One release for a sound is enough: it is not offered again.
+  await selectPress(press(page, 'Playoff'))
+  await expect(cuePanel(page).getByRole('button', { name: 'Release it later' })).toHaveCount(0)
+  await addCount()
+  await selectPress(press(page, 'Playoff'))
 
-  // Reading as vamping rather than as playing-with-a-countdown is the point: there is no
-  // end to count down to.
-  await expect(page.locator('.cue-row').first().locator('.state-pill', { hasText: 'vamping' })).toBeVisible()
+  await chooseRoom(page, 'Rehearse')
+  await go(page)
+  const playoff = playingCue(page, 'Playoff')
+  await expectLooping(playoff)
 
-  // The file is one second long. Three seconds later the cue is still going, which a
-  // cue that played once could not be — the engine would have reported the end.
-  await page.waitForTimeout(3000)
-  await expect(page.locator('.cue-row').first()).toHaveAttribute('data-running', 'true')
-  await expect(page.locator('.running-badge')).toContainText('1 running')
+  // The file is one second long. Three seconds on the cue is still going, which a cue that
+  // played once could not be.
+  await countThreeSeconds()
+  await expectLooping(playoff)
+  await expect(playing(page)).toHaveCount(1)
 
-  await addDevamp('Playoff')
-  const devampRow = page.locator('.cue-row', { hasText: 'Devamp' })
-  await devampRow.click()
+  await expect(standby(page)).toHaveText(/Release Playoff$/)
+  await go(page)
 
-  await page.waitForTimeout(400)
-  await page.getByRole('button', { name: /GO/ }).click()
+  // The music it released plays on to the end of the file and stops, rather than going round
+  // for the rest of the night.
+  await waitUntilNothingRuns(page, { timeout: 5000 })
+  await expect(playing(page)).toHaveCount(0)
 
-  // The devamp is done the moment it has asked, and it says so.
-  await devampRow.click()
-  await page.locator('.inspector-tab', { hasText: 'Devamp' }).click()
-  await expect(page.locator('.last-run-badge')).toHaveText('ok')
-
-  // And the music it released plays on to the end of the file and stops, rather than
-  // looping for the rest of the night.
-  await expect(page.locator('.cue-row').first()).not.toHaveAttribute('data-running', 'true', { timeout: 5000 })
-  await expect(page.locator('.running-badge')).toHaveText('idle')
+  // And the release was done the moment it had asked, and says so.
+  await page.locator('[data-press]', { hasText: 'Release Playoff' }).first().click()
+  await rehearseTab(page, 'Cue')
+  await expect(lastRan(page)).toHaveAttribute('data-failed', 'false')
+  await expect(lastRan(page)).toContainText('Last ran at')
 })
 
-test('a track can carry more than one vamp section, each with its own devamp', async () => {
+test('a track can carry more than one looping section, each with its own release', async () => {
   test.setTimeout(90_000)
 
-  // A section is a cue, and the operator's way of making a second one is to take a copy
-  // of the cue and move its region: the copy is the same music over a different slice of
+  // A section is a cue, and the operator's way of making a second one is to take a copy of
+  // the cue and move where it starts: the copy is the same music over a different part of
   // the file, and it holds nothing that fires it, so one cue cannot fire the other.
-  await page.locator('.cue-row', { hasText: 'Playoff' }).click()
-  await page.locator('.inspector-tab', { hasText: 'Basics' }).click()
-  await renameSelectedCue('Verse')
-  await page.locator('.cue-row').first().click({ button: 'right' })
-  await page.locator('.cue-context-menu-item', { hasText: 'Duplicate' }).click()
-  await expect(page.locator('.cue-row')).toHaveCount(2)
+  await nameCue(page, 'Verse')
+  await cueAction(page, 'Duplicate').click()
+  await expect(presses(page)).toHaveCount(2)
 
-  // The copy is the second section: the back half of the file, looping.
-  await page.locator('.cue-row').nth(1).click()
-  await page.locator('.inspector-tab', { hasText: 'Basics' }).click()
-  await renameSelectedCue('Chorus')
-  await page.locator('.inspector-tab', { hasText: 'Time & Loops' }).click()
-  const start = page.locator('.field-row', { hasText: 'Start time' }).locator('input')
-  await start.fill('0.5')
-  await start.press('Enter')
-  await makeItAVamp()
+  // The copy is the second section: the back half of the file, looping, with its release.
+  await selectPress(pressAt(page, 1))
+  await nameCue(page, 'Chorus')
+  await addLine(page, 'Play only part of it')
+  const from = wordEditor(page).getByLabel('Minutes and seconds')
+  await from.fill('0.5')
+  await from.press('Enter')
+  await expect(wordEditor(page)).toHaveCount(0)
+  await expect(line(page, /^Starts/)).toHaveText(/Starts 0:00\.5 in and ends at the end\./)
+  await makeItLoop()
+  await releaseItLater()
+  await expect(sentence(page)).toHaveText(/^Release Chorus from its loop/)
+  await selectPress(press(page, 'Chorus'))
+  await addCount()
 
   // And the cue it was cut from is the opening section.
-  await page.locator('.cue-row', { hasText: 'Verse' }).click()
-  await makeItAVamp()
+  await selectPress(press(page, 'Verse'))
+  await makeItLoop()
 
-  // Fire both: two sections of one file, looping at once. That is what a verse vamp and
-  // a chorus vamp are — two cues, each with its own section, so the operator can move
-  // between them without either one guessing at the other.
-  await page.locator('.cue-row', { hasText: 'Verse' }).click()
-  await page.getByRole('button', { name: /GO/ }).click()
-  // The show's firing window: this is a second, deliberate press.
-  await page.waitForTimeout(400)
-  await page.getByRole('button', { name: /GO/ }).click()
-
-  await expect(page.locator('.cue-row', { hasText: 'Verse' })).toHaveAttribute('data-running', 'true')
-  await expect(page.locator('.cue-row', { hasText: 'Chorus' })).toHaveAttribute('data-running', 'true')
+  // Fire both: two sections of one file, going round at once.
+  await chooseRoom(page, 'Rehearse')
+  await go(page)
+  await expect(playing(page)).toHaveCount(1)
+  await go(page)
+  const verse = playingCue(page, 'Verse')
+  const chorus = playingCue(page, 'Chorus')
+  await expectLooping(verse)
+  await expectLooping(chorus)
 
   // Still both, well past the length of the file: they are looping, not playing out.
-  await page.waitForTimeout(2500)
-  await expect(page.locator('.running-badge')).toContainText('2 running')
+  await countThreeSeconds()
+  await expectLooping(verse)
+  await expectLooping(chorus)
+  await expect(playing(page)).toHaveCount(2)
 
-  // And the sections are released one at a time: the devamp aimed at the chorus plays
-  // that section out and stops it, and the verse keeps vamping underneath.
-  await fireDevampAt('Chorus')
-  await expect(page.locator('.cue-row', { hasText: 'Chorus' })).not.toHaveAttribute('data-running', 'true', { timeout: 5000 })
-  await expect(page.locator('.cue-row', { hasText: 'Verse' })).toHaveAttribute('data-running', 'true')
-  await expect(page.locator('.running-badge')).toContainText('1 running')
+  // The sections are released one at a time: the release aimed at the chorus plays that
+  // section out and it stops, and the verse keeps going round underneath.
+  await expect(standby(page)).toHaveText(/Release Chorus$/)
+  await go(page)
+  await expect(chorus).toHaveCount(0, { timeout: 5000 })
+  await expect(verse).toHaveAttribute('data-state', 'playing')
+  await expect(playing(page)).toHaveCount(1)
 })
 
-test('a devamp aimed at a cue that is not vamping says so', async () => {
-  // The cue plays once and is over before the devamp can be fired, so there is nothing
-  // to release — and that is reported rather than passed off as a release.
-  await addDevamp('Playoff')
-  // Adding it selected it; firing goes through the row, so the inspector follows the
-  // show rather than the other way round.
-  const devampRow = page.locator('.cue-row', { hasText: 'Devamp' })
-  await devampRow.click()
-  await page.getByRole('button', { name: /GO/ }).click()
+test('a release aimed at a sound that is not looping says so, before it is fired and after', async () => {
+  // The cue plays once, so there is nothing to release, and that is reported rather than
+  // passed off as a release.
+  await addCue(page, 'Release loop')
+  await nameCue(page, 'Let go')
+  await pickCues(sentence(page).locator('.rd-tok').first(), 'Playoff')
+  await expect(sentence(page)).toHaveText(/^Release Playoff from its loop and let it play on\./)
+  await expect(line(page, /does not loop/)).toHaveText(/Playoff does not loop, so there is nothing to release yet\./)
 
-  await devampRow.click()
-  await page.locator('.inspector-tab', { hasText: 'Devamp' }).click()
-  await expect(page.locator('.last-run-badge')).toHaveText('failed')
-  await expect(page.locator('.last-run-error')).toContainText('not looping')
+  await go(page)
+
+  const letGo = press(page, 'Let go')
+  await expect(letGo).toHaveAttribute('data-failed', 'true')
+  await expect(letGo.locator('.rd-failed')).toContainText('not looping')
+  await selectPress(letGo)
+  await expect(lastRan(page)).toHaveAttribute('data-failed', 'true')
+  await expect(lastRan(page)).toContainText('not looping')
 })

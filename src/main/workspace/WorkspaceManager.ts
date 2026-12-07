@@ -1065,7 +1065,7 @@ export async function readWorkspaceFile(
   try {
     const { size } = await stat(filePath)
     if (size > MAX_WORKSPACE_BYTES) {
-      throw new Refusal(`that workspace file is larger than this app will open — ${filePath}`)
+      throw new Refusal(`that show file is larger than this app will open — ${filePath}`)
     }
     if (remember) {
       const bytes = await readFile(filePath)
@@ -1281,8 +1281,8 @@ export function planMediaRelink(
 }
 
 const AUDIO_FILTERS = [
-  { name: 'Audio', extensions: [...AUDIO_FILE_EXTENSIONS] },
-  { name: 'All Files', extensions: ['*'] }
+  { name: 'Sound files', extensions: [...AUDIO_FILE_EXTENSIONS] },
+  { name: 'All files', extensions: ['*'] }
 ]
 
 /**
@@ -1302,7 +1302,7 @@ export async function relinkWorkspaceMedia(
   if (!entry) return current
 
   const result = await showOpenDialog(win, {
-    title: 'Find Missing Media',
+    title: 'Find the missing file',
     defaultPath: entry.originalPath !== '' ? entry.originalPath : undefined,
     filters: AUDIO_FILTERS,
     properties: ['openFile']
@@ -1372,8 +1372,8 @@ export async function openWorkspace(
   loadNotes: LoadNote[]
 } | null> {
   const result = await showOpenDialog(win, {
-    title: 'Open Workspace',
-    filters: [{ name: 'Cuerunner Workspace', extensions: ['cuerunner'] }],
+    title: 'Open a show',
+    filters: [{ name: 'Cuerunner show', extensions: ['cuerunner'] }],
     properties: ['openFile']
   })
   if (result.canceled || !result.filePaths[0]) return null
@@ -1470,9 +1470,9 @@ export async function saveWorkspace(
 
   if (!filePath) {
     const result = await showSaveDialog(win, {
-      title: 'Save Workspace',
+      title: 'Save the show',
       defaultPath: `${workspace.name || UNTITLED_SHOW}.cuerunner`,
-      filters: [{ name: 'Cuerunner Workspace', extensions: ['cuerunner'] }]
+      filters: [{ name: 'Cuerunner show', extensions: ['cuerunner'] }]
     })
     if (result.canceled || !result.filePath) return null
     filePath = result.filePath
@@ -1574,8 +1574,8 @@ export async function compareWorkspace(
   workspace: Workspace
 ): Promise<WorkspaceComparison | null> {
   const result = await showOpenDialog(win, {
-    title: 'Compare With',
-    filters: [{ name: 'Cuerunner Workspace', extensions: ['cuerunner'] }],
+    title: 'Compare with another show',
+    filters: [{ name: 'Cuerunner show', extensions: ['cuerunner'] }],
     properties: ['openFile']
   })
   if (result.canceled || !result.filePaths[0]) return null
@@ -1673,11 +1673,11 @@ export async function mergeIntoNewFile(
 
   const suggested = `${ours.name || 'Untitled'} (merged)`
   const where = await showSaveDialog(win, {
-    title: 'Save the Merged Show',
+    title: 'Save the merged show',
     defaultPath: oursPath === null
       ? `${suggested}.cuerunner`
       : join(dirname(oursPath), `${suggested}.cuerunner`),
-    filters: [{ name: 'Cuerunner Workspace', extensions: ['cuerunner'] }]
+    filters: [{ name: 'Cuerunner show', extensions: ['cuerunner'] }]
   })
   if (where.canceled || !where.filePath) return null
   const written = serialiseWorkspace(merged, dirname(where.filePath))
@@ -1719,14 +1719,14 @@ export async function mergeShow(
     const theirs = await showOpenDialog(win, {
       title: 'Merge which show in?',
       message: 'The other person’s copy of the show',
-      filters: [{ name: 'Cuerunner Workspace', extensions: ['cuerunner'] }],
+      filters: [{ name: 'Cuerunner show', extensions: ['cuerunner'] }],
       properties: ['openFile']
     })
     if (theirs.canceled || !theirs.filePaths[0]) return null
     const ancestor = await showOpenDialog(win, {
       title: 'Which version did the two of you start from?',
       message: 'The copy both of you saved before working apart',
-      filters: [{ name: 'Cuerunner Workspace', extensions: ['cuerunner'] }],
+      filters: [{ name: 'Cuerunner show', extensions: ['cuerunner'] }],
       properties: ['openFile']
     })
     if (ancestor.canceled || !ancestor.filePaths[0]) return null

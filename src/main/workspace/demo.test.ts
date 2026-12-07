@@ -29,12 +29,12 @@
 // opened demo cannot drift apart.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises'
-import { copyFileSync, existsSync, readFileSync } from 'fs'
+import { copyFileSync, existsSync, readdirSync, readFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { isAbsolute, join } from 'path'
 import { materialiseDemoAssets, openDemoWorkspace } from './demo'
 import { migrateWorkspace, saveWorkspace } from './WorkspaceManager'
-import type { AudioCue, ScriptCue } from '../../shared/cue'
+import type { AudioCue } from '../../shared/cue'
 import type { LoadNote, Workspace } from '../../shared/workspace'
 import { fadeTargetIds } from '../../shared/cueTargets'
 
@@ -185,16 +185,39 @@ describe('the bundled demo workspace', () => {
       expect(isAbsolute(cue.filePath)).toBe(false)
       const asset = join(demoDir, cue.filePath)
       expect(existsSync(asset)).toBe(true)
-      expect((await readFile(asset)).subarray(0, 4).toString()).toBe('RIFF')
+      // The demo's sounds ship as FLAC: lossless, so a loop has no seam, at half a WAV's size.
+      expect((await readFile(asset)).subarray(0, 4).toString()).toBe('fLaC')
     }
   })
 
-  it('covers every cue type the app can create', async () => {
-    const types = new Set(loadDemo(await readDemo()).cues.map(cue => cue.type))
+  it('is a show somebody could run, and not a tour of the cue types', async () => {
+    // The demo is the first show a newcomer sees, so it is a small play's worth of sound:
+    // music, effects, the fades and stops that take them out, and a line to go on. What
+    // every cue type does is the documentation's to explain.
+    const cues = loadDemo(await readDemo()).cues
+    const types = new Set(cues.map(cue => cue.type))
 
-    expect([...types].sort()).toEqual(
-      ['audio', 'fade', 'group', 'midi', 'network', 'osc', 'script', 'stop', 'wait']
-    )
+    expect([...types].sort()).toEqual(['audio', 'fade', 'group', 'memo', 'stop'])
+    for (const cue of cues) {
+      expect(cue.notes.length, cue.name).toBeLessThanOrEqual(60)
+    }
+  })
+
+  it('ships its script beside it, with every press pinned to a line the script has', async () => {
+    // The script is the other half of a show somebody could run: the play the cues belong to,
+    // open beside them. It travels the way the audio does, by its route from the show's folder.
+    const workspace = loadDemo(await readDemo())
+    const script = workspace.showSettings?.script
+
+    expect(script?.path).toBe('the-long-rain.txt')
+    const lines = (await readFile(join(demoDir, script!.path), 'utf-8')).split('\n')
+    const presses = workspace.cues.filter(cue => cue.parentId === null && cue.type !== 'memo')
+    expect(presses.length).toBeGreaterThan(0)
+    for (const cue of presses) {
+      expect(cue.scriptLine, cue.name).toBeGreaterThan(0)
+      // A pin is to a line with words on it, not to the gap between two speeches.
+      expect(lines[(cue.scriptLine as number) - 1]?.trim(), cue.name).not.toBe('')
+    }
   })
 
   it('refuses a demo file that is JSON and not a show, naming the file', async () => {
@@ -241,9 +264,6 @@ describe('the bundled demo workspace', () => {
         originalPath: ''
       })
     }
-
-    const script = workspace.cues.find((cue): cue is ScriptCue => cue.type === 'script')
-    expect(typeof script?.timeout).toBe('number')
   })
 
   it('opens with nothing to repair and saves back the bytes it was opened with', async () => {
@@ -258,7 +278,9 @@ describe('the bundled demo workspace', () => {
     await mkdir(shippedDir, { recursive: true })
     const shippedShow = join(shippedDir, 'Demo Show.cuerunner')
     copyFileSync(join(demoDir, 'Demo Show.cuerunner'), shippedShow)
-    copyFileSync(join(demoDir, 'walk-in.wav'), join(shippedDir, 'walk-in.wav'))
+    for (const file of readdirSync(demoDir)) {
+      if (file.endsWith('.flac') || file.endsWith('.txt')) copyFileSync(join(demoDir, file), join(shippedDir, file))
+    }
     const shipped = readFileSync(shippedShow, 'utf-8')
 
     const runtimePaths = process as unknown as { resourcesPath?: string }

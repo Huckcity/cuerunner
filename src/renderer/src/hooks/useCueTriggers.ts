@@ -76,7 +76,6 @@ function remoteDeps() {
   return {
     getCues: () => useStore.getState().cues,
     getSelected: () => useStore.getState().selectedId,
-    getCollapsed: () => useStore.getState().collapsedGroupIds,
     select: store.select,
     go: () => cueEngine.go(),
     stop: (cueId?: string) => cueId === undefined ? cueEngine.operatorStop() : cueEngine.stop(cueId),

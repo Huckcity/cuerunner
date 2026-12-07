@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Installing and getting started — Cuerunner</title>
-  <meta name="description" content="Installing, the demo show, the window, a first cue list and saving it, in full." />
+  <meta name="description" content="Installing, the demo show, the window, a first show of your own and saving it, in full." />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="Installing and getting started — Cuerunner" />
-  <meta property="og:description" content="Installing, the demo show, the window, a first cue list and saving it, in full." />
+  <meta property="og:description" content="Installing, the demo show, the window, a first show of your own and saving it, in full." />
   <link rel="icon" href="../assets/logo-mark.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../styles.css" />
 </head>
@@ -80,47 +80,49 @@
     <section class="panel reveal delay-1">
       <h2>2. Open the demo</h2>
       <p>
-        <strong>Cuerunner ▾ → Open Demo Workspace</strong>. It is a real show: audio, a
-        group with a count-in, MIDI and OSC cues, a network cue, a script cue and a fade,
-        with its own sound files — and, on the console's own faders, two scenes already
-        built: Act One and Wedding, four strips each, so the Scenes view has a show in it
-        the moment it is opened. Nothing you do to it touches a file of yours — it opens
-        unsaved, so Save As… makes it yours if you want to keep it.
+        <strong>File → Open the demo show</strong>: the File menu is behind the mark at the
+        top left of the window, and the show's name beside it opens it too. It is a real
+        show, a short play in two acts: house music, rain, thunder, a doorbell and a phone,
+        the fades and stops that take them out again, two presses that set several sounds
+        going on their own timeline, and the script it was written for, with each press
+        pinned to its line. On the Mics page two scenes are already built, Act One and
+        Wedding, four mics each. Nothing you do to it touches a file of yours — it opens
+        unsaved, so Save as… makes it yours if you want to keep it.
       </p>
       <figure class="figure">
-        <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The Cuerunner window with the demo show loaded: the cue list on the left, the inspector on the right, the waveform below and the transport at the bottom.">
-          <img src="../assets/guide/01-window.png" alt="The Cuerunner window with the demo show loaded: the cue list on the left, the inspector on the right, the waveform below and the transport at the bottom." width="1280" height="772" />
+        <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The Cuerunner window with the demo show loaded: the rail of pages on the left, the running order in the middle, the selected cue on the right and the transport along the bottom.">
+          <img src="../assets/guide/01-window.png" alt="The Cuerunner window with the demo show loaded: the rail of pages on the left, the running order in the middle, the selected cue on the right and the transport along the bottom." width="1280" height="772" />
         </button>
         <div id="zoom-1" class="lightbox" popover>
           <button type="button" class="lightbox-close" popovertarget="zoom-1" popovertargetaction="hide" aria-label="Close the enlarged picture">
-            <img class="lightbox-img" src="../assets/guide/01-window.png" alt="The Cuerunner window with the demo show loaded: the cue list on the left, the inspector on the right, the waveform below and the transport at the bottom." loading="lazy" style="--max: 2560px; --ratio: 1.6580" />
+            <img class="lightbox-img" src="../assets/guide/01-window.png" alt="The Cuerunner window with the demo show loaded: the rail of pages on the left, the running order in the middle, the selected cue on the right and the transport along the bottom." loading="lazy" style="--max: 2560px; --ratio: 1.6580" />
           </button>
         </div>
-        <figcaption>The demo show, ready to run.</figcaption>
+        <figcaption>The demo show, with its first cue playing.</figcaption>
       </figure>
-      <p>Press <kbd>Space</kbd>. The first cue plays, and the bar at the top moves on to the next one.</p>
+      <p>Press <kbd>Space</kbd>. The first cue plays, and GO moves on to the next one.</p>
       <ol class="steps">
-        <li><strong>The bar under the toolbar</strong> answers the two questions asked mid-show: what is playing, and what GO will fire next. Each side shows the cue's number, its name and the first line of its notes.</li>
-        <li><strong>The cue list</strong> is the running order. One row per cue.</li>
-        <li><strong>The inspector</strong> on the right is the selected cue's settings. Its tabs change with the type of cue.</li>
-        <li><strong>The dock</strong> along the bottom shows one panel at a time: the selected cue, the run log, and the other panels.</li>
-        <li><strong>STOP and GO</strong> are the transport. Panic is <kbd>Shift</kbd> + <kbd>Esc</kbd>, and in the Playback menu.</li>
+        <li><strong>The bar</strong> across the top holds the File menu, the show's name, the three rooms — <strong>Build</strong>, <strong>Rehearse</strong> and <strong>Show</strong> — undo and redo, and the <strong>Check</strong> lamp, which lists everything the app knows that could spoil tonight.</li>
+        <li><strong>The rail</strong> down the left is the pages of the show: <strong>Order</strong>, <strong>Script</strong>, <strong>Mics</strong>, <strong>Packs</strong>, <strong>Lights</strong> and <strong>Screens</strong>, with Activity and Settings at its foot.</li>
+        <li><strong>The running order</strong> is the show: one row for each press of GO. A sound that plays on past its press draws a line down the margin to the press that takes it away.</li>
+        <li><strong>The cue panel</strong> on the right is the selected cue, said as a sentence. The coloured words are its settings: press one to change it.</li>
+        <li><strong>The transport</strong> along the bottom is GO, with the cue it fires next written on it, the two arrows that move where the show stands, <strong>Pause</strong>, the meter and the volume, and <strong>Stop</strong>. <kbd>Shift</kbd> + <kbd>Esc</kbd> cuts everything dead, and so does Panic in the Playback menu.</li>
       </ol>
     </section>
 
     <section class="panel reveal delay-2">
       <h2>3. Make one of your own</h2>
       <ol class="steps">
-        <li><strong>Cuerunner ▾ → New</strong>, then double-click the name in the toolbar and call it something. The dock along the bottom opens folded away — a show with no cues in it has nothing for that panel to show, so the list has the room until something is in it. Any tab along the bottom opens it, and it stays where you leave it.</li>
-        <li><strong>Drag your audio files onto the cue list.</strong> One cue per file, named after the file, in the order you dropped them. Or press <strong>Audio</strong> in the toolbar and pick a file with Browse: the cue takes the file's name unless you have already named it, and until it has a file its row reads <em>no file</em>.</li>
-        <li><strong>Select a cue</strong> and look at the inspector. On <strong>Basics</strong>, give it a number you will recognise in a running order and write a note to yourself — the note shows up in the bar at the top when the cue is next, which is where you will actually read it.</li>
-        <li><strong>Press GO</strong> to hear it. <strong>STOP</strong> stops everything.</li>
+        <li><strong>File → New show</strong>, then double-click the name in the bar and call it something. An empty show asks for one thing — <strong>Drop your sound files here</strong> — with <strong>Choose a file</strong>, <strong>Open the demo show</strong> and <strong>Bring in a QLab show</strong> under it, and <strong>Add</strong> above it for any other kind of cue.</li>
+        <li><strong>Drag your audio files onto the window.</strong> One cue per file, named after the file, in the order you dropped them. Or press <strong>Add</strong> at the top of the running order, then <strong>Sound</strong>, and pick a file. The file's name in the cue's sentence is a word like any other: press it to choose a different file, and the cue takes that file's name unless you have named it yourself.</li>
+        <li><strong>Select a cue</strong> and look at the cue panel. At its top, give it a number you will recognise in a running order. Under its sentence, write a note to yourself in <strong>Go when…</strong> — its first line shows under the cue's name in the running order, and beside the cue in the Show room when it is next, which is where you will actually read it.</li>
+        <li><strong>Press GO</strong> to hear it. <strong>Stop</strong> stops everything.</li>
         <li><strong>Save</strong> with <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>S</kbd>. Cuerunner writes a <code>.cuerunner</code> file, which holds the cues and the show's setup but not the audio itself. A show you have not named yet takes the file's name; one you have keeps its own, whatever the file is called.</li>
       </ol>
       <div class="note">
         The show file points at your audio where it sits on disk. Moving a show to another
         machine means taking the sound with it — see
-        <a href="../reference/formats.html">the workspace file</a> for how to keep the
+        <a href="../reference/formats.html">the show file</a> for how to keep the
         links intact.
       </div>
     </section>

@@ -7,12 +7,17 @@ import { attr } from './attr.mjs'
 import { ORDER_EMAIL } from './contact.mjs'
 
 /**
- * The app's own words for the report: the menu item that opens it and the three buttons under
- * it. The guard reads each back out of `src/shared/fileMenu.ts` and `ReportDialog.tsx`, so the
- * page cannot send anyone looking for a control that has moved.
+ * The window's own words for the report: the item of the file menu that opens it, the other way in
+ * from the Settings page, and the three buttons of the sheet, in the order the page names them.
+ * The guards read each back out of the app's sources — the item out of `FILE_MENU` in
+ * `src/shared/fileMenu.ts`, the one list the window's file menu and the menu bar both draw, the
+ * Settings link out of `src/renderer/src/ui/Settings.tsx`, the buttons out of
+ * the report sheet in `ui/FileSheets.tsx` — so the page cannot send anyone looking for a control
+ * that has moved.
  */
-export const REPORT_ITEM = 'Report a Problem…'
-export const REPORT_BUTTONS = ['Copy', 'Save…', 'Email…']
+export const REPORT_ITEM = 'Report a problem…'
+export const REPORT_LINK = 'Report it'
+export const REPORT_BUTTONS = ['Copy', 'Save as a file', 'Email it']
 
 export const SUPPORT = [
   {
@@ -47,10 +52,12 @@ export const SUPPORT = [
     <section class="panel reveal delay-1">
       <h2>Report a problem</h2>
       <p>
-        <strong>Cuerunner ▾ → ${REPORT_ITEM}</strong> builds the report for you and shows it
+        <strong>File → ${REPORT_ITEM}</strong> builds the report for you and shows it
         in full before anything leaves: the version, the machine, what the audio engine says
         about itself, the crash dumps Windows or macOS left, and the
-        end of the session log. Say what happened in the box above it.
+        end of the session log. The File menu is behind the mark at the top left of the window;
+        <strong>${REPORT_LINK}</strong>, at the foot of the Settings page, opens the same sheet.
+        Say what happened in the box at its top.
       </p>
       <p>
         <strong>${REPORT_BUTTONS[0]}</strong> and <strong>${REPORT_BUTTONS[1]}</strong> keep it

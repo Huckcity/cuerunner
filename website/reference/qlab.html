@@ -51,8 +51,8 @@
     <section class="panel reveal delay-1" id="file">
       <h2>1. From the workspace file</h2>
       <p>
-        <strong>Cuerunner &#9662; &rarr; Import QLab Workspace&hellip; &rarr; Choose Workspace
-        File&hellip;</strong>, and pick the <code>.qlab5</code>. A <code>.qlab4</code> and a
+        <strong>File &rarr; Bring in a QLab show&hellip; &rarr; Choose a QLab file</strong>, and
+        pick the <code>.qlab5</code>. A <code>.qlab4</code> and a
         <code>.cues</code> file work the same way. A workspace saved as a folder can be picked
         by the file inside it. So can one of QLab 5's own backups, a
         <code>.qlab5backup</code> from the <em>backups</em> folder beside the workspace, when
@@ -61,7 +61,7 @@
       </p>
       <p>
         The show opens as a <strong>new show with no file of its own</strong>. Nothing is
-        written to the QLab workspace or beside it. <strong>Save As</strong> keeps the new
+        written to the QLab workspace or beside it. <strong>Save as&hellip;</strong> keeps the new
         show where you choose, and closing without saving asks first, as it does for any
         show with unsaved changes. The audio device, MIDI port and other settings of this
         computer stay as they were: a QLab show's outputs name another machine's hardware.
@@ -83,52 +83,60 @@
       <ol>
         <li>In QLab's workspace settings, let this computer in over OSC, with the
             workspace's passcode if it has one.</li>
-        <li>In <strong>Import QLab Workspace&hellip;</strong>, type the Mac's address
-            (<code>127.0.0.1</code> if QLab is on this computer) and the port, which is
-            <code>53000</code> unless it has been changed.</li>
-        <li><strong>Find Workspaces</strong>, pick one, type the passcode if it asks for
-            one, and press <strong>Import from QLab</strong>.</li>
+        <li>In <strong>Bring in a QLab show&hellip;</strong>, the sentence under the file
+            button reads <em>Or read it from a QLab that is running on this computer</em>.
+            For a QLab on another machine, press <strong>this computer</strong> and type the
+            Mac's address. The port is <code>53000</code>; the <strong>+</strong> after the
+            address sets another.</li>
+        <li><strong>Look for it</strong> lists the workspaces that QLab has open. Type the
+            passcode beside the one you want if it asks for one, and press <strong>Bring it
+            in</strong>.</li>
       </ol>
       <p>
         The file paths QLab reports are where the audio is on that Mac, so the report
         lists the files as missing. Copy the show's audio folder across and use
-        <strong>Find in Folder&hellip;</strong>, below.
+        <strong>Look in a folder</strong>, below.
       </p>
     </section>
 
     <section class="panel reveal delay-2" id="report">
       <h2>3. Read the report</h2>
       <p>
-        The report opens as soon as the show does. It lists every QLab cue type in the show,
-        how many cues of it there were, and what each became. Below that, by cue:
+        The report opens as soon as the show does, as a sheet over the window. Its first
+        line counts the cues that came across and how many are standing in, switched off.
+        Under <strong>What became what</strong> it lists every QLab cue type in the show, how
+        many cues of it there were, and what each became. Above that, by cue, each one a
+        press away from its place in the running order:
       </p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Heading</th><th>What it means</th></tr></thead>
           <tbody>
-            <tr><td><strong>Placeholders</strong></td><td>Cuerunner has no cue of this kind yet: video, camera, text, light, live input, MIDI file, timecode, the start/pause/load/reset/go-to/target/arm/disarm cues, and AppleScript. Each is a <em>disarmed</em> wait cue under the QLab cue's own number and name, so the running order keeps its shape, and its notes say what it was and carry what it held — the script, the light command, the file, the cue it targeted. Nothing is dropped.</td></tr>
-            <tr><td><strong>Approximated</strong></td><td>Mapped, with one thing that could not be carried exactly: a level above unity, a fade of level and pan at once, a group whose children chain in a way no Cuerunner mode does, a network patch that does not say where it sends. The line says which.</td></tr>
-            <tr><td><strong>Retimed</strong></td><td>Fires at the moment it fired in QLab, with its times written differently. See <a href="#timing">timing</a>.</td></tr>
+            <tr><td><strong>No match here</strong></td><td>The import has no cue of this kind yet: video, camera, text, light, live input, MIDI file, timecode, the start/pause/load/reset/go-to/target/arm/disarm cues, and AppleScript. Each is a wait cue, switched off so GO passes it by, under the QLab cue's own number and name, so the running order keeps its shape, and its notes say what it was and carry what it held — the script, the light command, the file, the cue it targeted. Nothing is dropped.</td></tr>
+            <tr><td><strong>Close, with one thing to check</strong></td><td>Mapped, with one thing that could not be carried exactly: a level above unity, a fade of level and pan at once, a group whose children chain in a way no Cuerunner mode does, a network patch that does not say where it sends. The line says which.</td></tr>
+            <tr><td>Cues that <strong>fire when they did in QLab, with the times written another way</strong></td><td>Counted in one line, with <strong>Which ones</strong> to list them. Each fires at the moment it fired in QLab. See <a href="#timing">timing</a>.</td></tr>
           </tbody>
         </table>
       </div>
       <p>
-        <strong>Audio files</strong> says whether every file the show plays was found. For
-        the ones that were not, <strong>Find in Folder&hellip;</strong> asks for a folder — the
-        show's audio folder, a copy of it, a stick — and links every missing file it holds
+        A line near the top says whether every sound file the show plays is where QLab
+        said. For the ones that are not, <strong>Look in a folder</strong> asks for a folder —
+        the show's audio folder, a copy of it, a stick — and links every missing file it holds
         at once. It looks for each file by the path QLab knew it by, then by the last few
         folders of that path, then by its name, and never searches: two files with one name
-        in different folders are never mistaken for each other. The bar across the top of
-        the window relinks one file at a time, as it does for any show.
+        in different folders are never mistaken for each other. One file at a time is found
+        as it is for any show: the <strong>Check</strong> lamp lists each missing file with
+        <strong>Find it</strong> beside it.
       </p>
       <p>
         A show that went through Google Drive, a zip or a Windows copy often comes back with
         some characters in its file names replaced: <code>IT'S SURE A NICE VIEW HERE.mp3</code>
         arrives as <code>IT_S SURE A NICE VIEW HERE.mp3</code>. Where a file is not there
-        under its own name, Find in Folder takes the one file in that folder whose name
+        under its own name, Look in a folder takes the one file in that folder whose name
         differs only by <code>' ’ : / ? " &lt; &gt; | *</code> becoming <code>_</code>, or by how
         an accent is encoded. When two files could both be it, it picks neither: the report
-        names them, and you relink that cue from its own bar.
+        names them, and you choose the file on that cue, by pressing the file's name in its
+        sentence.
       </p>
     </section>
 
@@ -138,17 +146,17 @@
         <table>
           <thead><tr><th>QLab</th><th>Cuerunner</th></tr></thead>
           <tbody>
-            <tr><td>Every cue</td><td>Number, name, colour (QLab's extra colours land in the nearest of the eight), notes, armed, pre-wait, continue mode, and QLab's own cue id.</td></tr>
-            <tr><td>Audio</td><td>Audio: the file, start and end, loops (an infinite loop is a vamp, released by a devamp), rate, master level and the pan its first two outputs make. Its slices come across as slices, on the same music: each marker where QLab put it, each slice's play count, and a slice set to loop for ever is a vamp. See <a href="#slices">slices</a>.</td></tr>
+            <tr><td>Every cue</td><td>Number, name, colour (QLab's extra colours land in the nearest of the eight), notes, whether it is armed or skipped, pre-wait, continue mode, and QLab's own cue id.</td></tr>
+            <tr><td>Audio</td><td>Sound: the file, start and end, loops (an infinite loop loops until a Release loop cue lets it go), rate, master level and the pan its first two outputs make. Its slices come across as slices, on the same music: each cut where QLab put its marker, each slice's play count, and a slice set to loop for ever is held in a loop until it is released. See <a href="#slices">slices</a>.</td></tr>
             <tr><td>Fade</td><td>Fade: its target, its length, level or pan, and <em>stop target when done</em>. The curve is an S-curve, QLab's own default.</td></tr>
             <tr><td>Stop</td><td>Stop, on the same target.</td></tr>
-            <tr><td>Devamp</td><td>Devamp, on the same target. <em>Devamp currently looping slice</em> is what Cuerunner's devamp does: the vamp finishes the pass it is on and the music goes on into the next slice. <em>Devamp looping cue</em> is the same on a cue without slices; on one with slices the report says it moves on a slice. <em>Start next cue when target reaches the end of the current slice</em> has no Cuerunner equivalent and is reported; with <em>stop target</em> also ticked, the devamp stops its target at the end of the slice.</td></tr>
-            <tr><td>Group</td><td><em>Timeline</em> is Timeline, each child at its pre-wait. <em>Start random child</em> is Random. <em>Playlist</em> is Sequence. <em>Start first child and go to next cue</em> is a Timeline when its children auto-continue into each other and a Sequence when they auto-follow. <em>Start first child and enter into group</em> is Playlist: one child per GO.</td></tr>
+            <tr><td>Devamp</td><td>Release loop, on the same target. <em>Devamp currently looping slice</em> is what a Release loop cue does: the loop finishes the pass it is on and the music goes on into the next slice. <em>Devamp looping cue</em> is the same on a cue without slices; on one with slices the report says it moves on a slice. <em>Start next cue when target reaches the end of the current slice</em> has no Cuerunner equivalent and is reported; with <em>stop target</em> also ticked, the release stops its target as that loop ends.</td></tr>
+            <tr><td>Group</td><td><em>Timeline</em> is a group that runs <strong>together, each at its own time</strong>, each child at its pre-wait. <em>Start random child</em> runs <strong>one at random each time</strong>. <em>Playlist</em> runs <strong>one after another</strong>. <em>Start first child and go to next cue</em> runs together, each at its own time, when its children auto-continue into each other, and one after another when they auto-follow. <em>Start first child and enter into group</em> runs <strong>one for each GO</strong>.</td></tr>
             <tr><td>Wait</td><td>Wait, of the same length.</td></tr>
-            <tr><td>Memo</td><td>Memo, its name and notes kept.</td></tr>
-            <tr><td>MIDI</td><td>MIDI for note on, note off, control change, program change and SysEx, on the port the workspace's patch names; Show Control for MIDI Show Control's Go, Stop, Resume, Load and Reset.</td></tr>
+            <tr><td>Memo</td><td>Heading, its name and notes kept.</td></tr>
+            <tr><td>MIDI</td><td>MIDI for note on, note off, control change, program change and SysEx, on the port the workspace's patch names; Show control for MIDI Show Control's Go, Stop, Resume, Load and Reset.</td></tr>
             <tr><td>Network (QLab 4: OSC)</td><td>OSC, to the host and port of the workspace's network patch, its arguments typed as QLab types them.</td></tr>
-            <tr><td>Cue list, second cue list, cart</td><td>Every QLab list is a cue list here, a tab of its own with its own GO, and keeps QLab's id, so a remote that sent <code>/cue_id/{list}/go</code> to QLab sends it here. Its cues are the list's running order, not a group inside it. The first list that is not a cart is the main list. A cart is a cart list, its tiles in the order the cart held them rather than at their grid places.</td></tr>
+            <tr><td>Cue list, second cue list, cart</td><td>Every QLab list is a list here, named above the running order with its own place for GO, and keeps QLab's id, so a remote that sent <code>/cue_id/{list}/go</code> to QLab sends it here. Its cues are the list's running order, not a group inside it. The first list that is not a cart is the main list. A cart is a wall of buttons, its buttons in the order the cart held them rather than at their grid places.</td></tr>
           </tbody>
         </table>
       </div>
@@ -160,8 +168,8 @@
         A rehearsal track cut into slices in QLab plays the same here. QLab keeps a marker at
         the <em>end</em> of each slice with that slice's play count, and the piece after the
         last marker on its own; each count stays on the music it was set on. A slice set to
-        loop for ever is a vamp, whatever count it shows, and the devamp aimed at the cue lets
-        it finish its pass and moves on into the next slice. Select the cue and its markers
+        loop for ever is held in a loop, whatever count it shows, and the Release loop cue
+        aimed at the cue lets it finish its pass and moves on into the next slice. Select the cue and its cuts
         are on the waveform, each slice with its count, ready to check or move — see
         <a href="sound.html#slices-on-the-waveform">slices, on the waveform</a>.
       </p>
@@ -171,13 +179,13 @@
         slice before straight into the slice after, to the sample, and a last slice of 0 ends
         the cue where it begins. That reading comes from the shows themselves — a bar of 0
         between two of 1, two copies of a cue that differ only by a last slice of 0 or 1, and a
-        song whose devamps land on the bars they are named for only if the 0 after its
+        song whose releases land on the bars they are named for only if the 0 after its
         count-in is not played — not from a QLab specification, so the report says so: listen
         through each sliced cue before the show. A cue with no markers and a single slice of 0
         plays once.
       </p>
       <p>
-        A cue carries up to 128 slices. One QLab cut into more plays its first 127 markers and
+        A cue carries up to 128 slices. One QLab cut into more plays its first 127 cuts and
         then straight through to the end, and the report says from where.
       </p>
     </section>
@@ -185,16 +193,18 @@
     <section class="panel reveal delay-3" id="timing">
       <h2>Timing</h2>
       <p>
-        <em>Do not continue</em> is Advance <strong>None</strong>, <em>auto-continue</em> is
-        <strong>On start</strong> and <em>auto-follow</em> is <strong>On end</strong>.
+        <em>Do not continue</em> ends the cue's sentence <strong>Then wait for GO</strong>,
+        <em>auto-continue</em> <strong>Then start the next one too</strong> and
+        <em>auto-follow</em> <strong>Then start the next one when this ends</strong>.
       </p>
       <p>
         QLab's auto-continue fires the next cue a post-wait after this one starts acting.
-        Cuerunner's On start fires the next cue the moment this one is fired, and reads no
-        post-wait. So the next cue's pre-wait is written to include this cue's pre-wait and
-        post-wait, which puts it at the same moment, and the report lists it as retimed. A
-        group whose children auto-continue into each other becomes a timeline with each
-        child where the chain reached it.
+        Cuerunner starts the next one too the moment this one is fired, and reads no wait
+        after it. So the next cue's delay is written to include this cue's delay and its
+        post-wait, which puts it at the same moment, and the report counts it among the
+        cues whose times are written another way. A group whose children auto-continue into
+        each other becomes a group that runs together, each at its own time, with each child
+        where the chain reached it.
       </p>
     </section>
 

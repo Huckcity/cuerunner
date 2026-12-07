@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>The show file — Cuerunner</title>
-  <meta name="description" content="What the file remembers, history, comparing, merging two people's work and bundles." />
+  <meta name="description" content="What the file remembers, history, comparing, merging two people's work and packing a show to hand over." />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="The show file — Cuerunner" />
-  <meta property="og:description" content="What the file remembers, history, comparing, merging two people's work and bundles." />
+  <meta property="og:description" content="What the file remembers, history, comparing, merging two people's work and packing a show to hand over." />
   <link rel="icon" href="../assets/logo-mark.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../styles.css" />
 </head>
@@ -53,8 +53,9 @@
       <p>
         Every save that changes the show writes a line into the file: who saved it, when,
         and what moved — the cues added, removed, edited and moved, and the settings that
-        changed. <strong>Cuerunner &#9662; &rarr; Show History&hellip;</strong> reads those
-        lines back, newest first, with the detail of each entry behind a disclosure.
+        changed. File → History… (the File menu is behind the mark at the top left of the
+        window) reads those lines back, newest first and day by day; press a line for the
+        detail of that save.
       </p>
       <p>
         A save that changes nothing writes the same bytes back and adds no line, which is
@@ -82,12 +83,13 @@
     <section class="panel reveal delay-1" id="compare">
       <h2>2. Comparing two versions</h2>
       <p>
-        <strong>Cuerunner &#9662; &rarr; Compare Show&hellip;</strong> takes another saved
-        show and says what changed from it to the show on screen: the cues added, the cues
-        removed, the cues edited with the fields that changed, the cues that moved, and the
-        settings that moved with them. The file you pick is the older side, so read the
-        heading as "what changed since this was written" — the version from last night's
-        rehearsal against the one you are holding.
+        File → Compare with another show… takes another saved
+        show — <strong>Choose a file</strong> — and says how it and the show on screen differ:
+        the cues only one of them has, the cues changed with what changed in each, the cues
+        that moved, and the settings that moved with them. Each row has the other file's
+        value on the left and this show's on the right, and a press on a row stands on that
+        cue. Pick last night's copy and it reads as "what changed since this was written" — the
+        version from the rehearsal against the one you are holding.
       </p>
       <p>
         The comparison is about the show rather than about the machine: the audio file a
@@ -99,7 +101,7 @@
     <section class="panel reveal delay-2" id="merge">
       <h2>3. Merging two people's work</h2>
       <p>
-        <strong>Cuerunner &#9662; &rarr; Merge Show&hellip;</strong> merges another person's
+        File → Merge another show in… merges another person's
         copy of the show into yours, and asks for the version the two of you started from.
         That third file is not bookkeeping: with two files alone, "I changed this" and "you
         changed it" look the same, and a merge that cannot tell them apart throws one
@@ -117,19 +119,22 @@
         What a merge will not pretend to do is said rather than guessed: the audio file a
         cue plays is this show's, because the other copy resolved its media on the other
         machine; a cue whose group went away comes back at the top level; and each of those
-        is listed in the report.
+        is listed on the sheet, under <strong>Worth a look</strong>.
       </p>
       <div class="note">
         The merge writes a <strong>new</strong> file and leaves both inputs exactly as they
-        were, so it is safe to try twice. The report's second button runs the same merge
-        over the same two files again with the other side's choices for the conflicts.
+        were, so it is safe to try twice. The sheet it ends on says what the merged file took
+        from each of you and reads <strong>The merged file keeps this show's version of
+        each</strong>: press <strong>this show's</strong> and the same merge is run over the
+        same files again with the other show's choices for the conflicts. <strong>Open the
+        merged show</strong> opens the result.
       </div>
     </section>
 
     <section class="panel reveal delay-2" id="bundle">
       <h2>4. Handing a show over as one file</h2>
       <p>
-        <strong>Cuerunner &#9662; &rarr; Export Bundle&hellip;</strong> writes the show and
+        File → Pack the show to hand over… writes the show and
         every audio file it plays into one <code>.cuerunnerx</code>: a zip holding
         <code>show.cuerunner</code> and a <code>media/</code> folder, with the showfile pointing
         inside it. It opens in any file manager, and its bytes are a function of the show,
@@ -137,14 +142,14 @@
         not on this machine is reported rather than failing the export.
       </p>
       <p>
-        <strong>Import Bundle&hellip;</strong> asks where the show should live, unpacks it
+        File → Open a packed show… asks where the show should live, unpacks it
         there and opens it: the audio is in the folder beside the showfile, so every cue
         plays without anything to relink. If the folder already holds files by those names,
-        the app asks before replacing them. A bundle whose contents do not match the
+        the app asks before replacing them. A packed show whose contents do not match the
         checksums it carries is refused rather than half-unpacked.
       </p>
       <p>
-        A bundle carries up to about 4 GB of media — the zip format's own limit without its
+        A packed show carries up to about 4 GB of media — the zip format's own limit without its
         64-bit extension, which this app does not write. A show bigger than that says so
         instead of being written as an archive that lies about its own contents; the
         <code>.cuerunner</code> itself has no such limit, and a show that size can still be

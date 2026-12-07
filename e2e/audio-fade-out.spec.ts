@@ -1,11 +1,14 @@
 // An audio cue's own fade-out, heard rather than inferred: the engine's real mixer output is
 // captured to a file, and what is asserted is the shape of the cue's tail in it — a ramp down
 // to silence where the cue ends, against a hard cut for the same cue without one.
-import { test, expect, type ElectronApplication, type Page, type TestInfo } from '@playwright/test'
+import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { closeApp, launchApp } from './helpers'
+import { capturedOutputPeak, closeApp, launchApp } from './helpers'
+import {
+  addClause, expectRunning, go, openFromRecent, press, selectPress, sentence, typeWord, waitUntilNothingRuns, word
+} from './window'
 
 let app: ElectronApplication | undefined
 let page: Page
@@ -61,7 +64,7 @@ function audible(peaks: number[]): number[] {
   return first < 0 ? [] : peaks.slice(first, last + 1)
 }
 
-async function openShow(testInfo: TestInfo): Promise<string> {
+async function openShow(): Promise<string> {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'cuerunner-parity-sweep-fade-out-'))
   const media = path.join(root, 'tone.wav')
   writeWav(media)
@@ -84,27 +87,25 @@ async function openShow(testInfo: TestInfo): Promise<string> {
   }, null, 2)}\n`)
   const userDataDir = path.join(root, 'userdata')
   fs.mkdirSync(userDataDir, { recursive: true })
-  fs.writeFileSync(path.join(userDataDir, 'recent.json'), JSON.stringify([showPath]))
-  const capturePath = testInfo.outputPath('engine-output.wav')
+  // Beside the show, not in the suite's results folder, which every run that starts empties.
+  const capturePath = path.join(root, 'engine-output.wav')
   ;({ app, page } = await launchApp({ userDataDir, env: { CUERUNNER_TEST_AUDIO_CAPTURE: capturePath } }))
 
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu-recent', { hasText: 'Fade Out.cuerunner' }).click()
-  await expect(page.locator('.cue-row', { hasText: 'Tone' })).toBeVisible()
+  await openFromRecent(page, userDataDir, showPath)
   // The file's length is measured before GO, so the run has an end to land the fade on.
-  await expect(page.locator('.cue-row', { hasText: 'Tone' }).locator('.col-dur')).toHaveText('3.0s')
+  await expect(press(page, 'Tone').locator('.rd-thing-time')).toHaveText('3s')
   return capturePath
 }
 
 /** Fires the tone and waits for the engine's own record of it to finish. */
 async function playThrough(capturePath: string): Promise<number[]> {
-  const row = page.locator('.cue-row', { hasText: 'Tone' })
-  await row.click()
-  await page.getByRole('button', { name: /GO/ }).click()
-  await expect(row).toHaveAttribute('data-running', 'true')
-  await expect(row).toHaveAttribute('data-running', 'false', { timeout: 10_000 })
+  const tone = press(page, 'Tone')
+  await selectPress(tone)
+  await go(page)
+  await expectRunning(tone)
+  await waitUntilNothingRuns(page, { timeout: 10_000 })
   // A little silence after the end, so the tail is in the file.
-  await page.waitForTimeout(400)
+  await expect.poll(() => capturedOutputPeak(capturePath, 300), { timeout: 5000 }).toBe(0)
   return audible(windowPeaks(capturePath))
 }
 
@@ -114,16 +115,16 @@ test.afterEach(async () => {
   fs.rmSync(root, { recursive: true, force: true })
 })
 
-test('with a fade-out the cue ramps down to silence where it ends', async ({}, testInfo) => {
+test('with a fade-out the cue ramps down to silence where it ends', async () => {
   test.setTimeout(60_000)
-  const capturePath = await openShow(testInfo)
+  const capturePath = await openShow()
 
-  await page.locator('.cue-row', { hasText: 'Tone' }).click()
-  await page.locator('.inspector-tab', { hasText: 'Time & Loops' }).click()
-  const field = page.locator('.field-row', { hasText: 'Fade out' }).locator('input')
-  await field.fill('1.5')
-  await field.press('Enter')
-  await expect(field).toHaveValue('1.5')
+  // The fade is a clause the sentence does not have until it is asked for.
+  await selectPress(press(page, 'Tone'))
+  await expect(sentence(page)).toHaveText(/^Play tone\.wav at 100%, once\. Then wait for GO\./)
+  await addClause(page, 'A fade out at its end')
+  await typeWord(word(sentence(page), '0s'), 1.5)
+  await expect(sentence(page)).toHaveText(/^Play tone\.wav at 100%, once, fading out over 1\.5s\. Then wait for GO\./)
 
   const peaks = await playThrough(capturePath)
   const level = Math.max(...peaks.slice(0, 10))
@@ -137,9 +138,9 @@ test('with a fade-out the cue ramps down to silence where it ends', async ({}, t
   expect(midFade).toBeGreaterThan(level * 0.1)
 })
 
-test('without one the same cue stops at full level', async ({}, testInfo) => {
+test('without one the same cue stops at full level', async () => {
   test.setTimeout(60_000)
-  const capturePath = await openShow(testInfo)
+  const capturePath = await openShow()
 
   const peaks = await playThrough(capturePath)
   const level = Math.max(...peaks.slice(0, 10))

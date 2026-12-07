@@ -11,7 +11,10 @@ import type { ElectronApplication, Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { startEosPeer, type EosPeer } from '../peers/eos'
-import { closeApp, launchApp, openFromRecent, openLogPanel } from '../../e2e/helpers'
+import { closeApp, launchApp } from '../../e2e/helpers'
+import {
+  go, goToPage, logAbout, logLine, logLines, openActivity, openFromRecent, pressAt, presses, selectPress
+} from '../../e2e/window'
 import { firedAddress, VERSION_ANSWER, writeEosShow } from './eosFixture'
 
 /**
@@ -124,9 +127,9 @@ test.beforeAll(async () => {
   })
   ;({ app, page, userDataDir } = await launchApp())
   await openFromRecent(page, userDataDir, show)
-  // The show has to be *in* before anything else is fair: the cue rows are the app saying
+  // The show has to be *in* before anything else is fair: its three presses are the app saying
   // so, and the services are configured from the workspace once it is loaded.
-  await expect(page.locator('.cue-row')).toHaveCount(3)
+  await expect(presses(page)).toHaveCount(3)
 })
 
 test.afterAll(async () => {
@@ -139,41 +142,44 @@ test('the console answers for itself', { tag: '@vendor' }, async () => {
   // is right — the app sent, the console heard, and the console's own output arrived where
   // the app listens — so it is worth failing on nothing less. This is the check that runs
   // before the assertions, because everything after it would otherwise fail obscurely.
-  await page.locator('.cue-row').nth(2).click()
-  await page.locator('.btn-go').click()
-  await openLogPanel(page)
+  await selectPress(pressAt(page, 2))
+  await go(page)
+  // What came in is read in the log, at the foot of the Activity page.
+  await openActivity(page)
 
   try {
-    await expect(page.locator('.log-panel')).toContainText(VERSION_ANSWER, { timeout: 15_000 })
+    await expect(logLine(page, VERSION_ANSWER)).not.toHaveCount(0, { timeout: 15_000 })
   } catch (error) {
     throw new Error(`${(error as Error).message}\n\n${checklist()}`)
   }
 })
 
 test('the show fires a cue in the console, and the console’s answer fires the next cue', { tag: '@vendor' }, async () => {
-  await page.locator('.cue-row').first().click()
-  await page.locator('.btn-go').click()
-  await openLogPanel(page)
+  // The running order is a page away from the log the case above left up.
+  await goToPage(page, 'Order')
+  await selectPress(pressAt(page, 0))
+  await go(page)
+  await openActivity(page)
 
   // The cue ran, first of all: this show's own account of it, before the console's.
-  await expect(page.locator('.log-panel')).toContainText('Blackout')
+  await expect(logAbout(page, '1 Blackout')).not.toHaveCount(0)
 
   try {
     // What the console said, not what the app said it sent: the event address carries the
     // cue list and the cue number the console actually ran.
-    await expect(page.locator('.log-panel')).toContainText(firedAddress(CUE), { timeout: 15_000 })
+    await expect(logLine(page, firedAddress(CUE))).not.toHaveCount(0, { timeout: 15_000 })
   } catch (error) {
     // A console with no such cue answers with the empty target packet instead — which is
     // the other half of the checklist, and worth saying separately.
-    const missing = await page.locator('.log-panel').textContent()
-    const hint = missing?.includes('/eos/out/get/cue/1/')
+    const missing = (await logLines(page).allInnerTexts()).join('\n')
+    const hint = missing.includes('/eos/out/get/cue/1/')
       ? `\n\nThe console answered that it has no cue ${CUE} in cue list 1 — set EOS_CUE to a cue it has, or record one.`
       : ''
     throw new Error(`${(error as Error).message}${hint}\n\n${checklist()}`)
   }
 
   // And the show answered it: the cue behind the trigger has run.
-  await expect(page.locator('.log-panel')).toContainText(`Triggered by OSC ${firedAddress(CUE)}`)
+  await expect(logLine(page, `Triggered by OSC ${firedAddress(CUE)}`)).not.toHaveCount(0)
 })
 
 // A GO pressed at the console is not asserted here, and deliberately. Whether a console has

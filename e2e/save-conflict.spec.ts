@@ -10,7 +10,10 @@ import { test, expect, type ElectronApplication, type Page } from '@playwright/t
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { closeApp, launchApp, openFromRecent, toolbarCueBtn } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import {
+  addCue, answerPrompts, fileMenu, notice, openFromRecent, promptsAsked, saveShow, showName, unsavedDot
+} from './window'
 
 let app: ElectronApplication
 let page: Page
@@ -64,43 +67,14 @@ test.afterEach(async () => {
 /** Opens the show the way an operator does: the entry in the app's own recent list. */
 async function openShow(): Promise<void> {
   await openFromRecent(page, userDataDir, showPath)
-  await expect(page.locator('.workspace-name')).toContainText('Conflict Show')
+  await expect(showName(page)).toHaveText('Conflict Show')
 }
 
-/** Save, by the action it performs: "Save" as text also matches "Save As…". */
-async function saveFromFileMenu(): Promise<void> {
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu button[data-action="save"]').click()
-}
-
-/**
- * Answers the save's own prompt without showing it, and records what it was asked: 0
- * overwrites, 1 abandons. The recorder clears itself, so a spec that answers twice gets
- * what it asked for both times.
- */
-async function answerSavePrompt(response: 0 | 1): Promise<void> {
-  await app.evaluate(({ dialog }, answer) => {
-    interface Asked { message?: string; buttons?: string[] }
-    const gates = globalThis as unknown as { __savePromptCalls: Asked[] }
-    gates.__savePromptCalls = []
-    // The overloads on `showMessageBox` want a function that answers either call shape;
-    // the options are the last argument whichever shape it is.
-    dialog.showMessageBox = (async (...args: unknown[]) => {
-      gates.__savePromptCalls.push(args[args.length - 1] as Asked)
-      return { response: answer, checkboxChecked: false }
-    }) as typeof dialog.showMessageBox
-  }, response)
-}
+/** Answers the save's own prompt without showing it, and keeps what it was asked: 0 overwrites, 1 abandons. */
+const answerSavePrompt = (response: 0 | 1): Promise<void> => answerPrompts(app, response)
 
 /** What the save's prompt has been asked so far. */
-function savePrompts(): Promise<Array<{ message?: string; buttons?: string[] }>> {
-  return app.evaluate(() => {
-    const gates = globalThis as unknown as {
-      __savePromptCalls?: Array<{ message?: string; buttons?: string[] }>
-    }
-    return gates.__savePromptCalls ?? []
-  })
-}
+const savePrompts = (): ReturnType<typeof promptsAsked> => promptsAsked(app)
 
 /** Whether the file on disk is still the version the spec wrote behind the app's back. */
 function cuesOnDisk(): string[] {
@@ -111,15 +85,15 @@ function cuesOnDisk(): string[] {
 test('an edit on disk is offered Overwrite or Abandon, and Abandon leaves it alone', async () => {
   await openShow()
   // An edit in the session, so there is something to save and the dot says so.
-  await toolbarCueBtn(page, 'Wait').click()
-  await expect(page.locator('.workspace-name')).toContainText('●')
+  await addCue(page, 'Wait')
+  await expect(unsavedDot(page)).toBeVisible()
 
   // Somebody else saves over the file while this session holds the show.
   const theirs = showFile([waitCue('t1', 'Their Encore')])
   fs.writeFileSync(showPath, theirs)
 
   await answerSavePrompt(1)
-  await saveFromFileMenu()
+  await fileMenu(page, 'save')
   await expect.poll(async () => (await savePrompts()).length).toBe(1)
 
   const prompts = await savePrompts()
@@ -127,43 +101,41 @@ test('an edit on disk is offered Overwrite or Abandon, and Abandon leaves it alo
   expect(prompts[0].message).toContain('Conflict Show.cuerunner')
   expect(prompts[0].buttons).toEqual(['Overwrite', 'Abandon'])
   // Abandon is a save that did not happen: their bytes are untouched and the session is
-  // still unsaved, with the dot as the standing signal rather than an error.
+  // still unsaved, with the dot as the standing signal rather than a note that something failed.
   expect(fs.readFileSync(showPath, 'utf-8')).toBe(theirs)
   expect(cuesOnDisk()).toEqual(['Their Encore'])
-  await expect(page.locator('.workspace-name')).toContainText('●')
-  await expect(page.locator('.app-notice[data-kind="error"]')).toHaveCount(0)
+  await expect(unsavedDot(page)).toBeVisible()
+  await expect(notice(page)).toHaveCount(0)
 })
 
 test('Overwrite writes the show, and the next save asks nothing', async () => {
   await openShow()
-  await toolbarCueBtn(page, 'Wait').click()
-  await expect(page.locator('.workspace-name')).toContainText('●')
+  await addCue(page, 'Wait')
+  await expect(unsavedDot(page)).toBeVisible()
 
   fs.writeFileSync(showPath, showFile([waitCue('t1', 'Their Encore')]))
 
   await answerSavePrompt(0)
-  await saveFromFileMenu()
-  await expect(page.locator('.workspace-name')).not.toContainText('●')
+  await saveShow(page)
 
   expect(await savePrompts()).toHaveLength(1)
   expect(cuesOnDisk()).toEqual(['Wait'])
 
   // The bytes this save wrote are the file this session is built from now: saving again
   // replaces nothing anybody else wrote.
-  await toolbarCueBtn(page, 'Wait').click()
-  await saveFromFileMenu()
-  await expect(page.locator('.workspace-name')).not.toContainText('●')
+  await addCue(page, 'Wait')
+  await expect(unsavedDot(page)).toBeVisible()
+  await saveShow(page)
   expect(await savePrompts()).toHaveLength(1)
 })
 
 test('a save that is not replacing somebody else’s edit asks nothing', async () => {
   await openShow()
-  await toolbarCueBtn(page, 'Wait').click()
-  await expect(page.locator('.workspace-name')).toContainText('●')
+  await addCue(page, 'Wait')
+  await expect(unsavedDot(page)).toBeVisible()
 
   await answerSavePrompt(1)
-  await saveFromFileMenu()
-  await expect(page.locator('.workspace-name')).not.toContainText('●')
+  await saveShow(page)
 
   // Nothing was asked, so an answer of Abandon never came up: the save went through.
   expect(await savePrompts()).toHaveLength(0)

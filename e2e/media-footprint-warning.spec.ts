@@ -4,11 +4,12 @@
 // The fixture is a WAV whose header declares 80 MB of audio with the data chunk left as
 // a hole: `stat` sees a real 80 MB file, the header-only probe reads about 160 MB
 // decoded, and the spec itself writes neither. Nothing but the header is ever read.
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { closeApp, launchApp } from './helpers'
+import { openFromRecent, openSound, press } from './window'
 import type { PlaybackDevHarness } from '../src/main/safety/devHarness'
 
 const MB = 1024 * 1024
@@ -70,41 +71,25 @@ function longShow(): string {
   return cuerunner
 }
 
-async function openShow(page: Page, userDataDir: string, cuerunner: string): Promise<void> {
-  fs.writeFileSync(path.join(userDataDir, 'recent.json'), JSON.stringify([cuerunner]))
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu-recent', { hasText: path.basename(cuerunner) }).click()
-  await expect(page.locator('.cue-row', { hasText: 'Overture' })).toBeVisible()
-}
-
-/** Settings opens on General; the engine readout, and the warnings beside it, are the
-    Audio tab's. */
-async function openSettingsAudio(page: Page) {
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu [data-action="settings"]').click()
-  const dialog = page.getByRole('dialog', { name: 'Settings' })
-  await expect(dialog).toBeVisible()
-  await dialog.getByRole('button', { name: 'Audio', exact: true }).click()
-  return dialog
-}
-
-test('a workspace the engine will stream is announced, and measuring it decodes nothing', async () => {
+test('a show the engine will read from disk as it plays says so, and measuring it decodes nothing', async () => {
   const cuerunner = longShow()
   const { app, page, userDataDir } = await launchApp()
   try {
-    await openShow(page, userDataDir, cuerunner)
-    const dialog = await openSettingsAudio(page)
+    await openFromRecent(page, userDataDir, cuerunner)
+    await expect(press(page, 'Overture')).toBeVisible()
+
+    // Where a crackle or a gap is chased: the Sound sheet, turned to the engine's own figures.
+    const sound = await openSound(page)
+    await sound.getByRole('button', { name: 'Chasing a crackle or a delay?' }).click()
+    const kept = sound.locator('.rd-so-line').filter({ hasText: 'Sounds kept ready to play' })
 
     // The estimate is the engine's, and it says what will happen to the file.
-    const warning = dialog.locator('.settings-warning')
-    await expect(warning).toBeVisible({ timeout: 15_000 })
-    await expect(warning).toContainText('per-file cache bound')
-    await expect(warning).toContainText('stream from disk')
+    await expect(kept.locator('small'))
+      .toHaveText('1 of the show\'s sounds is too long to keep ready, and is read from disk as it plays.', { timeout: 15_000 })
 
     // Measuring the show decoded nothing: the engine's own numbers say so, both in the
-    // dialog and from the main process.
-    const memory = dialog.locator('.field-row', { hasText: 'Media memory' }).locator('.settings-info')
-    await expect(memory).toContainText('0 B resident')
+    // sheet and from the main process.
+    await expect(kept.locator('p')).toContainText('Sounds kept ready to play take 0 B of memory')
 
     const info = await app.evaluate(async () => {
       const harness: PlaybackDevHarness | undefined = globalThis.__cuerunnerDevHarness

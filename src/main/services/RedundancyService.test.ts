@@ -600,7 +600,7 @@ describe('who is allowed in', () => {
     const stranger = await rawPeer((await awaiting(machine)).port, hello('id-x', { token: 'guess' }))
 
     await until(() => stranger.heard().some(line => line.t === 'refuse'), 'a refusal')
-    expect(stranger.heard().find(line => line.t === 'refuse')?.reason).toBe('the token does not match')
+    expect(stranger.heard().find(line => line.t === 'refuse')?.reason).toBe('the code does not match')
     await until(
       () => machine.latest()?.status.lastEvent?.includes('refused a machine') === true,
       'the refusal to be reported'
@@ -727,7 +727,7 @@ describe('the handshake', () => {
     // A wrong token, a machine id copied from another machine: nothing this end can do
     // changes the answer, so dialling every two seconds for the life of the app would be
     // pure noise. The operator is looking at the settings that caused it.
-    const far = await rawServer({ t: 'refuse', reason: 'the token does not match' })
+    const far = await rawServer({ t: 'refuse', reason: 'the code does not match' })
     const machine = await start('desk-b', 'id-b', {
       role: 'standby',
       peerHost: '127.0.0.1',
@@ -792,7 +792,7 @@ describe('the handshake', () => {
     // No token means the machine at the other end is whoever finds the port.
     const machine = await start('desk-a', 'id-a', { token: '' })
     await until(() => machine.alerts.length > 0, 'the warning')
-    expect(machine.alerts[0]).toContain('no token set')
+    expect(machine.alerts[0]).toBe('Backup machine: the pair has no code, so any machine on this network that finds the port can claim the show')
 
     const guarded = await start('desk-c', 'id-c', { token: 'sekrit' })
     await settle(CHECK_MS * 4)

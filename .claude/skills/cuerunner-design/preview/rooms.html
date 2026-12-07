@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cuerunner: the two rooms</title>
+<!-- The rooms' colours and the type, read from the app's own stylesheet. Open this file from
+     the repository (node_modules installed) so the bundled faces load. Every ratio on the
+     page is measured here from what is drawn, never typed. -->
+<link rel="stylesheet" href="../../../../node_modules/@fontsource/atkinson-hyperlegible-next/latin-400.css">
+<link rel="stylesheet" href="../../../../node_modules/@fontsource/atkinson-hyperlegible-next/latin-600.css">
+<link rel="stylesheet" href="../../../../node_modules/@fontsource/atkinson-hyperlegible-next/latin-700.css">
+<link rel="stylesheet" href="../../../../node_modules/@fontsource/atkinson-hyperlegible-next/latin-800.css">
+<link rel="stylesheet" href="../../../../node_modules/@fontsource/atkinson-hyperlegible-mono/latin-600.css">
+<link rel="stylesheet" href="../../../../node_modules/@fontsource/courier-prime/latin-400.css">
+<link rel="stylesheet" href="../../../../src/renderer/src/ui/shell.css">
+<style>
+  html, body { height: auto; overflow: auto; }
+  body { display: grid; grid-template-columns: 1fr 1fr; }
+  .rd { height: auto; min-height: 100vh; padding: 28px 32px 48px; gap: 26px; }
+  h1 { font-size: 25px; font-weight: 700; letter-spacing: -0.012em; }
+  h2 { font-size: 12.5px; font-weight: 700; color: var(--rd-soft); margin-bottom: 8px; }
+  .grounds { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .ground { border: 1px solid var(--rd-rule); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; }
+  .ground b { font-size: 12.5px; font-weight: 700; margin-bottom: 4px; }
+  .ground span { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; }
+  .ground span i { font-style: normal; font-family: var(--rd-clockface); font-size: 12px; }
+  .fills, .threads, .cues { display: flex; flex-wrap: wrap; gap: 8px; }
+  .fills span { padding: 5px 12px; border-radius: 999px; font-weight: 600; font-size: 13.5px; color: var(--rd-page); }
+  .threads i, .cues i { width: 54px; height: 6px; border-radius: 3px; }
+  .cues i { width: 17px; height: 17px; border-radius: 50%; }
+  .type p { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<template id="room">
+  <h1></h1>
+  <section>
+    <h2>Words and glyphs on every surface</h2>
+    <div class="grounds"></div>
+  </section>
+  <section>
+    <h2>Filled: the page colour on ink and on a colour that says something</h2>
+    <div class="fills">
+      <span style="background: var(--rd-ink)">ink</span><span style="background: var(--rd-blue)">blue</span>
+      <span style="background: var(--rd-ok)">ok</span><span style="background: var(--rd-warn)">warn</span>
+      <span style="background: var(--rd-bad)">bad</span><span style="background: var(--rd-standby)">standby</span>
+    </div>
+  </section>
+  <section>
+    <h2>Threads: lines and dots, never words</h2>
+    <div class="threads"><i style="background: var(--rd-t0)"></i><i style="background: var(--rd-t1)"></i><i style="background: var(--rd-t2)"></i><i style="background: var(--rd-t3)"></i></div>
+  </section>
+  <section>
+    <h2>The eight colours a cue can be given</h2>
+    <div class="cues">
+      <i style="background: var(--cue-color-plain)"></i><i style="background: var(--cue-color-red)"></i><i style="background: var(--cue-color-orange)"></i>
+      <i style="background: var(--cue-color-yellow)"></i><i style="background: var(--cue-color-green)"></i><i style="background: var(--cue-color-blue)"></i>
+      <i style="background: var(--cue-color-purple)"></i><i style="background: var(--cue-color-pink)"></i>
+    </div>
+  </section>
+  <section class="type">
+    <h2>Type</h2>
+    <p style="font-size: 25px; font-weight: 700; line-height: 1.6; letter-spacing: -0.012em">A page opens with one sentence.</p>
+    <p style="font-size: 16.5px; line-height: 1.95">Play thunder.flac at 100%, once. Then wait for GO.</p>
+    <p style="font-size: 15px; font-weight: 700">A press, by its name</p>
+    <p style="font-size: 12.5px; color: var(--rd-faint)">The note under it</p>
+    <p style="font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums">12</p>
+    <p style="font-family: var(--rd-clockface); font-size: 17px; font-weight: 600">19:42:07</p>
+    <p style="font-family: var(--rd-script); font-size: 17px; line-height: 1.5; color: var(--rd-faint)">ANNA: "It's getting closer."</p>
+  </section>
+</template>
+<div class="rd rd-light" data-room="The light room: Build"></div>
+<div class="rd rd-dark" data-room="The dark room: Rehearse, Show, and every Instrument"></div>
+<script>
+  const GROUNDS = ['page', 'desk', 'wash', 'lift', 'blue-wash', 'warn-wash', 'standby-wash']
+  const TONES = ['ink', 'soft', 'faint', 'blue', 'warn', 'ok', 'bad', 'standby']
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1
+  const paint = canvas.getContext('2d', { willReadFrequently: true })
+  const read = colour => { paint.clearRect(0, 0, 1, 1); paint.fillStyle = colour; paint.fillRect(0, 0, 1, 1); const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data; return [r, g, b, a / 255] }
+  const over = (top, under) => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3]))
+  const luminance = rgb => { const [r, g, b] = rgb.map(v => v / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+  for (const room of document.querySelectorAll('.rd')) {
+    room.append(document.getElementById('room').content.cloneNode(true))
+    room.querySelector('h1').textContent = room.dataset.room
+    const token = name => getComputedStyle(room).getPropertyValue(`--rd-${name}`).trim()
+    const page = read(token('page'))
+    for (const ground of GROUNDS) {
+      const box = document.createElement('div')
+      box.className = 'ground'
+      box.style.background = ground.endsWith('-wash') ? `linear-gradient(var(--rd-${ground}), var(--rd-${ground})), var(--rd-page)` : `var(--rd-${ground})`
+      box.innerHTML = `<b>${ground}</b>`
+      const behind = over(read(token(ground)), page)
+      for (const tone of TONES) {
+        const [a, b] = [luminance(read(token(tone))), luminance(behind)]
+        const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+        box.insertAdjacentHTML('beforeend', `<span style="color: var(--rd-${tone})">${tone}<i>${ratio.toFixed(2)}</i></span>`)
+      }
+      room.querySelector('.grounds').append(box)
+    }
+  }
+</script>
+</body>
+</html>

@@ -350,7 +350,9 @@ contextBridge.exposeInMainWorld('cuerunner', {
     onEvents: (callback: (events: AudioEngineEvent[]) => void): (() => void) =>
       subscribe(AUDIO_CHANNELS.events, callback),
     pickFile: (): Promise<string | null> =>
-      invoke<string | null>(AUDIO_CHANNELS.pickFile)
+      invoke<string | null>(AUDIO_CHANNELS.pickFile),
+    pickFiles: (): Promise<string[]> =>
+      invoke<string[]>(AUDIO_CHANNELS.pickFiles)
   } satisfies AudioEngineBridge,
   midi: {
     listPorts: (): Promise<string[]> =>

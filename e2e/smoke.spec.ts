@@ -1,5 +1,6 @@
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import { launchApp, closeApp } from './helpers'
+import { cuePanel, expectRoom, goButton, mainPage, presses, rail, standby, transport } from './window'
 import type { PlaybackDevHarness } from '../src/main/safety/devHarness'
 import type { AudioEngineStatus } from '../src/main/audio/AudioEngine'
 
@@ -14,24 +15,32 @@ test.afterAll(async () => {
   await closeApp(app)
 })
 
-test('toolbar is visible', async () => {
-  await expect(page.locator('.toolbar')).toBeVisible()
-})
-
-test('transport bar is visible', async () => {
-  await expect(page.locator('.transport-bar')).toBeVisible()
+test('the window opens in the Build room, with the rooms, the rail and the transport', async () => {
+  await expectRoom(page, 'Build')
+  await expect(page.getByRole('tablist', { name: 'Mode' }).getByRole('tab')).toHaveText(['Build', 'Rehearse', 'Show'])
+  await expect(rail(page).getByRole('button')).toHaveText(['Order', 'Script', 'Mics', 'Packs', 'Lights', 'Screens', '', ''])
+  await expect(rail(page).getByRole('button', { name: 'Order', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expect(transport(page)).toBeVisible()
 })
 
 test('GO button is visible', async () => {
-  await expect(page.getByRole('button', { name: /GO/ })).toBeVisible()
+  await expect(goButton(page)).toBeVisible()
+  await expect(goButton(page)).toContainText('GO')
 })
 
-test('cue list starts empty', async () => {
-  await expect(page.locator('.cue-row')).toHaveCount(0)
+test('the running order starts empty, and says how a show is begun', async () => {
+  await expect(presses(page)).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Drop your sound files here' })).toBeVisible()
+  // A show need not begin with a sound file: the Add menu is there from the start.
+  await expect(page.locator('.rd-add').getByRole('button', { name: 'Add', exact: true })).toBeVisible()
 })
 
-test('inspector shows empty state when no cue is selected', async () => {
-  await expect(page.locator('.inspector-empty')).toBeVisible()
+test('with no cues there is no cue panel, and GO has nothing to fire', async () => {
+  await expect(cuePanel(page)).toHaveCount(0)
+  await expect(standby(page)).toHaveText('End of the show')
+  await page.keyboard.press('Space')
+  await expect(transport(page)).toHaveAttribute('data-running', '0')
+  await expect(presses(page)).toHaveCount(0)
 })
 
 test('the app holds the OS off its timers', async () => {
@@ -67,18 +76,25 @@ test('the audio engine is running', async () => {
   }
 })
 
-test('nothing sits between the toolbar, the context bar, the list tabs and the cue list', async () => {
-  // An empty status row used to hold 26px here for a badge that only appears on a
-  // broken build. Toolbar, context bar, the show's list tabs, list: each starts where the
-  // last one ends.
-  const toolbar = await page.locator('.toolbar').boundingBox()
-  const standby = await page.locator('.context-bar').boundingBox()
-  const tabs = await page.locator('.cue-list-tabs').boundingBox()
-  const list = await page.locator('.cue-list-container').boundingBox()
-  expect(toolbar && standby && tabs && list).toBeTruthy()
-  expect(Math.abs(standby!.y - (toolbar!.y + toolbar!.height))).toBeLessThanOrEqual(1)
-  expect(Math.abs(tabs!.y - (standby!.y + standby!.height))).toBeLessThanOrEqual(1)
-  expect(Math.abs(list!.y - (tabs!.y + tabs!.height))).toBeLessThanOrEqual(1)
+test('the bar, the room and the transport fill the window, with nothing between them', async () => {
+  // An empty status row used to hold 26px in the classic window for a badge that only appears
+  // on a broken build. Bar, room, transport: each starts where the last one ends, and the
+  // three of them are the whole height of the window.
+  const bar = await page.locator('.rd-bar').boundingBox()
+  const room = await page.locator('.rd-build').boundingBox()
+  const desk = await transport(page).boundingBox()
+  const height = await page.evaluate(() => window.innerHeight)
+  expect(bar && room && desk).toBeTruthy()
+  expect(Math.abs(bar!.y)).toBeLessThanOrEqual(1)
+  expect(Math.abs(room!.y - (bar!.y + bar!.height))).toBeLessThanOrEqual(1)
+  expect(Math.abs(desk!.y - (room!.y + room!.height))).toBeLessThanOrEqual(1)
+  expect(Math.abs(height - (desk!.y + desk!.height))).toBeLessThanOrEqual(1)
+  // And across: the rail, then the page, with the running order starting at the page's top.
+  const railBox = await rail(page).boundingBox()
+  const main = await mainPage(page).boundingBox()
+  expect(railBox && main).toBeTruthy()
+  expect(Math.abs(main!.x - (railBox!.x + railBox!.width))).toBeLessThanOrEqual(1)
+  expect(Math.abs(main!.y - room!.y)).toBeLessThanOrEqual(1)
 })
 
 // On Linux the suite runs on virtual displays, and each worker's apps open on a server of

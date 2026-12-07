@@ -1,0 +1,62 @@
+/* Sound cues: a sound file, a live input, a release. See sound.tsx. */
+
+/* What is done about the sound later in the show. */
+.rd-csd-later { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rd-csd-later > span { display: flex; align-items: center; gap: 6px; width: 100%; color: var(--rd-warn); font-weight: 600; }
+
+/* Something wrong with the file or the input, said where it is. */
+.rd-csd-trouble { display: flex; align-items: baseline; gap: 8px; color: var(--rd-warn); font-weight: 600; }
+.rd-csd-trouble .rd-ico { align-self: center; }
+.rd-csd-trouble-alone { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--rd-warn-wash); font-size: 14px; }
+
+/* ── Editors a word opens ── */
+.rd-csd-slide b { min-width: 48px; font-variant-numeric: tabular-nums; }
+.rd-csd-slide[data-wide='true'] b { min-width: 116px; }
+.rd .rd-csd-slide button { padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--rd-blue); background: var(--rd-blue-wash); }
+.rd .rd-csd-slide button:disabled { visibility: hidden; }
+.rd-csd-clock input { width: 96px; font-variant-numeric: tabular-nums; }
+.rd-csd-fade, .rd-csd-gain { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.rd-csd-gain .rd-btn { margin: 0 4px; }
+.rd-csd-gain small { width: 300px; padding: 0 4px; white-space: normal; font-size: 12.5px; color: var(--rd-soft); }
+.rd-csd-pick small { margin-left: 6px; font-size: 12.5px; font-weight: 400; color: var(--rd-faint); }
+.rd-csd-pick em { font-size: 12.5px; font-style: normal; }
+
+/* The shape of a fade: six small drawings, and the curve itself when it is drawn by hand. */
+.rd-csd-shape { display: flex; flex-direction: column; gap: 6px; padding: 8px 2px 2px; border-top: 1px solid var(--rd-rule); align-self: stretch; }
+
+/* A live input's channels: a number to a button. */
+.rd-csd-chans { display: grid; grid-template-columns: repeat(8, 32px); gap: 3px; padding: 2px; }
+.rd .rd-csd-chans button { height: 30px; border-radius: 7px; background: var(--rd-wash); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rd .rd-csd-chans button:hover { box-shadow: inset 0 0 0 1.5px var(--rd-faint); }
+.rd .rd-csd-chans button[data-on='true'] { background: var(--rd-blue); color: var(--rd-page); }
+
+/* ── The routing grid ── */
+.rd-csd-grid { padding: 10px 12px 12px; }
+.rd-csd-grid-scroll { overflow-x: auto; }
+.rd-csd-grid table { border-collapse: separate; border-spacing: 3px; }
+.rd-csd-grid th { font-size: 12.5px; font-weight: 600; color: var(--rd-soft); font-variant-numeric: tabular-nums; }
+.rd-csd-grid td { padding: 0; }
+.rd-csd-grid tbody th { padding-right: 7px; text-align: right; white-space: nowrap; }
+.rd .rd-csd-grid td button { display: block; width: 34px; height: 28px; border-radius: 6px; background: var(--rd-lift); color: var(--rd-page); font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rd .rd-csd-grid td button:hover { box-shadow: inset 0 0 0 1.5px var(--rd-faint); }
+/* The tint follows the level, and never drops so far that the level written on it cannot be read. */
+.rd .rd-csd-grid td button[data-on='true'] { background: color-mix(in srgb, var(--rd-blue) calc(68% + 32% * var(--rd-csd-gain, 1)), var(--rd-lift)); }
+.rd .rd-csd-grid td button[data-picked='true'] { box-shadow: 0 0 0 2px var(--rd-page), 0 0 0 4px var(--rd-ink); }
+.rd-csd-grid-foot { display: flex; align-items: center; gap: 10px; margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--rd-rule); font-size: 13px; color: var(--rd-soft); }
+.rd-csd-grid-foot input { flex: 1; min-width: 80px; accent-color: var(--rd-blue); }
+.rd-csd-grid-foot b { min-width: 42px; text-align: right; color: var(--rd-ink); font-variant-numeric: tabular-nums; }
+
+/* ── A live input's level ── */
+.rd-csd-level { display: flex; flex-direction: column; gap: 7px; padding: 13px 14px 10px; }
+.rd-csd-meter { display: flex; align-items: center; gap: 10px; }
+.rd-csd-meter > span { width: 18px; text-align: right; font-size: 12.5px; font-weight: 600; color: var(--rd-soft); font-variant-numeric: tabular-nums; }
+.rd-csd-meter > i { flex: 1; height: 8px; border-radius: 4px; background: var(--rd-lift); overflow: hidden; }
+.rd-csd-meter b { display: block; height: 100%; border-radius: 4px; background: var(--rd-ok); transition: width 0.08s linear; }
+.rd-csd-meter[data-clipped='true'] b { background: var(--rd-bad); }
+.rd-csd-level p { margin: 3px 0 0; font-size: 12.5px; color: var(--rd-faint); }
+.rd-csd-level p b { color: var(--rd-warn); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .rd-csd-meter b { transition: none; } }
+
+.rd .rd-csd-grid-part { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: var(--rd-faint); }
+.rd .rd-csd-grid-part:hover { color: var(--rd-bad); background: var(--rd-wash); }
+.rd-csd-grid-part .rd-ico { width: 12px; height: 12px; }

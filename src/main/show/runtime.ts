@@ -169,10 +169,10 @@ export function createShowRuntime(services: ShowService[] = defaultServices()): 
  */
 function announceChange(bus: ShowBus, before: ShowSettings, after: ShowSettings): void {
   if (before.oscIn.enabled && after.oscIn.enabled && before.oscIn.port !== after.oscIn.port) {
-    bus.alert('info', 'osc-in', `OSC input port changed: ${before.oscIn.port} → ${after.oscIn.port}`)
+    bus.alert('info', 'osc-in', `Remote control port changed: ${before.oscIn.port} → ${after.oscIn.port}`)
   }
   if (before.oscIn.enabled && !after.oscIn.enabled) {
-    bus.alert('warning', 'osc-in', 'OSC input turned off')
+    bus.alert('warning', 'osc-in', 'Remote control turned off')
   }
   const midiChanged =
     before.midiIn.enabled !== after.midiIn.enabled ||

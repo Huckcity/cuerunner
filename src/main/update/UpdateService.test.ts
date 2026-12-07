@@ -259,7 +259,7 @@ describe('the lockout', () => {
     const service = make()
     await service.configure({ lockout: { enabled: true, from: '11:00', to: '13:00' } })
     await expect(service.check()).rejects.toThrow(
-      'Update checks are locked out from 11:00 to 13:00. Change that in Settings → Updates.'
+      'Update checks are locked out from 11:00 to 13:00. Change that in Settings, under this copy’s version.'
     )
     expect(updater.checks).toBe(0)
   })
@@ -269,7 +269,7 @@ describe('the lockout', () => {
     service.report({ busy: false, showMode: true, showOpen: true })
     await service.automaticCheck()
     expect(updater.checks).toBe(0)
-    expect(service.status().lockout).toBe('Update checks are locked out while a show file is open in Show Mode.')
+    expect(service.status().lockout).toBe('Update checks are locked out while a show file is open in the Show room.')
     // An untitled show in Show Mode is nobody's show yet.
     service.report({ busy: false, showMode: true, showOpen: false })
     expect(service.status().lockout).toBeNull()
@@ -285,7 +285,7 @@ describe('the lockout', () => {
     const service = make()
     pushed.length = 0
     service.report({ busy: false, showMode: true, showOpen: true })
-    expect(pushed.at(-1)?.lockout).toMatch(/Show Mode/)
+    expect(pushed.at(-1)?.lockout).toMatch(/the Show room/)
     service.report({ busy: false, showMode: false, showOpen: true })
     expect(pushed.at(-1)?.lockout).toBeNull()
   })

@@ -110,7 +110,7 @@ export function telemetryPorts(
       const address = ewDxOrigin(source.target)
       if ('error' in address) return unavailable(address.error, true)
       const stored = credentials?.get(source.id)
-      if (!stored) return unavailable('no password set — add it in Settings › Wireless', true)
+      if (!stored) return unavailable('no password set — add it on the Packs page', true)
       const store = credentials!
       return new EwDxReceiver({
         sourceId: source.id,
@@ -199,7 +199,7 @@ interface ChannelHistory {
  */
 export class WirelessService implements ShowService {
   readonly id = 'rf'
-  readonly label = 'Wireless'
+  readonly label = 'Mic packs'
   /** The rack and its sources, and the cast the plot's alarms are named after. */
   readonly settingsSections = ['rf', 'cast'] as const
 

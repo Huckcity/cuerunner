@@ -1,5 +1,5 @@
-// The cue colour palette, in one place: the swatch rows (the inspector, the context menu)
-// and the bar on every cue row all draw the same eight colours, and a label added to one
+// The cue colour palette, in one place: the swatch rows and the bar on every cue row all
+// draw the same eight colours, and a label added to one
 // of them without the others would be a colour a cue cannot be set to.
 import type { CueColor } from '../../../shared/cue'
 
@@ -20,5 +20,5 @@ export const CUE_COLOR_VAR: Record<CueColor, string> = {
 /** The same colours where a swatch has to be drawn without a token — 'none' is a border. */
 export const CUE_COLOR_SWATCH: Record<CueColor, string> = {
   ...CUE_COLOR_VAR,
-  none: 'var(--border-input)'
+  none: 'var(--cue-color-plain)'
 }

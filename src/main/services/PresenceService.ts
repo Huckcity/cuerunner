@@ -40,7 +40,7 @@ interface DevicePresence {
  */
 export class PresenceService implements ShowService {
   readonly id = 'presence'
-  readonly label = 'Network devices'
+  readonly label = 'Network watch'
   readonly settingsSections = ['presence'] as const
 
   private context: ServiceContext | null = null

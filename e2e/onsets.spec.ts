@@ -1,4 +1,4 @@
-// Placing a slice boundary well: the engine finds where the notes begin, and the panel
+// Placing a cut or a split well: the engine finds where the notes begin, and the waveform
 // makes those places easy to hit. The file here is four short bursts with silence
 // between them, so both halves of the feature are observable — the onsets the engine
 // reports and the boundary that lands on one.
@@ -11,6 +11,9 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { closeApp, launchApp } from './helpers'
+import {
+  line, openFromRecent, press, pressAt, presses, pressWaveform, selectPress, waveAct, waveEnd, waveform, waveTime
+} from './window'
 
 let app: ElectronApplication
 let page: Page
@@ -62,16 +65,14 @@ test.beforeEach(async () => {
   }, null, 2)}\n`)
   const userDataDir = path.join(root, 'userdata')
   fs.mkdirSync(userDataDir, { recursive: true })
-  fs.writeFileSync(path.join(userDataDir, 'recent.json'), JSON.stringify([showPath]))
   ;({ app, page } = await launchApp({ userDataDir }))
 
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu-recent', { hasText: 'Bursts.cuerunner' }).click()
-  await page.locator('.cue-row', { hasText: 'Four hits' }).click()
-  await expect(page.locator('.waveform-total')).toHaveText('0:03.0')
-  // Four bursts, so four attacks: the panel says so once it has them, which is the
-  // signal that a click will snap rather than land where the mouse was.
-  await expect(page.locator('.waveform-canvas')).toHaveAttribute('data-onsets', '4')
+  await openFromRecent(page, userDataDir, showPath)
+  await selectPress(press(page, 'Four hits'))
+  await expect(waveTime(page)).toHaveText('0:03.0')
+  // Four bursts, so four attacks: the waveform says so once it has them, which is the
+  // signal that a press will land on a hit rather than where the mouse was.
+  await expect(waveform(page)).toHaveAttribute('data-onsets', '4')
 })
 
 test.afterEach(async () => {
@@ -79,65 +80,60 @@ test.afterEach(async () => {
   fs.rmSync(root, { recursive: true, force: true })
 })
 
-/** A click on the waveform at a fraction of its width, then the cursor's own time. */
-async function clickAt(fraction: number): Promise<string> {
-  const box = (await page.locator('.waveform-canvas').boundingBox())!
-  await page.mouse.click(box.x + box.width * fraction, box.y + box.height / 2)
-  await expect(page.locator('.waveform-cursor')).toBeVisible()
-  return page.locator('.waveform-cursor').innerText()
+/** Where an end of the selected cue's part of the file is, ms: the end's own line on the waveform says it. */
+async function endMs(which: 'start' | 'end'): Promise<number> {
+  return Number(await waveEnd(page, which).getAttribute('aria-valuenow'))
 }
 
-/** The head cue's end time, in ms, as the inspector shows it. */
-async function headEndMs(): Promise<number> {
-  await page.locator('.inspector-tab', { hasText: 'Time & Loops' }).click()
-  const seconds = await page.locator('.field-row', { hasText: 'End time' }).locator('input').inputValue()
-  return Math.round(Number(seconds) * 1000)
-}
-
-test('a boundary lands on the note rather than beside it', async () => {
-  // The second burst starts at 1.0 s. A click at 0.32 of the file is 960 ms — forty
+test('a press lands on the note rather than beside it', async () => {
+  // The second burst starts at 1.0 s. A press at 0.32 of the file is 960 ms: forty
   // milliseconds away, and inside the reach of a hand that cannot hit an attack.
-  const cursor = await clickAt(0.32)
+  const cursor = await pressWaveform(page, 0.32)
 
-  // The cursor's own readout is the snapped time, and it is the attack's time: the
-  // boundary is placed where the note is, not where the mouse was.
-  expect(cursor).toBe('split 0:01.0')
+  // The cursor is on the attack, and the time said under the waveform is the attack's:
+  // what is cut or split there is placed where the note is, not where the mouse was.
+  expect(Math.abs(cursor - 1000)).toBeLessThanOrEqual(16)
+  await expect(waveTime(page)).toHaveText('0:01.0 of 0:03.0')
 })
 
-test('the cursor lands within a frame of the attack', async () => {
+test('Shift is the free hand: the same press lands where the mouse is', async () => {
+  const cursor = await pressWaveform(page, 0.32, { shift: true })
+  expect(Math.abs(cursor - 960)).toBeLessThanOrEqual(12)
+})
+
+test('the cue made by a split ends within a frame of the attack', async () => {
   // What "on the note" means, measured: the split writes the time the cursor stands on,
-  // and the inspector reads it back in seconds.
-  await clickAt(0.32)
-  await page.locator('.cue-row').click({ button: 'right' })
-  await page.locator('.cue-context-menu-item', { hasText: 'Split here' }).click()
-  await expect(page.locator('.cue-row')).toHaveCount(2)
+  // and the end of the first of the two cues is that time.
+  await pressWaveform(page, 0.32)
+  await waveAct(page, 'split').click()
+  await expect(presses(page)).toHaveCount(2)
 
-  await page.locator('.cue-row').first().click()
-  const end = await headEndMs()
-  expect(Math.abs(end - 1000)).toBeLessThanOrEqual(16)
+  await selectPress(pressAt(page, 0))
+  await expect(line(page, /^Starts/)).toHaveText('Starts at the beginning and ends at 0:01.0.')
+  expect(Math.abs(await endMs('end') - 1000)).toBeLessThanOrEqual(16)
 })
 
-test('every hit in the file is a place a boundary can land on', async () => {
-  // Four bursts at 0.5 s, 1.0 s, 1.5 s and 2.0 s. Clicks near each of them land on the
-  // hit rather than on the mouse: a file where only the first attack is snappable is a
-  // file where the operator is placing boundaries by hand after all.
-  for (const [fraction, expected] of [[0.17, 'split 0:00.5'], [0.32, 'split 0:01.0'],
-    [0.49, 'split 0:01.5'], [0.65, 'split 0:02.0']] as const) {
-    expect(await clickAt(fraction)).toBe(expected)
+test('every hit in the file is a place a press can land on', async () => {
+  // Four bursts at 0.5 s, 1.0 s, 1.5 s and 2.0 s. Presses near each of them land on the
+  // hit rather than on the mouse: a file where only the first attack is found is a file
+  // where the operator is placing cuts by hand after all.
+  for (const [fraction, expected, said] of [[0.17, 500, '0:00.5'], [0.32, 1000, '0:01.0'],
+    [0.49, 1500, '0:01.5'], [0.65, 2000, '0:02.0']] as const) {
+    expect(Math.abs(await pressWaveform(page, fraction) - expected), `the hit at ${said}`).toBeLessThanOrEqual(16)
+    await expect(waveTime(page)).toHaveText(`${said} of 0:03.0`)
   }
 })
 
-test('splitting on a transient gives two cues that meet at the note', async () => {
-  await clickAt(0.32)
-  await page.locator('.cue-row').click({ button: 'right' })
-  await page.locator('.cue-context-menu-item', { hasText: 'Split here' }).click()
+test('splitting on a hit gives two cues that meet at the note', async () => {
+  const cursor = await pressWaveform(page, 0.32)
+  await waveAct(page, 'split').click()
 
-  await expect(page.locator('.cue-row')).toHaveCount(2)
-  // The second burst is at 1.0 s: the pair meet there, and the tail plays what is left.
-  await page.locator('.cue-row').first().click()
-  expect(await headEndMs()).toBe(1000)
-  await page.locator('.cue-row').nth(1).click()
-  await page.locator('.inspector-tab', { hasText: 'Time & Loops' }).click()
-  const start = await page.locator('.field-row', { hasText: 'Start time' }).locator('input').inputValue()
-  expect(Math.round(Number(start) * 1000)).toBe(1000)
+  await expect(presses(page)).toHaveCount(2)
+  // The second burst is at 1.0 s: the pair meet there, and the second plays what is left.
+  await selectPress(pressAt(page, 0))
+  await expect(line(page, /^Starts/)).toHaveText('Starts at the beginning and ends at 0:01.0.')
+  expect(await endMs('end')).toBe(cursor)
+  await selectPress(pressAt(page, 1))
+  await expect(line(page, /^Starts/)).toHaveText('Starts 0:01.0 in and ends at the end.')
+  expect(await endMs('start')).toBe(cursor)
 })

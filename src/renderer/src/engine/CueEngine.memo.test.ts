@@ -50,7 +50,7 @@ describe('a memo cue', () => {
 
   it('is born with nothing to set beyond what every cue carries', () => {
     const cue = createCue('memo', '7')
-    expect(cue).toMatchObject({ type: 'memo', name: 'Memo', number: '7', notes: '' })
+    expect(cue).toMatchObject({ type: 'memo', name: 'Heading', number: '7', notes: '' })
   })
 
   it('completes the moment it is fired', () => {

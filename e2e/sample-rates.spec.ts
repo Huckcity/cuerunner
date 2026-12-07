@@ -10,10 +10,13 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { closeApp, launchApp } from './helpers'
+import { cuePanel, openFromRecent, press, selectPress, sentence, word } from './window'
 
 let app: ElectronApplication
 let page: Page
 let root: string
+let userDataDir: string
+let cuerunner: string
 
 /** A half-second PCM WAV at the given rate: enough for the engine to measure. */
 function writeWav(filePath: string, sampleRate: number): void {
@@ -74,7 +77,7 @@ test.beforeAll(async () => {
   writeWav(fortyFour, 44100)
   writeWav(fortyEight, 48000)
 
-  const cuerunner = path.join(root, 'Rate Show.cuerunner')
+  cuerunner = path.join(root, 'Rate Show.cuerunner')
   fs.writeFileSync(
     cuerunner,
     JSON.stringify({
@@ -93,9 +96,8 @@ test.beforeAll(async () => {
 
   // Its own user-data directory, so the recent list this spec writes cannot leak into
   // the instances the rest of the suite is running.
-  const userDataDir = path.join(root, 'userdata')
+  userDataDir = path.join(root, 'userdata')
   fs.mkdirSync(userDataDir, { recursive: true })
-  fs.writeFileSync(path.join(userDataDir, 'recent.json'), JSON.stringify([cuerunner]))
   ;({ app, page } = await launchApp({ userDataDir }))
 })
 
@@ -104,31 +106,28 @@ test.afterAll(async () => {
   fs.rmSync(root, { recursive: true, force: true })
 })
 
+/** What is said about the file under its waveform: the note behind the time, read by pointing at it. */
+const rateNote = () => cuePanel(page).locator('.rd-sw-time')
+
 test('a cue at another rate says so on the cue, and only on that cue', async () => {
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu-recent', { hasText: 'Rate Show.cuerunner' }).click()
-  await expect(page.locator('.cue-row', { hasText: 'Acetrack' })).toBeVisible()
+  await openFromRecent(page, userDataDir, cuerunner)
+  await expect(press(page, 'Acetrack')).toBeVisible()
 
-  // The notice lives on the Audio tab, with the file it describes; the panel opens on
-  // Basics, so the spec opens the tab the way the operator would.
-  await page.locator('.cue-row', { hasText: 'Acetrack' }).click()
-  await page.locator('.inspector-tab', { hasText: 'Audio' }).click()
-  await expect(page.locator('.audio-file-name')).toHaveValue('acetrack-44k.wav')
-  await expect(page.locator('.audio-file-rate')).toBeVisible()
-  await expect(page.locator('.audio-file-rate')).toHaveText('44.1 kHz file — resampled to 48 kHz')
+  // The note is with the file it describes, under its waveform. The file's own word in the
+  // sentence is asserted first, so a panel on another cue cannot pass this by saying nothing.
+  await selectPress(press(page, 'Acetrack'))
+  await expect(word(sentence(page), 'acetrack-44k.wav')).toBeVisible()
+  await expect(rateNote()).toHaveAttribute('title', '44.1 kHz file, played at 48 kHz.')
 
-  // The 48 kHz file is at the rig's rate, so there is nothing to say about it. The file
-  // row is asserted first, so a panel that fell back to another tab cannot pass this by
-  // showing no notice for the wrong reason.
-  // The file row is checked first, so a panel that fell back to another tab cannot pass
-  // the next assertion by showing no notice for the wrong reason. An input's value is not
-  // text: `toHaveValue` is the assertion that reads it.
-  await page.locator('.cue-row', { hasText: 'Sting' }).click()
-  await page.locator('.inspector-tab', { hasText: 'Audio' }).click()
-  await expect(page.locator('.audio-file-name')).toHaveValue('sting-48k.wav')
-  await expect(page.locator('.audio-file-rate')).toHaveCount(0)
+  // The 48 kHz file is at the rig's rate, so there is nothing to say about it. It is waited
+  // for by its drawing, so the note is not looked for before the file has been read.
+  await selectPress(press(page, 'Sting'))
+  await expect(word(sentence(page), 'sting-48k.wav')).toBeVisible()
+  await expect(cuePanel(page).locator('.rd-sw-stage')).toHaveAttribute('data-drawn', 'true')
+  await expect(rateNote()).toHaveText(/0:00\.5/)
+  await expect(rateNote()).not.toHaveAttribute('title')
 
-  // And back: the notice follows the cue, not the panel.
-  await page.locator('.cue-row', { hasText: 'Acetrack' }).click()
-  await expect(page.locator('.audio-file-rate')).toHaveText('44.1 kHz file — resampled to 48 kHz')
+  // And back: the note follows the cue, not the panel.
+  await selectPress(press(page, 'Acetrack'))
+  await expect(rateNote()).toHaveAttribute('title', '44.1 kHz file, played at 48 kHz.')
 })
