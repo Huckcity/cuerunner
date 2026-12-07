@@ -59,6 +59,24 @@ function sendClock(port: number, startFrame: number): () => void {
   return () => clearInterval(timer)
 }
 
+/**
+ * A 25 fps clock from 01:00:00:00 whose sender stalls: each datagram goes out 40 ms after the
+ * one before it, plus `stallMs(frame)`, and still says the next frame. It is what a busy machine's
+ * sender, or a network that holds datagrams up, puts on the wire.
+ */
+function sendStallingClock(port: number, stallMs: (frame: number) => number): void {
+  const socket = createSocket('udp4')
+  sockets.push(socket)
+  let frame = 0
+  const next = (): void => {
+    const total = 90_000 + frame++
+    const label = [Math.floor(total / 90_000), Math.floor(total / 1500) % 60, Math.floor(total / 25) % 60, total % 25]
+    socket.send(artTimecode(label[0], label[1], label[2], label[3]), port, '127.0.0.1')
+    timers.push(setTimeout(next, 40 + stallMs(frame)))
+  }
+  timers.push(setTimeout(next, 0))
+}
+
 async function openTimecodeSettings(): Promise<ReturnType<Page['getByRole']>> {
   await page.locator('.toolbar-brand').click()
   await page.locator('.file-menu [data-action="settings"]').click()
@@ -99,6 +117,30 @@ test('a cue fires on its frame of the incoming clock, and the window says the cl
   // Once a pass: the clock running on does not fire it again.
   await page.waitForTimeout(500)
   await expect(page.locator('.log-panel').getByText('Triggered by timecode 01:00:01:10')).toHaveCount(1)
+})
+
+// The window carries the clock on between datagrams, so a datagram that arrives late reads the
+// clock back a little: here 24 goes out 130 ms after 23, when the window has already carried the
+// clock past 01:00:01:00 and fired the cue, and 30 a quarter of a second after 29. Neither is the
+// clock going back, and the cue fires once (#66). Before the fix, each fired it again.
+test('a clock whose datagrams arrive late fires each cue once', async () => {
+  const port = timecodePort()
+  await listenOnArtnet(port)
+
+  await toolbarCueBtn(page, 'Wait').click()
+  await page.locator('.inspector-tab', { hasText: 'Triggers' }).click()
+  await page.locator('#trigger-timecode').fill('01:00:01:00')
+  await page.locator('.trigger-timecode-add').click()
+  await expect(page.locator('.trigger-row[data-kind="timecode"]')).toContainText('Timecode 01:00:01:00')
+
+  sendStallingClock(port, frame => (frame === 24 ? 90 : frame === 30 ? 210 : 0))
+
+  await openLogPanel(page)
+  await expect(page.locator('.log-panel')).toContainText('Triggered by timecode 01:00:01:00', { timeout: 10_000 })
+  // Both stalls are well behind the clock by 01:00:02:00.
+  await expect(page.locator('.timecode-chip .timecode-chip-value')).toContainText('01:00:02', { timeout: 10_000 })
+  await page.waitForTimeout(300)
+  await expect(page.locator('.log-panel').getByText(/Triggered by timecode/)).toHaveCount(1)
 })
 
 test('the show monitor reads the clock back, and says when it is lost', async () => {

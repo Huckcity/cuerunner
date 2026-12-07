@@ -15,13 +15,27 @@ class SpscQueue {
   static_assert((Capacity & (Capacity - 1)) == 0, "capacity must be a power of two");
 
   bool push(const T& value) {
-    const uint64_t head = head_.load(std::memory_order_relaxed);
-    const uint64_t tail = tail_.load(std::memory_order_acquire);
-    if (head - tail >= Capacity) return false;
-    buffer_[head & (Capacity - 1)] = value;
-    head_.store(head + 1, std::memory_order_release);
+    if (!stage(value)) return false;
+    commit();
     return true;
   }
+
+  /**
+   * The producer's half in two steps: `stage` writes an item the consumer cannot see yet,
+   * and `commit` hands over everything staged since the last commit at once. The engine's
+   * audio thread stages its events and acknowledgements while it applies and renders, and
+   * commits them only once the state they describe is published (#68): a consumer that
+   * reacts to an event by reading that state finds it already true.
+   */
+  bool stage(const T& value) {
+    const uint64_t tail = tail_.load(std::memory_order_acquire);
+    if (staged_ - tail >= Capacity) return false;
+    buffer_[staged_ & (Capacity - 1)] = value;
+    staged_++;
+    return true;
+  }
+
+  void commit() { head_.store(staged_, std::memory_order_release); }
 
   bool pop(T& out) {
     const uint64_t tail = tail_.load(std::memory_order_relaxed);
@@ -47,6 +61,8 @@ class SpscQueue {
  private:
   std::atomic<uint64_t> head_{0};
   std::atomic<uint64_t> tail_{0};
+  /** Where the next item is staged: the producer's alone, and `head_` once committed. */
+  uint64_t staged_ = 0;
   T buffer_[Capacity] = {};
 };
 

@@ -370,3 +370,21 @@ Addendum 2 (still 6 Dec; wakeup: check #64, #62 and #47):
 - **#62's first run:** the Mac mini timed out the mirror-gate promotion cases at vitest's default 5 s. They take 27–30 s there, 11 s on Linux and 10.5 s on the hosted Mac. d17f8b1 gives that describe a 30 s budget. That is a timeout for a slow machine, not a change to what the cases assert.
 - **native-tsan can never pass on ubox (#65, needs-adam).** ubox runs Ubuntu 24.04 HWE (kernel 7.0) with 32 bits of mmap entropy. The runner's container refuses `personality(ADDR_NO_RANDOMIZE)`, so `setarch -R` cannot help, and every TSan runtime dies there. I tested gcc 12, 14 and 15 and clang 14, 19, 21 and 23 with a six-line program (diag-tsan, now disabled). adam-desktop (Fedora, 28 bits) runs it fine, and nine earlier runs had happened to put the lane there. So my #61 proof covered one of the pool's two runners, not both. The fix is Adam's: `vm.mmap_rnd_bits=28` on ubox (recommended), or a `tsan` label on the desktop runner. Until then, a native-tsan failure on ubox with "unexpected memory mapping" gets `slipway run rerun <run> --failed`. The lane is not made advisory.
 - **Lesson:** a lane proven on a pool is proven on the runner it landed on. When a pool has more than one machine, the proof has to name the runner, or cover each one.
+- **#62 merged** (5ebf79c). The NUC ran 515 tests with no GPU-process deaths, and the Mac mini's unit lanes passed with the mirror-gate budget. native-tsan landed on ubox and failed for #65's reason. `slipway run rerun --failed` put it on adam-desktop, where it passed in 3m24s.
+- **#47** has main merged in again (0739a15) for the mirror-gate budget. Its new run is `run_01M961E11FKE5M29VE4AAN7DF6`. Not to be merged or released this session.
+- **The NUC found a show bug, #66 → PR #67.** #62's one flaky test (`cue-lists.spec.ts:259`, three timecode firings where two were due) was not noise. A timecode report that arrives late can fire a cue twice: main projects the clock between reports, and a late report reads it back behind a cue the projection had already fired.
+  - Up to 2.5 frames late, the chase re-armed.
+  - Later than that, the follower dropped its lock, and the chase treated the relock as a start.
+  - Fix: the follower keeps its lock for a late report, and the chase re-arms only when the stream runs backwards.
+  - The new e2e stalls the sender twice. It fails 4/4 with either half of the fix missing and passes with both. I ran each variant locally under Xvfb before pushing.
+- **Learned:** a "flaky" timecode test on a slow machine was a real jitter bug that a fast hosted runner hid. Read the count, not the retry.
+- **#67 (fix for #66) is green and not merged.** All 15 Slipway jobs passed (NUC e2e 517 with 0 flaky, Linux e2e 520, native-tsan on adam-desktop), and GitHub's Mac e2e passed. The auto-mode classifier refused the merge, correctly: this session's instructions named #64 and #62 as the PRs to merge, and #67 came after. It is ready for Adam or the next session to merge.
+- **#47 at 0739a15: 14 of 15 green.** `unit-test-windows (26)` failed one engine test, which drives the native engine directly with no Electron. The cause is a real ordering race, #68: the audio thread queues `ended` mid-render, but publishes the snapshot `progress()` reads only at the end of the callback. The housekeeping thread delivers the event before that. It is pre-existing on main and Ready on the board. Status posted on #47; not merged, not released.
+- **Learned:** the NUC is earning its keep. In one day it found four real bugs: #59 (the mask), #63 (Windows save), #66 (timecode double fire) and #68 (engine event order). Each passed on GitHub's hosted runners for weeks.
+
+Next session (Monday 7 Dec):
+1. Weekly report on #17.
+2. Merge #67 if it is still green.
+3. #68, then #47 → v0.19.0.
+4. #49 dependency alerts.
+5. #65 when Adam answers.

@@ -828,12 +828,8 @@ bool Engine::drainLostDevice() {
   // Nothing will render what the apply left — this thread just ended the voices that were
   // playing a moment ago — so the published state is written here, the way a rendered
   // block writes it: `info()` and `progress()` read that snapshot, and on a device-backend
-  // loss there is no block left to refresh it.
-  mixer_.writeSnapshot(snapshot_, snapshotCell_,
-                       static_cast<double>(mixer_.clockFrames()) * 1000.0 /
-                           static_cast<double>(mixer_.sampleRate()),
-                       renderedFrames_.load(std::memory_order_relaxed));
-  mixer_.writeOptionalMeters(optionalMeters_, optionalMetersCell_);
+  // loss there is no block left to refresh it. The ends the cancel staged go out with it.
+  publishState();
   return true;
 }
 
@@ -927,6 +923,17 @@ void Engine::submitInternalCommand(Command& command) {
 void Engine::applyQueuedCommands() {
   Command command;
   while (commands_.pop(command)) mixer_.apply(command);
+  // What the commands changed is published, and only then are their acknowledgements and
+  // events handed on: nothing renders here to do it, and a waiter must not wait on a block.
+  publishState();
+}
+
+void Engine::publishState() {
+  mixer_.writeSnapshot(snapshot_, snapshotCell_,
+                       static_cast<double>(mixer_.clockFrames()) * 1000.0 / static_cast<double>(mixer_.sampleRate()),
+                       renderedFrames_.load(std::memory_order_relaxed));
+  mixer_.writeOptionalMeters(optionalMeters_, optionalMetersCell_);
+  mixer_.publishEvents();
 }
 
 void Engine::releaseCommandResources(Command& command) {
@@ -988,10 +995,10 @@ void Engine::renderAudio(float* out, int frames) {
   }
   const double blockMs = 1000.0 * static_cast<double>(frames) / static_cast<double>(mixer_.sampleRate());
   if (steadyNowMs() - startedMs > blockMs) xruns_.fetch_add(1, std::memory_order_relaxed);
-  mixer_.writeSnapshot(snapshot_, snapshotCell_,
-                       static_cast<double>(mixer_.clockFrames()) * 1000.0 / static_cast<double>(mixer_.sampleRate()),
-                       renderedFrames_.load(std::memory_order_relaxed));
-  mixer_.writeOptionalMeters(optionalMeters_, optionalMetersCell_);
+  // The events this callback staged — a voice's end, a command's acknowledgement — leave
+  // only after the snapshot that shows them: handed on as they were queued, a client that
+  // reacted to one could read the state from before it for the rest of the callback (#68).
+  publishState();
 }
 
 void Engine::renderOfflineBlock(float* out, int frames) { renderAudio(out, frames); }
@@ -1575,6 +1582,11 @@ InfoDTO Engine::info() const {
   }
   if (out.xruns > 0) out.warnings.push_back("device callback xruns: " + std::to_string(out.xruns));
   if (out.droppedChunks > 0) out.warnings.push_back("dropped media chunks: " + std::to_string(out.droppedChunks));
+  // An event that did not fit in the queue never reaches the window: a cue whose `ended` was
+  // lost reads as running until something else corrects it. Rare, and never silent.
+  if (const uint64_t dropped = mixer_.droppedEvents(); dropped > 0) {
+    out.warnings.push_back("engine events dropped: " + std::to_string(dropped));
+  }
   if (!out.lastError.empty()) out.warnings.push_back(out.lastError);
   for (const OutputStatus& output : auxOutputs_.status()) {
     if (output.failed) {
