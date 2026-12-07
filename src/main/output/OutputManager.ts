@@ -12,7 +12,8 @@
 // window, and every output window is told apart from it here (`isOutputWindow`), so nothing
 // addressed to "the window" lands on a projector.
 
-import { BrowserWindow, app, dialog, screen } from 'electron'
+import { BrowserWindow, app, screen } from 'electron'
+import { showOpenDialog } from '../dialogs'
 import { join } from 'node:path'
 import { liveWindow } from '../ipc/broadcast'
 import { refuseNavigation } from '../safety/navigation'
@@ -366,7 +367,7 @@ export class OutputManager {
       properties: ['openFile'],
       filters: [{ name: kind === 'video' ? 'Videos' : 'Pictures', extensions }]
     }
-    const result = parent === null ? await dialog.showOpenDialog(options) : await dialog.showOpenDialog(parent, options)
+    const result = await showOpenDialog(parent, options)
     return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0]
   }
 

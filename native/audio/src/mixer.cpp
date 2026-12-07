@@ -207,7 +207,9 @@ bool Mixer::readSample(const Voice& voice, double position, int& src, float* out
 }
 
 void Mixer::emit(const Event& event) {
-  if (!events_.push(event)) droppedEvents_++;
+  // Staged, not sent: the engine commits the block's events once the snapshot that shows
+  // them is published (Engine::publishState), so nobody hears of a change before it is true.
+  if (!events_.stage(event)) droppedEvents_.fetch_add(1, std::memory_order_relaxed);
 }
 
 void Mixer::emitState(const Voice* voice, bool playing) {

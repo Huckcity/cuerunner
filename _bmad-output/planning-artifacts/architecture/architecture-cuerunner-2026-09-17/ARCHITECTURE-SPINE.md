@@ -70,7 +70,7 @@ Arrows point from the importer to what it may import. `src/shared/**` may be imp
 
 - **Binds:** all
 - **Prevents:** two units each holding their own answer to the same question, and a caller reading back its own request as though it were the world's state.
-- **Rule:** Across every seam the caller sends a command and receives events or a snapshot; it never reads another unit's state directly. The renderer's `running` map is a projection fed from engine and show events, never a claim that overrides the engine. Device facts come from the engine's `info()`. Audible state is the engine's; panic and watchdog state is main's (`PlaybackSafety` reads `isPlaying` from the engine snapshot, never from the window). A verb that returns a value returns the owner's own answer, not a locally invented one.
+- **Rule:** Across every seam the caller sends a command and receives events or a snapshot; it never reads another unit's state directly. The renderer's `running` map is a projection fed from engine and show events, never a claim that overrides the engine. Device facts come from the engine's `info()`. Audible state is the engine's; panic and watchdog state is main's (`PlaybackSafety` reads `isPlaying` from the engine snapshot, never from the window). A verb that returns a value returns the owner's own answer, not a locally invented one. **An event or a reply is already true of the snapshot:** the engine publishes the state that shows a change before it sends the event or the acknowledgement that reports it (`Engine::publishState`, #68), so a caller that reacts to one by reading the other — `progress()` on an `ended`, or as soon as a `start` is answered — never reads the state from before it. `native/audio/tests/event-order.mjs` holds this on all three platforms.
 
 ### AD-3 — One declaration per IPC channel, one parity gate
 
@@ -303,7 +303,7 @@ SEED — true as built at v0.13.0; the code owns this once it exists.
 
 | Name | Version |
 | --- | --- |
-| Electron | 41.5.0 |
+| Electron | 45.6.1 |
 | electron-vite / Vite | 5.0.0 / 7.3.6 |
 | electron-builder | 26.8.1 |
 | TypeScript | 6.0.3 |
@@ -319,7 +319,7 @@ SEED — true as built at v0.13.0; the code owns this once it exists.
 | dr_libs, stb_vorbis, cJSON | pinned by commit + sha256; cJSON 1.7.18 |
 | FFmpeg (Linux decoder helper) | 8.1.2, LGPL-only, sha256 + PGP verified, never committed |
 | ASIO SDK | deliberately unpinned and never committed; `CUERUNNER_ASIO_SDK` resolves it, a signed agreement gates shipping a linking build |
-| Supported platforms | Windows 10+ (primary), macOS 12+ as `build.mac.minimumSystemVersion` (the floor Electron 41 imposes), 64-bit Linux AppImage (experimental) |
+| Supported platforms | Windows 10+ (primary), macOS 13+ as `build.mac.minimumSystemVersion` (the floor Electron 45 imposes; Monterey went with Electron 44), 64-bit Linux AppImage (experimental) |
 
 ## Structural Seed
 

@@ -157,6 +157,16 @@ jobs:
             }
           "
 
+      # `midi` built for the Electron the app ships, the packager's way, and loaded in it. No
+      # other PR lane does this (`npm ci` builds it for Node, and the e2e lanes run without MIDI),
+      # so Electron 45 broke the release build twice with every lane here green: node-abi had no
+      # ABI for it, then nan did not compile against its V8. scripts/midi-in-electron.mjs.
+      - name: Fetch the Electron headers
+        run: node scripts/electron-headers.mjs
+
+      - name: MIDI builds and loads in the shipped Electron
+        run: node scripts/midi-in-electron.mjs
+
   # The interface on macOS, for every pull request, on GitHub's hosted Mac: the one e2e lane Slipway
   # does not run yet (the Mac mini's only GUI session is Adam's own; see the header). Blocking: the
   # lane was advisory while #2 was open, and main now turns AppKit's window restoration off

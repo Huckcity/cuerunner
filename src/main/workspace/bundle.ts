@@ -18,6 +18,7 @@
 // same file, and a bundle can be hashed or kept beside the show it came from.
 
 import { dialog, BrowserWindow } from 'electron'
+import { showOpenDialog, showSaveDialog } from '../dialogs'
 import { mkdir, stat, writeFile } from 'fs/promises'
 import { basename, dirname, extname, isAbsolute, join, resolve } from 'path'
 import type { ZipEntry, ZipSource } from './zip'
@@ -316,7 +317,7 @@ export async function exportBundle(
   workspace: Workspace,
   workspacePath: string | null
 ): Promise<ExportedBundle | null> {
-  const result = await dialog.showSaveDialog(win, {
+  const result = await showSaveDialog(win, {
     title: 'Pack the show to hand over',
     defaultPath: `${portable(workspace.name)}.${BUNDLE_EXTENSION}`,
     filters: [{ name: 'Cuerunner packed show', extensions: [BUNDLE_EXTENSION] }]
@@ -331,7 +332,7 @@ export async function exportBundle(
  * already holds files by those names.
  */
 export async function importBundle(win: BrowserWindow): Promise<ImportedBundle | null> {
-  const picked = await dialog.showOpenDialog(win, {
+  const picked = await showOpenDialog(win, {
     title: 'Open a packed show',
     filters: [{ name: 'Cuerunner packed show', extensions: [BUNDLE_EXTENSION] }],
     properties: ['openFile']
@@ -340,7 +341,7 @@ export async function importBundle(win: BrowserWindow): Promise<ImportedBundle |
   const bundlePath = picked.filePaths[0]
   const bundle = await readBundle(bundlePath)
 
-  const folder = await dialog.showOpenDialog(win, {
+  const folder = await showOpenDialog(win, {
     title: `Where to unpack “${bundle.workspace.name}”`,
     buttonLabel: 'Unpack here',
     properties: ['openDirectory', 'createDirectory']

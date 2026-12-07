@@ -102,6 +102,10 @@ jobs:
       # macOS gives a login process 256 descriptors; the suite's servers and engines need more.
       - name: Unit tests
         run: ulimit -n 10240 && npm test
+      # The native lane runs on Linux only. An event the engine sends has to be true already of the
+      # state it publishes on every platform (#68), and this machine is where macOS proves it.
+      - name: Events follow the state they describe
+        run: node native/audio/tests/event-order.mjs
       - name: Leave nothing running
         if: always()
         run: bash scripts/ci/sweep.sh
@@ -131,6 +135,11 @@ jobs:
       - name: Unit tests
         shell: pwsh
         run: npm test
+      # The native lane runs on Linux only. An event the engine sends has to be true already of the
+      # state it publishes on every platform (#68): the NUC is where this race was first seen.
+      - name: Events follow the state they describe
+        shell: pwsh
+        run: node native/audio/tests/event-order.mjs
       - name: Leave nothing running
         if: always()
         shell: pwsh
@@ -144,7 +153,10 @@ jobs:
     matrix:
       node: ["24", "26"]
     container:
-      image: node:${{ matrix.node }}-bookworm
+      # Debian 13: this lane compiles `midi` against Electron's own V8 headers, and Electron 45's
+      # do not compile with bookworm's GCC 12 (GitHub's ubuntu-24.04 has GCC 13). The other lanes
+      # build only for Node and stay on bookworm.
+      image: node:${{ matrix.node }}-trixie
     steps:
       - uses: slipway/checkout@v1
       - name: ALSA headers
@@ -161,6 +173,17 @@ jobs:
               process.exit(1)
             }
           "
+      # `midi` built for the Electron the app ships, the packager's way, and loaded in it. No
+      # other PR lane does this (`npm ci` builds it for Node, and the e2e lanes run without MIDI),
+      # so Electron 45 broke the release build twice with every lane green: node-abi had no ABI for
+      # it, then nan did not compile against its V8. scripts/midi-in-electron.mjs. Electron loads
+      # its Chromium libraries even when it runs as Node, and this container has none of them.
+      - name: Chromium runtime libraries
+        run: npx --yes playwright install-deps
+      - name: Fetch the Electron headers
+        run: node scripts/electron-headers.mjs
+      - name: MIDI builds and loads in the shipped Electron
+        run: node scripts/midi-in-electron.mjs
 
   - name: e2e-linux
     runs_on: [linux, x64, docker]

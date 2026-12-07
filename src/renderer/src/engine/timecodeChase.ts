@@ -116,8 +116,11 @@ export class TimecodeChase {
         if (entry.frames > last! && entry.frames <= position) this.fireOnce(entry, status.rate)
       }
     } else if (!starting && !forward && -step <= tolerance + 1) {
-      // Running back a little: what is now ahead of the clock may fire again.
-      this.rearm(placed, position)
+      // Read a little behind the last look. A clock running backwards has gone back before what
+      // is now ahead of it, which may fire again. A clock running forwards has not: the window
+      // carries it on between reports, and a report that arrives late reads where it was when
+      // it was sent. What fired on the way stays fired (#66).
+      if (status.direction !== 1) this.rearm(placed, position)
     } else {
       this.located(placed, position, status.rate, settings, starting, tolerance)
     }

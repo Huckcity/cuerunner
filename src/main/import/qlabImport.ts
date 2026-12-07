@@ -12,7 +12,8 @@
 // is. What is not there is reported as missing like any other load's media, and a whole
 // folder can be offered for it at once (`findMediaInFolder`).
 
-import { dialog, type BrowserWindow } from 'electron'
+import { type BrowserWindow } from 'electron'
+import { showOpenDialog } from '../dialogs'
 import { randomUUID } from 'node:crypto'
 import { statSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join } from 'node:path'
@@ -81,7 +82,7 @@ export async function importQLabPath(filePath: string): Promise<QLabImported> {
 
 /** The OS dialog, then the workspace it picked. A cancel is null. */
 export async function importQLabFile(win: BrowserWindow): Promise<QLabImported | null> {
-  const picked = await dialog.showOpenDialog(win, {
+  const picked = await showOpenDialog(win, {
     title: 'Bring in a QLab show',
     buttonLabel: 'Bring it in',
     filters: [
@@ -210,7 +211,7 @@ export async function findMediaInFolder(
   const current = resolveWorkspaceMedia(workspace, workspacePath)
   const first = current.missingMedia[0]
   if (first === undefined) return { ...current, found: 0, ambiguous: [] }
-  const picked = await dialog.showOpenDialog(win, {
+  const picked = await showOpenDialog(win, {
     title: 'Look in a folder for the missing files',
     buttonLabel: 'Look here',
     defaultPath: first.originalPath !== '' && isAbsolute(first.originalPath) ? dirname(first.originalPath) : undefined,

@@ -13,6 +13,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { match, parseSums, verify } from './mirror.mjs'
+import { stampFloor } from './mac-feed-floor.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SCRIPT = path.join(root, 'scripts', 'mirror-r2.sh')
@@ -220,6 +221,18 @@ describe('the verifier reads a staged release back over HTTP', () => {
     const problems = await verifyStaged(staged, '0.18.2')
     expect(problems.join('\n')).toMatch(/latest-mac\.yml: the feed's sha512 for Cuerunner\.dmg is not the file's/)
     expect(problems.join('\n')).toMatch(/latest-mac\.yml: the feed's size for Cuerunner\.dmg is not the file's/)
+  })
+
+  it('refuses a Mac feed without the macOS floor, so a Mac the build cannot run on is not offered it', async () => {
+    const staged = stageRelease('0.19.0')
+    expect(await verifyStaged(staged, '0.19.0', { macFloor: '22.0.0' })).toEqual([
+      'latest-mac.yml carries no minimumSystemVersion, so a Mac below the floor would be offered an update it cannot open (want 22.0.0)'
+    ])
+    const text = feed('0.19.0', staged.label, [['Cuerunner-mac.zip', staged.bytes['Cuerunner-mac.zip']], ['Cuerunner.dmg', staged.bytes['Cuerunner.dmg']]])
+    put(staged.at + 'latest-mac.yml', stampFloor(text, '22.0.0'))
+    expect(await verifyStaged(staged, '0.19.0', { macFloor: '22.0.0' })).toEqual([])
+    // The other feeds are not Macs' and carry no floor.
+    expect(await verifyStaged(staged, '0.19.0')).toEqual([])
   })
 
   it('refuses a feed that offers another version, or a file outside this release', async () => {

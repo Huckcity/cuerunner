@@ -70,6 +70,24 @@ function said(sheet: Locator, text: string | RegExp): Locator {
 }
 
 /**
+ * A 25 fps clock from 01:00:00:00 whose sender stalls: each datagram goes out 40 ms after the
+ * one before it, plus `stallMs(frame)`, and still says the next frame. It is what a busy machine's
+ * sender, or a network that holds datagrams up, puts on the wire.
+ */
+function sendStallingClock(port: number, stallMs: (frame: number) => number): void {
+  const socket = createSocket('udp4')
+  sockets.push(socket)
+  let frame = 0
+  const next = (): void => {
+    const total = 90_000 + frame++
+    const label = [Math.floor(total / 90_000), Math.floor(total / 1500) % 60, Math.floor(total / 25) % 60, total % 25]
+    socket.send(artTimecode(label[0], label[1], label[2], label[3]), port, '127.0.0.1')
+    timers.push(setTimeout(next, 40 + stallMs(frame)))
+  }
+  timers.push(setTimeout(next, 0))
+}
+
+/**
  * Points the receiver at ArtTimeCode on a port of this test's own, in the Timecode set-up,
  * and leaves the sheet closed. `extra` changes how the show follows the clock while it is open.
  */
@@ -129,6 +147,30 @@ test('a cue fires on its frame of the incoming clock, and the window says the cl
   await expect(fired).toHaveCount(1)
   await expect(fired.locator('em')).toHaveCount(0)
   await expect(logAbout(page, '1 Wait').filter({ hasText: 'started' })).toHaveCount(1)
+})
+
+// The window carries the clock on between datagrams, so a datagram that arrives late reads the
+// clock back a little: here 24 goes out 130 ms after 23, when the window has already carried the
+// clock past 01:00:01:00 and fired the cue, and 30 a quarter of a second after 29. Neither is the
+// clock going back, and the cue fires once (#66). Before the fix, each fired it again.
+test('a clock whose datagrams arrive late fires each cue once', async () => {
+  const port = timecodePort()
+  await listenOnArtnet(port)
+
+  await goToPage(page, 'Order')
+  await addCue(page, 'Wait')
+  await fireAtTimecode('01:00:01:00')
+
+  sendStallingClock(port, frame => (frame === 24 ? 90 : frame === 30 ? 210 : 0))
+
+  await openActivity(page)
+  const fired = logAbout(page, '1 Wait').filter({ hasText: 'Triggered by timecode 01:00:01:00' })
+  await expect(fired).toHaveCount(1, { timeout: 10_000 })
+  // Both stalls are well behind the clock by 01:00:02:00.
+  await expect(clock().locator('.rd-st-clock-face b')).toContainText('01:00:02', { timeout: 10_000 })
+  await page.waitForTimeout(300)
+  await expect(fired).toHaveCount(1)
+  await expect(fired.locator('em')).toHaveCount(0)
 })
 
 test('Activity reads the clock back, and the window says when it is lost', async () => {

@@ -462,6 +462,15 @@ class Engine {
    * owes its voices are not waiting on a render thread that is gone.
    */
   void applyQueuedCommands();
+  /**
+   * Publishes what the mixer holds — the snapshot `progress()` and `info()` read, the
+   * optional meters — and then hands on the events and acknowledgements it staged meanwhile.
+   * The order is the promise (#68): an event or a reply says something has happened only
+   * once the state anyone can read says so too. Called by whichever thread is applying the
+   * queue: the render thread at the end of every callback, or a thread that has the mixer
+   * because nothing is rendering (applyQueuedCommands, drainLostDevice).
+   */
+  void publishState();
   void releaseCommandResources(Command& command);
   void backgroundLoop();
   void silentLoop();
