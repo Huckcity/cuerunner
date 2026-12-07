@@ -657,7 +657,7 @@ export function Lights() {
           <Pop className="rd-lx-chip rd-lx-chip-new" title={chosen.length === 0 ? 'Make a group' : 'Make a group of the selected lights'} label={<><Ico name="plus" />Group</>}>
             {() => <Typed make value="" placeholder={`Group ${lighting.groups.length + 1}`} onDone={makeGroup} />}
           </Pop>
-          {selected.size > 0 && <button className="rd-lx-chip" onClick={() => setSelected(new Set())}>None</button>}
+          {chosen.length > 0 && <button className="rd-lx-chip" onClick={() => setSelected(new Set())}>None</button>}
           <span className="rd-lx-gap" />
           <button className="rd-btn" onClick={fadeAllOut} disabled={heldLights === 0 && (monitor?.holding.length ?? 0) === 0} title="Every light fades out over two seconds">Fade all out</button>
           <span className="rd-lx-blackout">
@@ -727,7 +727,7 @@ export function Lights() {
                 )}
                 <button className="rd-btn" onClick={flash} title="Flash, to see which this is">Flash</button>
                 <button className="rd-icon-btn" title={chosen.length === 1 ? 'Take this light out of the show' : 'Take these lights out of the show'}
-                  onClick={() => setLighting(removeFixtures(lighting, chosen.map(fixture => fixture.id)))}><Ico name="trash" /></button>
+                  onClick={() => { setSelected(new Set()); setLighting(removeFixtures(lighting, chosen.map(fixture => fixture.id))) }}><Ico name="trash" /></button>
               </span>
               {(atHand.length > 0 || offered.length > 0) && (
                 <div className="rd-lx-channels">
