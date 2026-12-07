@@ -7,7 +7,7 @@
 // The cadences are driven on a fake clock so a case can watch a second and three seconds
 // pass, with the timers recorded as they are armed: `hasRef()` on the handle is what says
 // whether a cadence would have held the app open on quit.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EventEmitter } from 'node:events'
 import { createConnection, createServer, type Server, type Socket } from 'node:net'
 import { createSocket, type Socket as DatagramSocket } from 'node:dgram'
@@ -15,6 +15,7 @@ import { setImmediate as yieldTurn } from 'node:timers/promises'
 import { CONNECT_DEADLINE_MS, RETRY_MS, SqNativeEngine, type SqSessionCause } from './SqNativeEngine'
 import { GOODBYE, NATIVE_KEEPALIVE_PORT, NATIVE_LEAVE_PORT, NATIVE_TCP_PORT, sessionFrames } from './frames'
 import { drainMainErrors } from '../errors'
+import { holdPort, type HeldPort } from './portsLock'
 
 /**
  * The desk's name here, and the name the moving case dials it by after the show moves: two
@@ -314,6 +315,29 @@ const portsReserved = (await Promise.all([
 
 beforeEach(({ skip }) => {
   if (portsReserved) skip()
+})
+
+/**
+ * Where a run cannot have an address of its own — macOS, whose loopback is 127.0.0.1 alone —
+ * two runs of this file at once race for the desk's ports: the Mac mini runs the unit lane
+ * under two Node versions side by side, and two pull requests can reach it together. The
+ * loser failed every case with `EADDRINUSE`, and its "nothing listening" case reached the
+ * other run's desk (`ECONNRESET` where a refusal was due). So such a run holds the desk's
+ * ports for the whole file, and another waits its turn.
+ *
+ * The token is a listening socket on a port of its own, beside the desk's (portsLock.ts): the
+ * system takes it back when the process ends, however it ends, so a crashed run leaves nothing.
+ */
+const DESK_PORTS_LOCK = 51_329
+let deskPortsHeld: HeldPort | undefined
+
+beforeAll(async () => {
+  if (ALIASES.length === 1 && !portsReserved) deskPortsHeld = await holdPort(DESK_PORTS_LOCK, 150_000)
+}, 160_000)
+
+afterAll(async () => {
+  await deskPortsHeld?.release()
+  deskPortsHeld = undefined
 })
 
 beforeEach(() => {
