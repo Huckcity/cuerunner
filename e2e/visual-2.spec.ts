@@ -3,7 +3,7 @@
 // Blend modes — every one of the fourteen, over the same backdrop, at three quarters' opacity —
 // on the GPU and on the 2D fallback, each pixel held to the formula in src/shared/visualBlend.ts.
 // A fade cue moving a picture and a cue's own keyframes carrying it. The next GO taking down what
-// is set to go. One output mirroring another, and a mask. And the Camera cue: Chromium's fake
+// is set to go. One screen copying another, and a mask. And the Camera cue: Chromium's fake
 // capture device (switched on for these launches only, by a development build's test switch)
 // playing a clip of one colour as if it were a webcam, a device that is not connected said
 // across the output, and a network stream — MJPEG and progressive video — served from a port of
@@ -11,12 +11,17 @@
 //
 // The pictures are written by the spec itself (pictureFiles.ts), so the colours a case reads
 // back are the colours in the case.
-import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
+import { test, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { createServer, type Server } from 'http'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import type { AddressInfo } from 'net'
 import path from 'path'
-import { addCueFromMoreMenu, closeApp, launchApp, openFromRecent } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import {
+  addCue, addLine, addWindowScreen, answerOpenDialog, chooseWord, expectNext, expectRunning, go, goToList, goToPage, line,
+  openFromRecent, openWord, pressAt, presses, screenCard, screensPage, selectPress, sentence, setGuardWindow, showName,
+  stopEverything, typeWord, word, wordEditor
+} from './window'
 import { writePng, writeSolidPng, writeSolidY4m } from './pictureFiles'
 import { defaultShowSettings } from '../src/shared/show'
 import { createOutput, defaultGeometry, type VideoOutput } from '../src/shared/visual'
@@ -32,8 +37,13 @@ declare global {
 const RED_GREEN = path.join(process.cwd(), 'e2e', 'fixtures', 'visual', 'red-green.mp4')
 /** The same clip cut into an HLS playlist of two one-second segments (FFmpeg, `-f hls`). */
 const HLS = path.join(process.cwd(), 'e2e', 'fixtures', 'visual', 'hls')
-/** Everything this spec writes, under a directory named for the branch it was written on. */
-const ROOT = path.join(process.cwd(), 'test-results', 'visual-2')
+/**
+ * Everything this spec writes: with the suite's other scratch files, or — as `launchApp` does —
+ * beside the build under test when a session runs one of its own, where another session's run
+ * starting does not empty it.
+ */
+const OWN_BUILD = process.env['CUERUNNER_E2E_OUT']
+const ROOT = OWN_BUILD ? path.join(`${path.resolve(OWN_BUILD)}-userdata`, 'visual-2') : path.join(process.cwd(), 'test-results', 'visual-2')
 
 const BACKDROP = [200, 100, 50]
 const SOURCE = [60, 160, 230]
@@ -128,51 +138,20 @@ function pixel(output: Page, x: number, y: number): Promise<number[]> {
   return output.evaluate(([px, py]) => window.__cuerunnerOutput!.pixel(px, py), [x, y] as const)
 }
 
-async function fire(page: Page, row: number): Promise<void> {
-  await page.locator('.cue-row').nth(row).click()
-  // A press the firing guard could read as the last one bounced.
-  await page.waitForTimeout(350)
-  await page.locator('.btn-go').click()
+/** Selects a press and presses GO. */
+async function fire(page: Page, row: Locator): Promise<void> {
+  await selectPress(row)
+  await go(page)
 }
 
 async function showing(output: Page): Promise<string[]> {
   return output.evaluate(() => window.__cuerunnerOutput!.showing().map(entry => entry.cueId))
 }
 
-async function tab(page: Page, name: string): Promise<void> {
-  await page.locator('.inspector-tab', { hasText: name }).click()
-}
-
-async function openOutputsPanel(page: Page): Promise<void> {
-  const outputsTab = page.locator('.dock-tab.btn-outputs')
-  if ((await outputsTab.getAttribute('aria-selected')) !== 'true') await outputsTab.click()
-  await expect(page.locator('.outputs-panel')).toBeVisible()
-}
-
-/**
- * The numbers of every cue the list on screen holds, read by scrolling it end to end. The list
- * is virtualized: the rows in the DOM are the ones the window has room for (and a few either
- * side), so a count of `.cue-row` is a count of how tall the window is — a Windows desk at
- * 150% scaling has room for fewer of a fifteen-cue show than an Xvfb screen does. Scrolled
- * through, every cue the list holds is seen once.
- */
-async function listedCueNumbers(page: Page): Promise<string[]> {
-  return page.evaluate(async () => {
-    const scroller = document.querySelector<HTMLElement>('.cue-list-scroll')
-    if (scroller === null) return []
-    const seen = new Set<string>()
-    const frame = (): Promise<void> => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-    const step = Math.max(1, Math.floor(scroller.clientHeight / 2))
-    for (let top = 0; ; top += step) {
-      scroller.scrollTop = top
-      await frame()
-      for (const cell of document.querySelectorAll('.cue-row .cue-number')) seen.add(cell.textContent ?? '')
-      if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight) break
-    }
-    scroller.scrollTop = 0
-    await frame()
-    return [...seen]
-  })
+/** A screen's "+", open: what its sentence could say and does not yet (copy another screen, a shape to cut to, a clock). */
+async function screenCould(card: Locator, label: string): Promise<void> {
+  const more = await openWord(card.locator('.rd-sn-main .rd-tok-add, .rd-sn-end .rd-tok-add').first())
+  await more.getByRole('button', { name: label, exact: true }).click()
 }
 
 /** A launch with a show of its own open: the app, its window, and where it keeps its files. */
@@ -189,11 +168,11 @@ async function launchShow(
   const userDataDir = mkdtempSync(path.join(ROOT, 'userdata-'))
   const { app, page } = await launchApp({ userDataDir, args: ['--enable-unsafe-swiftshader'], env: options.env })
   await openFromRecent(page, userDataDir, show)
-  // The show is open with every cue the first list holds — a show of several lists shows one at
-  // a time, the main list first — counted by scrolling, not by the rows the window has room for.
-  const firstList = list.filter(cue => cue.listId === undefined || cue.listId === 'main').map(cue => String(cue.number))
-  await expect(page.locator('.cue-row').first()).toBeVisible()
-  await expect.poll(async () => (await listedCueNumbers(page)).sort(), { timeout: 10_000 }).toEqual([...firstList].sort())
+  // The show is open: its name is on the bar, and its first cue is the first press.
+  await expect(showName(page)).toContainText(name)
+  await expect(pressAt(page, 0)).toHaveAttribute('data-number', String(list[0].number))
+  // The cases press GO one after another: the show's firing window would read some as a bounce.
+  await setGuardWindow(page, 0)
   return { app, page, dir, userDataDir }
 }
 
@@ -231,7 +210,9 @@ for (const renderer of ['webgl', 'canvas'] as const) {
       try {
         const out = (await outputWindows(app, 1)).get('Strip')!
         expect(await out.evaluate(() => window.__cuerunnerOutput!.renderer())).toBe(renderer)
-        await fire(page, 0)
+        // One press: the backdrop and every mode it starts.
+        await expect(presses(page)).toHaveCount(1)
+        await fire(page, pressAt(page, 0))
         await expect.poll(async () => (await showing(out)).length, { timeout: 10_000 }).toBe(BLEND_MODES.length + 1)
         // The frame after every picture is up.
         await page.waitForTimeout(300)
@@ -252,7 +233,7 @@ for (const renderer of ['webgl', 'canvas'] as const) {
 // ─── Masks and mirrors ────────────────────────────────────────────────────────
 
 for (const renderer of ['webgl', 'canvas'] as const) {
-  test(`masks an output's pictures by an image on the ${renderer === 'webgl' ? 'GPU' : '2D fallback'}, and mirrors them on another output`, async () => {
+  test(`masks a screen's pictures by an image on the ${renderer === 'webgl' ? 'GPU' : '2D fallback'}, and copies them on another screen`, async () => {
     test.setTimeout(60_000)
     const { app, page, dir } = await launchShow(`mask-${renderer}`, [], scratch => {
       const magenta = path.join(scratch, 'magenta.png')
@@ -260,24 +241,21 @@ for (const renderer of ['webgl', 'canvas'] as const) {
       return [imageCue('wash', magenta, { geometry: { ...defaultGeometry(), fit: 'stretch' } })]
     }, { env: renderer === 'canvas' ? { CUERUNNER_TEST_OUTPUT_RENDERER: 'canvas' } : {} })
     try {
-      // The outputs are set up as an operator does: the mask chosen with its dialog, the mirror
-      // picked from the list.
+      // The screens are set up as an operator does on the Screens page: each named on its card,
+      // the mask chosen with its dialog, the copy asked for from the card's "+".
       const mask = path.join(dir, 'half.png')
       writePng(mask, 20, 10, x => (x < 10 ? [255, 255, 255, 255] : [0, 0, 0, 255]))
-      await openOutputsPanel(page)
-      await page.locator('.outputs-add').click()
-      await page.locator('.outputs-add').click()
-      await expect(page.locator('.output-card')).toHaveCount(2)
-      await page.locator('.output-card').nth(0).locator('.output-name').fill('Stage')
-      await page.locator('.output-card').nth(0).locator('.output-name').press('Tab')
-      await page.locator('.output-card').nth(1).locator('.output-name').fill('Desk')
-      await page.locator('.output-card').nth(1).locator('.output-name').press('Tab')
-      await app.evaluate(async ({ dialog }, picked) => {
-        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [picked] })
-      }, mask)
-      await page.locator('.output-card').nth(0).locator('.output-mask-browse').click()
-      await expect(page.locator('.output-card').nth(0).locator('.output-mask-file')).toHaveValue('half.png')
-      await page.locator('.output-card').nth(1).locator('.output-mirror').selectOption({ label: 'The same as Stage' })
+      await addWindowScreen(page)
+      await addWindowScreen(page)
+      await typeWord(word(screenCard(page, 0), /^Screen\s1$/), 'Stage')
+      await typeWord(word(screenCard(page, 1), /^Screen\s2$/), 'Desk')
+      const stageCard = screenCard(page, 'Stage')
+      const deskCard = screenCard(page, 'Desk')
+      await answerOpenDialog(app, mask)
+      await screenCould(stageCard, 'Cut the picture to a shape')
+      await expect(stageCard.locator('.rd-say').first()).toContainText('Its pictures show only where half.png is white.')
+      await screenCould(deskCard, 'Copy another screen')
+      await expect(deskCard.locator('.rd-say').first()).toContainText('It copies Stage.')
       const windows = await outputWindows(app, 2)
       const stage = windows.get('Stage')!
       const desk = windows.get('Desk')!
@@ -285,7 +263,8 @@ for (const renderer of ['webgl', 'canvas'] as const) {
       // A mirror composes at its source's size: the two are one picture.
       expect(await desk.evaluate(() => window.__cuerunnerOutput!.size())).toEqual(size)
 
-      await fire(page, 0)
+      await goToPage(page, 'Order')
+      await fire(page, pressAt(page, 0))
       const left = { x: Math.floor(size.width * 0.25), y: Math.floor(size.height / 2) }
       const right = { x: Math.floor(size.width * 0.75), y: Math.floor(size.height / 2) }
       // No picture is drawn until the mask is read (#37), so the first magenta comes masked:
@@ -295,12 +274,14 @@ for (const renderer of ['webgl', 'canvas'] as const) {
       // The mirror shows the same pictures, and the source's mask with them.
       await until(async () => near(await pixel(desk, left.x, left.y), MAGENTA, 6))
       expect(near(await pixel(desk, right.x, right.y), BLACK, 6)).toBe(true)
-      // Inverted, the other half shows.
-      await page.locator('.output-card').nth(0).locator('.output-mask-invert').check()
+      // Read the other way round, the other half shows.
+      await goToPage(page, 'Screens')
+      await chooseWord(word(stageCard, 'white'), 'black')
+      await expect(stageCard.locator('.rd-say').first()).toContainText('Its pictures show only where half.png is black.')
       await until(async () => near(await pixel(stage, right.x, right.y), MAGENTA, 6) && near(await pixel(stage, left.x, left.y), BLACK, 6))
-      // Its status names what it shows; a stop takes the picture off both.
-      await expect(page.locator('.output-card').nth(1).locator('.output-showing')).toContainText('wash')
-      await page.locator('.btn-stop').click()
+      // The copy's card names what it shows; a stop takes the picture off both.
+      await expect(deskCard.locator('.rd-say-soft')).toContainText('Showing wash wash.')
+      await stopEverything(page)
       await until(async () => near(await pixel(desk, right.x, right.y), BLACK, 6) && near(await pixel(stage, right.x, right.y), BLACK, 6))
     } finally {
       await closeApp(app)
@@ -329,7 +310,7 @@ test('carries a picture along its keyframes, and a fade cue moves it from wherev
   })
   try {
     const stage = (await outputWindows(app, 1)).get('Stage')!
-    await fire(page, 0)
+    await fire(page, pressAt(page, 0))
     await until(async () => near(await pixel(stage, 40, 100), RED, 6) || near(await pixel(stage, 360, 100), RED, 6))
     // It lands on its last keyframe and stays there.
     await expect.poll(() => stage.evaluate(() => window.__cuerunnerOutput!.geometry('travel')?.x), { timeout: 5_000 }).toBeCloseTo(0.4, 3)
@@ -337,7 +318,7 @@ test('carries a picture along its keyframes, and a fade cue moves it from wherev
     expect(near(await pixel(stage, 40, 100), BLACK, 6)).toBe(true)
 
     // The fade cue lifts it from where it is now — on the right — not from where it began.
-    await fire(page, 1)
+    await fire(page, pressAt(page, 1))
     await until(async () => near(await pixel(stage, 360, 40), RED, 6))
     expect(near(await pixel(stage, 360, 100), BLACK, 6)).toBe(true)
     await expect.poll(() => stage.evaluate(() => window.__cuerunnerOutput!.geometry('travel')?.y), { timeout: 5_000 }).toBeCloseTo(-0.3, 3)
@@ -347,7 +328,7 @@ test('carries a picture along its keyframes, and a fade cue moves it from wherev
   }
 })
 
-test('the Fade cue\'s panel moves a picture\'s geometry, property by property', async () => {
+test('a Fade cue moves a picture by the lines its panel is given, one thing at a time', async () => {
   test.setTimeout(40_000)
   const { app, page } = await launchShow('fade-panel', [output('stage', 'Stage', 400, 200)], dir => {
     const red = path.join(dir, 'red.png')
@@ -360,16 +341,22 @@ test('the Fade cue\'s panel moves a picture\'s geometry, property by property', 
   })
   try {
     const stage = (await outputWindows(app, 1)).get('Stage')!
-    await page.locator('.cue-row').nth(1).click()
-    await tab(page, 'Fade')
-    await page.locator('.field-row').filter({ has: page.locator('label', { hasText: 'Property' }) }).locator('select').selectOption('geometry')
-    await page.locator('#fade-move-position').check()
-    const across = page.getByLabel('Move across')
+    await selectPress(pressAt(page, 1))
+    await expect(sentence(page)).toHaveText(/^Fade still to fully visible over 0\.2s, then leave it showing\./)
+    // A slide is one more line of the fade. It arrives where the picture already is, with the
+    // word for how far across open: 40% of the screen to the left.
+    await addLine(page, 'A slide')
+    const across = wordEditor(page).locator('input')
     await across.fill('-40')
-    await across.press('Tab')
-    await fire(page, 0)
+    await across.press('Enter')
+    await expect(line(page, /^It slides to/)).toContainText('It slides to 40% left and 0% down from the middle of the screen.')
+    // How visible it is can be let go of once the fade moves it: what is left is a move.
+    const visible = await openWord(word(sentence(page), 'fully visible'))
+    await visible.getByRole('button', { name: 'Leave how visible it is alone', exact: true }).click()
+    await expect(sentence(page)).toHaveText(/^Move still over 0\.2s, then leave it showing\./)
+    await fire(page, pressAt(page, 0))
     await until(async () => near(await pixel(stage, 200, 100), RED, 6))
-    await fire(page, 1)
+    await fire(page, pressAt(page, 1))
     await until(async () => near(await pixel(stage, 40, 100), RED, 6))
     expect(near(await pixel(stage, 200, 100), BLACK, 6)).toBe(true)
   } finally {
@@ -390,26 +377,33 @@ test('takes down on the next GO the pictures set to go, by the cue or by the sho
   ])
   try {
     const stage = (await outputWindows(app, 1)).get('Stage')!
-    await fire(page, 0)
+    await fire(page, pressAt(page, 0))
     await expect.poll(() => showing(stage)).toEqual(['caption'])
     // The next GO — whatever it fires — takes the caption down; the title it puts up stays.
-    await fire(page, 1)
+    await fire(page, pressAt(page, 1))
     await expect.poll(() => showing(stage), { timeout: 5_000 }).toEqual(['title'])
-    await expect(page.locator('.cue-row').nth(0)).toHaveAttribute('data-running', 'false')
-    await fire(page, 2)
+    await expectRunning(pressAt(page, 0), false)
+    await fire(page, pressAt(page, 2))
+    // The GO has been taken (the next press is the one after it); a takedown it should not
+    // have caused is given time to reach the screen.
+    await expectNext(pressAt(page, 3))
     await page.waitForTimeout(400)
     expect(await showing(stage)).toEqual(['title'])
 
-    // The show's default, set in the Outputs panel: now every picture that leaves it goes.
-    await openOutputsPanel(page)
-    await page.locator('#outputs-stop-on-next-go').check()
+    // The show's own answer, a sentence of the Screens page: now every picture comes down on the next GO.
+    await goToPage(page, 'Screens')
+    const stay = screensPage(page).locator('.rd-say', { hasText: /^Pictures stay up until/ })
+    await chooseWord(word(stay, 'their own cue takes them down'), 'the next GO')
+    await expect(stay).toHaveText('Pictures stay up until the next GO.')
+    await goToPage(page, 'Order')
     // A cue that says otherwise keeps its own answer.
-    await page.locator('.cue-row').nth(3).click()
-    await tab(page, 'Picture')
-    await page.locator('#inspector-next-go').selectOption('no')
-    await fire(page, 3)
+    await selectPress(pressAt(page, 3))
+    await addLine(page, 'Stay up past the next GO')
+    await expect(line(page, /^The next GO/)).toContainText('The next GO leaves it up, whatever the show’s other pictures do.')
+    await fire(page, pressAt(page, 3))
     await expect.poll(() => showing(stage), { timeout: 5_000 }).toEqual(['credit'])
-    await fire(page, 4)
+    await fire(page, pressAt(page, 4))
+    await expect(pressAt(page, 4)).toHaveAttribute('data-next', 'false')
     await page.waitForTimeout(400)
     expect(await showing(stage)).toEqual(['credit'])
   } finally {
@@ -426,16 +420,18 @@ test('leaves a caption up through a GO in another cue list, and takes it down on
   ], { extra: { cueLists: [{ id: 'main', name: 'Main Cue List' }, { id: 'fx', name: 'Effects' }] } })
   try {
     const stage = (await outputWindows(app, 1)).get('Stage')!
-    await fire(page, 0)
+    await fire(page, pressAt(page, 0))
     await expect.poll(() => showing(stage)).toEqual(['caption'])
     // The effects list's GO: a cart fired mid-scene.
-    await page.locator('.cue-list-tab').nth(1).click()
-    await fire(page, 0)
+    await goToList(page, 'Effects')
+    await expect(pressAt(page, 0)).toHaveAttribute('data-number', 'bang')
+    await fire(page, pressAt(page, 0))
+    await expect(pressAt(page, 0)).toHaveAttribute('data-next', 'false')
     await page.waitForTimeout(400)
     expect(await showing(stage)).toEqual(['caption'])
     // The main list moving on is what takes it down.
-    await page.locator('.cue-list-tab').nth(0).click()
-    await fire(page, 1)
+    await goToList(page, 'Main Cue List')
+    await fire(page, pressAt(page, 1))
     await expect.poll(() => showing(stage), { timeout: 5_000 }).toEqual([])
   } finally {
     await closeApp(app)
@@ -445,7 +441,7 @@ test('leaves a caption up through a GO in another cue list, and takes it down on
 // ─── Camera ───────────────────────────────────────────────────────────────────
 
 test.describe('the Camera cue', () => {
-  test('lists this machine\'s capture devices, puts the chosen one live on the output, and remembers it here', async () => {
+  test('lists this machine\'s capture devices, puts the chosen one live on the screen, and remembers it here', async () => {
     test.setTimeout(60_000)
     mkdirSync(ROOT, { recursive: true })
     const clipDir = mkdtempSync(path.join(ROOT, 'camera-'))
@@ -454,17 +450,22 @@ test.describe('the Camera cue', () => {
     writeSolidY4m(clip, [81, 90, 240])
     const { app, page, userDataDir } = await launchApp({ args: ['--enable-unsafe-swiftshader'], env: { CUERUNNER_TEST_FAKE_CAMERA: clip } })
     try {
-      await openOutputsPanel(page)
-      await page.locator('.outputs-add').click()
+      await addWindowScreen(page)
       const out = [...(await outputWindows(app, 1)).values()][0]
-      await addCueFromMoreMenu(page, 'Camera')
-      await tab(page, 'Camera')
-      const devices = page.locator('.camera-device option')
-      await expect.poll(() => devices.count(), { timeout: 10_000 }).toBeGreaterThan(1)
-      const device = (await devices.nth(1).textContent()) ?? ''
-      await page.locator('.camera-device').selectOption({ index: 1 })
-      // The cue is named after its camera, and this machine keeps its own id for the device.
-      await expect(page.locator('.cue-row').nth(0).locator('.name-text')).toHaveText(device)
+      await goToPage(page, 'Order')
+      await addCue(page, 'Camera')
+      await expect(sentence(page)).toHaveText(/^Show a camera to choose on Screen 1\./)
+      // The word that asks for a camera lists this computer's, and under them a stream on the network.
+      const choices = await openWord(word(sentence(page), 'a camera to choose'))
+      const devices = choices.getByRole('button').filter({ hasNotText: 'a stream on the network' })
+      await expect.poll(() => devices.count(), { timeout: 10_000 }).toBeGreaterThan(0)
+      const device = (await devices.first().textContent()) ?? ''
+      expect(device).not.toBe('')
+      await devices.first().click()
+      // The cue is named after its camera, in its sentence and on its press, and this machine
+      // keeps its own id for the device.
+      await expect(word(sentence(page), device)).toBeVisible()
+      await expect(pressAt(page, 0).locator('.rd-title')).toHaveText(device)
       await expect.poll(() => {
         try {
           return Object.keys(JSON.parse(readFileSync(path.join(userDataDir, 'camera-devices.json'), 'utf8')).cues).length
@@ -472,14 +473,14 @@ test.describe('the Camera cue', () => {
           return 0
         }
       }).toBe(1)
-      await fire(page, 0)
+      await fire(page, pressAt(page, 0))
       const { width, height } = await out.evaluate(() => window.__cuerunnerOutput!.size())
       await until(async () => near(await pixel(out, Math.floor(width / 2), Math.floor(height / 2)), RED, 60), 15_000)
       expect(await out.evaluate(() => window.__cuerunnerOutput!.cameras())).toEqual([expect.objectContaining({ state: 'live' })])
       // It runs until it is stopped, and lets the device go with it.
       await page.waitForTimeout(500)
-      await expect(page.locator('.cue-row').nth(0)).toHaveAttribute('data-running', 'true')
-      await page.locator('.btn-stop').click()
+      await expectRunning(pressAt(page, 0))
+      await stopEverything(page)
       await until(async () => near(await pixel(out, Math.floor(width / 2), Math.floor(height / 2)), BLACK, 8))
       expect(await out.evaluate(() => window.__cuerunnerOutput!.cameras())).toEqual([])
     } finally {
@@ -488,24 +489,29 @@ test.describe('the Camera cue', () => {
     }
   })
 
-  test('says across the output, and in the panel, when the camera a cue names is not connected', async () => {
+  test('says across the screen, on its card and in its cue, when the camera a cue names is not connected', async () => {
     test.setTimeout(40_000)
     const { app, page } = await launchShow('camera-missing', [output('stage', 'Stage', 400, 200)], () => [
       { ...cueBase, ...pictureBase, id: 'cam', number: '1', name: 'Studio cam', type: 'camera', source: 'device', deviceName: 'Studio Camera 9', url: '' }
     ], { env: { CUERUNNER_TEST_FAKE_CAMERA: '1' } })
     try {
       const stage = (await outputWindows(app, 1)).get('Stage')!
-      await fire(page, 0)
+      await fire(page, pressAt(page, 0))
       await expect.poll(() => stage.evaluate(() => window.__cuerunnerOutput!.banner()), { timeout: 10_000 })
         .toContain('Camera Studio Camera 9 is not connected')
       await expect(stage.locator('.output-banner')).toBeVisible()
       // The cue is still running: plug the camera in and it comes up by itself.
-      await expect(page.locator('.cue-row').nth(0)).toHaveAttribute('data-running', 'true')
-      await openOutputsPanel(page)
-      await expect(page.locator('.output-card .output-camera-problem')).toContainText('Studio Camera 9 is not connected')
-      await page.locator('.cue-row').nth(0).click()
-      await tab(page, 'Camera')
-      await expect(page.locator('.camera-device')).toContainText('Studio Camera 9 — not connected')
+      await expectRunning(pressAt(page, 0))
+      // Its screen's card says so,
+      await goToPage(page, 'Screens')
+      await expect(screenCard(page, 'Stage').locator('.rd-sn-warn')).toContainText('Studio Camera 9 is not connected')
+      // and so does the cue: under its sentence, and in the list its camera is chosen from.
+      await goToPage(page, 'Order')
+      await selectPress(pressAt(page, 0))
+      await expect(sentence(page)).toHaveText(/^Show Studio Camera 9 on Stage\./)
+      await expect(line(page, 'Studio Camera 9 is not connected')).toHaveCount(1)
+      const choices = await openWord(word(sentence(page), 'Studio Camera 9'))
+      await expect(choices.getByRole('button', { name: 'Studio Camera 9, not plugged in', exact: true })).toHaveAttribute('data-on', 'true')
     } finally {
       await closeApp(app)
     }
@@ -563,18 +569,20 @@ test.describe('the Camera cue', () => {
     ])
     try {
       const stage = (await outputWindows(app, 1)).get('Stage')!
-      await fire(page, 0)
+      await fire(page, pressAt(page, 0))
       await until(async () => near(await pixel(stage, 200, 100), MAGENTA, 8), 15_000)
-      await page.locator('.btn-stop').click()
+      await stopEverything(page)
       await until(async () => near(await pixel(stage, 200, 100), BLACK, 8))
-      await fire(page, 1)
+      await fire(page, pressAt(page, 1))
       await until(async () => near(await pixel(stage, 200, 100), RED, 60) || near(await pixel(stage, 200, 100), [0, 255, 0], 60), 15_000)
-      await page.locator('.btn-stop').click()
-      // An RTSP address is said, not drawn as black.
-      await fire(page, 2)
-      await expect(page.locator('.cue-row').nth(2)).toHaveAttribute('data-failed', 'true', { timeout: 5_000 })
+      await stopEverything(page)
+      // An RTSP address is said, on its press and in its cue, and is not drawn as black.
+      await fire(page, pressAt(page, 2))
+      await expect(pressAt(page, 2)).toHaveAttribute('data-failed', 'true', { timeout: 5_000 })
+      await selectPress(pressAt(page, 2))
+      await expect(line(page, /^RTSP addresses do not play here/)).toHaveCount(1)
       // HLS, which this build's Chromium plays itself.
-      await fire(page, 3)
+      await fire(page, pressAt(page, 3))
       await until(async () => near(await pixel(stage, 200, 100), RED, 60) || near(await pixel(stage, 200, 100), [0, 255, 0], 60), 15_000)
       expect(await stage.evaluate(() => window.__cuerunnerOutput!.cameras())).toEqual([expect.objectContaining({ cueId: 'hls', state: 'live' })])
     } finally {

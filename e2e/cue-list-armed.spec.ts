@@ -1,5 +1,12 @@
+// A cue skipped tonight, read on its row: struck through and dimmed, a group the same way.
+// And what a group's row says of its length: nothing while it is empty, and the end of the
+// last thing inside it once it runs them together.
 import { test, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
-import { launchApp, closeApp, toolbarCueBtn } from './helpers'
+import { launchApp, closeApp } from './helpers'
+import {
+  addClause, addCue, chooseWord, cueAction, cuePanel, expectDisarmed, press, pressAt, presses, selectPress, sentence,
+  typeWord, word, wordEditor
+} from './window'
 
 let app: ElectronApplication
 let page: Page
@@ -12,74 +19,83 @@ test.afterAll(async () => {
   await closeApp(app)
 })
 
-// The group row is the only row carrying a collapse toggle.
-function groupRow(page: Page): Locator {
-  return page.locator('.cue-row:has(.group-toggle)')
+/** How a row's name is drawn: struck through or not, and how strongly. */
+function nameDrawn(row: Locator): Promise<{ struck: boolean; opacity: number }> {
+  return row.locator('.rd-title').evaluate(title => ({
+    struck: getComputedStyle(title).textDecorationLine.includes('line-through'),
+    opacity: Number(getComputedStyle(title.closest('.rd-what')!).opacity)
+  }))
 }
 
-test('a disarmed cue row shows the disarmed marker and a dimmed name', async () => {
-  await toolbarCueBtn(page, 'Wait').click()
-  const row = page.locator('.cue-row').first()
-  await expect(row).toHaveAttribute('data-armed', 'true')
-  await expect(row.locator('.disarmed-pill')).toHaveCount(0)
+test('a cue skipped tonight is struck through and dimmed on its row', async () => {
+  await addCue(page, 'Wait')
+  const row = pressAt(page, 0)
+  await expectDisarmed(row, false)
+  expect(await nameDrawn(row)).toEqual({ struck: false, opacity: 1 })
 
-  // The new cue is auto-selected; disarm it from the Basics tab. The dimming is asserted
-  // against the rendered colour, not a hard-coded hex value.
-  await page.locator('.inspector-tab', { hasText: 'Basics' }).click()
-  const readNameColor = () =>
-    row.locator('.name-text').evaluate(el => getComputedStyle(el as HTMLElement).color)
-  const armedColor = await readNameColor()
-  await page.locator('.inspector input[type="checkbox"]').uncheck()
+  // The new cue is the one held; the eye in the panel's head takes it out of tonight's show.
+  await cueAction(page, 'Skip this cue tonight').click()
 
-  await expect(row).toHaveAttribute('data-armed', 'false')
-  await expect(row.locator('.disarmed-pill')).toHaveText('disarmed')
-  expect(await readNameColor()).not.toBe(armedColor)
+  await expectDisarmed(row)
+  const drawn = await nameDrawn(row)
+  expect(drawn.struck).toBe(true)
+  expect(drawn.opacity).toBeLessThan(1)
+  // The eye now reads as the way back, and says it is on.
+  await expect(cueAction(page, 'Put this cue back in the show')).toHaveAttribute('data-on', 'true')
 })
 
-test('re-arming a cue row clears the disarmed marker', async () => {
-  await page.locator('.inspector input[type="checkbox"]').check()
-  const row = page.locator('.cue-row').first()
-  await expect(row).toHaveAttribute('data-armed', 'true')
-  await expect(row.locator('.disarmed-pill')).toHaveCount(0)
+test('putting the cue back clears the mark', async () => {
+  await cueAction(page, 'Put this cue back in the show').click()
+  const row = pressAt(page, 0)
+  await expectDisarmed(row, false)
+  expect(await nameDrawn(row)).toEqual({ struck: false, opacity: 1 })
 })
 
-test('a group row is marked the same way when disarmed', async () => {
-  // The Wait cue is selected, so the new group lands beside it at the top level.
-  await toolbarCueBtn(page, 'Group').click()
-  const row = groupRow(page)
-  await expect(row).toHaveAttribute('data-armed', 'true')
+test('a group is marked the same way when it is skipped', async () => {
+  // The Wait is the one held, so the new group lands after it, a press of its own.
+  await addCue(page, 'Group')
+  await expect(presses(page)).toHaveCount(2)
+  const row = press(page, 'Group')
+  await expectDisarmed(row, false)
 
-  await page.locator('.inspector-tab', { hasText: 'Basics' }).click()
-  await page.locator('.inspector input[type="checkbox"]').uncheck()
+  await cueAction(page, 'Skip this cue tonight').click()
+  await expectDisarmed(row)
+  expect((await nameDrawn(row)).struck).toBe(true)
 
-  await expect(row).toHaveAttribute('data-armed', 'false')
-  await expect(row.locator('.disarmed-pill')).toHaveText('disarmed')
+  // A group with nothing inside it has no length to give: its row says it is empty.
+  await expect(row.locator('.rd-thing-words')).toHaveText('empty')
+  await expect(row.locator('.rd-thing-time')).toHaveCount(0)
 
-  // A group with no children has no knowable length.
-  await expect(row.locator('.col-dur')).toHaveText('–')
-
-  await page.locator('.inspector input[type="checkbox"]').check()
-  await expect(row).toHaveAttribute('data-armed', 'true')
+  await cueAction(page, 'Put this cue back in the show').click()
+  await expectDisarmed(row, false)
 })
 
-test('a timeline group row shows the duration computed from its children', async () => {
-  await groupRow(page).click()
-  await page.locator('.inspector-tab', { hasText: 'Group' }).click()
-  await page.locator('.inspector select').selectOption('timeline')
+test('a group that runs its things together reads the end of the last of them', async () => {
+  const row = press(page, 'Group')
+  await selectPress(row)
+  await chooseWord(word(sentence(page), 'one after another'), 'together, each at its own time')
 
-  // First child: 2000ms at offset 0 (the default 2s Wait duration)
-  await toolbarCueBtn(page, 'Wait').click()
-  await expect(page.locator('.cue-row[data-depth="1"]')).toHaveCount(1)
+  // First thing inside: a wait of 9s, from the moment of GO.
+  await addCue(page, 'Wait')
+  await typeWord(word(sentence(page), '2s'), 9)
+  await expect(row.locator('.rd-thing-time')).toHaveText('9s')
 
-  // Second child: 3000ms at offset 5000 → the group ends at 8000ms
-  await groupRow(page).click()
-  await toolbarCueBtn(page, 'Wait').click()
-  await expect(page.locator('.cue-row[data-depth="1"]')).toHaveCount(2)
-  await page.locator('.inspector-tab', { hasText: 'Wait' }).click()
-  await page.locator('.inspector input[type="number"]').fill('3')
-  await page.locator('.inspector-tab', { hasText: 'Basics' }).click()
-  await page.locator('.field-row', { hasText: 'Timeline offset' }).locator('input').fill('5')
+  // Second: a stop, 12s in. It takes no time itself, so the group now ends where it starts.
+  await addCue(page, 'Stop')
+  await addClause(page, 'A delay first')
+  await wordEditor(page).locator('input').fill('12')
+  await wordEditor(page).locator('input').press('Enter')
+  await expect(sentence(page)).toContainText('After 12s, stop')
 
-  await groupRow(page).click()
-  await expect(groupRow(page).locator('.col-dur')).toHaveText('8.0s')
+  // The group is still one press, with two things in it, and its row reads the later end.
+  await expect(presses(page)).toHaveCount(2)
+  await selectPress(row)
+  await expect(cuePanel(page).locator('.rd-para-item')).toHaveCount(2)
+  await expect(row.locator('.rd-thing-sum .rd-thing-time')).toHaveText('12s')
+
+  // Bring the stop forward and the wait is the last thing to end again.
+  await cuePanel(page).locator('.rd-para-name', { hasText: 'Stop' }).click()
+  await typeWord(word(sentence(page), '12s'), 4)
+  await selectPress(row)
+  await expect(row.locator('.rd-thing-sum .rd-thing-time')).toHaveText('9s')
 })

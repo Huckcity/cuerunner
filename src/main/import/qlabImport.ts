@@ -1,4 +1,4 @@
-// File → Import QLab Workspace…: the flows the channels run.
+// File → Bring in a QLab show…: the flows the channels run.
 //
 // Either reader — the workspace file, or a QLab that is running — produces a `QLabShow`;
 // the mapping turns it into cues and a report; and the cues go through the same funnel
@@ -82,11 +82,11 @@ export async function importQLabPath(filePath: string): Promise<QLabImported> {
 /** The OS dialog, then the workspace it picked. A cancel is null. */
 export async function importQLabFile(win: BrowserWindow): Promise<QLabImported | null> {
   const picked = await dialog.showOpenDialog(win, {
-    title: 'Import QLab Workspace',
-    buttonLabel: 'Import',
+    title: 'Bring in a QLab show',
+    buttonLabel: 'Bring it in',
     filters: [
-      { name: 'QLab Workspace', extensions: [...QLAB_EXTENSIONS] },
-      { name: 'All Files', extensions: ['*'] }
+      { name: 'QLab workspace', extensions: [...QLAB_EXTENSIONS] },
+      { name: 'All files', extensions: ['*'] }
     ],
     // A QLab 5 workspace can be a package, which only a Mac shows as one file.
     properties: ['openFile', 'treatPackageAsDirectory']
@@ -211,8 +211,8 @@ export async function findMediaInFolder(
   const first = current.missingMedia[0]
   if (first === undefined) return { ...current, found: 0, ambiguous: [] }
   const picked = await dialog.showOpenDialog(win, {
-    title: 'Find Missing Audio in a Folder',
-    buttonLabel: 'Look Here',
+    title: 'Look in a folder for the missing files',
+    buttonLabel: 'Look here',
     defaultPath: first.originalPath !== '' && isAbsolute(first.originalPath) ? dirname(first.originalPath) : undefined,
     properties: ['openDirectory']
   })

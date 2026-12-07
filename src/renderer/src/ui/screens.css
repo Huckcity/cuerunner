@@ -43,7 +43,7 @@
 
 /* Lining a screen up: its picture drawn large, a handle on each corner and each edge. The
    handles are drawn to be seen over any picture, so they keep their own colours in both rooms. */
-.rd-sn-card { --rd-sn-black: #05070e; --rd-sn-dim: #6a7491; --rd-sn-mark: #ffb729; --rd-sn-mark-ink: #1b1400; --rd-sn-chalk: #ffffff; }
+.rd-sn-card { --rd-sn-black: #05070e; --rd-sn-dim: #878fa7; --rd-sn-mark: #ffb729; --rd-sn-mark-ink: #1b1400; --rd-sn-chalk: #ffffff; }
 .rd-sn-card[data-lining='true'] { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .rd-sn-card[data-lining='true'] > .rd-say { line-height: 1.5; }
 .rd-sn-stage { display: grid; place-items: center; padding: 34px; border-radius: 11px; background: var(--rd-sn-black); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rd-sn-chalk) 8%, transparent); user-select: none; }

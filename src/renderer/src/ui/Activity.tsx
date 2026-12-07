@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
-import type { DeviceState, ServiceStatus, ShowAlert } from '../../../shared/show'
+import type { DeskSettings, DeviceState, ServiceStatus, ShowAlert } from '../../../shared/show'
 import { DMX_SERVICE_ID } from '../../../shared/dmxWire'
 import { formatClock } from '../utils/cueDefaults'
 import { openLogsFolder } from '../hooks/useLogFile'
@@ -26,9 +26,9 @@ const NAMES: Record<string, string> = {
   'osc-in': 'Remote control (OSC)',
   'midi-in': 'MIDI in',
   'midi-tcp': 'Sound desk',
-  'sq-native': 'Sound desk',
+  'sq-native': 'Sound desk’s DCA link',
   rf: 'Mic packs',
-  presence: 'Devices on the network',
+  presence: 'Network watch',
   companion: 'Tablet view',
   timecode: 'Timecode',
   redundancy: 'Backup machine',
@@ -37,6 +37,26 @@ const NAMES: Record<string, string> = {
 const EVENT_NAMES: Record<string, string> = { osc: 'Remote control', midi: 'MIDI', device: 'Device', redundancy: 'Backup machine' }
 
 const nameOf = (service: ServiceStatus): string => NAMES[service.id] ?? service.label
+
+/**
+ * A desk on the network is reached by one link or two, and the machine names each by its
+ * address alone. Here a link is called what it is for, with the address under it, and it
+ * stands for its connection: the two are one thing to somebody looking for the desk.
+ */
+function deskLink(device: DeviceState): { name: string; where: string } | null {
+  if (device.service !== 'midi-tcp' && device.service !== 'sq-native') return null
+  const colon = device.name.lastIndexOf(':')
+  return { name: NAMES[device.service], where: colon < 0 ? device.name : `${device.name.slice(0, colon)}, port ${device.name.slice(colon + 1)}` }
+}
+const called = (device: DeviceState): string => deskLink(device)?.name ?? device.name
+
+/** Whether a desk link is to where the show's desk is now: its MIDI port, or its own route on the same host. */
+function deskLinkIsCurrent(device: DeviceState, desk: DeskSettings): boolean {
+  const colon = device.name.lastIndexOf(':')
+  const host = colon < 0 ? device.name : device.name.slice(0, colon)
+  if (host !== desk.host) return false
+  return device.service !== 'midi-tcp' || colon < 0 || device.name.slice(colon + 1) === String(desk.tcpPort)
+}
 
 /**
  * What a device reports, each number with its name. Only what it reports, in a fixed order,
@@ -175,14 +195,20 @@ export function Activity() {
   const hasLights = useStore(s => s.lighting.fixtures.length > 0)
   const everyService = useStore(s => s.showServices)
   const services = hasLights ? everyService : everyService.filter(service => service.id !== DMX_SERVICE_ID)
-  const devices = useStore(s => s.showDevices)
+  const reported = useStore(s => s.showDevices)
+  const desk = useStore(s => s.showSettings.desk)
   const alerts = useStore(s => s.showAlerts)
   const dismissAlert = useStore(s => s.dismissAlert)
   const { receiver } = useTimecodeStatus()
   const [refused, setRefused] = useState<Record<string, string>>({})
 
   const down = services.filter(service => service.state === 'failed' || service.state === 'degraded')
-  const up = services.filter(service => service.state === 'running' || service.state === 'starting')
+  const linked = new Set(reported.filter(device => deskLink(device) !== null).map(device => device.service))
+  // A desk link is shown only at the address the show points at now (the machine keeps one it
+  // was moved off), and not while its service is already named among the troubles above.
+  const devices = reported.filter(device => deskLink(device) === null ||
+    (deskLinkIsCurrent(device, desk) && !down.some(service => service.id === device.service)))
+  const up = services.filter(service => (service.state === 'running' || service.state === 'starting') && !linked.has(service.id))
   const off = services.filter(service => service.state === 'stopped')
   const quiet = devices.filter(device => !device.online)
   const raised = alerts.filter(alert => alert.level !== 'info')
@@ -199,7 +225,7 @@ export function Activity() {
   }
   const from = (alert: ShowAlert): string => {
     const device = alert.deviceId === undefined ? undefined : devices.find(candidate => candidate.id === alert.deviceId)
-    return device?.name ?? NAMES[alert.source] ?? services.find(service => service.id === alert.source)?.label ?? alert.source
+    return (device === undefined ? undefined : called(device)) ?? NAMES[alert.source] ?? services.find(service => service.id === alert.source)?.label ?? alert.source
   }
 
   return (
@@ -240,12 +266,15 @@ export function Activity() {
                 {service.detail && <small>{plainly(service.detail)}</small>}
               </Row>
             ))}
-            {devices.map(device => (
-              <Row key={device.id} level={device.online ? 'ok' : 'look'} dim={!device.online}>
-                {device.name}{!device.online && ' is not answering.'}
-                {device.online && readout(device) !== '' && <small>{readout(device)}</small>}
-              </Row>
-            ))}
+            {devices.map(device => {
+              const link = deskLink(device)
+              return (
+                <Row key={device.id} level={device.online ? 'ok' : 'look'} dim={!device.online}>
+                  {called(device)}{!device.online && ' is not answering.'}
+                  {link !== null ? <small>{link.where}</small> : device.online && readout(device) !== '' && <small>{readout(device)}</small>}
+                </Row>
+              )
+            })}
           </Rows>
         </Part>
       )}

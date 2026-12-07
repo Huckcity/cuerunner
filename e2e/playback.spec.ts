@@ -1,14 +1,22 @@
+// Where GO leaves the selection: on the next press, never past it, and nowhere at the end of
+// the show. A cue that starts the next one too makes the two of them one press of GO.
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
-import { launchApp, closeApp, toolbarCueBtn } from './helpers'
+import { launchApp, closeApp } from './helpers'
+import {
+  addCue, chooseWord, expectSelected, go, pressAt, presses, selectedPress, selectPress, sentence,
+  setGuardWindow, standby, stopEverything, word
+} from './window'
 
 let app: ElectronApplication
 let page: Page
 
 test.beforeAll(async () => {
   ;({ app, page } = await launchApp())
-  // Set up two Wait cues
-  await toolbarCueBtn(page, 'Wait').click()
-  await toolbarCueBtn(page, 'Wait').click()
+  await addCue(page, 'Wait')
+  await addCue(page, 'Wait')
+  // These tests press GO one after another, faster than a hand does, and the firing window
+  // would drop the second of two presses as a bounce. That window has a spec of its own.
+  await setGuardWindow(page, 0)
 })
 
 test.afterAll(async () => {
@@ -16,60 +24,56 @@ test.afterAll(async () => {
 })
 
 test('GO advances selection to the next cue', async () => {
-  // Select the first cue
-  await page.locator('.cue-row').first().click()
-  await expect(page.locator('.cue-row').first()).toHaveAttribute('data-selected', 'true')
+  await selectPress(pressAt(page, 0))
 
-  await page.getByRole('button', { name: /GO/ }).click()
+  await go(page)
 
-  // Selection should have advanced to the second cue
-  await expect(page.locator('.cue-row').last()).toHaveAttribute('data-selected', 'true')
-  await expect(page.locator('.cue-row').first()).not.toHaveAttribute('data-selected', 'true')
+  await expectSelected(pressAt(page, 1))
+  await expectSelected(pressAt(page, 0), false)
 
-  await page.getByRole('button', { name: /STOP/ }).click()
+  await stopEverything(page)
 })
 
 test('regression: GO does not skip over the next cue when advance is none', async () => {
   // This was the bug: cue.advance was undefined on old files, and
   // undefined !== 'none' caused the selection to skip two positions to null.
-  await page.locator('.cue-row').first().click()
-  await page.getByRole('button', { name: /GO/ }).click()
+  await selectPress(pressAt(page, 0))
+  await go(page)
 
-  // Must have exactly one selected row — not zero (the bug state)
-  await expect(page.locator('.cue-row[data-selected="true"]')).toHaveCount(1)
+  // Exactly one selected press, and it is the next one: not none (the bug state).
+  await expect(selectedPress(page)).toHaveCount(1)
+  await expectSelected(pressAt(page, 1))
 
-  await page.getByRole('button', { name: /STOP/ }).click()
+  await stopEverything(page)
 })
 
 test('GO on the last cue clears selection', async () => {
-  await page.locator('.cue-row').last().click()
-  // The firing guard stands between two GO presses: this is a second press, and to the
-  // guard it has to look like one.
-  await page.waitForTimeout(400)
-  await page.getByRole('button', { name: /GO/ }).click()
+  await selectPress(pressAt(page, 1))
+  await go(page)
 
-  // No next cue — selection should be null
-  await expect(page.locator('.cue-row[data-selected="true"]')).toHaveCount(0)
+  // No next cue: nothing is selected, and GO says where the show is.
+  await expect(selectedPress(page)).toHaveCount(0)
+  await expect(standby(page)).toHaveText('End of the show')
 
-  await page.getByRole('button', { name: /STOP/ }).click()
+  await stopEverything(page)
 })
 
-test('advance on-start skips selection past the auto-fired cue', async () => {
-  // Set advance on first cue to 'on-start' via the inspector
-  await page.locator('.cue-row').first().click()
-  await page.locator('.inspector-tab', { hasText: 'Basics' }).click()
-  await page.locator('.field-row').filter({ hasText: 'Advance' }).locator('select').selectOption('on-start')
+test('a cue that starts the next one too takes it into its own press, and GO moves past both', async () => {
+  await selectPress(pressAt(page, 0))
+  await chooseWord(word(sentence(page), 'wait for GO'), 'start the next one too')
 
-  await page.waitForTimeout(400)
-  await page.getByRole('button', { name: /GO/ }).click()
+  // The second wait no longer waits for a GO of its own, so it is not a press any more.
+  await expect(presses(page)).toHaveCount(1)
+  await go(page)
 
-  // With two cues and advance=on-start on cue 1, selection skips past cue 2 → null
-  await expect(page.locator('.cue-row[data-selected="true"]')).toHaveCount(0)
+  // Both fired on the one press and nothing comes after them.
+  await expect(selectedPress(page)).toHaveCount(0)
+  await expect(standby(page)).toHaveText('End of the show')
 
-  await page.getByRole('button', { name: /STOP/ }).click()
+  await stopEverything(page)
 
-  // Reset advance back to none for later tests
-  await page.locator('.cue-row').first().click()
-  await page.locator('.inspector-tab', { hasText: 'Basics' }).click()
-  await page.locator('.field-row').filter({ hasText: 'Advance' }).locator('select').selectOption('none')
+  // Back to a GO each, and the order has its two presses again.
+  await selectPress(pressAt(page, 0))
+  await chooseWord(word(sentence(page), 'start the next one too'), 'wait for GO')
+  await expect(presses(page)).toHaveCount(2)
 })

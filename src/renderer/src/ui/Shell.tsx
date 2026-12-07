@@ -13,7 +13,7 @@ import { openQLabImport } from '../store/qlabImport'
 import { Cart, ListSwitch } from './Lists'
 import { Notices, PlaybackNote } from './Notices'
 import { Ico, StopGlyph, type IconName } from './icons'
-import { buildOrder, pressOfCue, standbyPress, type Order } from './presses'
+import { buildOrder, firingPress, pressOfCue, standbyPress, type Order } from './presses'
 import { trouble, useChecks, type Check } from './checks'
 import { RunningOrder } from './RunningOrder'
 import { CuePanel } from './CuePanel'
@@ -50,26 +50,12 @@ const VIEWS: Array<{ id: View; icon: IconName; label: string }> = [
 ]
 
 // The window's own menu leaves out what the rail already holds (the show's setup is the Mics
-// and Packs pages, Settings is the gear), and says the rest in plainer words.
+// and Packs pages, Settings is the gear). The rest it draws as the shared list words it, which
+// is how the menu bar draws it too.
 const MENU = FILE_MENU.filter((entry, index, all) => {
   if (entry === 'separator') return all.slice(index + 1).some(later => later !== 'separator' && later.action !== 'show-settings' && later.action !== 'settings')
   return entry.action !== 'show-settings' && entry.action !== 'settings'
 })
-const LABELS: Partial<Record<FileMenuAction, string>> = {
-  'new': 'New show',
-  'open': 'Open…',
-  'open-demo': 'Open the demo show',
-  'save': 'Save',
-  'save-as': 'Save as…',
-  'history': 'History…',
-  'compare': 'Compare with another show…',
-  'merge': 'Merge another show in…',
-  'export-bundle': 'Pack the show to hand over…',
-  'import-bundle': 'Open a packed show…',
-  'import-qlab': 'Bring in a QLab show…',
-  'report-problem': 'Report a problem…',
-  'open-logs': 'Open the logs folder'
-}
 
 /** The mark, the file menu behind it, and the show's name. */
 function FileMenu({ onSettings }: { onSettings: () => void }) {
@@ -144,7 +130,8 @@ function FileMenu({ onSettings }: { onSettings: () => void }) {
       ) : (
         <button className="rd-showname" onDoubleClick={() => setNaming(true)} onClick={() => setOpen(value => !value)}
           title={workspacePath ?? 'Not saved yet'}>
-          {workspaceName}{isDirty && <i className="rd-dirty" />}
+          {/* The name is what is cut short when it is long: the unsaved mark beside it never is. */}
+          <span className="rd-showname-words">{workspaceName}</span>{isDirty && <i className="rd-dirty" />}
         </button>
       )}
       {open && (
@@ -153,7 +140,7 @@ function FileMenu({ onSettings }: { onSettings: () => void }) {
             ? <hr key={index} />
             : (
               <button key={entry.action} data-action={entry.action} onClick={() => run(actions[(entry as FileMenuItem).action])}>
-                <span>{LABELS[entry.action] ?? entry.label}</span>
+                <span>{entry.label}</span>
                 {entry.accelerator && <kbd>{formatShortcut(entry.accelerator.replace('CmdOrCtrl', 'Mod'))}</kbd>}
               </button>
             ))}
@@ -221,6 +208,8 @@ function Transport({ order, big }: { order: Order; big: boolean }) {
   const select = useStore(s => s.select)
   const held = cueEngine.isHeld()
   const next = standbyPress(order, selectedId)
+  // What GO names is what it fires: standing on a cue skipped tonight, that is the next one in the show.
+  const fires = firingPress(order, selectedId)
   // Standing on a heading, GO fires the press under it rather than spending itself on the
   // heading. The engine fires what is selected, so the selection steps down first.
   const orderRef = useRef(order)
@@ -235,7 +224,7 @@ function Transport({ order, big }: { order: Order; big: boolean }) {
   useKeyboard(go, stop, panic, togglePause)
   const at = next === null ? order.presses.length : order.presses.indexOf(next)
   return (
-    <footer className="rd-desk" data-big={big}>
+    <footer className="rd-desk" data-big={big} data-running={running.size}>
       <div className="rd-desk-side">
         <button className="rd-key" onClick={() => select(order.presses[Math.max(0, at - 1)]?.id ?? null)} title="Stand on the press before" disabled={at <= 0}>
           <Ico name="up" />
@@ -248,10 +237,10 @@ function Transport({ order, big }: { order: Order; big: boolean }) {
         </button>
         <PlaybackNote />
       </div>
-      <button className="rd-go" onClick={go} disabled={next === null} title="Space">
+      <button className="rd-go" onClick={go} disabled={fires === null} title="Space">
         <b>GO</b>
         <span>
-          <em>{next === null ? 'End of the show' : `${next.head.number}  ${next.head.name || 'untitled'}`}</em>
+          <em>{fires === null ? 'End of the show' : `${fires.head.number}  ${fires.head.name || 'untitled'}`}</em>
           {big && <kbd>Space</kbd>}
         </span>
       </button>
@@ -385,13 +374,13 @@ export function Shell({ showMode, toggleShowMode }: Props) {
         <div className="rd-build" data-view={view}>
           <nav className="rd-rail" aria-label="Parts of the show">
             {VIEWS.map(entry => (
-              <button key={entry.id} data-on={view === entry.id} onClick={() => setView(entry.id)}>
+              <button key={entry.id} data-on={view === entry.id} aria-current={view === entry.id ? 'page' : undefined} onClick={() => setView(entry.id)}>
                 <Ico name={entry.icon} /><span>{entry.label}</span>
               </button>
             ))}
             <div className="rd-rail-foot">
-              <button data-on={view === 'activity'} onClick={() => setView('activity')} title="Activity: what is connected and what happened"><Ico name="pulse" /></button>
-              <button data-on={view === 'settings'} onClick={() => setView('settings')} title="Settings"><Ico name="gear" /></button>
+              <button data-on={view === 'activity'} aria-current={view === 'activity' ? 'page' : undefined} onClick={() => setView('activity')} title="Activity: what is connected and what happened"><Ico name="pulse" /></button>
+              <button data-on={view === 'settings'} aria-current={view === 'settings' ? 'page' : undefined} onClick={() => setView('settings')} title="Settings"><Ico name="gear" /></button>
             </div>
           </nav>
           <main className="rd-main" data-view={view}>{main}</main>

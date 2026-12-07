@@ -364,7 +364,7 @@ export class OutputManager {
     const extensions = kind === 'video' ? [...VIDEO_FILE_EXTENSIONS] : [...IMAGE_FILE_EXTENSIONS]
     const options: Electron.OpenDialogOptions = {
       properties: ['openFile'],
-      filters: [{ name: kind === 'video' ? 'Video' : 'Images', extensions }]
+      filters: [{ name: kind === 'video' ? 'Videos' : 'Pictures', extensions }]
     }
     const result = parent === null ? await dialog.showOpenDialog(options) : await dialog.showOpenDialog(parent, options)
     return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0]

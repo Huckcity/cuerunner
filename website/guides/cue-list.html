@@ -40,56 +40,56 @@
 
     <section class="guide-hero reveal">
       <h1>Building a cue list</h1>
-      <p class="doc-lede">The list is your running order: one row per cue, top to bottom.</p>
+      <p class="doc-lede">The list is your running order: one row for each press of GO, top to bottom.</p>
       <p class="guide-time">5 minutes</p>
     </section>
 
     <ol class="howto">
       <li class="panel reveal">
         <h2>Add cues</h2>
-        <p>Drag sound files onto the list, or use the toolbar: <strong>Audio</strong>, <strong>Group</strong>, <strong>Fade</strong>, <strong>Wait</strong>, <strong>Stop</strong>, and more under <strong>More</strong>. Drag a row to move it.</p>
+        <p>Drag sound files onto the window, or press <strong>Add</strong> at the top of the running order: <strong>Sound</strong>, <strong>Fade</strong>, <strong>Stop</strong>, <strong>Wait</strong>, <strong>Group</strong>, <strong>Heading</strong>, and the rest under <strong>More</strong>. A new cue lands after the one you are standing on. Drag a row to move it.</p>
         <figure class="figure">
-          <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The cue list: numbered rows with names, durations, waits and advance, and a group opened to show the cues inside it.">
-            <img src="../assets/guide/02-cue-list.png" alt="The cue list: numbered rows with names, durations, waits and advance, and a group opened to show the cues inside it." width="940" height="370" />
+          <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The running order: numbered rows, each with its name, the first line of its note and how long it lasts, coloured lines down the margin for the sounds that play on, and one press opened to show the two things it does.">
+            <img src="../assets/guide/02-cue-list.png" alt="The running order: numbered rows, each with its name, the first line of its note and how long it lasts, coloured lines down the margin for the sounds that play on, and one press opened to show the two things it does." width="832" height="664" />
           </button>
           <div id="zoom-1" class="lightbox" popover>
             <button type="button" class="lightbox-close" popovertarget="zoom-1" popovertargetaction="hide" aria-label="Close the enlarged picture">
-              <img class="lightbox-img" src="../assets/guide/02-cue-list.png" alt="The cue list: numbered rows with names, durations, waits and advance, and a group opened to show the cues inside it." loading="lazy" style="--max: 1880px; --ratio: 2.5405" />
+              <img class="lightbox-img" src="../assets/guide/02-cue-list.png" alt="The running order: numbered rows, each with its name, the first line of its note and how long it lasts, coloured lines down the margin for the sounds that play on, and one press opened to show the two things it does." loading="lazy" style="--max: 1664px; --ratio: 1.2530" />
             </button>
           </div>
-          <figcaption>The cue list, with a group opened.</figcaption>
+          <figcaption>The running order. The lines down the margin are sounds still playing.</figcaption>
         </figure>
       </li>
       <li class="panel reveal">
         <h2>Name and number them</h2>
-        <p>Double-click a row to rename it — name it for the moment in the show, not the file. Numbers can be anything: <code>12.5</code> or <code>LX 12</code>.</p>
+        <p>Double-click a row to rename it, and name it for the moment in the show. The number is the box beside the name at the top of the cue panel, and can be anything: <code>12.5</code> or <code>LX 12</code>.</p>
       </li>
       <li class="panel reveal">
         <h2>Write yourself a note</h2>
-        <p>Each cue has notes on its <strong>Basics</strong> tab. The first line shows in the bar at the top when that cue is next: "wait for the door".</p>
+        <p>Under the cue's sentence is a box that reads <strong>Go when…</strong>. What you type there is the cue's note, and its first line shows under the cue's name in the running order: "wait for the door".</p>
       </li>
       <li class="panel reveal">
         <h2>Make cues follow on</h2>
-        <p>On <strong>Basics</strong>, <strong>Advance</strong> fires the next cue by itself — <strong>On start</strong> to go together, <strong>On end</strong> to follow when this one finishes. <strong>Pre-wait</strong> delays a cue after GO.</p>
+        <p>A cue's sentence ends <strong>Then wait for GO</strong>. Press those words and choose <strong>start the next one too</strong> to go together, or <strong>start the next one when this ends</strong> to follow on. The <strong>+</strong> at the end of the sentence adds <strong>A delay first</strong>.</p>
       </li>
       <li class="panel reveal">
         <h2>Group cues</h2>
-        <p>A <strong>Group</strong> holds cues and fires them in order, all at once, at random, on a timeline, or one per GO.</p>
+        <p>A <strong>Group</strong> holds cues and runs them one after another, together with each at its own time, one for each GO, or one at random. With the group chosen, what you add goes inside it.</p>
         <figure class="figure">
-          <button type="button" class="zoom" popovertarget="zoom-2" aria-label="Enlarge: A timeline group: each cue inside it drawn as a bar at the moment it fires.">
-            <img src="../assets/guide/07-timeline.png" alt="A timeline group: each cue inside it drawn as a bar at the moment it fires." width="1280" height="151" />
+          <button type="button" class="zoom" popovertarget="zoom-2" aria-label="Enlarge: A press opened in the running order: a ruler in seconds, and a bar for each thing the press does at the moment it starts.">
+            <img src="../assets/guide/07-timeline.png" alt="A press opened in the running order: a ruler in seconds, and a bar for each thing the press does at the moment it starts." width="824" height="173" />
           </button>
           <div id="zoom-2" class="lightbox" popover>
             <button type="button" class="lightbox-close" popovertarget="zoom-2" popovertargetaction="hide" aria-label="Close the enlarged picture">
-              <img class="lightbox-img" src="../assets/guide/07-timeline.png" alt="A timeline group: each cue inside it drawn as a bar at the moment it fires." loading="lazy" style="--max: 2560px; --ratio: 8.4768" />
+              <img class="lightbox-img" src="../assets/guide/07-timeline.png" alt="A press opened in the running order: a ruler in seconds, and a bar for each thing the press does at the moment it starts." loading="lazy" style="--max: 1648px; --ratio: 4.7630" />
             </button>
           </div>
-          <figcaption>A timeline group: drag a cue to change when it fires.</figcaption>
+          <figcaption>A press that does two things: slide a bar to change when it starts.</figcaption>
         </figure>
       </li>
       <li class="panel reveal">
         <h2>Take a cue out without deleting it</h2>
-        <p>Right-click it and disarm it. GO skips it, and it is still there if the director changes their mind. <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> undoes.</p>
+        <p>Press the eye at the top of the cue panel: <strong>Skip this cue tonight</strong>. GO passes it by, and it is still there if the director changes their mind. <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> undoes.</p>
       </li>
     </ol>
 

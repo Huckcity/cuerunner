@@ -1,74 +1,55 @@
-// The output strip, against the engine's real output: the meter moves with what is playing,
-// and the master fader takes what leaves the engine down — all the way to silence — and back.
+// The transport's meter and volume, against the engine's real output: the meter moves with
+// what is playing, and the volume takes what leaves the engine down — all the way to silence —
+// and back.
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import fs from 'node:fs'
-import os from 'node:os'
-import path from 'node:path'
-import { capturedOutputPeak, closeApp, launchApp } from './helpers'
+import { capturedOutputPeak, closeApp } from './helpers'
+import { audioCue, openShow, writeSineWav } from './audioIo'
+import { go, meterReading, openSound, press, selectPress, soundMeter, volume } from './window'
 
 let app: ElectronApplication | undefined
 let page: Page
 let root: string
 
-function writeWav(filePath: string, seconds = 20): void {
-  const sampleRate = 48000
-  const frames = sampleRate * seconds
-  const dataBytes = frames * 2
-  const buffer = Buffer.alloc(44 + dataBytes)
-  buffer.write('RIFF', 0); buffer.writeUInt32LE(36 + dataBytes, 4); buffer.write('WAVE', 8); buffer.write('fmt ', 12)
-  buffer.writeUInt32LE(16, 16); buffer.writeUInt16LE(1, 20); buffer.writeUInt16LE(1, 22)
-  buffer.writeUInt32LE(sampleRate, 24); buffer.writeUInt32LE(sampleRate * 2, 28)
-  buffer.writeUInt16LE(2, 32); buffer.writeUInt16LE(16, 34); buffer.write('data', 36); buffer.writeUInt32LE(dataBytes, 40)
-  for (let i = 0; i < frames; i++) buffer.writeInt16LE(Math.round(Math.sin(i / 20) * 16000), 44 + i * 2)
-  fs.writeFileSync(filePath, buffer)
-}
-
 test.afterEach(async () => {
   if (app) await closeApp(app)
   app = undefined
-  fs.rmSync(root, { recursive: true, force: true })
+  if (root) fs.rmSync(root, { recursive: true, force: true })
 })
 
-test('the meter reads the tone, and the master takes it to silence and back', async ({}, testInfo) => {
+test('the meter reads the tone, and the volume takes it to silence and back', async ({}, testInfo) => {
   test.setTimeout(60_000)
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'cuerunner-parity-sweep-output-'))
-  const media = path.join(root, 'tone.wav')
-  writeWav(media)
-  const showPath = path.join(root, 'Level.cuerunner')
-  fs.writeFileSync(showPath, `${JSON.stringify({
-    version: 1, id: 'w-level', name: 'Level', createdAt: '2026-01-01T00:00:00.000Z',
-    audioSettings: { outputDeviceId: 'default' }, midiSettings: { outputPortName: '' },
-    cues: [{
-      id: 'a1', number: '1', name: 'Tone', type: 'audio',
-      colorLabel: 'none', parentId: null, preWait: 0, postWait: 0, timelineOffset: 0,
-      duration: 0, advance: 'none', isArmed: true, notes: '',
-      filePath: media, startTime: 0, endTime: null, fadeInDuration: 0,
-      volume: 1, pan: 0, outputs: null, loopCount: 0, playbackRate: 1, trim: 1
-    }]
-  }, null, 2)}\n`)
-  const userDataDir = path.join(root, 'userdata')
-  fs.mkdirSync(userDataDir, { recursive: true })
-  fs.writeFileSync(path.join(userDataDir, 'recent.json'), JSON.stringify([showPath]))
-  const capturePath = testInfo.outputPath('engine-output.wav')
-  ;({ app, page } = await launchApp({ userDataDir, env: { CUERUNNER_TEST_AUDIO_CAPTURE: capturePath } }))
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu-recent', { hasText: 'Level.cuerunner' }).click()
-  await expect(page.locator('.cue-row', { hasText: 'Tone' }).locator('.col-dur')).toHaveText('20.0s')
+  fs.mkdirSync(testInfo.outputDir, { recursive: true })
+  const media = testInfo.outputPath('tone.wav')
+  writeSineWav(media, { seconds: 20, levelDb: -6 })
+  let capturePath: string
+  ;({ app, page, root, capturePath } = await openShow(testInfo, 'Level', { cues: [audioCue('a1', '1', 'Tone', media)] }))
+  const tone = press(page, 'Tone')
+  await expect(tone.locator('.rd-thing-time')).toHaveText('20s')
 
-  const cover = page.locator('.output-meter-bar').first()
-  await expect(cover).toHaveCSS('transform', /matrix\(1, 0, 0, 1|none/)
+  // Nothing is playing, and the meter says so.
+  expect(await meterReading(soundMeter(page))).toBe(0)
 
-  await page.locator('.cue-row', { hasText: 'Tone' }).click()
-  await page.keyboard.press('Space')
+  await selectPress(tone)
+  await go(page)
   await expect.poll(() => capturedOutputPeak(capturePath, 200), { timeout: 8000 }).toBeGreaterThan(0.3)
   // The meter has uncovered most of its scale: a half-scale sine is about −6 dB.
-  await expect.poll(async () => cover.evaluate(node => new DOMMatrix(getComputedStyle(node).transform).a)).toBeLessThan(0.3)
+  await expect.poll(() => meterReading(soundMeter(page))).toBeGreaterThan(0.7)
 
-  await page.locator('.master-fader').fill('-60')
-  await expect(page.locator('.master-readout')).toHaveText('−∞')
+  // The volume at its foot is silence: nothing leaves the engine, and the meter falls with it.
+  await volume(page).fill('-60')
   await expect.poll(() => capturedOutputPeak(capturePath, 300), { timeout: 5000 }).toBe(0)
+  await expect.poll(() => meterReading(soundMeter(page))).toBeLessThan(0.05)
 
-  await page.locator('.master-readout').dblclick()
-  await expect(page.locator('.master-readout')).toHaveText('0.0 dB')
+  // The sheet behind the meter has the same volume, says where it stands, and puts it back.
+  const sound = await openSound(page)
+  const row = sound.locator('.rd-so-volrow')
+  await expect(row.getByRole('slider', { name: 'Volume' })).toHaveValue('-60')
+  await expect(row.locator('b')).toHaveText('−∞')
+  await sound.getByRole('button', { name: 'Back to normal' }).click()
+  await expect(row.locator('b')).toHaveText('normal')
+  await expect(sound.getByRole('button', { name: 'Back to normal' })).toHaveCount(0)
+  await expect(volume(page)).toHaveValue('0')
   await expect.poll(() => capturedOutputPeak(capturePath, 200), { timeout: 5000 }).toBeGreaterThan(0.3)
+  await expect.poll(() => meterReading(soundMeter(page))).toBeGreaterThan(0.7)
 })

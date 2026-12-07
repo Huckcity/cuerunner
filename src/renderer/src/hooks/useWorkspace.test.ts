@@ -7,7 +7,7 @@ import { cueEngine } from '../engine/CueEngine'
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { useStore } from '../store'
-import { importShowBundle, openDemoWorkspace, useWorkspace } from './useWorkspace'
+import { importShowBundle, leftOutOfPack, openDemoWorkspace, useWorkspace } from './useWorkspace'
 import type { Cue } from '../../../shared/cue'
 import type { ShowHistoryEntry } from '../../../shared/showfile'
 import type { LoadNote, Workspace } from '../../../shared/workspace'
@@ -207,7 +207,7 @@ describe('useWorkspace — a file that is not a show', () => {
     await act(async () => { await openRecent(file) })
 
     const notice = useStore.getState().notice ?? ''
-    expect(notice).toBe(`Could not open the workspace: that file is no longer there — ${file}`)
+    expect(notice).toBe(`Could not open the show: that file is no longer there — ${file}`)
     expect(notice.split(file)).toHaveLength(2)
   })
 
@@ -221,7 +221,7 @@ describe('useWorkspace — a file that is not a show', () => {
     await act(async () => { await openWorkspace() })
 
     const state = useStore.getState()
-    expect(state.notice).toBe(`Could not open the workspace: that file is not a show — ${file} is not JSON`)
+    expect(state.notice).toBe(`Could not open the show: that file is not a show — ${file} is not JSON`)
     expect(state.notice).not.toContain('Unexpected token')
     // And the session log carries the same sentence, which is what outlives the notice.
     expect(state.log.map(entry => entry.message)).toContain(state.notice)
@@ -240,7 +240,7 @@ describe('useWorkspace — a file that is not a show', () => {
 
     const state = useStore.getState()
     expect(state.notice).toBe(
-      `Could not open the demo workspace: that show says version 2 and this build writes version 1` +
+      `Could not open the demo show: that show says version 2 and this build writes version 1` +
       ` — ${demo} was probably saved by another build`
     )
     expect(state.log.map(entry => entry.message)).toContain(state.notice)
@@ -538,5 +538,14 @@ describe('useWorkspace — the write is witnessed when it answers', () => {
 
     expect(confirmed).toHaveBeenCalledTimes(1)
     expect(useStore.getState().isDirty).toBe(false)
+  })
+})
+
+describe('a packed show that could not carry every file', () => {
+  it('names them, and says one as one and several as several', () => {
+    expect(leftOutOfPack(['/music/bows.wav'])).toBe('1 of the show’s files was not on this machine, so it is not in the packed show: bows.wav')
+    expect(leftOutOfPack(['C:\\music\\bows.wav', '/sfx/rain.wav'])).toBe(
+      '2 of the show’s files were not on this machine, so they are not in the packed show: bows.wav, rain.wav'
+    )
   })
 })

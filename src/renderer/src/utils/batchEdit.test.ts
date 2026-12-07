@@ -1,9 +1,9 @@
-// A batch edit from the list's menu, and the fade or stop made for a selection: which cue
-// gets which field, and what the made cues aim at.
+// One edit across several cues, and the fade or stop made for a set of them: which cue gets
+// which field, and what the made cues aim at. These are the plans and the store's one-undo
+// writes; picking several cues in the window and asking for them is ui/CueSeveral.test.tsx.
 import { describe, it, expect, beforeEach } from 'vitest'
 import { batchPatches, canTarget, editsAudio, renumbered, targetingBlock } from './batchEdit'
 import { createCue } from './cueDefaults'
-import { editFromDraft } from '../components/cue-list/BatchEditDialog'
 import { useStore } from '../store'
 import type { AudioCue, Cue, FadeCue, StopCue } from '../../../shared/cue'
 
@@ -63,19 +63,6 @@ describe('renumbered', () => {
 
   it('refuses a step that goes nowhere', () => {
     expect(renumbered(show, ['a'], 1, 0).ok).toBe(false)
-  })
-})
-
-describe('editFromDraft', () => {
-  it('reads seconds and percent into the cue’s ms and gain, and an empty field as no change', () => {
-    expect(editFromDraft({ numberFrom: null, step: null, preWait: 1.5, postWait: null, advance: '', volume: 80, fadeIn: null, fadeOut: 2 })).toEqual({
-      preWait: 1500,
-      postWait: undefined,
-      advance: undefined,
-      volume: 0.8,
-      fadeInDuration: undefined,
-      fadeOutDuration: 2000
-    })
   })
 })
 

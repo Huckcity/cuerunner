@@ -7,7 +7,7 @@ import { sendMsc } from '../../engine/showControl'
 import { Num, Pick, Text, useWords } from '../words'
 import { Adder, Line, Lines } from './parts'
 import type { SentenceProps } from './kit'
-import { Chan, Drop, inParagraph, PortPick, SendNow, Unset, usePortWord, useShown, Warn, type Tok } from './sends-kit'
+import { Chan, Drop, inParagraph, PortGone, PortPick, SendNow, Unset, usePortGone, usePortWord, useShown, Warn, type Tok } from './sends-kit'
 
 // MIDI messages, and MIDI show control: what a desk or a console is told over a MIDI cable.
 
@@ -66,7 +66,7 @@ function messageWords({ tok, close, id, message, change, remove }: MessageWords)
     </span>
   ))
   const byte = (part: string, value: number, unit: string, write: (value: number) => void): ReactNode =>
-    // `?? 0`: a message whose kind was changed in the classic inspector can lack the new kind's numbers.
+    // `?? 0`: an older show's message whose kind changed can lack the new kind's numbers.
     tok(`${id}-${part}`, value ?? 0, <Num value={value ?? 0} unit={unit} min={0} max={127} step={1} onChange={next => write(Math.round(next))} />)
   const channel = (value: number, write: (channel: number) => void): ReactNode =>
     <>on channel {tok(`${id}-ch`, value ?? 1, <Chan value={value ?? 1} onChange={write} onPick={next => { write(next); close() }} />)}</>
@@ -153,10 +153,12 @@ export function MidiDetails({ cue }: { cue: MidiCue }) {
   const { tok, setOpen } = useWords(cue.id)
   const { change, remove, add } = useMessages(cue)
   const rest = cue.messages.slice(1)
+  const gone = usePortGone(cue.portName)
   return (
     <>
-      {rest.length > 0 && (
+      {(rest.length > 0 || gone !== null) && (
         <Lines>
+          {gone !== null && <PortGone port={gone} />}
           {rest.map((message, at) => (
             <Line key={at}>
               <Drop what="this message" onPress={() => remove(at + 1)} />
@@ -238,11 +240,14 @@ export function MscDetails({ cue }: { cue: MscCue }) {
   const deskProblem = useDeskProblem()
   const addressed = cue.format !== MSC_DEFAULTS.format || cue.deviceId !== MSC_DEFAULTS.deviceId || shown.has('who')
   const lost = cue.destination === 'desk' && deskProblem !== null
+  const port = usePortGone(cue.portName)
+  const gone = cue.destination === 'port' ? port : null
   return (
     <>
-      {(addressed || lost) && (
+      {(addressed || lost || gone !== null) && (
         <Lines>
           {lost && <Line><Warn>{deskProblem}. Choose a MIDI port for it.</Warn></Line>}
+          {gone !== null && <PortGone port={gone} />}
           {addressed && (
             <Line>
               <Drop what="the address" onPress={() => { shown.hide('who'); set({ format: MSC_DEFAULTS.format, deviceId: MSC_DEFAULTS.deviceId }) }} />

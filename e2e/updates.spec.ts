@@ -13,7 +13,11 @@ import type { AddressInfo } from 'node:net'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { closeApp, launchApp, toolbarCueBtn } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import {
+  addCue, closeSheet, expectRunning, go, goToPage, mainPage, notice, noticeAct, openSettings, openWord, pressAt,
+  sentence, settingsRow, sheet, stopEverything, transport, typeWord, word, wordEditor
+} from './window'
 import { PLATFORM_FEEDS, type FeedPlatform } from '../src/shared/update'
 
 /** The bytes the server hands out as the update, and a digest that is not theirs. */
@@ -122,56 +126,96 @@ async function launch(extra: Record<string, string> = {}, userDataDir?: string):
   }))
 }
 
-const notice = (): ReturnType<Page['locator']> => page.locator('.update-notice')
+/** The note a newer version is said in: one card at the bottom left, of the kind that can wait. */
+const offer = (): ReturnType<Page['locator']> => notice(page, 'update')
+
+/** The Updates sheet, opened from the Settings row that says which CueRunner this is, with nothing asked. */
+async function openUpdates(): Promise<ReturnType<Page['locator']>> {
+  await openSettings(page)
+  await settingsRow(page, /^This is CueRunner /).locator('.rd-st-press').click()
+  const updates = sheet(page, 'Updates')
+  await expect(updates).toBeVisible()
+  return updates
+}
 
 test('offers the release the feed publishes, holds it during a show, and refuses bytes that do not match', async () => {
   await launch()
 
   // The launch check, on its own: the release is offered, not fetched.
-  await expect(notice()).toContainText('Cuerunner 999.0.0 is available.')
+  await expect(offer()).toContainText('CueRunner 999.0.0 is out.')
+  await expect(offer()).toHaveAttribute('data-rank', 'wait')
   expect(requests, `this platform reads ${OWN_FEED}`).toContain(OWN_FEED)
   expect(requests.filter(name => PAYLOADS.includes(name)), 'a check downloaded something').toEqual([])
 
-  // Its notes, as words.
-  await notice().getByRole('button', { name: 'Release notes' }).click()
-  const notes = page.getByRole('dialog', { name: 'Cuerunner 999.0.0' })
+  // Its notes, as words, where updates are kept: Settings, in the sheet under this copy's version.
+  await offer().getByRole('button', { name: 'What it changes', exact: true }).click()
+  await expect(mainPage(page)).toHaveAttribute('data-view', 'settings')
+  const updates = sheet(page, 'Updates')
+  await expect(updates.locator('.rd-st-standing')).toContainText('CueRunner 999.0.0 is available.')
+  // Asked for on the note, they are up when the sheet opens: one press, not two.
+  await expect(updates.getByRole('button', { name: 'What it changes', exact: true })).toHaveAttribute('data-on', 'true')
+  const notes = updates.locator('.rd-st-notes')
   await expect(notes).toContainText('the release the suite pretends to publish')
   await expect(notes).not.toContainText('abcdef1')
-  await notes.getByRole('button', { name: 'Close', exact: true }).click()
-  await expect(notes).toHaveCount(0)
+  await expect(updates).toContainText('released 2026-12-01')
+  await closeSheet(updates)
+  // Reading about it fetched nothing, and the Settings row says there is one to see.
+  await expect(settingsRow(page, /^This is CueRunner /)).toContainText('CueRunner 999.0.0 is available.')
+  await expect(settingsRow(page, /^This is CueRunner /).getByRole('button', { name: 'See it', exact: true })).toBeVisible()
+  expect(requests.filter(name => PAYLOADS.includes(name)), 'reading the notes downloaded something').toEqual([])
 
   // A show running: a long wait, fired.
-  await toolbarCueBtn(page, 'Wait').click()
-  await page.locator('.inspector-tab', { hasText: 'Wait' }).click()
-  await page.locator('.field-row', { hasText: 'Duration (s)' }).locator('input').fill('60')
-  await page.locator('.field-row', { hasText: 'Duration (s)' }).locator('input').press('Enter')
-  await page.getByRole('button', { name: /GO/ }).click()
-  await expect(page.locator('.cue-row[data-state]').first()).toBeVisible()
+  await goToPage(page, 'Order')
+  await addCue(page, 'Wait')
+  await typeWord(word(sentence(page), '2s'), 60)
+  await go(page)
+  await expectRunning(pressAt(page, 0))
 
-  await notice().getByRole('button', { name: 'Download' }).click()
-  await expect(notice()).toContainText(
+  await noticeAct(page, 'Get it').click()
+  await expect(offer()).toContainText('CueRunner 999.0.0 is waiting.')
+  await expect(offer()).toContainText(
     'Held: something in the show is running. Nothing is downloaded or installed during a show — ask again once the show is idle.'
   )
   expect(requests.filter(name => PAYLOADS.includes(name)), 'a download went out during the show').toEqual([])
 
   // The show stopped: the operator asks again, and the bytes are refused for their checksum.
-  await page.locator('body').press('Escape')
-  await expect(page.locator('.cue-row[data-state]')).toHaveCount(0)
-  await notice().getByRole('button', { name: 'Download again' }).click()
-  await expect(notice()).toContainText(
+  await stopEverything(page)
+  await noticeAct(page, 'Get it again').click()
+  await expect(offer()).toContainText(
     'Refused: the download did not match the checksum its release published, so it was deleted and nothing was installed.'
   )
   // The download went out for this platform's own file, from the release's own folder, and no other.
   expect(requests.filter(name => PAYLOADS.includes(name)), 'the download never went out').toEqual([OWN_PAYLOAD])
-  // Refused is the end of it: nothing to restart into.
-  await expect(notice().getByRole('button', { name: 'Restart now' })).toHaveCount(0)
+  // Refused is the end of it: nothing to restart into, here or in Settings.
+  await expect(offer().getByRole('button', { name: 'Restart now' })).toHaveCount(0)
+  const after = await openUpdates()
+  await expect(after.locator('.rd-st-standing')).toContainText('CueRunner 999.0.0 is waiting.')
+  await expect(after.getByRole('button', { name: 'Restart now' })).toHaveCount(0)
+  await expect(after.getByRole('button', { name: 'Get it again', exact: true })).toBeVisible()
+})
+
+test('a newer version is never said in the Show room, and is said again on the way out', async () => {
+  await launch()
+  await expect(offer()).toContainText('CueRunner 999.0.0 is out.')
+
+  // F5 is the Show room. Nothing that can wait interrupts a show: no card, and no pill either.
+  await page.keyboard.press('F5')
+  await expect(page.locator('.rd')).toHaveAttribute('data-mode', 'show')
+  await expect(offer()).toHaveCount(0)
+  await expect(page.locator('.rd-nt-pill')).toHaveCount(0)
+
+  await page.keyboard.press('F5')
+  await expect(page.locator('.rd')).toHaveAttribute('data-mode', 'build')
+  await expect(offer()).toContainText('CueRunner 999.0.0 is out.')
+
+  // Later puts it away until the app next starts.
+  await noticeAct(page, 'Later').click()
+  await expect(offer()).toHaveCount(0)
 })
 
 test('checks nothing in the show hours, and says so when asked', async () => {
   await launch({ CUERUNNER_UPDATE_LAUNCH_DELAY_MS: '600000' })
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu button[data-action="settings"]').click()
-  await page.locator('.settings-tab', { hasText: 'Updates' }).click()
+  const updates = await openUpdates()
 
   // A window around now, whatever the clock says now.
   const now = await page.evaluate(() => {
@@ -182,20 +226,38 @@ test('checks nothing in the show hours, and says so when asked', async () => {
     const whole = ((minutes % 1440) + 1440) % 1440
     return `${String(Math.floor(whole / 60)).padStart(2, '0')}:${String(whole % 60).padStart(2, '0')}`
   }
-  await page.locator('#update-lockout').check()
-  await page.locator('#update-lockout-from').fill(at(now - 60))
-  await page.locator('#update-lockout-to').fill(at(now + 60))
-  await expect(page.locator('[data-testid="update-lockout"]')).toContainText('Update checks are locked out from')
+  // The hours it must never look in are not said until they are asked for.
+  await expect(updates).not.toContainText('It never looks between')
+  await updates.getByRole('button', { name: 'Hours it must never look in', exact: true }).click()
+  const hours = updates.locator('.rd-row').filter({ hasText: 'It never looks between' })
+  await expect(hours).toBeVisible()
+  /** Sets one end of the hours: a time of day typed into its word, kept as it is set. */
+  const setHour = async (which: 0 | 1, time: string): Promise<void> => {
+    const editor = await openWord(hours.locator('.rd-tok').nth(which))
+    await editor.locator('input[type="time"]').fill(time)
+    await page.keyboard.press('Escape')
+    await expect(wordEditor(page)).toHaveCount(0)
+    await expect(hours.locator('.rd-tok').nth(which)).toHaveText(time)
+  }
+  await setHour(0, at(now - 60))
+  await setHour(1, at(now + 60))
+  await expect(updates).toContainText(`Update checks are locked out from ${at(now - 60)} to ${at(now + 60)}.`)
 
   const before = requests.length
-  await page.getByRole('button', { name: 'Check now' }).click()
-  await expect(page.locator('.update-section [role="alert"]')).toContainText('Change that in Settings → Updates.')
+  await updates.getByRole('button', { name: 'Check now' }).click()
+  // The refusal is the updater's own, said with where this is kept in this window.
+  await expect(updates.locator('.rd-st-caution')).toHaveText(
+    `Update checks are locked out from ${at(now - 60)} to ${at(now + 60)}. Change that in Settings, under this copy’s version.`
+  )
   expect(requests.length, 'a locked-out check reached the feed').toBe(before)
 
   // Out of the window, the same press checks.
-  await page.locator('#update-lockout').uncheck()
-  await page.getByRole('button', { name: 'Check now' }).click()
-  await expect(page.locator('.update-standing')).toContainText('Cuerunner 999.0.0 is available.')
+  await updates.getByRole('button', { name: 'Take these hours away' }).click()
+  await expect(hours).toHaveCount(0)
+  await updates.getByRole('button', { name: 'Check now' }).click()
+  await expect(updates.locator('.rd-st-standing')).toContainText('CueRunner 999.0.0 is available.')
+  await expect(updates.locator('.rd-st-caution')).toHaveCount(0)
+  expect(requests.slice(before), 'the check never reached the feed').toContain(OWN_FEED)
 })
 
 test('says what is new once, after an update, and not again', async () => {
@@ -222,17 +284,26 @@ test('says what is new once, after an update, and not again', async () => {
   fs.writeFileSync(path.join(userDataDir, 'updates.json'), JSON.stringify({ lastSeenVersion: previous }))
 
   await launch({ CUERUNNER_TEST_CHANGELOG: changelog, CUERUNNER_UPDATE_LAUNCH_DELAY_MS: '600000' }, userDataDir)
-  const dialog = page.getByRole('dialog', { name: `What’s new in Cuerunner ${version}` })
-  await expect(dialog).toContainText(`Updated from ${previous}.`)
-  await expect(dialog).toContainText('what this version brought')
-  await expect(dialog).not.toContainText('already seen')
-  await dialog.getByRole('button', { name: 'Close', exact: true }).click()
-  await expect(dialog).toHaveCount(0)
+  // Said as a note that can wait, with the notes one press away.
+  const news = notice(page, 'news')
+  await expect(news).toContainText(`CueRunner was updated to ${version}.`)
+  await noticeAct(page, 'See what is new').click()
+  const reading = sheet(page, `New in CueRunner ${version}`)
+  await expect(reading).toContainText(`Updated from ${previous}.`)
+  await expect(reading).toContainText('what this version brought')
+  await expect(reading).not.toContainText('already seen')
+  // Read is read: closing the notes puts the note away with them.
+  await closeSheet(reading)
+  await expect(news).toHaveCount(0)
 
   await closeApp(app)
   await launch({ CUERUNNER_TEST_CHANGELOG: changelog, CUERUNNER_UPDATE_LAUNCH_DELAY_MS: '600000' }, userDataDir)
-  await expect(page.locator('.toolbar-brand')).toBeVisible()
-  // Long enough for the one-shot read to have answered, had it anything to say.
-  await page.waitForTimeout(1000)
-  await expect(page.getByRole('dialog', { name: /What’s new/ })).toHaveCount(0)
+  await expect(transport(page)).toBeVisible()
+  // The window asked main what is new as it opened. Asked again after it, main has answered
+  // the window's own question by the time it answers this one, and it has nothing to say.
+  const again = await page.evaluate(() =>
+    (window as unknown as { cuerunner: { update: { whatsNew: () => Promise<unknown> } } }).cuerunner.update.whatsNew())
+  expect(again).toBeNull()
+  await expect(notice(page, 'news')).toHaveCount(0)
+  await expect(notice(page)).toHaveCount(0)
 })

@@ -1,10 +1,14 @@
+import { useState, type DragEvent } from 'react'
 import { useSelectedCue, useStore } from '../store'
+import type { Cue } from '../../../shared/cue'
 import { CueIcon } from '../utils/cueIcons'
 import { CUE_COLORS, CUE_COLOR_SWATCH } from '../utils/cueColors'
 import { Ico } from './icons'
-import { pressOfCue, type Order } from './presses'
+import { pressOfCue, type Order, type Press, type Thing } from './presses'
+import { canLand, carry, carried, isMove, moveCues, pickUpCue, placeOf, type Spot } from './moves'
 import { Common, Details, Sentence } from './cue'
 import { LastRan } from './cue/parts'
+import { CueSeveral } from './CueSeveral'
 
 interface Props {
   order: Order
@@ -23,6 +27,9 @@ export function CuePanel({ order }: Props) {
   const select = useStore(s => s.select)
   const updateCues = useStore(s => s.updateCues)
   const selectedIds = useStore(s => s.selectedIds)
+
+  // Several held at once are spoken of together.
+  if (selectedIds.length > 1) return <CueSeveral ids={selectedIds} />
 
   if (cue === null) {
     return <aside className="rd-cue rd-cue-empty"><Ico name="list" /></aside>
@@ -61,16 +68,7 @@ export function CuePanel({ order }: Props) {
         <Sentence cue={cue} cues={cues} />
 
         {rest.length > 0 && (
-          <div className="rd-para">
-            {rest.map(thing => (
-              <div className="rd-para-item" key={thing.cue.id} data-disarmed={!thing.cue.isArmed}>
-                <button className="rd-para-name" title="Open this one" onClick={() => select(thing.cue.id)}>
-                  <CueIcon type={thing.cue.type} />{thing.cue.name || 'untitled'}
-                </button>
-                <Sentence cue={thing.cue} cues={cues} sub />
-              </div>
-            ))}
-          </div>
+          <Children press={press!} rest={rest} cues={cues} select={select} />
         )}
 
         <textarea
@@ -87,10 +85,67 @@ export function CuePanel({ order }: Props) {
         <div className="rd-colours" role="group" aria-label="Colour">
           {CUE_COLORS.map(colour => (
             <button key={colour} data-on={cue.colorLabel === colour} title={colour} style={{ background: CUE_COLOR_SWATCH[colour] }}
-              onClick={() => updateCues(selectedIds.includes(cue.id) ? selectedIds : [cue.id], { colorLabel: colour })} />
+              onClick={() => updateCues([cue.id], { colorLabel: colour })} />
           ))}
         </div>
       </div>
     </aside>
+  )
+}
+
+/**
+ * What a press sets going, under its sentence: a sentence for each. A cue inside a group is
+ * picked up by its name and let go in front of another (into that one's group), at the foot
+ * of a group's list (the group's end), or on the running order (out of the group).
+ */
+function Children({ press, rest, cues, select }: { press: Press; rest: Thing[]; cues: Cue[]; select: (id: string | null) => void }) {
+  const [spot, setSpot] = useState<Spot | null>(null)
+  const group = press.head.type === 'group' ? press.head : null
+
+  const aim = (e: DragEvent, here: Spot | null): void => {
+    if (!isMove(e.dataTransfer.types)) return
+    e.stopPropagation()
+    if (here === null || !canLand(here)) { setSpot(null); return }
+    e.preventDefault()
+    setSpot(here)
+  }
+  const letGo = (e: DragEvent): void => {
+    const at = spot
+    const going = carried()
+    setSpot(null)
+    carry([])
+    if (at === null || going.length === 0 || !isMove(e.dataTransfer.types)) return
+    e.preventDefault()
+    e.stopPropagation()
+    moveCues(going, placeOf(at, useStore.getState().cues))
+  }
+
+  return (
+    <div
+      className="rd-para"
+      data-drop={spot?.kind === 'into' ? 'end' : undefined}
+      onDragOver={e => aim(e, group === null ? null : { kind: 'into', id: group.id })}
+      onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSpot(null) }}
+      onDrop={letGo}
+    >
+      {rest.map(thing => (
+        <div
+          className="rd-para-item" key={thing.cue.id} data-disarmed={!thing.cue.isArmed}
+          data-drop={spot?.kind === 'child' && spot.id === thing.cue.id}
+          // A cue the press runs on into is not inside a group, and no cue lands in front of it here.
+          onDragOver={e => aim(e, thing.group === null ? null : { kind: 'child', id: thing.cue.id })}
+        >
+          <button
+            className="rd-para-name" title="Open this one" onClick={() => select(thing.cue.id)}
+            draggable={thing.group !== null}
+            onDragStart={e => pickUpCue(e, thing.cue.id)}
+            onDragEnd={() => { setSpot(null); carry([]) }}
+          >
+            <CueIcon type={thing.cue.type} />{thing.cue.name || 'untitled'}
+          </button>
+          <Sentence cue={thing.cue} cues={cues} sub />
+        </div>
+      ))}
+    </div>
   )
 }

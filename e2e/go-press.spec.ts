@@ -2,13 +2,17 @@
  * What a GO press may land on.
  *
  * GO is the one control an operator presses without looking, so the press has to land on
- * whatever is in front of them — including the surfaces that hold focus: an open menu, the
- * context menu over the cue list, the settings dialog, Show Settings, the missing-media
- * list that opened by itself when the show loaded. Each of those is on trial here, and the
- * rule it is tried against depends on the surface: a menu passes the press through to the
- * show, while a modal panel stands the transport keys down — the operator is setting
- * something up, not running it, and a Space typed into a name must not fire the next cue
- * behind it. Closing the panel hands the keyboard back either way.
+ * whatever is in front of them, and each surface that can be in front of them is on trial
+ * here. The rule it is tried against depends on the surface:
+ *
+ * - A page is not in the way. The transport is on screen on every page of the Build room and
+ *   in both dark rooms, so Space is GO there whatever control has the focus, and that control
+ *   is not pressed as well.
+ * - A sheet, and the pre-show check, stand the transport down: the operator is setting
+ *   something up, not running it. Space does nothing to the show behind it, and its Escape
+ *   closes it and nothing else. Closing it hands the keyboard back.
+ * - An open menu or an open word keeps the keys typed into it: Space presses the choice that
+ *   has the focus, and Escape puts the menu or the word down without stopping the show.
  *
  * A text field keeps the space it is given: the rule is about surfaces taking a press
  * they were not asked for, not about typing.
@@ -17,37 +21,55 @@ import { test, expect, type ElectronApplication, type Page } from '@playwright/t
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { closeApp, launchApp, openFromRecent, toolbarCueBtn } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import {
+  addCue, chooseRoom, connectionSwitch, cueAction, cueName, currentPage, expectNext, expectRunning,
+  expectSelected, fileMenu, goToPage, mainPage, nameCue, openAddMenu, openCheck, openFileMenu, openFromRecent,
+  openSetup, openWord, pressAt, presses, press, selectPress, sentence, setGuardWindow, sheet, standby,
+  stopEverything, transport, typeWord, waitUntilNothingRuns, word, wordEditor, checkLamp, type PageName
+} from './window'
 
 let app: ElectronApplication
 let page: Page
 
 test.beforeAll(async () => {
   ;({ app, page } = await launchApp())
-  await toolbarCueBtn(page, 'Wait').click()
-  await toolbarCueBtn(page, 'Wait').click()
+  await addCue(page, 'Wait')
+  await addCue(page, 'Wait')
+  // The first wait is far longer than any test here gives it, so "still running" is never a
+  // race with the cue ending by itself.
+  await selectPress(pressAt(page, 0))
+  await typeWord(word(sentence(page), '2s'), 30)
+  // These tests press GO one after another, and the firing window would drop a press that
+  // follows the last test's as a bounce. That window is the trigger-guard spec's.
+  await setGuardWindow(page, 0)
 })
 
 test.afterAll(async () => {
   await closeApp(app)
 })
 
-/** Nothing running, nothing open, and the first cue selected: GO fires it or nothing did. */
+/** Nothing running, nothing open, the running order up, and the first cue selected: GO fires it or nothing did. */
 async function standOnTheFirstCue(): Promise<void> {
-  // An operator presses GO when they mean it, and the previous test's press is still
-  // inside the firing window — that is what the window is for. Thirty milliseconds is
-  // not long enough to be a second press of the same hand.
-  await page.waitForTimeout(400)
-  await page.getByRole('button', { name: /STOP/ }).click()
-  await page.keyboard.press('Escape')
-  await page.locator('.cue-row').first().click()
-  await expect(page.locator('.cue-row').first()).toHaveAttribute('data-selected', 'true')
+  await stopEverything(page)
+  if (await currentPage(page) !== 'Order') await goToPage(page, 'Order')
+  await selectPress(pressAt(page, 0))
 }
 
-/** GO fired: the cue the selection stood on is running, and the selection has advanced. */
+/**
+ * GO fired once: the cue the selection stood on is running, and the selection has advanced
+ * by one. A second GO would have started the next cue and left nothing selected.
+ */
 async function expectTheFirstCueFired(): Promise<void> {
-  await expect(page.locator('.cue-row').first()).toHaveAttribute('data-running', 'true')
-  await expect(page.locator('.cue-row').nth(1)).toHaveAttribute('data-selected', 'true')
+  await expectRunning(pressAt(page, 0))
+  await expectSelected(pressAt(page, 1))
+  await expectRunning(pressAt(page, 1), false)
+}
+
+/** No GO landed: nothing is running and GO still names the first cue. */
+async function expectNothingFired(): Promise<void> {
+  await expect(transport(page)).toHaveAttribute('data-running', '0')
+  await expect(standby(page)).toHaveText('1 Wait')
 }
 
 test('the space bar fires the cue the selection is standing on', async () => {
@@ -56,80 +78,121 @@ test('the space bar fires the cue the selection is standing on', async () => {
   await expectTheFirstCueFired()
 })
 
-test('the settings dialog stands the transport down', async () => {
+for (const name of ['Script', 'Mics', 'Packs', 'Lights', 'Screens', 'Activity', 'Settings'] as PageName[]) {
+  test(`the ${name} page is not in the way: the space bar is GO from it`, async () => {
+    await standOnTheFirstCue()
+    await goToPage(page, name)
+
+    // The focus is on the rail button that was just pressed. The transport is still on screen.
+    await page.keyboard.press('Space')
+
+    await expect(transport(page)).toHaveAttribute('data-running', '1')
+    await expect(standby(page)).toHaveText('2 Wait')
+    await goToPage(page, 'Order')
+    await expectTheFirstCueFired()
+  })
+}
+
+test('on the Settings page the press is GO’s, and the control under the focus is not pressed as well', async () => {
   await standOnTheFirstCue()
   await page.keyboard.press('Control+,')
-  await expect(page.locator('.settings-dialog')).toBeVisible()
+  await expect(mainPage(page)).toHaveAttribute('data-view', 'settings')
 
-  // The press comes from inside the dialog, with focus on the control that closes it —
-  // the one place a stolen space bar would be least forgivable: the operator would get a
-  // fired cue and a closed dialog. The modal owns the keyboard, so neither happens.
-  await page.locator('.settings-close').focus()
+  // A switch, which Space would flip: the one place a stolen space bar would be least
+  // forgivable is a press that fires the show and changes a setting with it.
+  const flip = connectionSwitch(page, 'Network watch')
+  const before = await flip.getAttribute('aria-checked')
+  await flip.focus()
   await page.keyboard.press('Space')
 
-  await expect(page.locator('.cue-row').first()).not.toHaveAttribute('data-running', 'true')
-  await expect(page.locator('.cue-row').first()).toHaveAttribute('data-selected', 'true')
+  await expect(transport(page)).toHaveAttribute('data-running', '1')
+  await expect(flip).toHaveAttribute('aria-checked', before ?? '')
+  await goToPage(page, 'Order')
+  await expectTheFirstCueFired()
+})
+
+test('a sheet stands the transport down', async () => {
+  await standOnTheFirstCue()
+  const remote = await openSetup(page, 'Remote control')
+
+  // The press comes from inside the sheet, with the focus on one of its words.
+  await remote.locator('.rd-tok').first().focus()
+  await page.keyboard.press('Space')
+
+  await expect(remote).toBeVisible()
+  await expectNothingFired()
 
   // Closing it hands the keyboard back to the show.
   await page.keyboard.press('Escape')
-  await expect(page.locator('.settings-dialog')).toHaveCount(0)
+  await expect(remote).toHaveCount(0)
   await page.keyboard.press('Space')
+  await goToPage(page, 'Order')
   await expectTheFirstCueFired()
 })
 
-test('the panel’s Escape closes the panel and nothing else', async () => {
+test('the sheet’s Escape closes the sheet and nothing else', async () => {
   await standOnTheFirstCue()
-  // A cue that is still running when the panel is closed: a post-wait far longer than
-  // this test gives the cue that, on the tab the selection already opens on. What the
-  // test holds is that the panel's Escape never reaches the transport.
-  await page.locator('.field-row').filter({ hasText: 'Post-wait' }).locator('input').fill('30')
-  await page.locator('.cue-row').first().click()
   await page.keyboard.press('Space')
-  await expect(page.locator('.cue-row').first()).toHaveAttribute('data-running', 'true')
+  await expectTheFirstCueFired()
 
-  await page.keyboard.press('Control+,')
-  await expect(page.locator('.settings-dialog')).toBeVisible()
+  const remote = await openSetup(page, 'Remote control')
   await page.keyboard.press('Escape')
 
-  // One press, one thing: the panel closes, and the cue behind it is still running. An
+  // One press, one thing: the sheet closes, and the cue behind it is still running. An
   // Escape that also stopped the show would cut a cue nobody asked to cut.
-  await expect(page.locator('.settings-dialog')).toHaveCount(0)
-  await expect(page.locator('.cue-row').first()).toHaveAttribute('data-running', 'true')
+  await expect(remote).toHaveCount(0)
+  await expect(transport(page)).toHaveAttribute('data-running', '1')
 
-  await page.getByRole('button', { name: /STOP/ }).click()
+  // With nothing open, the same key is the show's.
+  await page.keyboard.press('Escape')
+  await waitUntilNothingRuns(page)
 })
 
-test('the changes dialog stands the transport down', async () => {
+test('the History sheet stands the transport down, and a press on its Close is not a GO as well', async () => {
   await standOnTheFirstCue()
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu button[data-action="history"]').click()
-  await expect(page.getByRole('dialog', { name: 'Changes' })).toBeVisible()
+  await fileMenu(page, 'history')
+  const history = sheet(page, 'History')
+  await expect(history).toBeVisible()
 
-  await page.locator('.changes-dialog .settings-close').focus()
   await page.keyboard.press('Space')
-  await expect(page.locator('.cue-row').first()).not.toHaveAttribute('data-running', 'true')
+  await expect(history).toBeVisible()
+  await expectNothingFired()
+  await expectSelected(pressAt(page, 0))
 
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('dialog', { name: 'Changes' })).toHaveCount(0)
+  // Space on the button that closes it presses that button, and that is all it does.
+  await history.getByRole('button', { name: 'Close', exact: true }).focus()
+  await page.keyboard.press('Space')
+  await expect(history).toHaveCount(0)
+  await expectNothingFired()
+
   await page.keyboard.press('Space')
   await expectTheFirstCueFired()
 })
 
-test('an open menu does not eat the press', async () => {
+test('an open menu keeps the press: Space presses the choice under the focus, not GO', async () => {
   await standOnTheFirstCue()
-  await page.locator('.cue-row').first().click({ button: 'right' })
-  await expect(page.locator('.cue-context-menu')).toBeVisible()
+  const menu = await openAddMenu(page)
+  // The arrows walk the menu and leave the selection behind it where it was.
+  for (const _ of ['Sound', 'Fade', 'Stop', 'Wait']) await page.keyboard.press('ArrowDown')
+  await expect(menu.getByRole('button', { name: 'Wait', exact: true })).toBeFocused()
+  await expectSelected(pressAt(page, 0))
 
   await page.keyboard.press('Space')
 
-  await expectTheFirstCueFired()
-  await expect(page.locator('.cue-context-menu')).toBeVisible()
-  await page.keyboard.press('Escape')
+  // The choice was made and the show did not move: a third cue, after the first, nothing running.
+  await expect(menu).toHaveCount(0)
+  await expect(presses(page)).toHaveCount(3)
+  await expectSelected(pressAt(page, 1))
+  await expect(transport(page)).toHaveAttribute('data-running', '0')
+
+  // The order goes back to its two cues for the tests after this one.
+  await cueAction(page, 'Delete').click()
+  await expect(presses(page)).toHaveCount(2)
 })
 
-test('the missing-media dialog stands the transport down', async () => {
-  // A show whose one audio file is not on this machine: it opens with the bar, and the
-  // list behind the bar is a dialog nobody asked for, over a show that is already running.
+test('the pre-show check stands the transport down', async () => {
+  // A show whose one audio file is not on this machine: the lamp says there is something to
+  // check, and the check that opens from it covers a show that may already be running.
   const showDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cuerunner-go-press-'))
   const cuerunner = path.join(showDir, 'Go Press.cuerunner')
   fs.writeFileSync(
@@ -178,98 +241,124 @@ test('the missing-media dialog stands the transport down', async () => {
   let second: { app: ElectronApplication; page: Page; userDataDir: string } | null = null
   try {
     second = await launchApp()
-    await openFromRecent(second.page, second.userDataDir, cuerunner)
+    const other = second.page
+    await openFromRecent(other, second.userDataDir, cuerunner)
+    await expect(press(other, 'Walk-in Music')).toBeVisible()
     // Its own Wait cues: the cue under the selection has to be one that runs. What is
-    // missing is the media the bar is reporting, not the cue list.
-    await toolbarCueBtn(second.page, 'Wait').click()
-    await toolbarCueBtn(second.page, 'Wait').click()
+    // missing is the media the lamp is reporting, not the running order.
+    await selectPress(press(other, 'Walk-in Music'))
+    await addCue(other, 'Wait')
+    await addCue(other, 'Wait')
+    await typeWord(word(sentence(other), '2s'), 30)
+    await expect(presses(other)).toHaveCount(3)
 
-    // The selection is made before the list is covered: the dialog is modal, so from the
-    // moment it opens the pointer belongs to it.
-    const rows = second.page.locator('.cue-row')
-    await rows.nth(1).click()
-    await second.page.locator('.missing-media-bar-review').click()
-    await expect(second.page.locator('.missing-media-dialog')).toBeVisible()
-    await second.page.locator('.missing-media-dismiss').focus()
-    await second.page.keyboard.press('Space')
+    // The selection is made before the order is covered.
+    await selectPress(pressAt(other, 2))
+    // The lost file is one of the things the lamp is counting.
+    await expect(checkLamp(other)).toHaveText(/^\d+ to check$/)
+    const check = await openCheck(other)
+    await expect(check).toContainText('1 Walk-in Music has lost its file')
+    await other.keyboard.press('Space')
 
-    // The modal owns the keyboard: the cue the selection was standing on has not moved.
-    await expect(rows.nth(1)).not.toHaveAttribute('data-running', 'true')
-    await expect(rows.nth(1)).toHaveAttribute('data-selected', 'true')
+    // The check owns the keyboard: the cue the selection was standing on has not moved.
+    await expect(check).toBeVisible()
+    await expect(transport(other)).toHaveAttribute('data-running', '0')
 
-    // Dismissing it hands the keyboard back to the show.
-    await second.page.keyboard.press('Escape')
-    await expect(second.page.locator('.missing-media-dialog')).toHaveCount(0)
-    await second.page.keyboard.press('Space')
-    await expect(rows.nth(1)).toHaveAttribute('data-running', 'true')
-    await expect(rows.nth(2)).toHaveAttribute('data-selected', 'true')
+    // Putting it away hands the keyboard back to the show.
+    await other.keyboard.press('Escape')
+    await expect(check).toHaveCount(0)
+    await expectSelected(pressAt(other, 2))
+    await other.keyboard.press('Space')
+    await expectRunning(pressAt(other, 2))
+    await expect(standby(other)).toHaveText('End of the show')
   } finally {
     if (second !== null) await closeApp(second.app)
     fs.rmSync(showDir, { recursive: true, force: true })
   }
 })
 
-test('the Show Settings dialog stands the transport down', async () => {
-  // The plot gets an instance of its own: the editor is a tab of Show Settings now,
-  // reachable from the RF panel with a rack to patch.
-  const plotted = await launchApp()
-  try {
-    await toolbarCueBtn(plotted.page, 'Wait').click()
-    await toolbarCueBtn(plotted.page, 'Wait').click()
-    // The selection is made while the list is still reachable: the dialog is modal.
-    await plotted.page.locator('.cue-row').first().click()
-    await plotted.page.locator('.btn-rf').click()
-    await plotted.page.locator('.rf-demo-btn').click()
-    await plotted.page.locator('.rf-edit').click()
-    const dialog = plotted.page.locator('.show-settings-dialog')
-    await expect(dialog).toBeVisible()
-    await expect(dialog.locator('.show-settings-tab', { hasText: 'Mic plot' }))
-      .toHaveAttribute('data-active', 'true')
-
-    await plotted.page.locator('.show-settings-close').focus()
-    await plotted.page.keyboard.press('Space')
-
-    // The modal owns the keyboard: the cue the selection was standing on has not moved.
-    await expect(plotted.page.locator('.cue-row').first())
-      .not.toHaveAttribute('data-running', 'true')
-
-    // And once it is closed the keyboard is the show's again.
-    await plotted.page.keyboard.press('Escape')
-    await expect(dialog).toHaveCount(0)
-    await plotted.page.keyboard.press('Space')
-    await expect(plotted.page.locator('.cue-row').first()).toHaveAttribute('data-running', 'true')
-  } finally {
-    await closeApp(plotted.app)
-  }
-})
-
 test('a text field keeps the space it is given', async () => {
   await standOnTheFirstCue()
-  const name = page.locator('.field-row').filter({ hasText: 'Name' }).locator('input')
+  const name = cueName(page)
   await name.fill('Walk')
   await name.press('Space')
 
   // The space went into the name, and the show did not move: a field is the one surface
   // allowed to keep the press, because a space in a name is a space.
   await expect(name).toHaveValue('Walk ')
-  await expect(page.locator('.cue-row').first()).toHaveAttribute('data-selected', 'true')
+  await expectSelected(pressAt(page, 0))
+  await expect(transport(page)).toHaveAttribute('data-running', '0')
+
+  await nameCue(page, 'Wait')
 })
 
-test('Escape closes the context menu without stopping the show', async () => {
+test('an open word keeps the keys typed into it', async () => {
+  await standOnTheFirstCue()
+  // A word that offers choices: the focus is on the word, and nothing here is a text field.
+  const editor = await openWord(word(sentence(page), 'wait for GO'))
+  await page.keyboard.press('Space')
+  await page.keyboard.press('p')
+
+  await expect(editor).toBeVisible()
+  await expectNothingFired()
+  await expectSelected(pressAt(page, 0))
+
+  // A word that is typed: the keys go into its field.
+  await page.keyboard.press('Escape')
+  await expect(editor).toHaveCount(0)
+  const typed = await openWord(word(sentence(page), '30s'))
+  await typed.locator('input').press('Space')
+  await typed.locator('input').press('p')
+  await expect(typed).toBeVisible()
+  await expectNothingFired()
+
+  // What the field made of those keys is the field's business; the wait is typed back.
+  await typed.locator('input').fill('30')
+  await typed.locator('input').press('Enter')
+  await expect(wordEditor(page)).toHaveCount(0)
+  await expect(sentence(page)).toHaveText('Wait 30s. Then wait for GO.')
+})
+
+test('Escape puts an open menu or an open word down without stopping the show', async () => {
   // The menu's own Escape and the transport's Escape are the same key: put the menu
   // down is what the operator meant, and the cue behind it keeps playing.
   await standOnTheFirstCue()
-  await page.locator('.field-row').filter({ hasText: 'Post-wait' }).locator('input').fill('30')
-  await page.locator('.cue-row').first().click()
   await page.keyboard.press('Space')
-  await expect(page.locator('.cue-row').first()).toHaveAttribute('data-running', 'true')
+  await expectTheFirstCueFired()
 
-  await page.locator('.cue-row').first().click({ button: 'right' })
-  await expect(page.locator('.cue-context-menu')).toBeVisible()
+  const add = await openAddMenu(page)
   await page.keyboard.press('Escape')
+  await expect(add).toHaveCount(0)
+  await expectRunning(pressAt(page, 0))
 
-  await expect(page.locator('.cue-context-menu')).toHaveCount(0)
-  await expect(page.locator('.cue-row').first()).toHaveAttribute('data-running', 'true')
+  const file = await openFileMenu(page)
+  await page.keyboard.press('Escape')
+  await expect(file).toHaveCount(0)
+  await expectRunning(pressAt(page, 0))
 
-  await page.getByRole('button', { name: /STOP/ }).click()
+  await selectPress(pressAt(page, 0))
+  const editor = await openWord(word(sentence(page), 'wait for GO'))
+  await page.keyboard.press('Escape')
+  await expect(editor).toHaveCount(0)
+  await expectRunning(pressAt(page, 0))
+
+  // And with nothing open it is Stop again.
+  await page.keyboard.press('Escape')
+  await waitUntilNothingRuns(page)
 })
+
+for (const room of ['Rehearse', 'Show'] as const) {
+  test(`the space bar is GO in the ${room} room, and Escape is Stop`, async () => {
+    await standOnTheFirstCue()
+    await chooseRoom(page, room)
+    await expectNext(pressAt(page, 0))
+
+    await page.keyboard.press('Space')
+    await expectRunning(pressAt(page, 0))
+    await expectNext(pressAt(page, 1))
+
+    await page.keyboard.press('Escape')
+    await waitUntilNothingRuns(page)
+    await chooseRoom(page, 'Build')
+  })
+}

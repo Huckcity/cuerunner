@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Video and outputs — Cuerunner</title>
-  <meta name="description" content="Outputs, video, image, text and camera cues, layers, blend modes, geometry, masks, corner pin, soft edges and timers." />
+  <meta name="description" content="Screens, video, picture, text and camera cues, layers, blend modes, placing, masks, corner pin, soft edges and clocks." />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="Video and outputs — Cuerunner" />
-  <meta property="og:description" content="Outputs, video, image, text and camera cues, layers, blend modes, geometry, masks, corner pin, soft edges and timers." />
+  <meta property="og:description" content="Screens, video, picture, text and camera cues, layers, blend modes, placing, masks, corner pin, soft edges and clocks." />
   <link rel="icon" href="../assets/logo-mark.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../styles.css" />
 </head>
@@ -42,108 +42,114 @@
       <h1>Video and outputs</h1>
       <p class="doc-note">The whole of it, for looking things up. The short walkthrough is <a href="../guides/video.html">Video and outputs</a>.</p>
       <p class="doc-lede">
-        Pictures go to <strong>outputs</strong> — windows Cuerunner keeps open for the show,
-        one per projector or screen — and four cue types put them there: <strong>Video</strong>,
-        <strong>Image</strong>, <strong>Text</strong> and <strong>Camera</strong>. All of it is free.
+        Pictures go to <strong>screens</strong> — windows Cuerunner keeps open for the show,
+        one per projector or TV — and four cue types put them there: <strong>Video</strong>,
+        <strong>Picture</strong>, <strong>Text</strong> and <strong>Camera</strong>. All of it is free.
       </p>
     </section>
 
     <section class="panel reveal delay-1" id="outputs">
-      <h2>Adding an output</h2>
+      <h2>Adding a screen</h2>
       <p>
-        Open the <strong>Outputs</strong> tab in the dock and press <strong>+ Add output</strong>.
-        A black window opens: that is the output, and it stays open for as long as the show
-        has it, so a cue that follows another lands on a picture that was never taken down —
-        there is no black frame between cues. Each output's card shows a live picture of what
-        it is showing, so you can see the projector from the desk.
+        Open the <strong>Screens</strong> page from the rail and press <strong>Add a
+        screen</strong>. A black window opens: that is the screen, and it stays open for as long
+        as the show has it, so a cue that follows another lands on a picture that was never taken
+        down — there is no black frame between cues. Each screen's card shows a live picture of
+        what it is showing, so you can see the projector from the desk, and says under it which
+        cues are up.
       </p>
       <p>
-        <strong>Display</strong> puts it somewhere: <strong>A window</strong> you can drag and
-        size, or one of this computer's displays, with <strong>Fullscreen</strong> to fill it.
-        A fullscreen output never takes the keyboard, so GO stays with the cue list.
-        Where an output goes is kept on <em>this computer</em>, not in the show file: the same
+        A screen's sentence puts it somewhere: <em>Screen 1 shows in a window on this
+        screen</em>, which you can drag and size, or on one of this computer's displays,
+        <strong>filling it</strong>. Press the words to change them. A screen that fills a display
+        never takes the keyboard, so GO stays with the running order.
+        Where a screen goes is kept on <em>this computer</em>, not in the show file: the same
         show opens in rehearsal on a laptop and on the night on the venue's projectors, and
-        each machine remembers its own places. The output's name, its size, its timer and its
-        projector settings travel with the show.
+        each machine remembers its own places. The screen's name, its size, its clock and its
+        lining up travel with the show.
       </p>
       <p>
-        A display that is not connected when the show opens is not a failure: the output opens
+        A display that is not connected when the show opens is not a failure: the screen opens
         as a window instead, with a red banner across it saying which display it was meant
         for, and its card says the same. It moves back as soon as the display is plugged in.
       </p>
       <p>
-        <strong>Identify</strong> draws each output's name across it for three seconds.
-        <strong>Test pattern</strong> puts a grid, the centre, the corners and colour bars over
-        one output, at its own resolution, for lining a projector up.
+        <strong>Show names</strong> writes each screen's name across it for three seconds.
+        <strong>Test picture</strong> puts a grid, the centre, the corners and colour bars over
+        one screen, at its own resolution, for lining a projector up.
       </p>
     </section>
 
     <section class="panel reveal delay-1" id="video">
       <h2>A video cue</h2>
       <p>
-        Add one from the toolbar's <strong>More</strong> menu, then <strong>Browse</strong> on
-        its <strong>Video</strong> tab. MP4 (H.264), WebM (VP8, VP9, AV1) and the other formats
-        Chromium decodes all play. A small preview of the file sits under its name.
-        <strong>Start time</strong> and <strong>End time</strong> trim it, <strong>Loop
-        count</strong> repeats it (−1 loops it until it is stopped or a devamp cue lets it go),
-        and <strong>Hold last frame</strong> keeps the final frame up when it ends — the cue
-        then runs until it is stopped, the way a held picture does.
+        Add one from the <strong>Add</strong> menu, under More, and press the file's name in its
+        sentence — <em>Play titles.webm on Screen 1 at 70% volume, once</em> — to choose the file.
+        MP4 (H.264), WebM (VP8, VP9, AV1) and the other formats Chromium decodes all play. The
+        picture sits under the note as it will sit on the screen, with the file's size and length.
+        <strong>Only part of it</strong> plays from one time to another, the sentence's
+        <strong>once</strong> becomes a number of times or <strong>looping until stopped</strong>
+        (a Release loop cue lets it go), and <strong>Hold its last frame</strong> keeps the final
+        frame up when it ends — the cue then runs until it is stopped, the way a held picture does.
       </p>
       <p>
-        While it plays, the Video tab has <strong>Pause</strong>/<strong>Resume</strong> and a
-        <strong>Position</strong> slider. A paused video stands on the frame it is on, its
-        sound taken away, and resumes from exactly there.
+        While it plays, the panel has <strong>Hold</strong> and a slider for where it is. A held
+        video stands on the frame it is on, its sound taken away, and <strong>Carry on</strong>
+        resumes from exactly there.
       </p>
       <h3>Its sound</h3>
       <p>
-        A video's sound plays through the audio engine as an ordinary voice — the same
-        level, pan, routing matrix, fades and meters an audio cue has, on the
-        <strong>Sound</strong> tab — and the picture is silent. Both start on the engine's
-        clock at the same instant, and the output keeps the picture on that clock frame by
+        A video's sound plays through the audio engine as an ordinary voice — the level in its
+        sentence, and <strong>Sound to one side</strong>, <strong>How its sound fades</strong>
+        and <strong>Where its sound goes</strong> under it, the same routing and meters an audio
+        cue has — and the picture is silent. Both start on the engine's
+        clock at the same instant, and the screen keeps the picture on that clock frame by
         frame: a small drift is closed by playing the picture a touch fast or slow, a large one
-        by moving it. However long the video, picture and sound stay together. A fade cue on
-        the video's <strong>Volume</strong> fades the sound; a stop cue with a fade takes
-        both down together.
+        by moving it. However long the video, picture and sound stay together. A Fade cue aimed
+        at the video's <strong>sound</strong> fades the sound; a Stop cue with a fade takes
+        both down together. <strong>Hear it</strong>, under the picture, plays the sound on the
+        listening output without running the cue.
       </p>
       <p>
         A video with no sound track plays as a picture alone, and its cue ends with it. The
         sound of an MP4 or MOV plays everywhere; a WebM's or MKV's needs a decoder this machine
         has — on Windows that is the system's own, and where it has none the picture plays
-        silent and the Sound tab says so.
+        silent and the panel says the video has no sound of its own.
       </p>
     </section>
 
     <section class="panel reveal delay-2" id="pictures">
-      <h2>Images and text</h2>
+      <h2>Pictures and text</h2>
       <p>
-        An <strong>Image</strong> cue shows a still — PNG, JPEG, GIF, WebP, SVG and the rest —
-        for <strong>Shown for</strong> seconds, or until it is stopped when that is empty.
-        A <strong>Text</strong> cue draws its text in the font, size, colour and style you give
-        it, anchored to one of nine places on the output.
+        A <strong>Picture</strong> cue shows a still — PNG, JPEG, GIF, WebP, SVG and the rest.
+        The <strong>+</strong> at the end of its sentence adds <strong>A time to stay up</strong>;
+        without one it stays until it is stopped. A <strong>Text</strong> cue draws the words you
+        type under its sentence, and the line below them is how: <em>Set in Georgia at size 72,
+        yellow, bold italic, bottom left</em>, the last being one of nine places on the screen.
       </p>
     </section>
 
     <section class="panel reveal delay-2" id="camera">
       <h2>A live camera</h2>
       <p>
-        A <strong>Camera</strong> cue shows a live picture on an output until it is stopped,
-        with the fades, layer, blend and geometry every picture has. Its <strong>Camera</strong>
-        tab chooses the source. <strong>A camera on this machine</strong> lists the capture
-        devices the outputs can see — a webcam, a USB camera, an HDMI capture card. The list
-        comes from the output windows, the one place Cuerunner opens a camera, so open an output
-        first. The show keeps the camera's <em>name</em>, so the venue machine finds the same
+        A <strong>Camera</strong> cue shows a live picture on a screen until it is stopped,
+        with the fades, layer, blend and placing every picture has. The first word of its
+        sentence chooses the source. This computer's cameras are listed by name — a webcam, a USB
+        camera, an HDMI capture card. The list comes from the screen windows, the one place
+        Cuerunner opens a camera, so open a screen first. The show keeps the camera's
+        <em>name</em>, so the venue machine finds the same
         model; each machine keeps its own pick of the exact device, so two cameras with one name
         are never confused. A camera that is stood on is opened ahead of its GO, so its picture
         is live the moment it is asked for.
       </p>
       <p>
-        If the camera is not connected, the output says so in a banner across it —
-        <em>Camera Stage cam is not connected</em> — the output's card says the same, and the
+        If the camera is not connected, the screen says so in a banner across it —
+        <em>Camera Stage cam is not connected</em> — the screen's card says the same, and the
         cue keeps running: plug the camera in and the picture comes up by itself. A cable pulled
         mid-show does the same.
       </p>
       <p>
-        <strong>A network stream</strong> takes an address: HTTP video, an HLS playlist
+        <strong>A stream on the network</strong> takes an address: HTTP video, an HLS playlist
         (<code>.m3u8</code>), or MJPEG — what most IP cameras and phone camera apps serve. A login
         in the address (<code>http://user:password@camera/…</code>) is passed on. The stream is
         fetched by Cuerunner itself, only from the address a cue names. RTSP is not supported:
@@ -158,54 +164,56 @@
     <section class="panel reveal delay-2" id="layers">
       <h2>Layers, fades and crossfades</h2>
       <p>
-        Every picture cue has a <strong>Picture</strong> tab. <strong>Output</strong> says which
-        output it goes to (empty is the show's first). <strong>Layer</strong> stacks it: higher
+        Every picture cue's sentence names its screen: press it to choose another.
+        <strong>A layer</strong>, under the sentence, stacks the picture: higher
         is in front, and pictures on one layer stack in the order they were fired, the newest
         in front — so a title on layer 5 sits over every video on layer 1. Pictures layer;
         nothing is taken down because another went up, unless you ask for it.
       </p>
       <p>
-        <strong>Fade in</strong> starts on the picture's first frame on screen, not on the GO,
-        so a file that takes a moment to open never jumps in half-faded. <strong>Fade
-        out</strong> lands on the picture's own end — the end of a video's last pass, or of an
-        image's or text's display time.
+        <strong>A fade in</strong>, from the sentence's <strong>+</strong>, starts on the
+        picture's first frame on screen, not on the GO, so a file that takes a moment to open
+        never jumps in half-faded. <strong>A fade out at its end</strong> lands on the picture's
+        own end — the end of a video's last pass, or of a picture's or text's time up.
       </p>
       <p>
-        <strong>Crossfade</strong> dissolves a video or image in from whatever is on its
-        output at or below its layer, over its fade-in. The dissolve is exact: half way
-        through, the output is half the old frame and half the new, so nothing dips through
+        Press <strong>fading in</strong> and choose <strong>dissolving in from what is up</strong>
+        for a crossfade: the video or picture dissolves in from whatever is on its
+        screen at or below its layer, over its fade-in. The dissolve is exact: half way
+        through, the screen is half the old frame and half the new, so nothing dips through
         black and a letterboxed video's bars dissolve to black rather than to the picture it
         replaced. When it lands, what it replaced is taken down and its cue is stopped; a
-        video it replaced takes its sound down over the same time. With nothing on the output,
-        a crossfade simply fades up. A title on a layer above stays exactly where it is.
+        video it replaced takes its sound down over the same time. With nothing on the screen,
+        a dissolve simply fades up. A title on a layer above stays exactly where it is.
       </p>
       <p>
-        A <strong>fade cue</strong> aimed at a picture can move its <strong>Opacity</strong>,
-        with the same curves and <strong>Stop target when done</strong> a sound fade has.
-        <strong>Opacity</strong> on the Picture tab is the level a picture rests at; changing
-        it while the picture is up changes it at once.
+        A <strong>Fade</strong> cue aimed at a picture changes how solid it is — <em>Fade Title
+        to invisible over 3s, then take it away</em> — with the same curves a sound fade has.
+        <strong>See-through</strong>, under a picture cue's sentence, is the level the picture
+        rests at; changing it while the picture is up changes it at once.
       </p>
       <h3>Blend modes</h3>
       <p>
-        <strong>Blend</strong> on the Picture tab says how a picture is laid over what is
-        behind it: <strong>Normal</strong>, <strong>Multiply</strong>, <strong>Screen</strong>,
-        <strong>Overlay</strong>, <strong>Darken</strong>, <strong>Lighten</strong>,
-        <strong>Colour dodge</strong>, <strong>Colour burn</strong>, <strong>Hard light</strong>,
-        <strong>Soft light</strong>, <strong>Difference</strong>, <strong>Exclusion</strong>,
-        <strong>Add</strong> and <strong>Subtract</strong>. Screen or Add a flare or a smoke
-        loop over a scene so its black disappears; Multiply a gobo or a texture over it so its
-        white does. The picture's opacity sets how much of the blend shows. Every mode draws the
+        <strong>A blend</strong> says how a picture is laid over what is behind it:
+        <strong>laid straight over it</strong>, <strong>multiply</strong>, <strong>screen</strong>,
+        <strong>overlay</strong>, <strong>darken</strong>, <strong>lighten</strong>,
+        <strong>colour dodge</strong>, <strong>colour burn</strong>, <strong>hard light</strong>,
+        <strong>soft light</strong>, <strong>difference</strong>, <strong>exclusion</strong>,
+        <strong>add</strong> and <strong>subtract</strong>. Screen or add a flare or a smoke
+        loop over a scene so its black disappears; multiply a gobo or a texture over it so its
+        white does. How solid the picture is sets how much of the blend shows. Every mode draws the
         same on the GPU and on the 2D fallback.
       </p>
       <h3>The next GO</h3>
       <p>
-        <strong>Next GO</strong> on the Picture tab takes the picture down — over its own fade
+        <strong>Come down on the next GO</strong> takes the picture down — over its own fade
         out — the next time GO is pressed, whatever that GO fires: a caption, a title card, a
-        still between scenes. <strong>The show's default</strong> follows the
-        <strong>Next GO</strong> box at the top of the Outputs panel, so a show of surtitles can
-        say it once. A GO from a trigger or a desk counts the same as the button. It is the next
-        GO <em>in the picture's own cue list</em>: a sound effect fired from a cart list leaves
-        the main list's captions up. A picture the GO's own crossfade is dissolving away is left
+        still between scenes. A cue that does not say follows the show, which says it once at the
+        foot of the Screens page: <strong>Pictures stay up until their own cue takes them
+        down</strong>, or <strong>the next GO</strong>, so a show of surtitles need not say it on
+        every cue. A GO from a trigger or a desk counts the same as the button. It is the next
+        GO <em>in the picture's own list</em>: a sound effect fired from a wall of buttons leaves
+        the main list's captions up. A picture the GO's own dissolve is taking away is left
         to the dissolve.
       </p>
     </section>
@@ -213,51 +221,57 @@
     <section class="panel reveal delay-2" id="geometry">
       <h2>Where a picture sits</h2>
       <p>
-        <strong>Size to</strong> fits the picture inside the output (letterboxed),
-        <strong>fills</strong> it (cropping what spills over), <strong>stretches</strong> it to
-        the output's shape, or shows it <strong>native</strong>, one pixel per pixel. Then
-        <strong>Position</strong> moves it as a share of the output, <strong>Scale</strong>
-        sizes it, <strong>Rotate</strong> turns it clockwise, and <strong>Crop</strong> cuts
-        from each edge first. Every one of them applies while the picture is up.
+        The line under a picture's sentence says where it sits: <em>It fits inside the
+        screen</em>. Press <strong>fits inside</strong> and the picture fits (all of it, with
+        bars), <strong>fills</strong> (the overspill cut off), <strong>is stretched</strong> to
+        the screen's shape, or <strong>keeps its own size</strong>, dot for dot. Then take hold
+        of the picture in the panel: drag it to move it, a corner to size it, the handle above it
+        to turn it, and <strong>Crop</strong> to cut from each edge. The line follows —
+        <em>at 68.3% size, 13.3% right and 11.3% up of the middle, turned 10°</em> — and each
+        number can be pressed and typed. Every one of them applies while the picture is up.
       </p>
       <h3>Moving it</h3>
       <p>
-        <strong>Keyframes</strong>, under the geometry, move a picture over its own play.
-        <strong>Add keyframe</strong> puts one a second on from the last, where the picture would
-        be then; give it a time (from the picture's first frame), a place, scale, rotation and
-        crop, and how it gets there — <strong>Linear</strong>, <strong>Ease in</strong>,
-        <strong>Ease out</strong>, <strong>Ease in and out</strong>, or <strong>Jump</strong>.
-        The picture starts where its own geometry puts it and stays at the last keyframe. A
-        paused picture's keyframes pause with it.
+        <strong>A move</strong> moves a picture over its own play. It adds a line —
+        <em>By 4s it has moved gently to be at…</em> — with a time (from the picture's first
+        frame), a size, a place, a turn and a crop, and how it gets there:
+        <strong>steadily</strong>, <strong>starting slowly</strong>, <strong>slowing to a
+        stop</strong>, <strong>gently</strong>, or <strong>in one jump</strong>.
+        <strong>Another move</strong> adds the next. The buttons under the picture step through
+        the start and each move, so you place the picture for that moment by hand.
+        The picture starts where its own line puts it and stays where the last move left it. A
+        held picture's moves hold with it.
       </p>
       <p>
-        A <strong>fade cue</strong> moves a picture that is up: with its <strong>Property</strong>
-        set to <strong>Opacity</strong> or <strong>Geometry only</strong>, tick what it moves under
-        <strong>Move the picture</strong> — position, scale, rotation, crop — and give each its
-        target. It moves from wherever the picture is when the fade starts, over the fade's time
-        and curve, and the picture stays where the fade left it. A property you then change by
-        hand on the Picture tab is yours again.
+        A <strong>Fade</strong> cue moves a picture that is up. Aimed at a picture it offers
+        <strong>A slide</strong>, <strong>A change of size</strong>, <strong>A turn</strong> and
+        <strong>A crop</strong>, each with its target; with no change in how solid the picture is,
+        the sentence reads <em>Move Title over 3s</em>. It moves from wherever the picture is when
+        the fade starts, over the fade's time and curve, and the picture stays where the fade left
+        it. Something you then change by hand on the picture's own cue is yours again.
       </p>
     </section>
 
     <section class="panel reveal delay-2" id="mirrors">
       <h2>Mirrors and masks</h2>
       <p>
-        <strong>Shows</strong>, on an output's card, makes it a mirror of another output: it
-        shows that output's pictures exactly as that output composes them — a confidence monitor
+        <strong>Copy another screen</strong>, on a screen's card, makes it a mirror: it
+        shows that screen's pictures exactly as that screen composes them — a confidence monitor
         at the desk, or a second projector stacked on the first for brightness. A mirror keeps
-        its own display, timer and corner pin; a picture cue cannot be pointed at a mirror, only
-        at the output it shows.
+        its own display, clock and corners; a picture cue cannot be pointed at a mirror, only
+        at the screen it copies.
       </p>
       <p>
-        <strong>Mask</strong> lays an image over an output's pictures: where it is white they
-        show, where it is black they do not — or by its transparency, with <strong>Mask
-        reads</strong> set so, and turned round with <strong>Invert</strong>. Draw it on the test
-        pattern's grid to mask a set piece or a proscenium. The mask is stretched to the output
-        and pinned with the picture; the timer and test pattern are drawn over it. A mirror with
-        no mask of its own shows its source's. While the mask's file is still being read (as an
-        output opens, or after it recovers), the output stays black rather than show what the mask
-        hides. A mask that cannot be read is said on the output and the pictures are drawn unmasked.
+        <strong>Cut the picture to a shape</strong> lays an image over a screen's pictures as a
+        mask: <em>Its pictures show only where mask.png is white</em>. Press <strong>white</strong>
+        for <strong>black</strong>, or for <strong>solid</strong> and <strong>see-through</strong>
+        to read the image's transparency instead. Draw it on the test
+        picture's grid to mask a set piece or a proscenium. The mask is stretched to the screen
+        and pinned with the picture; the clock and test picture are drawn over it. A mirror with
+        no mask of its own shows its source's. While the mask's file is still being read (as a
+        screen opens, or after it recovers), the screen stays black rather than show what the mask
+        hides. A mask that cannot be read is said on the screen's card and the pictures are drawn
+        unmasked.
       </p>
     </section>
 
@@ -265,38 +279,42 @@
       <h2>Corner pin and soft edges</h2>
       <p>
         A projector that is not square to its screen throws a keystoned picture.
-        <strong>Corner pin and soft edges</strong>, on the output's card, moves each of the four
-        corners by a share of the output, and the whole frame — text and the timer included —
-        is laid onto that shape in perspective. <strong>Soft edge</strong> fades an edge to
-        black across a share of the frame, for two projectors whose pictures overlap; the
-        <strong>edge curve</strong> bends that ramp for the projectors' gamma. Both are part
-        of the show, because they belong to the venue's rig as the show was teched on it.
+        <strong>Line it up</strong>, on the screen's card, shows the picture with a handle at each
+        corner and each edge. Drag a corner to where the picture should reach, and the whole
+        frame — text and the clock included — is laid onto that shape in perspective. Pull an edge
+        inward to fade the picture to black towards it, for two projectors whose pictures
+        overlap; the curve those soft edges fade on bends the ramp for the projectors' gamma.
+        The arrow keys move the handle you chose, and <strong>Start again</strong> puts everything
+        back. All of it is part of the show, because it belongs to the venue's rig as the show was
+        teched on it.
       </p>
       <p>
-        An output draws on the computer's GPU. On a machine whose graphics Chromium will not
-        use it draws the same picture with its 2D fallback, says so on its card, and puts a
-        corner pin's offsets aside — that one thing needs the GPU — with a banner saying so.
+        A screen draws on the computer's GPU. On a machine whose graphics Chromium will not
+        use it draws the same picture with its 2D fallback, and Line it up says that its picture
+        is not pinned to the corners — that one thing needs the GPU.
       </p>
     </section>
 
     <section class="panel reveal delay-3" id="timers">
-      <h2>Timers</h2>
+      <h2>Clocks</h2>
       <p>
-        <strong>Timer</strong> on an output's card draws a clock over it: the time of day, the
-        show clock (from the first GO since the show was opened), or the time left on the
-        most recently started cue that has an end. <strong>Floating timer</strong>, in the
-        panel's header, opens a small window that stays on top of everything else on this
-        computer, counting the same way — for the operator, not the audience.
+        <strong>A clock over the picture</strong>, on a screen's card, draws one over it:
+        <strong>the time</strong>, <strong>the show clock</strong> (from the first GO since the
+        show was opened), or <strong>time left in the cue</strong> — the most recently started
+        cue that has an end — in the corner you choose. At the foot of the page, <strong>A
+        floating clock on this screen shows…</strong> opens a small window that stays on top of
+        everything else on this computer, counting the same way — for the operator, not the
+        audience.
       </p>
     </section>
 
     <section class="panel reveal delay-3" id="safety">
       <h2>When things go wrong</h2>
       <p>
-        Panic takes every output down with the sound, whichever surface raised it. An output
-        whose window crashes reloads in place and puts back every picture it had, where each
+        Stop takes every screen's pictures down with the sound, whichever surface raised it. A
+        screen whose window crashes reloads in place and puts back every picture it had, where each
         would have been by then — the record is kept by the app, not by the window. A picture
-        whose file is missing says so in the log and on its cue.
+        whose file is missing is listed by the <strong>Check</strong> lamp and said on its cue.
       </p>
     </section>
   </main>

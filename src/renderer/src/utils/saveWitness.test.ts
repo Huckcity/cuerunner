@@ -225,16 +225,14 @@ describe('witnessSave', () => {
     expect(useStore.getState().isDirty).toBe(false)
   })
 
-  it('leaves the session clean when only running, selection or a folded group changed', () => {
-    useStore.getState().addCue('group')
+  it('leaves the session clean when only running or selection changed', () => {
     useStore.getState().addCue('wait')
-    const [groupId, cueId] = useStore.getState().cues.map(cue => cue.id)
+    const [cueId] = useStore.getState().cues.map(cue => cue.id)
     const before = sent()
-    // Session state, not show content: a cue running, the operator's hand moving, a
-    // group folding away. None of it is in the saved shape.
+    // Session state, not show content: a cue running, the operator's hand moving.
+    // None of it is in the saved shape.
     useStore.getState().setRunning(cueId, { cueId, state: 'playing', startedAt: 0, progress: 0 })
     useStore.getState().select(cueId)
-    useStore.getState().toggleGroup(groupId)
     saveAnswered()
     expect(witnessSave(before)).toBe(false)
     expect(useStore.getState().isDirty).toBe(false)

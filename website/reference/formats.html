@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>File formats — Cuerunner</title>
-  <meta name="description" content="The .cuerunner workspace file, the .cuerunnerx bundle, how media is referenced, and the wireless telemetry document Cuerunner reads." />
+  <meta name="description" content="The .cuerunner show file, the .cuerunnerx packed show, how media is referenced, and the wireless telemetry document Cuerunner reads." />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="File formats — Cuerunner" />
-  <meta property="og:description" content="The .cuerunner workspace file, the .cuerunnerx bundle, how media is referenced, and the wireless telemetry document Cuerunner reads." />
+  <meta property="og:description" content="The .cuerunner show file, the .cuerunnerx packed show, how media is referenced, and the wireless telemetry document Cuerunner reads." />
   <link rel="icon" href="../assets/logo-mark.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../styles.css" />
 </head>
@@ -43,7 +43,7 @@
     </section>
 
     <section class="panel reveal delay-1" id="workspace">
-      <h2>The workspace file</h2>
+      <h2>The show file</h2>
       <p>
         A show is one <code>.cuerunner</code> file: JSON, holding the cues in order, the show's
         setup — the desk, the cast, the scenes, the mic plot, the triggers, the lighting rig —
@@ -55,8 +55,10 @@
         <code>dmx.json</code> in the user-data folder.
       </p>
       <p id="gdtf">
-        <strong>A fixture type read from a GDTF file</strong> (DIN SPEC 15800; Lighting →
-        Patch → Import GDTF file…) is copied into the show like any
+        <strong>A fixture type read from a GDTF file</strong> (DIN SPEC 15800; on the Lights
+        page, <strong>Add lights</strong>, then the word for the kind of light,
+        <strong>A kind that is not here</strong>, and <strong>GDTF</strong> after
+        <em>Or open its file</em>) is copied into the show like any
         other type, so the show does not need the file again. Only the archive's
         <code>description.xml</code> is read — the models and wheel images beside it are
         not — up to 16 MB of XML, and a description that declares a document type is
@@ -69,8 +71,8 @@
         fine slots from <code>Offset</code>, and where it rests from the default of its
         initial function (or, in a GDTF 1.0 file, the channel's own <code>Default</code>).
         A channel with more than one <code>ChannelFunction</code> keeps each one's name and
-        the share of travel it starts at (<code>DMXFrom</code>), up to 64, and the faders name
-        the one a value is in. A 24- or 32-bit channel is driven on its two most significant
+        the share of travel it starts at (<code>DMXFrom</code>), up to 64, and the sliders of
+        a chosen light on the Lights page name the one a value is in. A 24- or 32-bit channel is driven on its two most significant
         bytes and the bytes below are held at zero. A virtual channel (no offset) is left out.
         Refused, with a sentence: a mode spread over more than one <code>DMXBreak</code>, a
         channel that overwrites another break, an offset past 512, two channels on one slot,
@@ -78,13 +80,15 @@
       </p>
       <p>
         A show with more than one cue list carries a <code>cueLists</code> section: each list's
-        id, name, colour, whether it is a cart, whether it is disarmed, how it follows the
-        clock and its tiles' own keys, in tab order. A cue at the top level of a list other than
+        id, name, colour, whether it is a cart (a wall of buttons in the window), whether it
+        is disarmed (<em>left out tonight</em>), how it follows the
+        clock and its buttons' own keys, in the order of the row of lists. A cue at the top level of a list other than
         the main one names it with <code>listId</code>; a cue inside a group never does — it runs
         in its group's list. A show with only its main list under its own name writes no
         section and no <code>listId</code>, so a show saved before lists existed opens as one
         list and saves the bytes it always did. A cue naming a list the file does not have runs
-        in the main list, and the bar across the top says so, the way a grouping repair does.
+        in the main list, and the note at the top of the window counts it among the repairs,
+        the way it counts a grouping repair.
       </p>
       <p>
         <strong>It does not hold the audio.</strong> Each audio cue stores the path to its
@@ -102,16 +106,19 @@
         each computer keeps the device it picked for that cue in <code>camera-devices.json</code>.
       </p>
       <p>
-        A cue whose file has gone says <em>missing</em> where its length should be, and a
-        bar across the top of the window offers to relink it — point it at the file once
+        A cue whose file has gone is named by the <strong>Check</strong> lamp at the right
+        of the bar: its sheet says <em>has lost its file</em> for each one, with
+        <strong>Find it</strong> beside it — point it at the file once
         and the rest of the cues in the same folder follow.
       </p>
       <p>
         If a file's cue grouping is damaged, it is repaired as the show opens rather than
         loaded as-is: a group's children are gathered into one block behind it, a cue whose
         group is not in the file keeps its place at the top level and fires with the show,
-        and a loop of groups is broken so every cue in it returns to the top. A bar across
-        the top of the window says how many repairs were made, and the list behind it names
+        and a loop of groups is broken so every cue in it returns to the top. A note at
+        the top of the window says how many repairs were made — <em>This show needed 2
+        repairs to open.</em> — and <strong>See what changed</strong> opens the sheet
+        <strong>What was repaired</strong>, which names
         each one. The file on disk is unchanged until you save, which writes the repaired
         grouping.
       </p>
@@ -135,9 +142,9 @@
         catches a show saved before the scenes changed is inside the settings: the strips, the
         faders and the scenes are checked field by field, so a show whose channels carried a
         fader of their own, or whose scenes listed who was open rather than what rides what, is
-        refused by name. Setting it up again takes minutes and no hand-editing: the channels and
-        faders in <strong>Show Settings → Channels</strong>, and the placements in the
-        <strong>Scenes</strong> grid, which is where they live now. A file refused over a value
+        refused by name. Setting it up again takes minutes and no hand-editing, all of it on the
+        Mics page: how many mics at its foot, the DCAs in Mics → The desk, and the placements in
+        the grid of mics against scenes, which is where they live now. A file refused over a value
         is the other case, and not one to set up again: the sentence names the field and both
         kinds, and since nothing here guesses what the value was meant to be, the file is
         corrected where that value sits or opened in the build that wrote it. Saving does not
@@ -147,12 +154,14 @@
     </section>
 
     <section class="panel reveal delay-1" id="bundle">
-      <h2>The bundle file</h2>
+      <h2>The packed show</h2>
       <p>
         A <code>.cuerunnerx</code> is the show <em>and</em> its media as one file — the audio,
         video, image and MIDI files its cues play — a zip holding <code>show.cuerunner</code>
         and a <code>media/</code> folder, with the showfile pointing inside it. It opens in any file manager, and its bytes are a function of the show,
-        so two exports of the same show are the same file.
+        so two exports of the same show are the same file. In the File menu, behind the mark
+        at the top left of the bar, File → Pack the show to hand over… writes one and
+        File → Open a packed show… reads one.
       </p>
       <p>
         It carries up to about 4 GB of media — the zip format's own limit without its
@@ -169,7 +178,8 @@
     <section class="panel reveal delay-1" id="qlab">
       <h2>QLab workspaces</h2>
       <p>
-        <strong>Import QLab Workspace&hellip;</strong> reads a <code>.qlab5</code> or
+        File → Bring in a QLab show…, in the File menu behind the mark at the top left of
+        the bar, reads a <code>.qlab5</code> or
         <code>.qlab4</code> workspace, a QLab 5 workspace saved as a folder (the property list
         inside it), a QLab 5 backup (<code>.qlab5backup</code>, the same archive; in its
         <em>backups</em> folder its audio is looked for from the folder above, where the
@@ -197,7 +207,8 @@
         The result is a new show with no file, checked by the same reading every
         <code>.cuerunner</code> file goes through. Audio paths are absolute: the QLab
         workspace's folder joined to the path QLab recorded relative to it, or QLab's last
-        known absolute path where there is none. <strong>Find in Folder&hellip;</strong> reads
+        known absolute path where there is none. <strong>Look in a folder</strong>, in the
+        report the import ends with, reads
         each folder it looks in to at most 10,000 entries, once, for a file whose name differs
         only by <code>' ’ : / ? " &lt; &gt; | * \</code> written as <code>_</code> or by its
         Unicode form, and takes it only when exactly one does. The mapping is in
@@ -223,7 +234,9 @@
       <h2>Wireless telemetry</h2>
       <p>
         Apart from Sennheiser EW-DX receivers, which Cuerunner reads directly, it does not
-        speak any receiver's own protocol. A source — an HTTP address or a file on disk —
+        speak any receiver's own protocol. A source — an HTTP address or a file on disk,
+        which Packs → Receivers adds under <strong>Add one by hand</strong> as <strong>A web
+        page of readings</strong> or <strong>A file of readings</strong> —
         returns this document:
       </p>
       <div class="code"><code>{
@@ -242,10 +255,10 @@
             <tr><td><code>batteryPercent</code></td><td>0–100.</td></tr>
             <tr><td><code>batteryMinutes</code></td><td>Runtime left, if the receiver reports it.</td></tr>
             <tr><td><code>rfDbm</code></td><td>Signal strength, negative dBm.</td></tr>
-            <tr><td><code>rfWeak</code></td><td>Whether the receiver itself calls the signal weak. When it is present it replaces the <strong>Signal below</strong> line for that channel, and it goes with <code>rfDbm</code>.</td></tr>
+            <tr><td><code>rfWeak</code></td><td>Whether the receiver itself calls the signal weak. When it is present it replaces the Packs page's own line, <strong>A signal at −75 dBm or less counts as weak.</strong>, for that channel, and it goes with <code>rfDbm</code>.</td></tr>
             <tr><td><code>audioLevel</code></td><td>0–100.</td></tr>
             <tr><td><code>muted</code></td><td>Whether the channel is muted.</td></tr>
-            <tr><td><code>warnings</code></td><td>What the receiver itself says is wrong, as a list of <code>{ "text": "audio clipping", "critical": false }</code>. Each is announced once when it appears and shown under the pack; <code>critical</code> marks one that makes the pack unusable until it is dealt with.</td></tr>
+            <tr><td><code>warnings</code></td><td>What the receiver itself says is wrong, as a list of <code>{ "text": "audio clipping", "critical": false }</code>. Each is announced once when it appears and kept in the pack's own sheet, opened by pressing its tile on the Packs page; <code>critical</code> marks one that makes the pack unusable until it is dealt with.</td></tr>
             <tr><td><code>frequencyMhz</code></td><td>The frequency it is on.</td></tr>
           </tbody>
         </table>
@@ -253,7 +266,7 @@
       <p>
         The field names are the contract: a bridge written against a receiver's own API
         only has to emit them. Any field a channel does not report is left out, and the
-        panel shows nothing for a reading that was never made rather than a zero.
+        Packs page shows nothing for a reading that was never made rather than a zero.
       </p>
     </section>
   </main>

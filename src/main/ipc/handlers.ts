@@ -381,10 +381,10 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle(AUDIO_CHANNELS.pickFile, async (event) => {
     const result = await dialog.showOpenDialog(getWin(event), {
-      title: 'Select Audio File',
+      title: 'Choose the sound file',
       filters: [
-        { name: 'Audio', extensions: [...AUDIO_FILE_EXTENSIONS] },
-        { name: 'All Files', extensions: ['*'] }
+        { name: 'Sound files', extensions: [...AUDIO_FILE_EXTENSIONS] },
+        { name: 'All files', extensions: ['*'] }
       ],
       properties: ['openFile']
     })
@@ -515,10 +515,10 @@ export function registerIpcHandlers(): void {
   // file that cannot be played or a port that is not there is an answer, not a fault.
   ipcMain.handle(MIDI_CHANNELS.pickFile, async (event) => {
     const result = await dialog.showOpenDialog(getWin(event), {
-      title: 'Select MIDI File',
+      title: 'Choose the MIDI file',
       filters: [
-        { name: 'MIDI Files', extensions: [...MIDI_FILE_EXTENSIONS] },
-        { name: 'All Files', extensions: ['*'] }
+        { name: 'MIDI files', extensions: [...MIDI_FILE_EXTENSIONS] },
+        { name: 'All files', extensions: ['*'] }
       ],
       properties: ['openFile']
     })
@@ -782,10 +782,10 @@ export function registerIpcHandlers(): void {
   // The script panel reads the document the same way a script cue reads its includes.
   ipcMain.handle(SCRIPT_CHANNELS.pickFile, async (event) => {
     const result = await dialog.showOpenDialog(getWin(event), {
-      title: 'Select Script',
+      title: 'Choose the script',
       filters: [
         { name: 'Script', extensions: ['txt', 'md', 'markdown', 'fountain', 'cue'] },
-        { name: 'All Files', extensions: ['*'] }
+        { name: 'All files', extensions: ['*'] }
       ],
       properties: ['openFile']
     })

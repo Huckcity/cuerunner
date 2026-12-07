@@ -49,7 +49,6 @@ export function DeskLead({ onSheet }: { onSheet: () => void }) {
   const services = useStore(s => s.showServices)
   const midiOutPort = useStore(s => s.midiSettings.outputPortName)
   const updateDeskSettings = useStore(s => s.updateDeskSettings)
-  const setDcaCount = useStore(s => s.setDcaCount)
   const { tok, setOpen } = useWords()
   const [ports, setPorts] = useState<string[]>([])
 
@@ -80,15 +79,14 @@ export function DeskLead({ onSheet }: { onSheet: () => void }) {
     if (next === 'osc' || next === 'none') { updateDeskSettings({ kind: next }); setOpen(null); return }
     const kind = desk.kind === 'midi' || desk.kind === 'midi-tcp' ? desk.kind : next === 'notes' ? 'midi' : 'midi-tcp'
     const profile = next === 'notes' ? 'note' : next
-    updateDeskSettings({ kind, profile, ...portFor(kind) })
     // A desk with fewer DCAs than the show has set aside is given only its own, as long as
-    // no scene has put anything on the ones past its last.
+    // no scene has put anything on the ones past its last. It is part of choosing the desk,
+    // so it is the same step to undo.
     const { cast, scenes } = useStore.getState().showSettings
     const limit = dcaLimit(profile)
-    if (limit !== null && cast.dcas.length > limit) {
-      const past = new Set(cast.dcas.slice(limit).map(dca => dca.id))
-      if (!scenes.list.some(scene => scene.dcas.some(row => past.has(row.dcaId)))) setDcaCount(limit)
-    }
+    const past = new Set(limit === null ? [] : cast.dcas.slice(limit).map(dca => dca.id))
+    const onlyItsOwn = past.size > 0 && !scenes.list.some(scene => scene.dcas.some(row => past.has(row.dcaId)))
+    updateDeskSettings({ kind, profile, ...portFor(kind) }, onlyItsOwn && limit !== null ? limit : undefined)
     askWhere(kind)
   }
 
@@ -191,6 +189,8 @@ export function DeskSheet({ onClose }: { onClose: () => void }) {
   const limit = dcaLimit(desk.profile)
   const most = Math.max(count, Math.min(DCA_LIMIT, limit ?? DCA_LIMIT))
   const past = limit === null ? 0 : Math.max(0, count - limit)
+  // A DCA past the desk's last is not one the desk has, whatever number it is given.
+  const onDesk = limit === null ? count : Math.min(count, limit)
   const renumbered = cast.dcas
     .map((dca, index) => ({ dca, index }))
     .filter(({ dca }) => dca.deskNumber !== null || renumbering.includes(dca.id))
@@ -223,6 +223,7 @@ export function DeskSheet({ onClose }: { onClose: () => void }) {
   if (model === 'osc') sends = <>Mic 1 goes on with {dcaAddress(desk.address, 1)} 1 and off with {dcaAddress(desk.address, 1)} 0.</>
   else if (model === 'notes') sends = <>Mic 1 is note 1, mic 2 is note 2 and so on. Note on turns a mic on and note off turns it off.</>
   else if (model === 'sq' && !faders) sends = <>Through a MIDI port an SQ is only told on and off. Over the network it is told each mic&rsquo;s DCA as well.</>
+  else if (faders) sends = <>It is told each mic on or off, and the DCA each mic is on.</>
 
   return (
     <Sheet title={model === 'sq' || model === 'avantis' ? MODELS.find(entry => entry.value === model)?.label : 'The desk'} onClose={onClose} icon={<Ico name="send" />}>
@@ -326,12 +327,12 @@ export function DeskSheet({ onClose }: { onClose: () => void }) {
           {doubled.map(([place, held]) => (
             <p className="rd-say-soft rd-mx-warn" key={place}>DCA {held.slice(0, -1).join(', ')} and {held[held.length - 1]} here are both DCA {place + 1} on the desk.</p>
           ))}
-          {plain.length > 0 && (
+          {plain.some(({ index }) => index < onDesk) && (
             <p className="rd-mx-quiet">
               {tok('renumber', <><Ico name="plus" />A DCA with another number on the desk</>, (
                 <span className="rd-mx-edit">
                   <Nums
-                    from={1} to={count} value={null} label={number => `DCA ${number}`}
+                    from={1} to={onDesk} value={null} label={number => `DCA ${number}`}
                     onPick={number => {
                       const picked = cast.dcas[number - 1]
                       if (picked === undefined) return

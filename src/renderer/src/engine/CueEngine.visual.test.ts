@@ -139,12 +139,12 @@ describe('CueEngine — picture cues', () => {
   })
 
   it('says a picture cue that has nowhere to go failed, in the output\'s own words', async () => {
-    layer().mockImplementation(() => Promise.resolve({ ok: false, error: 'the show has no video output — add one in the Outputs panel' }))
+    layer().mockImplementation(() => Promise.resolve({ ok: false, error: 'the show has no screen — add one on the Screens page' }))
     const { runner, setLastRun, appendLog } = setup([makeImage()])
     runner.go()
     await vi.advanceTimersByTimeAsync(50)
-    expect(setLastRun).toHaveBeenCalledWith('i1', expect.objectContaining({ outcome: 'error', error: expect.stringContaining('no video output') }))
-    expect(appendLog).toHaveBeenCalledWith([expect.objectContaining({ level: 'error', message: expect.stringContaining('no video output') })])
+    expect(setLastRun).toHaveBeenCalledWith('i1', expect.objectContaining({ outcome: 'error', error: expect.stringContaining('the show has no screen') }))
+    expect(appendLog).toHaveBeenCalledWith([expect.objectContaining({ level: 'error', message: expect.stringContaining('the show has no screen') })])
   })
 
   it('starts a video\'s picture and its sound for the same instant, the sound as the cue\'s own voice', async () => {

@@ -270,7 +270,7 @@ describe('PresenceService', () => {
 
     expect(() => sockets[0].emit('error', new Error('EADDRINUSE'))).not.toThrow()
     expect(setState).toHaveBeenCalledWith('degraded', 'EADDRINUSE')
-    expect(messages(bus)).toEqual(['Network devices: EADDRINUSE'])
+    expect(messages(bus)).toEqual(['Network watch: EADDRINUSE'])
 
     // One alarm per outage, not one per error event.
     sockets[0].emit('error', new Error('EADDRINUSE'))
@@ -279,7 +279,7 @@ describe('PresenceService', () => {
     // The device that was already found still ages out honestly.
     await vi.advanceTimersByTimeAsync(35_000)
     expect(device(bus)?.online).toBe(false)
-    expect(messages(bus)).toEqual(['Network devices: EADDRINUSE', `${INSTANCE} left the network`])
+    expect(messages(bus)).toEqual(['Network watch: EADDRINUSE', `${INSTANCE} left the network`])
   })
 
   it('degrades when the bind fails, as it does when another responder holds 5353', async () => {
@@ -288,7 +288,7 @@ describe('PresenceService', () => {
     expect(() => service.start(context, settings())).not.toThrow()
 
     expect(setState).toHaveBeenCalledWith('degraded', 'EADDRINUSE')
-    expect(messages(bus)).toEqual(['Network devices: EADDRINUSE'])
+    expect(messages(bus)).toEqual(['Network watch: EADDRINUSE'])
     expect(sockets[0].groups).toEqual([])
     await vi.advanceTimersByTimeAsync(20_000)
     expect(sockets[0].sent).toEqual([])

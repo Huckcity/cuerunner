@@ -11,13 +11,13 @@ import { cueEngine } from '../../engine/CueEngine'
 import { Num, Pick, useWords, Word } from '../words'
 import { Adder, Line, Lines } from './parts'
 import type { SentenceProps } from './kit'
-import { Drop, listed, PortPick, Sixteen, Unset, usePortWord, useShown, Warn } from './sends-kit'
+import { Drop, listed, PortGone, PortPick, Sixteen, Unset, usePortGone, usePortWord, useShown, Warn } from './sends-kit'
 
 // A MIDI file played to a port: which file, where to, how often, and then what is changed
 // on the way out (its speed, the part of it that plays, its key, its channels).
 
 /** What a new cue is called until somebody, or a file, names it. */
-const DEFAULT_NAME = 'MIDI File'
+const DEFAULT_NAMES = new Set(['MIDI file', 'MIDI File'])
 
 /** The cue's length as the running order shows it: the whole run, or one pass of a loop that has no end. */
 function runLength(summary: SmfSummary, cue: MidiFileCue): number {
@@ -60,7 +60,7 @@ export function MidiFileSentence({ cue, kit }: SentenceProps<MidiFileCue>) {
     const result = await window.cuerunner.midi.fileInspect({ filePath: path })
     // A cue nobody has named takes its file's name, as a sound does. A file that cannot be
     // read is chosen all the same: its details say why it will not play.
-    const named = cue.name === DEFAULT_NAME ? { name: cueNameFromFile(path) } : {}
+    const named = DEFAULT_NAMES.has(cue.name) || cue.name === '' ? { name: cueNameFromFile(path) } : {}
     set({ ...named, filePath: path, duration: result.ok ? runLength(result.summary, cue) : 0 })
   }
   return (
@@ -90,6 +90,7 @@ function Tracks({ summary }: { summary: SmfSummary }) {
         <span key={index}>
           <b>{track.name || `Track ${index + 1}`}</b>
           {track.notes === 1 ? '1 note' : `${track.notes} notes`}
+          {track.channelEvents > 0 && `, ${track.channelEvents} message${track.channelEvents === 1 ? '' : 's'} in all`}
           {track.sysex > 0 && `, ${track.sysex} SysEx`}
           {track.channels.length === 0 ? ', no channel' : `, channel${track.channels.length === 1 ? '' : 's'} ${listed(track.channels)}`}
         </span>
@@ -142,12 +143,14 @@ export function MidiFileDetails({ cue }: { cue: MidiFileCue }) {
   const heldWithShow = held && cueEngine.isHeld()
   const endSeconds = (cue.endTime ?? summary?.durationMs ?? cue.startTime + 1000) / 1000
 
-  const any = summary !== null || fault !== null || hasSpeed || hasPart || hasKey || moved.length > 0 || shown.has('channel') || isRunning
+  const gone = usePortGone(cue.portName)
+  const any = gone !== null || summary !== null || fault !== null || hasSpeed || hasPart || hasKey || moved.length > 0 || shown.has('channel') || isRunning
   return (
     <>
       {any && (
         <Lines>
           {fault !== null && <Line><Warn>This file cannot be played: {fault}</Warn></Line>}
+          {gone !== null && <PortGone port={gone} />}
           {summary !== null && (
             <Facts cue={cue} summary={summary} tracks={tok('tracks', summary.tracks.length === 1 ? '1 track' : `${summary.tracks.length} tracks`, <Tracks summary={summary} />)} />
           )}

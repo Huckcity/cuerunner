@@ -8,7 +8,7 @@
 // position or their order and every test stays green, as can the print block that drops the fixed
 // table width and the bands a printed page cannot swipe.
 //
-// It reads the stylesheet as text, the way `scripts/theme.test.ts` reads `src/renderer/src/App.css`
+// It reads the stylesheet as text, the way `scripts/theme.test.ts` reads `src/renderer/src/ui/*.css`
 // — no CSS parser is a declared dependency — and reads the rules itself: comments skipped where
 // they stand, then the blocks a stylesheet is made of, each with the media query it sits under. A
 // block whose selector starts with `@` is a context for the rules inside it rather than a rule,

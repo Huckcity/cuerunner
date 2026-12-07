@@ -91,8 +91,8 @@ function sendMenuAction(action: MenuAction): void {
 }
 
 // The File menu is the window's work — every item runs in the renderer, where the show
-// is — so each one is a message to it. The list itself is shared with the Cuerunner ▾ button
-// in the window, which draws the same items from the same definition.
+// is — so each one is a message to it. The list itself is shared with the file menu in the
+// window, behind the mark, which draws the same items in the same words from the same definition.
 function fileMenuItems(options: { withSettings: boolean }): Electron.MenuItemConstructorOptions[] {
   return FILE_MENU
     .filter(entry => options.withSettings || entry === 'separator' || entry.action !== 'settings')
@@ -116,7 +116,7 @@ function createMenu(): void {
   }
   // A Mac keeps About, Settings and Quit under the app's own name; Windows and Linux put
   // Settings and Exit in File and About in Help, and have no menu named after the app —
-  // which, on a bar drawn in the window, would sit over the Cuerunner ▾ button saying
+  // which, on a bar drawn in the window, would sit over the window's own mark saying
   // something different.
   const settings = FILE_MENU.find(entry => entry !== 'separator' && entry.action === 'settings')
   const template: Electron.MenuItemConstructorOptions[] = [
@@ -169,7 +169,8 @@ function createMenu(): void {
       ]
     },
     {
-      // How the window is drawn. Show mode is the window's to switch, and F5 is answered by
+      // How the window is drawn, in the window's own names for it: the Show room, and a list as
+      // a wall of buttons. The Show room is the window's to switch, and F5 is answered by
       // the window itself — the accelerator is printed here and not registered, so a press
       // is one toggle rather than the menu's and the window's both. The zoom is the
       // operator's: a booth monitor across a desk reads larger than a laptop in front of them.
@@ -177,14 +178,14 @@ function createMenu(): void {
       submenu: [
         {
           id: 'view-show-mode',
-          label: 'Show Mode',
+          label: 'The Show room',
           accelerator: 'F5',
           registerAccelerator: false,
           click: () => sendMenuAction('show-mode')
         },
         {
           id: 'view-cart',
-          label: 'Cart',
+          label: 'Wall of buttons',
           accelerator: 'F6',
           registerAccelerator: false,
           click: () => sendMenuAction('cart')
@@ -206,7 +207,7 @@ function createMenu(): void {
       submenu: [
         {
           id: 'playback-panic',
-          label: 'Panic — Silence Everything',
+          label: 'Panic — silence everything',
           accelerator: 'CmdOrCtrl+Shift+P',
           click: () => playbackSafety.panic('menu', 'Panic from the application menu')
         }

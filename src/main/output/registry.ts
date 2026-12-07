@@ -94,8 +94,8 @@ export class OutputRegistry {
         return {
           kind: 'refused',
           error: this.outputs.length === 0
-            ? 'the show has no video output — add one in the Outputs panel'
-            : 'the output this cue names is not in the show'
+            ? 'the show has no screen — add one on the Screens page'
+            : 'the screen this cue names is not in the show'
         }
       }
       const layer = { ...command.layer, outputId: output.id }

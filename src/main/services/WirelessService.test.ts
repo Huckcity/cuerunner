@@ -1118,7 +1118,7 @@ describe('WirelessService with a source that is not finished', () => {
     await flush()
 
     expect(messages(bus)).toEqual([])
-    expect(setState).toHaveBeenLastCalledWith('running', 'Rack A: no password set — add it in Settings › Wireless')
+    expect(setState).toHaveBeenLastCalledWith('running', 'Rack A: no password set — add it on the Packs page')
     service.stop()
   })
 

@@ -611,7 +611,7 @@ export class CueEngine {
     const listId = listOfCue(this.deps!.getCues(), cueId)
     if (listId === null || listArmed(lists, listId)) return true
     const name = lists.find(list => list.id === listId)?.name ?? listId
-    this.log({ level: 'info', message: `not fired: the list “${name}” is disarmed` })
+    this.log({ level: 'info', message: `not fired: the list “${name}” is left out tonight` })
     return false
   }
 
@@ -1998,7 +1998,7 @@ export class CueEngine {
       case 'start':
         for (const target of targets) {
           if (!target.isArmed) {
-            this.log({ level: 'error', message: 'not started: it is disarmed', label: this.cueLabel(target) })
+            this.log({ level: 'error', message: 'not started: it is skipped tonight', label: this.cueLabel(target) })
             continue
           }
           // A list taken out of the show fires none of its cues, from a Control cue as from GO.
@@ -2044,12 +2044,12 @@ export class CueEngine {
       case 'disarm': {
         const armed = cue.action === 'arm'
         if (this.deps!.setArmed === undefined) {
-          this.log({ level: 'error', message: `cannot ${cue.action} cues here`, label })
+          this.log({ level: 'error', message: `cannot ${armed ? 'put cues back' : 'skip cues'} here`, label })
           break
         }
         const changing = targets.filter(target => target.isArmed !== armed).map(target => target.id)
         if (changing.length > 0) this.deps!.setArmed(changing, armed)
-        this.log({ level: 'info', message: `${armed ? 'armed' : 'disarmed'} ${targets.length} cue${targets.length === 1 ? '' : 's'}`, label })
+        this.log({ level: 'info', message: `${armed ? 'put' : 'skipped'} ${targets.length} cue${targets.length === 1 ? '' : 's'} ${armed ? 'back in the show' : 'tonight'}`, label })
         break
       }
     }

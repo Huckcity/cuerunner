@@ -9,12 +9,17 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { closeApp, launchApp } from './helpers'
+import {
+  answerOpenDialogs, answerSaveDialog, checkLamp, checkRow, fileMenu, notice, openCheck, openFromRecent, press, pressNames,
+  showName, unsavedDot
+} from './window'
 // The app's own reader, used here to say *what* differs if two bundles ever do: a bare
 // `Buffer.equals` failing says only "not the same file", and this assertion is the one
 // that would have to explain itself on a runner nobody can log into.
 import { readZip, readZipEntry } from '../src/main/workspace/zip'
 
 let app: ElectronApplication | undefined
+let userDataDir: string
 let root: string
 let showPath: string
 let bundled: string
@@ -62,9 +67,8 @@ function writeWav(filePath: string, tone: number): void {
 }
 
 async function start(): Promise<Page> {
-  const userDataDir = path.join(root, 'userdata')
+  userDataDir = path.join(root, 'userdata')
   fs.mkdirSync(userDataDir, { recursive: true })
-  fs.writeFileSync(path.join(userDataDir, 'recent.json'), JSON.stringify([showPath]))
   const launched = await launchApp({ userDataDir })
   app = launched.app
   return launched.page
@@ -108,9 +112,9 @@ test.afterEach(async () => {
 })
 
 async function openShow(page: Page): Promise<void> {
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu-recent', { hasText: 'Press Night.cuerunner' }).click()
-  await expect(page.locator('.cue-row', { hasText: 'Walk-in Music' })).toBeVisible()
+  await openFromRecent(page, userDataDir, showPath)
+  await expect(press(page, 'Walk-in Music')).toBeVisible()
+  await expect(showName(page)).toHaveAttribute('title', showPath)
 }
 
 /** An archive as content rather than as bytes: its entries, and the show it carries. */
@@ -145,12 +149,10 @@ async function waitForBundle(file: string): Promise<void> {
   }, { message: 'the bundle to be finished' }).toBe('done')
 }
 
+/** "Pack the show to hand over…", with the place to put it answered for the OS. */
 async function exportTo(page: Page, target: string): Promise<void> {
-  await app!.evaluate(async ({ dialog }, filePath) => {
-    dialog.showSaveDialog = async () => ({ canceled: false, filePath })
-  }, target)
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu button[data-action="export-bundle"]').click()
+  await answerSaveDialog(app!, target)
+  await fileMenu(page, 'export-bundle')
 }
 
 test('a show and its audio leave as one file and come back playable', async () => {
@@ -180,33 +182,33 @@ test('a show and its audio leave as one file and come back playable', async () =
 
   // Now the handover: unpack the bundle into a folder, and open what comes out.
   fs.mkdirSync(unpacked, { recursive: true })
-  await app!.evaluate(async ({ dialog }, [bundlePath, folder]) => {
-    let call = 0
-    dialog.showOpenDialog = async () => ({
-      canceled: false,
-      filePaths: [call++ === 0 ? bundlePath : folder]
-    })
-  }, [bundled, unpacked])
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu button[data-action="import-bundle"]').click()
+  // "Open a packed show…" asks twice: which packed show, then where to unpack it.
+  await answerOpenDialogs(app!, [bundled, unpacked])
+  await fileMenu(page, 'import-bundle')
 
-  // What the app said about the import, before anything else: the cues below are the ones
-  // the open show already had, so they would pass an import that did nothing, and a
-  // failure here has to carry the app's own words or there is nothing to act on — this is
-  // the assertion that ran on a Windows runner nobody can log into.
-  expect(await page.locator('.app-notice').allTextContents(), 'the app reported an error')
-    .toEqual([])
-  await expect(page.locator('.cue-row', { hasText: 'Walk-in Music' })).toBeVisible()
-  await expect(page.locator('.cue-row', { hasText: 'Bows' })).toBeVisible()
-  // Nothing is missing, so the app says nothing about missing media.
-  await expect(page.locator('.missing-media-bar')).toHaveCount(0)
+  // The show on screen is now the unpacked one: the cues below are the ones the open show
+  // already had, so they alone would pass an import that did nothing. Where the show's
+  // file is rides on its name.
+  const unpackedShow = path.join(unpacked, 'Press Night.cuerunner')
+  await expect(showName(page)).toHaveAttribute('title', unpackedShow)
+  // What the app said about the import: a failure here has to carry the app's own words or
+  // there is nothing to act on. This is the assertion that ran on a Windows runner nobody
+  // can log into.
+  expect(await notice(page).allTextContents(), 'the app reported an error').toEqual([])
+  expect(await pressNames(page)).toEqual(['Walk-in Music', 'Bows'])
+  await expect(unsavedDot(page)).toHaveCount(0)
+  // Nothing is missing, so the pre-show check finds both files and names none as lost.
+  const check = await openCheck(page)
+  await expect(checkRow(check, 'All 2 sound files found')).toHaveAttribute('data-level', 'ok')
+  await expect(checkRow(check, /has lost its file/)).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(check).toHaveCount(0)
 
   // The show arrived with its audio, and the paths in it point at what was unpacked.
   // Waited for, not checked: unpacking happens in the main process after the pick, and a
   // check made the moment the UI is up asks whether the app has finished rather than
   // whether it worked — the same mistake this spec made twice already, once with the
   // export's file and once here.
-  const unpackedShow = path.join(unpacked, 'Press Night.cuerunner')
   await expect.poll(() => fs.existsSync(unpackedShow), { message: 'the unpacked show' }).toBe(true)
   expect(fs.existsSync(path.join(unpacked, 'media', 'walk-in.wav'))).toBe(true)
   expect(fs.existsSync(path.join(unpacked, 'media', 'bows.wav'))).toBe(true)
@@ -214,4 +216,26 @@ test('a show and its audio leave as one file and come back playable', async () =
     cues: Array<{ media: { path: string } }>
   }
   expect(stored.cues.map(cue => cue.media.path)).toEqual(['media/walk-in.wav', 'media/bows.wav'])
+})
+
+test('a file the machine does not have is left out of the packed show, and named', async () => {
+  test.setTimeout(120_000)
+  // The bows went missing after the show was written. The pack is still worth having, and the
+  // operator is the one who knows where that file went: it is packed without it, and says so.
+  fs.rmSync(path.join(root, 'music', 'bows.wav'))
+  const page = await start()
+  await openShow(page)
+  await expect(checkLamp(page)).toHaveText(/\d+ to check/)
+  const check = await openCheck(page)
+  await expect(checkRow(check, '2 Bows has lost its file')).toHaveAttribute('data-level', 'broken')
+  await page.keyboard.press('Escape')
+  await expect(check).toHaveCount(0)
+
+  await exportTo(page, bundled)
+  await waitForBundle(bundled)
+
+  const said = notice(page, 'failure')
+  await expect(said).toContainText('1 of the show’s files was not on this machine, so it is not in the packed show: bows.wav')
+  const packed = (await readZip(bundled)).map(entry => entry.name).sort()
+  expect(packed).toEqual(['media/walk-in.wav', 'show.cuerunner'])
 })

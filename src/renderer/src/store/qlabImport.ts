@@ -1,4 +1,4 @@
-// The window's half of File → Import QLab Workspace…: which dialog is up, what the
+// The window's half of File → Bring in a QLab show…: which sheet is up, what the
 // operator typed for a running QLab, and the flows the buttons run.
 //
 // The show itself lives in the app's store like any other; only the import's own state —
@@ -67,7 +67,7 @@ function refuse(message: string): void {
   useStore.getState().appendLog([{ level: 'error', message: `QLab import: ${message}` }])
 }
 
-/** File → Import QLab Workspace…: the dialog that asks where the show comes from. */
+/** File → Bring in a QLab show…: the sheet that asks where the show comes from. */
 export function openQLabImport(): void {
   // The address the operator typed last time stays: the Mac running QLab has not moved.
   set({ stage: 'choose', busy: false, error: null, report: null, lastFound: null, lastAmbiguous: [] })

@@ -11,7 +11,10 @@ import { test, expect } from '@playwright/test'
 import type { ElectronApplication, Page } from '@playwright/test'
 import dgram from 'node:dgram'
 import { startEosPeer, type EosPeer } from '../peers/eos'
-import { closeApp, launchApp, openFromRecent, sendOsc } from '../../e2e/helpers'
+import { closeApp, launchApp, sendOsc } from '../../e2e/helpers'
+import {
+  go, goToPage, logLine, openActivity, openFromRecent, openSettings, pressAt, presses, selectPress, settingsRow
+} from '../../e2e/window'
 import { firedAddress, writeEosShow } from './eosFixture'
 
 /** The cue the show fires in the console, and the one the console's own GO fires after it. */
@@ -54,19 +57,16 @@ test.beforeAll(async () => {
   })
   ;({ app, page, userDataDir } = await launchApp())
   await openFromRecent(page, userDataDir, show)
-  // The show has to be *in* before anything else is fair: the cue rows are the app saying
+  // The show has to be *in* before anything else is fair: its three presses are the app saying
   // so, and the services are configured from the workspace once it is loaded.
-  await expect(page.locator('.cue-row')).toHaveCount(3)
+  await expect(presses(page)).toHaveCount(3)
 
-  // And the fixture's port is the show's: the panel says which port the service took, which
-  // is the only place the operator can see it either.
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu [data-action="settings"]').click()
-  const settings = page.getByRole('dialog', { name: 'Settings' })
-  await settings.getByRole('button', { name: 'Network', exact: true }).click()
-  await expect(settings.locator('.settings-service[data-service="osc-in"]'))
-    .toContainText(String(appPort), { timeout: 10_000 })
-  await settings.getByRole('button', { name: 'Close' }).click()
+  // And the fixture's port is the show's: the Remote control row of Settings says which port
+  // the service took, which is the only place the operator can see it either.
+  await openSettings(page)
+  await expect(settingsRow(page, 'Remote control'))
+    .toContainText(`is on, listening on port ${appPort}`, { timeout: 10_000 })
+  await goToPage(page, 'Order')
 })
 
 test.afterAll(async () => {
@@ -75,8 +75,8 @@ test.afterAll(async () => {
 })
 
 test('the show fires a cue in the console, and the console’s answer fires the next cue', async () => {
-  await page.locator('.cue-row').first().click()
-  await page.locator('.btn-go').click()
+  await selectPress(pressAt(page, 0))
+  await go(page)
 
   await expect.poll(() => peer.received.some(message => message.address === '/eos/cue/1/12/fire'))
     .toBe(true)
@@ -85,8 +85,10 @@ test('the show fires a cue in the console, and the console’s answer fires the 
 
   // And because the console says so on the wire, the cue that answers to it has fired —
   // the chain an operator builds when the lighting desk calls sound.
-  await page.locator('.btn-log').click()
-  await expect(page.locator('.log-panel')).toContainText(`Triggered by OSC ${CUE_FIRED}`)
+  // The log is the foot of the Activity page, and the line is the answering cue's own.
+  await openActivity(page)
+  await expect(logLine(page, `Triggered by OSC ${CUE_FIRED}`)).toHaveCount(1)
+  await expect(logLine(page, `Triggered by OSC ${CUE_FIRED}`).locator('b')).toHaveText('2 After the console says so')
 })
 
 test('a GO pressed at the console fires the cue that answers to it', async () => {
@@ -96,7 +98,7 @@ test('a GO pressed at the console fires the cue that answers to it', async () =>
 
   await expect.poll(() => peer.sent.some(message => message.address === CUE_FIRED_BY_KEY))
     .toBe(true)
-  await expect(page.locator('.log-panel')).toContainText(`Triggered by OSC ${CUE_FIRED_BY_KEY}`)
+  await expect(logLine(page, `Triggered by OSC ${CUE_FIRED_BY_KEY}`)).toHaveCount(1)
 })
 
 test('a cue the console does not have is refused on the documented address, and the show carries on', async () => {
@@ -110,8 +112,10 @@ test('a cue the console does not have is refused on the documented address, and 
 
   // A refusal is not a fault: the next cue still reaches the console.
   const fired = peer.received.filter(message => message.address === '/eos/cue/1/12/fire').length
-  await page.locator('.cue-row').first().click()
-  await page.locator('.btn-go').click()
+  // The running order is on its own page, and the selection is wherever the first GO left it.
+  await goToPage(page, 'Order')
+  await selectPress(pressAt(page, 0))
+  await go(page)
   await expect.poll(() =>
     peer.received.filter(message => message.address === '/eos/cue/1/12/fire').length
   ).toBe(fired + 1)

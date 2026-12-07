@@ -10,7 +10,7 @@ import type { ServiceStatus } from '../../../shared/show'
 export function oscPortReport(status: ServiceStatus | undefined): string | null {
   if (status === undefined || status.state !== 'degraded') return null
   if (!/\((EADDRINUSE|EACCES|EADDRNOTAVAIL)\)$/.test(status.detail)) return null
-  return `OSC input: ${status.detail}`
+  return `Remote control: ${status.detail}`
 }
 
 /**

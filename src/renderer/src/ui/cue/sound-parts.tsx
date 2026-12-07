@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../../store'
 import type { AudioCrosspoint } from '../../../../shared/cue'
 import { audioRoutingOf, patchChannelsLabel } from '../../../../shared/audioRouting'
@@ -163,8 +163,24 @@ export const routed = (cue: Routed): boolean => cue.outputs !== null || (cue.out
  * Where a cue's sound goes, as a sentence, and the grid that draws it when the cue has one.
  * `rows` names the cue's own channels: a file's left and right, or a live input's channels.
  */
-export function useOut(cue: Routed, rows: string[], tok: (id: string, label: ReactNode, editor: ReactNode) => ReactNode, setOpen: (id: string | null) => void, write: (patch: Partial<Routed>) => void): { line: ReactNode; grid: ReactNode } {
+export function useOut(cue: Routed, rows: string[], tok: (id: string, label: ReactNode, editor: ReactNode) => ReactNode, setOpen: (id: string | null) => void, write: (patch: Partial<Routed>) => void): { line: ReactNode; grid: ReactNode; begin: () => void; begun: boolean } {
   const settings = useStore(s => s.audioSettings)
+  // Asked for, the line stays while it is being worked on. It has two words, and a press on
+  // one closes the other first: a line that lasted only as long as a word was open went from
+  // under that press, so a cue could not be sent to a named output, or through the grid,
+  // unless the other had been set first. A press anywhere else lets it go again.
+  const [begun, setBegun] = useState(false)
+  const mark = useRef<HTMLSpanElement>(null)
+  useEffect(() => { setBegun(false) }, [cue.id])
+  useEffect(() => {
+    if (!begun) return
+    const away = (e: MouseEvent): void => {
+      const own = mark.current?.closest('.rd-line')
+      if (own == null || !own.contains(e.target as Node)) setBegun(false)
+    }
+    document.addEventListener('mousedown', away)
+    return () => document.removeEventListener('mousedown', away)
+  }, [begun])
   const deviceOutputs = useDeviceOutputs()
   const patches = audioRoutingOf(settings).patches
   const patchId = cue.outputPatchId ?? null
@@ -200,8 +216,9 @@ export function useOut(cue: Routed, rows: string[], tok: (id: string, label: Rea
 
   const line = (
     <Line>
+      <span ref={mark} hidden />
       Goes to {where} {tok('way', WAYS.find(entry => entry.value === way)?.label, <Pick value={way} options={WAYS} onChange={setWay} />)}.
-      <Drop title="Back to the main output, straight through" onPress={() => { write({ outputPatchId: null, outputs: null }); cueEngine.setLiveRouting(cue.id); setOpen(null) }} />
+      <Drop title="Back to the main output, straight through" onPress={() => { write({ outputPatchId: null, outputs: null }); cueEngine.setLiveRouting(cue.id); setOpen(null); setBegun(false) }} />
     </Line>
   )
   const grid = way !== 'grid' ? null : (
@@ -209,7 +226,9 @@ export function useOut(cue: Routed, rows: string[], tok: (id: string, label: Rea
       <RouteGrid outputs={cue.outputs ?? []} rows={rows} columns={columns} onChange={route} />
     </Instrument>
   )
-  return { line, grid }
+  // In a show with named outputs it begins on where the sound goes, which is the first thing asked.
+  const begin = (): void => { setBegun(true); setOpen(patches.length > 0 ? 'patch' : 'way') }
+  return { line, grid, begin, begun }
 }
 
 /**

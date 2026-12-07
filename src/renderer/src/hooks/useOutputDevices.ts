@@ -3,7 +3,7 @@
 // devices a patch can name, and which of the show's patches have fallen back to the show's own
 // device and why. The fallback notice and Settings → Audio both read it.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { audioEngine } from '../engine/audioEngineClient'
 import { patchDeviceReasons } from '../engine/audioRouting'
@@ -39,20 +39,19 @@ export function useOutputDevices({ listDevices = false }: { listDevices?: boolea
   const routing = useMemo(() => audioRoutingOf(settings), [settings])
   const named = useMemo(() => patchDevices(routing.patches, null), [routing])
   const [statuses, setStatuses] = useState<AudioOutputStatus[]>([])
-  // Readings taken since the show's devices last changed. The first can land before the sync
-  // that opens them has finished, so a fallback is only said on the second: a show that loads
-  // on a machine with every device it names never flashes a notice.
-  const [readings, setReadings] = useState(0)
+  // Readings taken while the show has named each device, by device. A device's first can land
+  // before the sync that opens it has finished, so a fallback is only said on its second: a
+  // show that loads on a machine with every device it names never flashes a notice. Counted by
+  // device, so one already known to be missing stays said when another joins the show's.
+  const [readings, setReadings] = useState<Readonly<Record<string, number>>>({})
+  const namedNow = useRef(named)
+  namedNow.current = named
   const [devices, setDevices] = useState<AudioOutputDevice[]>([])
   const [tick, setTick] = useState(0)
   const [listTick, setListTick] = useState(0)
 
   // Polled only while the show names a device beside its own: a show on one device asks nothing.
   const watching = named.length > 0 || listDevices
-  const namedKey = named.join('\n')
-  useEffect(() => {
-    setReadings(0)
-  }, [namedKey])
   useEffect(() => {
     if (!watching) {
       setStatuses([])
@@ -64,7 +63,7 @@ export function useOutputDevices({ listDevices = false }: { listDevices?: boolea
         .then(next => {
           if (!current) return
           setStatuses(next)
-          setReadings(n => n + 1)
+          setReadings(taken => Object.fromEntries(namedNow.current.map(device => [device, (taken[device] ?? 0) + 1])))
         })
         .catch(() => { if (current) setStatuses([]) })
     }
@@ -93,8 +92,8 @@ export function useOutputDevices({ listDevices = false }: { listDevices?: boolea
     const all = patchFallbacks(routing.patches, statuses, main, patchDeviceReasons(), names)
     // A device the engine reports lost is lost whenever it is read; one it does not hold yet
     // may only be on its way open.
-    if (readings < 2) return all.filter(fallback => statuses.some(status => status.device === fallback.deviceId && status.failed))
-    return all
+    return all.filter(fallback => (readings[fallback.deviceId] ?? 0) >= 2
+      || statuses.some(status => status.device === fallback.deviceId && status.failed))
     // `statuses` changes with every poll, which is when a reason the sync recorded is read again.
   }, [routing, statuses, main, devices, readings])
 

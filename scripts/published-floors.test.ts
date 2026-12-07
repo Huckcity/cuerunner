@@ -6,8 +6,8 @@
 // 12+ while `build.mac` carried nothing, so no package told macOS 12 was its floor, and with no
 // `engines` field an install on a Node older than CI's was not even warned about. Nothing read
 // the sentences either, so the two could drift silently — which is what this reads them for, the
-// way scripts/theme.test.ts reads App.css rather than a copy of its values. It sits among the
-// script tests for the same reason that one does: reading files is Node's to do.
+// way scripts/theme.test.ts reads the window's stylesheets rather than a copy of their values.
+// It sits among the script tests for the same reason that one does: reading files is Node's to do.
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'

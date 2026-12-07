@@ -2,10 +2,11 @@
  * The window stays on the app.
  *
  * A file dropped on a page that does not take the drop is, to Chromium, a request to open
- * that file in place of the page. Only the cue list took drops, so a file let go over the
- * inspector — a few pixels from the list, and where the File field is — replaced the whole
- * window with the file: the show gone with the renderer that was drawing it, and a window
- * that could not be closed, because closing asks a page that is no longer there.
+ * that file in place of the page. Only the running order takes drops, so a file let go over
+ * the cue panel — a few pixels from the list, and where the sound's own file word is —
+ * replaced the whole window with the file: the show gone with the renderer that was drawing
+ * it, and a window that could not be closed, because closing asks a page that is no longer
+ * there.
  *
  * Both halves are on trial. The page refuses a file dropped where nothing takes it, and the
  * main process refuses to let the window go anywhere else whatever the page does — which is
@@ -15,7 +16,8 @@
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { closeApp, launchApp, readRecovered, toolbarCueBtn } from './helpers'
+import { closeApp, launchApp, readRecovered } from './helpers'
+import { addCue, cuePanel, goToPage, presses } from './window'
 
 let app: ElectronApplication
 let page: Page
@@ -23,31 +25,48 @@ let page: Page
 test.beforeAll(async () => {
   ;({ app, page } = await launchApp())
   // A show with something in it, so there is something to lose.
-  await toolbarCueBtn(page, 'Audio').click()
-  await expect(page.locator('.cue-row')).toHaveCount(1)
+  await addCue(page, 'Wait')
+  await expect(presses(page)).toHaveCount(1)
 })
 
 test.afterAll(async () => {
   await closeApp(app)
 })
 
-test('a file dropped on the inspector is refused, and adds nothing', async () => {
-  const taken = await page.evaluate(() => {
-    const inspector = document.querySelector('.inspector')
-    if (inspector === null) throw new Error('no inspector on screen')
+/**
+ * Lets a sound file go over the first element that matches, the way a drag from the file
+ * manager does, and says whether each half of the drop was taken away from the browser.
+ * Prevented is refused: the browser's own handling of the drop — opening the file in place of
+ * the page — is what a prevented default takes away.
+ */
+async function dropAFileOn(selector: string): Promise<{ over: boolean; drop: boolean }> {
+  return page.evaluate(target => {
+    const surface = document.querySelector(target)
+    if (surface === null) throw new Error(`nothing on screen matches ${target}`)
     const data = new DataTransfer()
     data.items.add(new File(['RIFF'], 'walk-in.wav', { type: 'audio/wav' }))
     const over = new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: data })
     const drop = new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data })
-    inspector.dispatchEvent(over)
-    inspector.dispatchEvent(drop)
-    // Prevented is refused: the browser's own handling of the drop — opening the file in
-    // place of the page — is what a prevented default takes away.
+    surface.dispatchEvent(over)
+    surface.dispatchEvent(drop)
     return { over: over.defaultPrevented, drop: drop.defaultPrevented }
-  })
+  }, selector)
+}
 
-  expect(taken).toEqual({ over: true, drop: true })
-  await expect(page.locator('.cue-row')).toHaveCount(1)
+test('a file dropped on the cue panel is refused, and adds nothing', async () => {
+  await expect(cuePanel(page)).toBeVisible()
+  expect(await dropAFileOn('.rd-cue')).toEqual({ over: true, drop: true })
+  await expect(presses(page)).toHaveCount(1)
+})
+
+test('so is one dropped on the bar, the rail, the transport, or a page that is not the running order', async () => {
+  for (const surface of ['.rd-bar', '.rd-rail', '.rd-desk']) {
+    expect(await dropAFileOn(surface), `dropped on ${surface}`).toEqual({ over: true, drop: true })
+  }
+  await goToPage(page, 'Settings')
+  expect(await dropAFileOn('.rd-main'), 'dropped on the Settings page').toEqual({ over: true, drop: true })
+  await goToPage(page, 'Order')
+  await expect(presses(page)).toHaveCount(1)
 })
 
 test('the window cannot be sent to a file in place of the app', async () => {
@@ -80,9 +99,9 @@ test('the window cannot be sent to a file in place of the app', async () => {
   // page, not the page: this is the last case in the file for that reason.
   const shown = await readRecovered(app, `({
     href: location.href,
-    brand: document.querySelector('.toolbar-brand') !== null,
-    cues: document.querySelectorAll('.cue-row').length
+    mark: document.querySelector('.rd-mark') !== null,
+    presses: document.querySelectorAll('[data-press]').length
   })`)
   // Still the app, and the show that was on screen: nothing was reloaded to get back here.
-  expect(shown).toEqual({ href: before, brand: true, cues: 1 })
+  expect(shown).toEqual({ href: before, mark: true, presses: 1 })
 })

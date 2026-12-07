@@ -67,8 +67,7 @@ function Card({ note, waiting, onNext, onFold }: { note: Note; waiting: number; 
 
 /** Mounted once by the shell, always, in every room. Everything the app has to say unasked. */
 export function Notices({ showMode }: { showMode: boolean }): JSX.Element | null {
-  // Each kind of note keeps the rule its classic bar had for when it is said. The order here
-  // is the order within a rank.
+  // Each kind of note decides when it is said. The order here is the order within a rank.
   const sources = [useRecovery(), useCrash(), useFailure(), useFallback(), useGrouping(), useWhatsNew(), useUpdate(showMode)]
   const notes = sources
     .map(source => source.note)

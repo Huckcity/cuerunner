@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useStore } from '../store'
-import { isRfAlert, packState, rfPercent, type RfPackState } from '../utils/rfPacks'
+import { packState, rfPercent, type RfPackState, packAlertsShown } from '../utils/rfPacks'
 import { addPack, assignPack, buildReport, describeSwap, recordSwaps, removePack, reportText, updatePack } from '../utils/rfPlot'
 import { preshowCheck, preshowText } from '../utils/rfPreshow'
 import { cueWords, type RfIncident } from '../utils/rfIncidents'
@@ -443,7 +443,7 @@ export function Packs() {
         : total === 1 ? 'The one pack is ready.' : `All ${total} packs are ready.`
   const verdictLevel: Level = total === 0 ? 'look' : notReady.length > 0 ? 'broken' : toLook.length > 0 ? 'look' : 'ok'
 
-  const rfAlerts = alerts.filter(isRfAlert).slice(-3)
+  const rfAlerts = packAlertsShown(alerts)
   const open = openId === null ? undefined : rows.find(row => row.pack.id === openId)
 
   return (

@@ -14,7 +14,7 @@ const refused = 'port 53000 is in use by another program (QLab, another Cuerunne
 
 describe('the OSC port report', () => {
   it('is a line for a refused port and for nothing else', () => {
-    expect(oscPortReport(status('degraded', refused))).toBe(`OSC input: ${refused}`)
+    expect(oscPortReport(status('degraded', refused))).toBe(`Remote control: ${refused}`)
     expect(oscPortReport(status('running', 'listening on port 53000'))).toBeNull()
     expect(oscPortReport(status('degraded', 'stopped listening: recv ENOBUFS'))).toBeNull()
     expect(oscPortReport(undefined)).toBeNull()

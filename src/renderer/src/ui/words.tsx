@@ -87,12 +87,33 @@ export function Tok({ children, open, onOpen, editor, add = false }: { children:
 }
 
 export function Num({ value, onChange, unit, min = 0, max, step = 0.1 }: { value: number; onChange: (value: number) => void; unit: string; min?: number; max?: number; step?: number }) {
+  // What is being typed is held apart from the number it stands for: a field emptied on the way
+  // to another number, or holding half of one, changes nothing until it reads as a number again.
+  const [typed, setTyped] = useState(String(value))
+  const [seen, setSeen] = useState(value)
+  // The number this field last wrote. Held inside its limits it can differ from what was
+  // typed (a 1 on the way to 12, where 2 is the least), and coming back as the value it is
+  // not news: the field is not rewritten under the hand that is still typing into it.
+  const wrote = useRef<number | null>(null)
+  if (seen !== value) {
+    setSeen(value)
+    if (value !== wrote.current && (typed.trim() === '' || Number(typed) !== value)) setTyped(String(value))
+  }
   return (
     <span className="rd-num-edit">
       <input
-        type="number" autoFocus value={value} min={min} max={max} step={step}
+        type="number" autoFocus value={typed} min={min} max={max} step={step}
         onFocus={e => e.currentTarget.select()}
-        onChange={e => { const next = Number(e.currentTarget.value); if (Number.isFinite(next)) onChange(Math.max(min, max === undefined ? next : Math.min(max, next))) }}
+        onChange={e => {
+          const text = e.currentTarget.value
+          setTyped(text)
+          const next = Number(text)
+          if (text.trim() === '' || !Number.isFinite(next)) return
+          wrote.current = Math.max(min, max === undefined ? next : Math.min(max, next))
+          onChange(wrote.current)
+        }}
+        // Left, the field reads what was kept, which is not always what was typed.
+        onBlur={() => { wrote.current = null; setTyped(String(value)) }}
       />
       {unit}
     </span>

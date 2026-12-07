@@ -1,5 +1,6 @@
 import type { AudioCue, Cue, FadeCue, GroupCue, StopCue } from '../../../shared/cue'
 import { actedOnIds, expandTargets, fadeTargetIds, STOP_ALL, stopTargetIds } from '../../../shared/cueTargets'
+import { slicedLengthMs, slicePieces, slicesInUse } from '../../../shared/slices'
 
 /**
  * The show as the operator runs it: one row per press of GO.
@@ -71,8 +72,11 @@ const MAX_LANES = 4
 export function cueLengthMs(cue: Cue, cues: readonly Cue[]): number | null {
   if (cue.type === 'audio') {
     const audio = cue as AudioCue
-    if (audio.loopCount < 0) return null
     const end = audio.endTime ?? audio.duration
+    // A sound cut into slices plays each as its slice says: one passed over adds nothing,
+    // and one held in a loop has no end until something lets it go.
+    if (slicesInUse(audio.slices)) return slicedLengthMs(slicePieces(audio.slices, audio.startTime, end), audio.playbackRate)
+    if (audio.loopCount < 0) return null
     const span = Math.max(0, end - audio.startTime)
     const rate = audio.playbackRate > 0 ? audio.playbackRate : 1
     return (span * (audio.loopCount + 1)) / rate
@@ -173,7 +177,7 @@ function sustains(cue: Cue): boolean {
   return cue.type === 'audio' || cue.type === 'video' || cue.type === 'input' || cue.type === 'camera'
 }
 
-/** The ids a cue takes away when it fires: a stop's targets, or a fade's when it stops them. */
+/** The ids a cue takes away when it fires: a stop's targets, a fade's when it stops them, or the sound a release lets go. */
 function takenAway(cue: Cue, cues: readonly Cue[]): Set<string> | 'all' {
   if (cue.type === 'stop') {
     const ids = stopTargetIds(cue as StopCue)
@@ -186,6 +190,8 @@ function takenAway(cue: Cue, cues: readonly Cue[]): Set<string> | 'all' {
     if (!ends) return new Set()
     return new Set(expandTargets(cues, fadeTargetIds(fade)).map(target => target.id))
   }
+  // A release lets a sound out of its loop to run to its end: the loop is over from there.
+  if (cue.type === 'devamp') return new Set(actedOnIds(cue))
   return new Set()
 }
 
@@ -261,14 +267,30 @@ export function standbyPress(order: Order, cueId: string | null): Press | null {
   return null
 }
 
-/** A length as the running order writes it: 0:38, 12s, 1:48. Tenths only under ten seconds. */
+/**
+ * The press GO fires from here, which is the one the GO button names. A cue skipped tonight
+ * is stepped over, as the runner steps over it: standing on one, GO fires the next press that
+ * still has something in the show, and with none left it fires nothing. The standby mark
+ * stays with the press stood on (`standbyPress`), which says for itself that it is skipped.
+ */
+export function firingPress(order: Order, cueId: string | null): Press | null {
+  const from = standbyPress(order, cueId)
+  if (from === null) return null
+  for (let at = order.presses.indexOf(from); at >= 0 && at < order.presses.length; at++) {
+    if (order.presses[at].chain.some(cue => cue.isArmed)) return order.presses[at]
+  }
+  return null
+}
+
+/** A length as the running order writes it: 2.5s, 12s, 1:48. Tenths only under ten seconds. */
 export function shortTime(ms: number | null): string {
   if (ms === null) return '∞'
   if (ms <= 0) return ''
   const seconds = ms / 1000
   if (seconds < 10) return `${(Math.round(seconds * 10) / 10).toString()}s`
-  if (seconds < 60) return `${Math.round(seconds)}s`
+  // Rounded before it is split, so 59.6 seconds is the minute it rounds to and never "60s".
   const whole = Math.round(seconds)
+  if (whole < 60) return `${whole}s`
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
 }
 

@@ -1,17 +1,18 @@
-// Splitting an audio cue: a boundary chosen where the operator can see it, two ordinary
-// cues afterwards, and a pair of handles that can move it — because the point chosen at
-// the moment of splitting is rarely where it should have been.
+// Splitting a sound cue: a place chosen on the waveform where the operator can see it, two
+// ordinary cues afterwards, and a pair of ends that can move the join — because the point
+// chosen at the moment of splitting is rarely where it should have been.
 //
-// The file is a real one this spec writes, so the panel has a real envelope: the rows and
-// the inspector read the lengths the engine measured, not numbers the test put there.
+// The file is a real one this spec writes, so the waveform is a real drawing: the rows and
+// the cue panel read the lengths the engine measured, not numbers the test put there.
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { closeApp, launchApp } from './helpers'
-// The grip is drawn where `waveformLayout` puts it, so the press that takes it is placed
-// with the same radius the drawing uses rather than with a copy of the number.
-import { HANDLE_RADIUS } from '../src/renderer/src/utils/waveform'
+import {
+  moveWaveEnd, openFromRecent, press, pressAt, presses, pressNames, pressWaveform, selectPress, undo, waveAct, waveEnd,
+  waveform, waveTime
+} from './window'
 
 let app: ElectronApplication
 let page: Page
@@ -60,12 +61,12 @@ test.beforeEach(async () => {
   }, null, 2)}\n`)
   const userDataDir = path.join(root, 'userdata')
   fs.mkdirSync(userDataDir, { recursive: true })
-  fs.writeFileSync(path.join(userDataDir, 'recent.json'), JSON.stringify([showPath]))
   ;({ app, page } = await launchApp({ userDataDir }))
 
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu-recent', { hasText: 'Split.cuerunner' }).click()
-  await expect(page.locator('.cue-row', { hasText: 'Walk-in Music' })).toBeVisible()
+  await openFromRecent(page, userDataDir, showPath)
+  await selectPress(press(page, 'Walk-in Music'))
+  // The engine has answered with the file: the waveform says how long it is.
+  await expect(waveTime(page)).toHaveText('0:04.0')
 })
 
 test.afterEach(async () => {
@@ -73,134 +74,85 @@ test.afterEach(async () => {
   fs.rmSync(root, { recursive: true, force: true })
 })
 
-/** The canvas, once the engine has answered with an envelope for the file. */
-async function waveformCanvas() {
-  const canvas = page.locator('.waveform-canvas')
-  await expect(canvas).toBeVisible()
-  await expect(page.locator('.waveform-total')).toHaveText('0:04.0')
-  return canvas
+/** The part of the file the selected cue plays, in ms, as its waveform lights it. */
+async function plays(): Promise<{ from: number; to: number }> {
+  await expect(waveform(page)).toHaveAttribute('data-drawn', 'true')
+  return {
+    from: Number(await waveform(page).getAttribute('data-plays-from')),
+    to: Number(await waveform(page).getAttribute('data-plays-to'))
+  }
 }
 
-/** A click on the waveform at a fraction of its width, the way a hand places the cursor. */
-async function clickWaveform(fraction: number): Promise<void> {
-  const canvas = await waveformCanvas()
-  const box = (await canvas.boundingBox())!
-  await page.mouse.click(box.x + box.width * fraction, box.y + box.height / 2)
-}
-
-/**
- * The same click at a point the cue plays. The header chip is the panel's own statement
- * that the cursor is inside the region, so waiting for it is also what says the click
- * landed: a press that missed the canvas would leave the cursor where it was.
- */
-async function placeCursor(fraction: number): Promise<void> {
-  await clickWaveform(fraction)
-  await expect(page.locator('.waveform-cursor')).toBeVisible()
-}
-
-/** The Time & Loops numbers for the cue being inspected, in milliseconds. */
-async function regionOfSelectedCue(): Promise<{ start: number; end: number | null }> {
-  await page.locator('.inspector-tab', { hasText: 'Time & Loops' }).click()
-  const start = Number(await page.locator('.field-row', { hasText: 'Start time' }).locator('input').inputValue()) * 1000
-  const endText = await page.locator('.field-row', { hasText: 'End time' }).locator('input').inputValue()
-  return { start, end: endText === '' ? null : Number(endText) * 1000 }
+/** Puts the cursor half way along the file and makes two cues there. */
+async function splitInTheMiddle(): Promise<void> {
+  // Shift is the free hand: the cursor goes exactly where the press is.
+  expect(await pressWaveform(page, 0.5, { shift: true })).toBe(2000)
+  await waveAct(page, 'split').click()
+  await expect(presses(page)).toHaveCount(2)
 }
 
 test('splitting at the cursor leaves two cues that play what the one did', async () => {
-  await page.locator('.cue-row').click()
-  await placeCursor(0.5)
+  // Nothing is offered until there is a place to make the split.
+  await expect(waveAct(page, 'split')).toHaveCount(0)
+  await splitInTheMiddle()
 
-  // The menu offers the split only where there is a place to make one.
-  await page.locator('.cue-row').first().click({ button: 'right' })
-  await page.locator('.cue-context-menu-item', { hasText: 'Split here' }).click()
-
-  await expect(page.locator('.cue-row')).toHaveCount(2)
   // The pair keeps the name the cue had: a track cut in two is still that track, and the
   // two halves read as one thing split.
-  await expect(page.locator('.cue-row').first()).toContainText('Walk-in Music')
-  await expect(page.locator('.cue-row').nth(1)).toContainText('Walk-in Music 2')
+  expect(await pressNames(page)).toEqual(['Walk-in Music', 'Walk-in Music 2'])
 
   // The head plays the first half of the file and the tail the rest: together, the file.
-  await page.locator('.cue-row').first().click()
-  expect(await regionOfSelectedCue()).toEqual({ start: 0, end: 2000 })
-  await expect(page.locator('.waveform-region-tag')).toContainText('plays 0:00.0–0:02.0')
+  await selectPress(pressAt(page, 0))
+  await expect.poll(plays).toEqual({ from: 0, to: 2000 })
+  await expect(waveEnd(page, 'end')).toHaveAttribute('aria-valuetext', '0:02.0')
+  await expect(pressAt(page, 0).locator('.rd-thing-time')).toHaveText('2s')
 
-  await page.locator('.cue-row').nth(1).click()
-  expect(await regionOfSelectedCue()).toEqual({ start: 2000, end: null })
-  await expect(page.locator('.waveform-region-tag')).toContainText('plays 0:02.0–0:04.0')
+  await selectPress(pressAt(page, 1))
+  await expect.poll(plays).toEqual({ from: 2000, to: 4000 })
+  await expect(waveEnd(page, 'start')).toHaveAttribute('aria-valuetext', '0:02.0')
+  await expect(pressAt(page, 1).locator('.rd-thing-time')).toHaveText('2s')
 })
 
-test('the menu offers no split when the cursor is not in the cue’s region', async () => {
-  await page.locator('.cue-row').click()
-  // Trim the cue first, so there is a region the cursor can be outside of.
-  await page.locator('.inspector-tab', { hasText: 'Time & Loops' }).click()
-  await page.locator('.field-row', { hasText: 'Start time' }).locator('input').fill('3')
-  await page.locator('.field-row', { hasText: 'Start time' }).locator('input').press('Enter')
+test('no split is offered when the cursor is not in the part of the file the cue plays', async () => {
+  // Start the cue three quarters of the way in, so there is a part the cursor can be outside of.
+  await moveWaveEnd(page, 'start', 0.75, { shift: true })
+  await expect.poll(async () => (await plays()).from).toBeGreaterThan(2500)
 
-  // The canvas is the whole file, so four fifths of the way across it is a point inside
-  // the 3s–4s region the trim left, where the split is offered…
-  await placeCursor(0.8)
-  await page.locator('.cue-row').first().click({ button: 'right' })
-  await expect(page.locator('.cue-context-menu-item', { hasText: 'Split here' })).toHaveCount(1)
+  // The drawing is the whole file, so nine tenths of the way across it is a point inside
+  // the part that plays, where the split is offered…
+  await pressWaveform(page, 0.9, { shift: true })
+  await expect(waveAct(page, 'split')).toBeVisible()
 
-  // …and a quarter of the way across is a point outside it, which is not this cue's
-  // business. That press also closes the menu; the panel's own chip goes with the cursor
-  // leaving the region, and the menu then offers no split of its own accord.
-  await clickWaveform(0.25)
-  await expect(page.locator('.waveform-cursor')).toBeHidden()
-  await page.locator('.cue-row').first().click({ button: 'right' })
-  await expect(page.locator('.cue-context-menu-item', { hasText: 'Split here' })).toHaveCount(0)
+  // …and a quarter of the way across is a point outside it, which is not this cue's business.
+  await pressWaveform(page, 0.25, { shift: true })
+  await expect(waveAct(page, 'split')).toHaveCount(0)
 })
 
-test('the boundary can be dragged, and moves both halves together', async () => {
-  await page.locator('.cue-row').click()
-  await placeCursor(0.5)
-  await page.locator('.cue-row').first().click({ button: 'right' })
-  await page.locator('.cue-context-menu-item', { hasText: 'Split here' }).click()
+test('the join can be moved, and moves both halves together', async () => {
+  await splitInTheMiddle()
 
-  // The head's tail grip is the circle `waveformLayout` draws on the bottom edge at the
-  // end of the region — the join with the second half, half way across a four second
-  // file. Selecting the head is a fresh panel, so the header has to say it is drawing the
-  // head's region before anything is grabbed, and the click that lands inside that region
-  // is what puts the cursor there and redraws the canvas the hand is about to press on.
-  await page.locator('.cue-row').first().click()
-  await expect(page.locator('.waveform-region-tag')).toContainText('plays 0:00.0–0:02.0')
-  await placeCursor(0.25)
-
-  const canvas = await waveformCanvas()
-  const box = (await canvas.boundingBox())!
-  const from = { x: box.x + box.width * 0.5, y: box.y + box.height - HANDLE_RADIUS }
-  await page.mouse.move(from.x, from.y)
-  await page.mouse.down()
-  await page.mouse.move(box.x + box.width * 0.25, from.y, { steps: 8 })
-  await page.mouse.up()
+  // The head's end is the join with the second half, half way across a four second file.
+  await selectPress(pressAt(page, 0))
+  await expect.poll(plays).toEqual({ from: 0, to: 2000 })
+  await moveWaveEnd(page, 'end', 0.25, { shift: true })
 
   // The head now ends where the hand left it…
-  const head = await regionOfSelectedCue()
-  expect(head.end).toBeGreaterThan(800)
-  expect(head.end).toBeLessThan(1200)
+  const head = await plays()
+  expect(head.to).toBeGreaterThan(800)
+  expect(head.to).toBeLessThan(1200)
 
   // …and the tail starts exactly there: a pair that no longer meets is two cues.
-  await page.locator('.cue-row').nth(1).click()
-  const tail = await regionOfSelectedCue()
-  expect(tail.start).toBe(head.end)
+  await selectPress(pressAt(page, 1))
+  await expect.poll(async () => (await plays()).from).toBe(head.to)
+  expect((await plays()).to).toBe(4000)
 })
 
 test('one undo puts the original cue back', async () => {
-  await page.locator('.cue-row').click()
-  await placeCursor(0.5)
-  await page.locator('.cue-row').first().click({ button: 'right' })
-  await page.locator('.cue-context-menu-item', { hasText: 'Split here' }).click()
-  await expect(page.locator('.cue-row')).toHaveCount(2)
+  await splitInTheMiddle()
 
-  // Undo lives in the native Edit menu, and the menu owns the accelerator: a synthesized
-  // keystroke never reaches it, so the item is clicked the way the menu-undo spec does.
-  await app.evaluate(({ Menu, BrowserWindow }, id) => {
-    Menu.getApplicationMenu()
-      ?.getMenuItemById(id)
-      ?.click(undefined, BrowserWindow.getAllWindows()[0])
-  }, 'edit-undo')
+  await undo(page)
 
-  await expect(page.locator('.cue-row')).toHaveCount(1)
-  await expect(page.locator('.cue-row').first()).toContainText('Walk-in Music')
+  await expect(presses(page)).toHaveCount(1)
+  expect(await pressNames(page)).toEqual(['Walk-in Music'])
+  await selectPress(pressAt(page, 0))
+  await expect.poll(plays).toEqual({ from: 0, to: 4000 })
 })

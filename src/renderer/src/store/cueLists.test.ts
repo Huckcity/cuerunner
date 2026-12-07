@@ -130,7 +130,7 @@ describe('the list operations', () => {
   it('adds a list after the others and brings it to the front, empty; undo takes it away again', () => {
     state().addCueList()
     const added = state().cueLists[2]
-    expect(added.name).toBe('Cue List 3')
+    expect(added.name).toBe('List 3')
     expect(state().activeListId).toBe(added.id)
     expect(state().selectedId).toBeNull()
     expect(state().isDirty).toBe(true)
@@ -145,7 +145,7 @@ describe('the list operations', () => {
     state().moveCueList('fx', 0)
     expect(state().cueLists).toEqual([
       { id: 'fx', name: 'Sound effects', color: 'blue', cart: true, disarmed: true },
-      { id: 'main', name: 'Main Cue List' }
+      { id: 'main', name: 'Main list' }
     ])
     state().undo()
     expect(state().cueLists[0].id).toBe('main')

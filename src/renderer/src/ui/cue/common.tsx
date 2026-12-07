@@ -65,9 +65,8 @@ export function Common({ cue }: { cue: Cue }) {
   // The sentence says what follows a cue that stands on its own. One inside a group is run
   // by its group, so what follows it only counts when it is fired by itself.
   const follows = inGroup && (cue.advance !== 'none' || open === 'alone')
-  // On a timeline a cue's delay is its place there, which the sentence holds. A show made
-  // in the classic view can also carry a wait of its own on top; it is shown so it can be
-  // seen and taken away.
+  // On a timeline a cue's delay is its place there, which the sentence holds. An older
+  // show can also carry a wait of its own on top; it is shown so it can be seen and taken away.
   const holds = onTimeline && (cue.preWait > 0 || open === 'hold')
 
   // A wait after the cue only does anything where something is waiting for it to end.
@@ -123,7 +122,8 @@ export function Common({ cue }: { cue: Cue }) {
           )}
         </Lines>
       )}
-      <Adder offers={offers} label="How else it is fired" />
+      {/* Folded again for each cue: laid out for one, it is not left laid out for the next. */}
+      <Adder key={cue.id} offers={offers} label="How else it is fired" />
     </div>
   )
 }

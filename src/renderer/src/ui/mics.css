@@ -139,7 +139,7 @@
 .rd .rd-mx-quiet .rd-tok-add { display: inline-flex; align-items: center; gap: 7px; vertical-align: baseline; padding: 4px 6px; margin-left: -6px; border-radius: 7px; font-size: 13.5px; font-weight: 600; line-height: 1.4; color: var(--rd-soft); }
 .rd-mx-quiet .rd-tok-add .rd-ico { width: 14px; height: 14px; }
 .rd-mx-members { display: flex; flex-wrap: wrap; gap: 8px; }
-.rd-mx-members i { font-style: normal; font-family: var(--rd-clockface); font-size: 12px; opacity: 0.55; }
+.rd-mx-members i { font-style: normal; font-family: var(--rd-clockface); font-size: 12px; opacity: 0.7; }
 .rd .rd-mx-remove { align-self: flex-start; }
 [data-stand='true'] > .rd-row { background: var(--rd-blue-wash); margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: 9px; }
 
@@ -149,6 +149,10 @@
 .rd-mx-field { width: 100%; font-size: 15.5px; }
 .rd-mx-first::placeholder, .rd-mx-field::placeholder { color: var(--rd-faint); }
 .rd-mx-first:focus, .rd-mx-field:focus { border-color: var(--rd-blue); outline: none; }
+
+/* The scene line in the dark rooms ends on its word, and the full stop after it keeps clear of the
+   word's ring when the word is pressed or pointed at, as it keeps clear of the box at rest. */
+.rd-showmics .rd-sentence > .rd-tok-wrap { margin-right: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   .rd-mx-dot::after { transition: none; }

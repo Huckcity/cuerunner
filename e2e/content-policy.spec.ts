@@ -12,7 +12,8 @@
  * own code does is: a script element added to it, an eval called from one of its timers.
  */
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
-import { addCueFromMoreMenu, closeApp, launchApp } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import { addCue, cuePanel, go, logAbout, openActivity } from './window'
 import { RENDERER_CONTENT_POLICY } from '../src/shared/contentPolicy.ts'
 
 let app: ElectronApplication
@@ -84,11 +85,10 @@ test('the window is sandboxed, and its page has no Node', async () => {
 })
 
 test('a script cue still runs: its code is evaluated in a worker of its own, not in the page', async () => {
-  await addCueFromMoreMenu(page, 'Script')
-  await page.locator('.inspector-tab', { hasText: 'Script' }).click()
-  await page.locator('.inspector-code').fill("console.log('policy ' + (6 * 7))")
-  await page.locator('.btn-log').click()
-  await page.getByRole('button', { name: /GO/ }).click()
+  await addCue(page, 'Script')
+  await cuePanel(page).getByRole('textbox', { name: 'The script' }).fill("console.log('policy ' + (6 * 7))")
+  await go(page)
 
-  await expect(page.locator('.log-panel')).toContainText('policy 42')
+  await openActivity(page)
+  await expect(logAbout(page, '1 Script').filter({ hasText: 'policy 42' })).toHaveCount(1)
 })

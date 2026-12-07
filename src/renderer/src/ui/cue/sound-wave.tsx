@@ -5,9 +5,8 @@ import {
 import { useStore } from '../../store'
 import type { AudioCue, DevampCue } from '../../../../shared/cue'
 import { AUDIO_MAX_SLICES } from '../../../../shared/audio'
-import { audioRoutingOf } from '../../../../shared/audioRouting'
 import { addMarker, slicesInUse, type CueSlices } from '../../../../shared/slices'
-import { audition, type AuditionState } from '../../engine/audition'
+import { audition } from '../../engine/audition'
 import { audioEngine } from '../../engine/audioEngineClient'
 import { cueEngine } from '../../engine/CueEngine'
 import { useAudioEngineInfo } from '../../hooks/useAudioEngineInfo'
@@ -22,6 +21,7 @@ import {
 import { PlayGlyph, StopGlyph } from '../icons'
 import { plainly } from '../page'
 import { Instrument } from './parts'
+import { AskWhere, useListening } from './hear'
 import { clock, type FileFacts } from './sound-parts'
 import { drawWave, readInk } from './sound-wave-draw'
 import { useWaveFile } from './sound-wave-file'
@@ -47,51 +47,25 @@ const CUT_NEAR_PX = 6
 /** The last reveal of the waveform a drawing has acted on, so one mounted by a reveal acts on it once. */
 let revealHandled = 0
 
-function useAudition(): AuditionState {
-  const [state, setState] = useState(audition.current())
-  useEffect(() => { const off = audition.subscribe(setState); return () => { off() } }, [])
-  return state
-}
-
 /**
  * Hears the cue, or its whole file, on the show's listening output, without touching the show.
- * A show with one output has nowhere apart to listen, and there the cue is heard with GO.
+ * A show with no named outputs has nowhere apart to listen, and there the cue is heard with GO.
  */
 function Listen({ cue }: { cue: AudioCue }) {
-  const settings = useStore(s => s.audioSettings)
-  const updateAudioSettings = useStore(s => s.updateAudioSettings)
-  const state = useAudition()
-  const [asking, setAsking] = useState<'cue' | 'file' | null>(null)
-  const routing = audioRoutingOf(settings)
-  if (routing.patches.length === 0) return null
+  const listening = useListening()
+  const { state } = listening
+  if (!listening.offered) return null
 
-  const play = (what: 'cue' | 'file'): void => {
+  const hear = (what: 'cue' | 'file'): void => listening.hear(() => {
     const now = useStore.getState().audioSettings
     if (what === 'cue') audition.playCues([cue], now)
     else audition.playFile(cue.filePath, now)
-  }
-  // The first time, the show has not said where it listens: it is asked here, once.
-  const hear = (what: 'cue' | 'file'): void => {
-    if (routing.auditionPatchId === null) setAsking(what)
-    else play(what)
-  }
-  const listenOn = (patchId: string): void => {
-    updateAudioSettings({ auditionPatchId: patchId })
-    if (asking !== null) play(asking)
-    setAsking(null)
-  }
+  })
 
   if (state.playing !== null) {
     return <button className="rd-sw-btn" data-on="true" onClick={() => audition.stop()}><StopGlyph />Stop listening</button>
   }
-  if (asking !== null) {
-    return (
-      <span className="rd-sw-ask">
-        Listen on
-        {routing.patches.map(patch => <button key={patch.id} className="rd-sw-btn" onClick={() => listenOn(patch.id)}>{patch.name}</button>)}
-      </span>
-    )
-  }
+  if (listening.asking.length > 0) return <AskWhere listening={listening} button="rd-sw-btn" />
   const partOnly = cue.startTime > 0 || cue.endTime !== null || cue.trimSilence === true
   return (
     <>
@@ -658,6 +632,8 @@ function WaveBody({ cue, file }: { cue: AudioCue; file: FileFacts }) {
   }
 
   const drawn = wave.peaks !== null || wave.whole !== null
+  // The part that stands on lit ground: what plays, the silence it skips left out.
+  const lit = playRegion(cue, trim)
   // A file that cannot be played says so in its own line under this, and there is nothing of
   // it to work on: the drawing folds down to a line. One that plays but cannot be drawn has
   // only this place to say so, and its ends can still be moved.
@@ -669,6 +645,8 @@ function WaveBody({ cue, file }: { cue: AudioCue; file: FileFacts }) {
       <div
         ref={stage} className="rd-sw-stage" tabIndex={0}
         data-zoom={wave.zoom} data-from={Math.round(viewFromMs)} data-cuts={cue.slices?.markers.length ?? 0} data-onsets={onsets.length}
+        data-cursor={cursorMs === null ? undefined : Math.round(cursorMs)}
+        data-plays-from={Math.round(lit.startMs)} data-plays-to={Math.round(lit.endMs ?? fileEnd)}
         data-holding={holding ?? undefined} data-jumps={jumpCount} data-drawn={drawn} data-gone={gone}
         aria-label={`The waveform of ${cue.name || 'this sound'}. Plus and minus look closer and further, M cuts at the cursor`}
         aria-keyshortcuts="M + -"

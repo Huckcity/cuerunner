@@ -5,7 +5,7 @@ import { Num } from '../words'
 import type { Kit } from './kit'
 import './sends.css'
 
-import { Unset } from './parts'
+import { Line, Unset, Warn } from './parts'
 
 export { Drop, Unset, Warn } from './parts'
 
@@ -83,6 +83,29 @@ export function usePortWord(portName: string): ReactNode {
   const showPort = useStore(s => s.midiSettings.outputPortName)
   if (portName !== '') return portName
   return showPort === '' ? <Unset>a MIDI port to choose</Unset> : 'the show’s MIDI port'
+}
+
+/**
+ * The MIDI port a cue sends to when this machine does not have it now, or null: the port the
+ * cue names, or the show's own when it names none. Nothing is said until the machine has answered.
+ */
+export function usePortGone(portName: string): string | null {
+  const showPort = useStore(s => s.midiSettings.outputPortName)
+  const name = portName !== '' ? portName : showPort
+  const [ports, setPorts] = useState<string[] | null>(null)
+  useEffect(() => {
+    let live = true
+    setPorts(null)
+    if (name === '') return
+    window.cuerunner.midi.listPorts().then(list => { if (live) setPorts(list) }).catch(() => {})
+    return () => { live = false }
+  }, [name])
+  return name !== '' && ports !== null && !ports.includes(name) ? name : null
+}
+
+/** The line a cue says under its sentence when the port it sends to is not there. */
+export function PortGone({ port }: { port: string }) {
+  return <Line><Warn>{port} is not plugged in.</Warn></Line>
 }
 
 /**

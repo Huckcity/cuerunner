@@ -359,7 +359,7 @@ function Access({ source, rx, focus }: { source: TelemetrySource; rx: Receivers;
           />
           <button className="rd-btn rd-btn-main" disabled={busy || password === ''} onClick={() => { void keep() }}>Save</button>
           {changing && <button className="rd-link" onClick={() => { setChanging(false); setPassword(''); clearError() }}>Keep the old one</button>}
-          <small data-bad={error !== null}>{error ?? 'The password is set in Sennheiser WSM, where third-party access is turned on. It stays on this computer.'}</small>
+          <small data-bad={error !== null} role={error !== null ? 'alert' : undefined}>{error ?? 'The password is set in Sennheiser WSM, where third-party access is turned on. It stays on this computer.'}</small>
         </div>
       )}
       {(held.serial !== null || held.fingerprint !== null) && (
@@ -377,7 +377,7 @@ function Access({ source, rx, focus }: { source: TelemetrySource; rx: Receivers;
           )}
         </dl>
       )}
-      {held.hasPassword && !changing && error !== null && <p className="rd-pk-service"><Lamp level="broken" />{error}</p>}
+      {held.hasPassword && !changing && error !== null && <p className="rd-pk-service" role="alert"><Lamp level="broken" />{error}</p>}
     </>
   )
 }

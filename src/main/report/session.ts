@@ -62,7 +62,7 @@ function stamp(now: Date): string {
 export async function saveReport(win: BrowserWindow, text: unknown): Promise<ReportSaveResult> {
   const body = checked(text)
   const picked = await dialog.showSaveDialog(win, {
-    title: 'Save Problem Report',
+    title: 'Save the problem report',
     defaultPath: join(app.getPath('documents'), `cuerunner-report-${stamp(new Date())}.txt`),
     filters: [{ name: 'Text', extensions: ['txt'] }]
   })

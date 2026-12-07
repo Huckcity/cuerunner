@@ -1,7 +1,11 @@
-// Selection behaviour of the cue list. Each test launches its own app so it starts
-// from an empty cue list (selection is app state, not per-test state).
+// Selection behaviour of the running order. Each test launches its own app so it starts
+// from an empty show (selection is app state, not per-test state).
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
-import { launchApp, closeApp, toolbarCueBtn } from './helpers'
+import { launchApp, closeApp } from './helpers'
+import {
+  addCue, cuePanelEmpty, expectRunning, expectSelected, go, pressAt, presses, pressNames, renameField,
+  selectedPress, selectPress, sentence, standAtTheEnd, standby, typeWord, waitUntilNothingRuns, word
+} from './window'
 
 let app: ElectronApplication
 let page: Page
@@ -14,76 +18,66 @@ test.afterEach(async () => {
   await closeApp(app)
 })
 
-// Visible rows as `${depth}${'G' if group}`, e.g. ['0G', '1 ', '0 '].
-async function rowShapes(): Promise<string[]> {
-  return page.$$eval('.cue-row', els =>
-    els.map(e => `${e.getAttribute('data-depth')}${e.querySelector('.group-toggle') ? 'G' : ' '}`)
-  )
-}
+test('a press on the floor below the cues clears the selection', async () => {
+  await addCue(page, 'Wait')
+  await expect(selectedPress(page)).toHaveCount(1)
 
-// Clicks the empty space below the last cue row.
-async function clickEmptyListSpace() {
-  await page.locator('.cue-list-scroll').click({ position: { x: 60, y: 200 } })
-}
+  await standAtTheEnd(page)
 
-test('clicking below the cues clears the selection', async () => {
-  await toolbarCueBtn(page, 'Wait').click()
-  await expect(page.locator('.cue-row[data-selected="true"]')).toHaveCount(1)
-
-  await clickEmptyListSpace()
-
-  await expect(page.locator('.cue-row[data-selected="true"]')).toHaveCount(0)
-  await expect(page.locator('.inspector-empty')).toBeVisible()
+  // Nothing is selected: the panel has no cue in it, and GO has nothing under it to fire.
+  await expect(selectedPress(page)).toHaveCount(0)
+  await expect(cuePanelEmpty(page)).toBeVisible()
+  await expect(standby(page)).toHaveText('End of the show')
 })
 
 test('Escape stops the show and leaves the selection where it is', async () => {
-  await toolbarCueBtn(page, 'Wait').click()
-  const row = page.locator('.cue-row').first()
-  await row.click()
+  await addCue(page, 'Wait')
+  const row = pressAt(page, 0)
 
   // Long enough that nothing but the Escape can have ended it.
-  await page.locator('.inspector-tab', { hasText: 'Wait' }).click()
-  const duration = page.locator('.field-row').filter({ hasText: 'Duration' }).locator('input')
-  await duration.fill('30')
-  await duration.press('Enter')
-  await page.getByRole('button', { name: /GO/ }).click()
-  await expect(row).toHaveAttribute('data-running', 'true')
+  await typeWord(word(sentence(page), '2s'), 30)
+  await go(page)
+  await expectRunning(row)
 
   // GO moves the selection on, and there is nothing after this cue: the operator puts
-  // their hand back on the row they are watching, which is where the panel below the
-  // list — the waveform the show is being read from — is drawn from.
-  await row.click()
-  await expect(row).toHaveAttribute('data-selected', 'true')
+  // their hand back on the row they are watching.
+  await selectPress(row)
 
   // Escape is the show's press.
-  await page.locator('.cue-list-container').press('Escape')
+  await page.locator('.rd-order').press('Escape')
 
-  await expect(row).not.toHaveAttribute('data-running', 'true')
-  await expect(row).toHaveAttribute('data-selected', 'true')
+  await waitUntilNothingRuns(page)
+  await expectRunning(row, false)
+  await expectSelected(row)
 })
 
 test('cues created after deselecting a group are top-level', async () => {
-  // A new group is selected, so the next cue lands inside it...
-  await toolbarCueBtn(page, 'Group').click()
-  await toolbarCueBtn(page, 'Wait').click()
-  expect(await rowShapes()).toEqual(['0G', '1 '])
+  // A new group is selected, so the next cue lands inside it: still one press of GO, which
+  // now has a thing to run.
+  await addCue(page, 'Group')
+  await addCue(page, 'Wait')
+  await expect(presses(page)).toHaveCount(1)
+  await selectPress(pressAt(page, 0))
+  await expect(sentence(page)).toContainText('Run the 1 thing inside')
 
-  // ...until the selection is dropped: the next cue goes to the end of the list.
-  await clickEmptyListSpace()
-  await toolbarCueBtn(page, 'Wait').click()
+  // ...until the selection is dropped: the next cue goes to the end of the show, a press of
+  // its own, and the group still holds only the one.
+  await standAtTheEnd(page)
+  await addCue(page, 'Wait')
 
-  expect(await rowShapes()).toEqual(['0G', '1 ', '0 '])
+  expect(await pressNames(page)).toEqual(['Group', 'Wait'])
+  await selectPress(pressAt(page, 0))
+  await expect(sentence(page)).toContainText('Run the 1 thing inside')
 })
 
 test('Escape while renaming cancels the rename and keeps the selection', async () => {
-  await toolbarCueBtn(page, 'Wait').click()
-  const row = page.locator('.cue-row').first()
-  await row.click()
-  await row.dblclick()
-  await page.locator('.name-edit').fill('Discard me')
-  await page.locator('.name-edit').press('Escape')
+  await addCue(page, 'Wait')
+  const row = pressAt(page, 0)
+  await row.locator('.rd-title').dblclick()
+  await renameField(page).fill('Discard me')
+  await renameField(page).press('Escape')
 
-  await expect(page.locator('.name-edit')).toHaveCount(0)
-  await expect(row.locator('.name-text')).not.toContainText('Discard me')
-  await expect(row).toHaveAttribute('data-selected', 'true')
+  await expect(renameField(page)).toHaveCount(0)
+  await expect(row.locator('.rd-title')).toHaveText('Wait')
+  await expectSelected(row)
 })

@@ -10,7 +10,8 @@ import fs from 'node:fs'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import { closeApp, launchApp, openFromRecent } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import { go, openFromRecent, openSetup, pressAt, selectPress, transport, waitUntilNothingRuns } from './window'
 
 const TOKEN = 'handover-token'
 const TRACK_SECONDS = 30
@@ -113,32 +114,36 @@ test('the operator hands the show over, and the machine that lost it goes quiet'
   test.setTimeout(90_000)
 
   // The live machine fires the cue and plays it.
-  await live.locator('.cue-row').first().click()
-  await live.getByRole('button', { name: /GO/ }).click()
+  await selectPress(pressAt(live, 0))
+  await go(live)
   await expect.poll(() => position(live), { timeout: 15_000 }).toBeGreaterThan(1000)
 
-  // The standby has the mirror, and the operator takes the show from the panel.
-  await backup.locator('.toolbar-brand').click()
-  await backup.locator('.file-menu [data-action="settings"]').click()
-  const dialog = backup.getByRole('dialog', { name: 'Settings' })
-  await dialog.getByRole('button', { name: 'Backup machine', exact: true }).click()
-  await expect(dialog.locator('.redundancy-line[data-field="partner"]'))
-    .toContainText('desk-live (live)', { timeout: 15_000 })
-  await dialog.getByRole('button', { name: 'Take the show over now' }).click()
-  await expect(dialog.locator('.redundancy-line[data-field="machine"]')).toContainText('running the show')
+  // The standby has the mirror, and the operator takes the show from its set-up.
+  const setup = await openSetup(backup, 'Backup machine')
+  const pair = setup.locator('.rd-st-pair p')
+  await expect(pair.nth(0)).toHaveText('desk-backup (this computer) is standing by.')
+  await expect(pair.nth(1)).toContainText('desk-live, the live one, is answering', { timeout: 15_000 })
+  await setup.getByRole('button', { name: 'Take the show over now' }).click()
+  await expect(pair.nth(0)).toHaveText('desk-backup (this computer) is running the show.')
+  // Taken by hand, it can be given back by hand.
+  await expect(setup.getByRole('button', { name: 'Give the show back' })).toBeVisible()
+  await expect(setup.getByRole('button', { name: 'Take the show over now' })).toHaveCount(0)
 
   // The standby is playing the cue at the position the live machine had reached…
   await expect.poll(() => position(backup), { timeout: 15_000 }).toBeGreaterThan(1000)
+  await expect(transport(backup)).toHaveAttribute('data-running', '1')
 
-  // …and the live machine — which is still answering on the network — has stopped making a
+  // …and the live machine, which is still answering on the network, has stopped making a
   // sound and says why. One cue, one machine playing it.
   await expect.poll(() => position(live), { timeout: 15_000 }).toBeNull()
+  await waitUntilNothingRuns(live)
 
-  await live.locator('.toolbar-brand').click()
-  await live.locator('.file-menu [data-action="settings"]').click()
-  const liveDialog = live.getByRole('dialog', { name: 'Settings' })
-  await liveDialog.getByRole('button', { name: 'Backup machine', exact: true }).click()
-  await expect(liveDialog.locator('.redundancy-line[data-field="machine"]')).toContainText('standing by')
+  const liveSetup = await openSetup(live, 'Backup machine')
+  const livePair = liveSetup.locator('.rd-st-pair p')
+  await expect(livePair.nth(0)).toHaveText('desk-live (this computer) is standing by.')
+  await expect(livePair.nth(1)).toContainText('desk-backup, the standby, is answering and running 1 cue.')
+  // The machine that lost the show is the one that can take it back.
+  await expect(liveSetup.getByRole('button', { name: 'Take the show over now' })).toBeEnabled()
 
   // The mirror still runs: the machine that hands a show over keeps following the one that
   // took it, so it can stand by for the show it no longer plays.

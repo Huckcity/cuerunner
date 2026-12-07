@@ -39,7 +39,7 @@ function LightSentence({ cue, kit }: SentenceProps<LightCue>) {
 }
 
 /** What a new picture cue is called until somebody, or a file or a camera, names it. */
-const UNNAMED = new Set(['Video Cue', 'Image Cue', 'Camera Cue'])
+const UNNAMED = new Set(['Video', 'Picture', 'Camera', 'Video Cue', 'Image Cue', 'Camera Cue'])
 
 /** The file a video or a picture cue shows: pressed, it asks for another. */
 function FileWord({ cue, set }: { cue: VideoCue | ImageCue; set: Kit['set'] }) {

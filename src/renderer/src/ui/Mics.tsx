@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { recallScene } from '../engine/scenes'
-import { placementFor, recallFaders, removeScene, sceneChanges, sceneChannelIds, setRowMember, updateScene } from '../utils/scenes'
+import { placementFor, recallFaders, removeScene, sceneBehind, sceneChannelIds, setRowMember, updateScene } from '../utils/scenes'
 import { addChannel, addEnsemble, updateChannel, updateEnsemble } from '../utils/cast'
 import { channelLimit } from '../utils/desk'
 import { ALL_CLOSED_SCENE_ID, CHANNEL_LIMIT } from '../../../shared/show'
@@ -55,6 +55,17 @@ export function Mics() {
     if (input) { input.focus(); input.select() }
     setFocus(null)
   }, [focus])
+  // The open DCA word is one mic's or one group's place in one scene. When either goes from
+  // under it (an undo, another hand) it closes, and does not open again when they come back.
+  const pickGone = picking !== null && !(
+    scenes.list.some(scene => scene.id === picking.sceneId) &&
+    (picking.member.kind === 'channel' ? cast.channels : cast.ensembles).some(held => held.id === picking.member.memberId)
+  )
+  useEffect(() => { if (pickGone) setPicking(null) }, [pickGone])
+  // The same for a group's sheet: it is not drawn once the group has gone, and must not be
+  // waiting to open by itself if the group comes back.
+  const sheetGone = sheet?.kind === 'group' && !cast.ensembles.some(held => held.id === sheet.id)
+  useEffect(() => { if (sheetGone) setSheet(null) }, [sheetGone])
 
   const faders = takesFaders(desk)
   const noDesk = desk.kind === 'none'
@@ -149,7 +160,9 @@ export function Mics() {
     // A desk that is only told on and off has no DCAs to run out of: a scene holds as many
     // mics as are on in it.
     const place = { id: crypto.randomUUID(), deskNumber: null }
-    updateCastSettings({ dcas: [...cast.dcas, place] })
+    // The place is not an edit of its own, so it is made without a line in the history: the
+    // press is one undo, and what the undo leaves is a place the next press takes.
+    useStore.setState(s => ({ showSettings: { ...s.showSettings, cast: { ...s.showSettings.cast, dcas: [...s.showSettings.cast.dcas, place] } } }))
     write(setRowMember(scenes, scene.id, place.id, member))
     setNote(null)
   }
@@ -164,16 +177,7 @@ export function Mics() {
 
   // ── The desk ──
   /** Whether the desk would be told anything new by this scene: is what it holds out of date. */
-  const stale = (scene: MicScene | null): boolean => {
-    // A desk that is told DCAs is behind when one of those has moved; any other desk only
-    // when a mic it has on should be off, or the other way about.
-    if (faders) return sceneChanges(showSettings, scene, deskState).length > 0
-    const on = scene === null ? new Set<string>() : onIn.get(scene.id) ?? new Set<string>()
-    return cast.channels.some(channel => {
-      const muted = deskState.mutes[channel.id]
-      return on.has(channel.id) ? muted !== false : muted === false
-    })
-  }
+  const stale = (scene: MicScene | null): boolean => sceneBehind(showSettings, scene, deskState, faders)
   const send = async (sceneId: string, name: string): Promise<void> => {
     setSending(sceneId)
     try {
@@ -260,7 +264,7 @@ export function Mics() {
 
   return (
     <Page name="mics" wide>
-      <div className="rd-mx" ref={root}>
+      <div className="rd-mx" ref={root} aria-busy={sending !== null}>
         <DeskLead onSheet={() => setSheet({ kind: 'desk' })} />
 
         <div className="rd-mx-now" data-live={current !== null && liveNames.length > 0}>
@@ -457,7 +461,7 @@ export function Mics() {
         </div>
       </div>
 
-      {picking !== null && pickScene !== null && (
+      {picking !== null && pickScene !== null && !pickGone && (
         <Pop anchor={picking.word} label={`${memberName(picking.member)} in ${pickScene.name}`} onClose={() => setPicking(null)}>
           <FaderPick
             scene={pickScene} member={picking.member} heading={`${memberName(picking.member)} in ${pickScene.name}`} micName={nameOf}

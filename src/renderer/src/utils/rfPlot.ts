@@ -181,7 +181,7 @@ export function buildReport(
 
 /** The report as text, for the clipboard and for pasting into a show file. */
 export function reportText(rows: RfReportRow[], generatedAt: number): string {
-  const lines: string[] = [`Mic plot report — ${rows.length} packs (${formatClock(generatedAt)})`]
+  const lines: string[] = [`Packs report — ${rows.length} packs (${formatClock(generatedAt)})`]
 
   for (const row of rows) {
     const who = row.performer ? `${row.performer} (${row.role ?? '—'})` : 'unassigned'

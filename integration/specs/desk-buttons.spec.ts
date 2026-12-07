@@ -20,7 +20,8 @@
 import { test, expect } from '@playwright/test'
 import type { ElectronApplication, Page } from '@playwright/test'
 import { startDeskPeer, type DeskPeer } from '../peers/desk'
-import { closeApp, launchApp, openFromRecent, openLogPanel } from '../../e2e/helpers'
+import { closeApp, launchApp } from '../../e2e/helpers'
+import { logAbout, logProblems, openActivity, openFromRecent } from '../../e2e/window'
 import {
   BACK_GROUP,
   BACK_NOTE,
@@ -55,17 +56,40 @@ function micMuted(): boolean | undefined {
 }
 
 /**
- * The lines a scene recall wrote, which name the button that caused it. The summary is an info
- * row; a recall that could not write its membership also leaves an error row under the same
- * label on this route — no peer in this lane answers the service on 51326 — so what a case
- * counts is the summary, and the scene it names when the case is about where the walk landed.
+ * The lines a scene recall wrote in the log at the foot of the Activity page, each under the
+ * name of the button that caused it. The summary is a plain line; a recall that could not write
+ * its membership also leaves a problem line under the same name on this route — no peer in this
+ * lane answers the service on 51326 — so what a case counts is the summary, and the scene it
+ * names when the case is about where the walk landed.
  */
 function recalls(from: string, scene?: string): Promise<number> {
-  const summaries = page.locator('.log-panel .log-row[data-level="info"]', { hasText: from })
+  const summaries = logAbout(page, from).and(page.locator('[data-problem="false"]'))
   return (scene === undefined
     ? summaries
     : summaries.filter({ hasText: `Scene "${scene}"` })
   ).count()
+}
+
+/**
+ * What the app read off the wire, as the log says it: one line for each MIDI message that came
+ * in, under "MIDI" — the desk's own, whether or not the show has anything to do about it.
+ */
+function heard(): Promise<number> {
+  return logAbout(page, 'MIDI').count()
+}
+
+/**
+ * How long a case that says "nothing came of it" looks for something to come of it. There is
+ * nothing to wait on when the right answer is no line at all, so the message is waited for
+ * where it does leave a mark — the log's own line for it having arrived — and the show is then
+ * given this long to do what it must not.
+ */
+const QUIET_MS = 400
+
+/** The app has read at least this many more messages than `before`, and nothing followed in the quiet after. */
+async function heardAndQuiet(before: number): Promise<void> {
+  await expect.poll(heard).toBeGreaterThan(before)
+  await page.waitForTimeout(QUIET_MS)
 }
 
 test.beforeAll(async () => {
@@ -76,7 +100,7 @@ test.beforeAll(async () => {
   const show = writeDeskButtonsShow({ port: peer.port })
   ;({ app, page, userDataDir } = await launchApp())
   await openFromRecent(page, userDataDir, show)
-  await openLogPanel(page)
+  await openActivity(page)
 })
 
 test.afterAll(async () => {
@@ -87,14 +111,10 @@ test.afterAll(async () => {
 test('the desk reporting its own state does not run the show', async () => {
   // The desk reports where its groups stand as soon as a client connects, and the GO group is
   // muted in this room: without priming, that report would read as a key press and recall a
-  // scene the moment the show opened. What says the report arrived is the monitor's own line
-  // for it — the peer answers a get without recording one, so an assertion about the app's
-  // question would be an assertion about something the desk does not keep.
-  await expect.poll(async () =>
-    page.locator('.log-panel .log-row.log-event[data-kind="midi"]').count()
-  ).toBeGreaterThan(0)
-
-  await page.waitForTimeout(400)
+  // scene the moment the show opened. What says the report arrived is the log's own line for
+  // what came in — the peer answers a get without recording one, so an assertion about the
+  // app's question would be an assertion about something the desk does not keep.
+  await heardAndQuiet(0)
   expect(await recalls('Desk GO')).toBe(0)
   expect(await recalls('Desk BACK')).toBe(0)
   // Nothing has been sent to the desk either: a recall is the app's own messages, and this
@@ -118,7 +138,7 @@ test('the desk’s GO key recalls the next scene, and the desk moves with it', a
   // lane can see it, because the write it is about goes to a service nothing here answers. It
   // names the write that did not go and the reason, because an operator reading "could not
   // reach the desk" alone would not know what did not land or what to do about it.
-  const refused = page.locator('.log-panel .log-row[data-level="error"]', { hasText: 'Desk GO' })
+  const refused = logAbout(page, 'Desk GO').and(logProblems(page))
   await expect(refused).toHaveCount(1)
   await expect(refused).toContainText('SQ assign ch1 onto DCA 1')
   await expect(refused).toContainText('the SQ session is not up')
@@ -146,19 +166,21 @@ test('a mute the app sent itself is not a key press', async () => {
   // the same message. Reading either as a button would make the show run itself on every
   // recall it makes.
   const before = await recalls('Desk GO')
+  const heardBefore = await heard()
 
   peer.emit([0xb0, 0x63, 0x00, 0xb0, 0x62, 0x00, 0xb0, 0x06, 0x00, 0xb0, 0x26, 0x00])
 
-  await page.waitForTimeout(400)
+  await heardAndQuiet(heardBefore)
   expect(await recalls('Desk GO')).toBe(before)
 })
 
 test('a group nobody assigned does nothing', async () => {
   const before = await recalls('Desk GO') + await recalls('Desk BACK')
+  const heardBefore = await heard()
 
   pressKey(7, true)
 
-  await page.waitForTimeout(400)
+  await heardAndQuiet(heardBefore)
   expect(await recalls('Desk GO') + await recalls('Desk BACK')).toBe(before)
 })
 
@@ -171,7 +193,7 @@ test('the same state arriving twice is one step, not two', async () => {
   pressKey(GO_GROUP, false)
 
   await expect.poll(() => recalls('Desk GO')).toBe(before + 1)
-  await page.waitForTimeout(400)
+  await page.waitForTimeout(QUIET_MS)
   expect(await recalls('Desk GO')).toBe(before + 1)
 })
 
@@ -192,8 +214,9 @@ test('a soft key on the BACK note stands the show back, and the release does not
   await expect.poll(micMuted).toBe(false)
 
   // The hand comes off: the release is half of the same event, so it adds no line of its own.
+  const heardBefore = await heard()
   peer.emit([0x80, BACK_NOTE, 0x00])
-  await page.waitForTimeout(400)
+  await heardAndQuiet(heardBefore)
   expect(await recalls('Desk BACK')).toBe(before + 1)
   expect(peer.received.slice(writesBefore)
     .filter(message => message.kind === 'mute' && message.page === MUTE_GROUP_PAGE)).toEqual([])
@@ -222,10 +245,10 @@ test('a note held down is one press, not a repeat', async () => {
 
   await expect.poll(() => recalls('Desk BACK', 'Wedding')).toBe(before + 1)
   // The repeat is what the second note-on would be, and a repeat that stepped the show would
-  // land nowhere: "already at the first scene" is an info row under this label with no scene
-  // name in it, so the label is what is counted — a second row here is the step that must not
+  // land nowhere: "already at the first scene" is a plain line under this name with no scene
+  // named in it, so the name is what is counted — a second line here is the step that must not
   // happen, where a count of the scene's own name would read the same either way.
-  await page.waitForTimeout(400)
+  await page.waitForTimeout(QUIET_MS)
   expect(await recalls('Desk BACK')).toBe(beforeLabel + 1)
 
   peer.emit([0x80, BACK_NOTE, 0x00])
@@ -235,9 +258,10 @@ test('a note nobody assigned is silent', async () => {
   // A soft key set to another number, a note some other program on the wire sends: the
   // reader reports it like any MIDI message, and the show has no action for it.
   const before = await recalls('Desk GO') + await recalls('Desk BACK')
+  const heardBefore = await heard()
 
   peer.emit([0x90, GO_NOTE + 8, 0x7f])
 
-  await page.waitForTimeout(400)
+  await heardAndQuiet(heardBefore)
   expect(await recalls('Desk GO') + await recalls('Desk BACK')).toBe(before)
 })

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { create } from 'zustand'
 import { useStore } from '../store'
 import { useModal } from '../hooks/useModal'
@@ -180,6 +180,16 @@ export function Compare() {
     useCompare.setState({ kept: null, error: null })
     void choose(true)
   }, [])
+
+  // An answer belongs to the show it was made against. The system's own File menu can open
+  // another show with this up; the answer goes then, so it is never read as that show's.
+  const showId = useStore(s => s.workspaceId)
+  const madeFor = useRef(showId)
+  useEffect(() => {
+    if (madeFor.current === showId) return
+    madeFor.current = showId
+    useCompare.setState({ kept: null, error: null })
+  }, [showId])
 
   useEffect(() => {
     const key = (e: KeyboardEvent): void => {

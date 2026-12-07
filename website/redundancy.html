@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Redundant playback — Cuerunner</title>
+  <title>A backup machine — Cuerunner</title>
   <meta name="description" content="Two machines run the same show: one driving it, one standing by to carry it on if the first stops answering. A walkthrough of setting a pair up, what the two say to each other, what a takeover picks up and what it leaves behind." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Cuerunner Redundant Playback" />
+  <meta property="og:title" content="Cuerunner: a backup machine" />
   <meta property="og:description" content="Two machines, one show. A walkthrough: setting the pair up, the heartbeat, the takeover, and what is carried forward." />
   <meta property="og:url" content="https://cuerunner.app/redundancy.html" />
   <meta property="og:image" content="https://cuerunner.app/assets/redundancy/pair-poster.png" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Cuerunner Redundant Playback" />
+  <meta name="twitter:title" content="Cuerunner: a backup machine" />
   <meta name="twitter:description" content="Two machines, one show: the walkthrough." />
   <link rel="icon" href="./assets/logo-mark.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./styles.css" />
@@ -39,13 +39,13 @@
   <main class="layout">
 
     <section class="panel reveal">
-      <h1>Redundant playback</h1>
+      <h1>A backup machine</h1>
       <p>
         Two machines run the same show. One drives it; the other stands by, watching the same
-        workspace, mirroring which cue is running and how far into its file the engine has
+        show, mirroring which cue is running and how far into its file the engine has
         reached, and holding the media for it ready. If the machine driving stops answering,
-        the one standing by takes the show over — with the running cue back where it was rather
-        than from the top — and says exactly what it picked up and what it could not.
+        the one standing by takes the show over, with the running cue back where it was and
+        the top of the file left alone, and says exactly what it picked up and what it could not.
       </p>
       <p>
         This page is the walkthrough: what to set on each machine, what the two of them say to
@@ -54,7 +54,7 @@
         outright mid-cue, by the same script that regenerates these images.
       </p>
       <div class="note">
-        The settings themselves are listed in the
+        The sentences that set a pair up are listed in the
         <a href="./reference/settings.html#backup">reference</a>. What follows is the same
         thing as an operator meets it: in order, with the screens.
       </div>
@@ -64,10 +64,12 @@
       <h2>The pair, in one act</h2>
       <p>
         Two copies of the app side by side: on the left the machine running the show, on the
-        right the one standing by for it. The cue is fired, the show runs for a few seconds, and
-        then the machine driving it is closed the way a machine in a rack goes down — process,
-        socket and sound together, while its cue is playing. Nothing else is touched: no cue is
-        fired by hand and the show is never reloaded.
+        right the one standing by for it. The show is already running on the left. The right
+        opens its Backup machine sheet, which says how the pair stands, and then the machine
+        driving is closed the way a machine in a rack goes down: process, socket and sound
+        together, while its cue is playing. Nothing else is touched. No cue is fired by hand
+        and the show is never reloaded. The sheet says the other one has gone quiet, then that
+        this computer is running the show, and the running order behind it has the cue playing.
       </p>
       <figure class="figure">
         <video
@@ -77,15 +79,14 @@
           preload="metadata"
           poster="./assets/redundancy/pair-poster.png"
           width="1600" height="500"
-          aria-label="Two Cuerunner windows side by side: the left one, running the show, plays a cue and then closes; the right one, standing by, reports the loss, takes the show over and carries the cue on."
+          aria-label="Two Cuerunner windows side by side: the left one, running the show, plays a cue and then stops; the right one, standing by with its Backup machine sheet open, reports the silence, takes the show over and carries the cue on."
         >
           <source src="./assets/redundancy/pair.mp4" type="video/mp4" />
-          <a href="./assets/redundancy/pair.mp4">Download the clip</a> (MP4, 1440p of two windows).
+          <a href="./assets/redundancy/pair.mp4">Download the clip</a> (MP4, the two windows side by side).
         </video>
         <figcaption>
-          The clip runs at real speed, half a second of capture to half a second of show. The
-          left window stops being redrawn when that machine goes down; what carries on is on the
-          right.
+          The clip runs at real speed. The left window stops being redrawn when that machine
+          goes down; what carries on is on the right.
         </figcaption>
       </figure>
     </section>
@@ -93,122 +94,124 @@
     <section id="setup" class="panel reveal delay-1">
       <h2>1. Setting the pair up</h2>
       <p>
-        Each machine is configured on its own, in <em>Settings → Backup machine</em>. The settings
-        belong to the machine rather than to the show — both machines open the same workspace
-        file, so a role written into the show would be read as the same answer by both of them —
-        and they are kept in <code>redundancy.json</code>, not in the
-        <code>.cuerunner</code>. Saving the show does not touch them, and copying the show to the
-        other machine does not carry them.
+        Each machine is set up on its own, in <em>Settings → Backup machine</em>. Settings is
+        the gear at the foot of the rail, in the Build room; <em>Backup machine</em> is a row
+        on that page, under <em>Other gear</em>, and pressing it opens a sheet with the same
+        name. What the sheet holds belongs to the machine and stays out of the show: both
+        machines open the same show file, so a role written into the show would be read as
+        the same answer by both of them. It is kept in <code>redundancy.json</code> on this
+        computer, outside the <code>.cuerunner</code>. Saving the show does not touch it, and
+        copying the show to the other machine does not carry it. The sheet says so in its last
+        line.
       </p>
 
       <div class="cards two-col">
-        <figure class="figure">
-          <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The Backup machine tab on the machine running the show: redundant playback switched on, this computer set to live, called desk-live, and the pair reporting that desk-backup is answering and in sync.">
-            <img src="./assets/redundancy/01-settings-live.png" alt="The Backup machine tab on the machine running the show: redundant playback switched on, this computer set to live, called desk-live, and the pair reporting that desk-backup is answering and in sync." width="820" height="620" />
+        <figure class="figure shot-native">
+          <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The Backup machine sheet on the computer running the show: switched on; desk-live (this computer) is running the show; desk-backup, the standby, is answering; both have the same show open; and under that the sentences that set this half up, called desk-live, the live one.">
+            <img src="./assets/redundancy/01-settings-live.png" alt="The Backup machine sheet on the computer running the show: switched on; desk-live (this computer) is running the show; desk-backup, the standby, is answering; both have the same show open; and under that the sentences that set this half up, called desk-live, the live one." width="520" height="840" />
           </button>
           <div id="zoom-1" class="lightbox" popover>
             <button type="button" class="lightbox-close" popovertarget="zoom-1" popovertargetaction="hide" aria-label="Close the enlarged picture">
-              <img class="lightbox-img" src="./assets/redundancy/01-settings-live.png" alt="The Backup machine tab on the machine running the show: redundant playback switched on, this computer set to live, called desk-live, and the pair reporting that desk-backup is answering and in sync." loading="lazy" style="--max: 1230px; --ratio: 1.3226" />
+              <img class="lightbox-img" src="./assets/redundancy/01-settings-live.png" alt="The Backup machine sheet on the computer running the show: switched on; desk-live (this computer) is running the show; desk-backup, the standby, is answering; both have the same show open; and under that the sentences that set this half up, called desk-live, the live one." loading="lazy" style="--max: 780px; --ratio: 0.6190" />
             </button>
           </div>
-          <figcaption>The machine that runs the show: <em>Live</em>, listening on its own port, dialling the other one.</figcaption>
+          <figcaption>The machine that runs the show: <em>the live one</em>, listening on its own port, calling the other one.</figcaption>
         </figure>
-        <figure class="figure">
-          <button type="button" class="zoom" popovertarget="zoom-2" aria-label="Enlarge: The same tab on the machine standing by: the role set to standby, the name desk-backup, its own port 53110, and the live machine's address as its partner.">
-            <img src="./assets/redundancy/02-settings-standby.png" alt="The same tab on the machine standing by: the role set to standby, the name desk-backup, its own port 53110, and the live machine's address as its partner." width="820" height="620" />
+        <figure class="figure shot-native">
+          <button type="button" class="zoom" popovertarget="zoom-2" aria-label="Enlarge: The same sheet on the computer standing by: desk-backup (this computer) is standing by; desk-live, the live one, is answering; a Take the show over now button; and its own sentences, called desk-backup, the standby, listening on port 53111, with the other one at port 53110.">
+            <img src="./assets/redundancy/02-settings-standby.png" alt="The same sheet on the computer standing by: desk-backup (this computer) is standing by; desk-live, the live one, is answering; a Take the show over now button; and its own sentences, called desk-backup, the standby, listening on port 53111, with the other one at port 53110." width="520" height="840" />
           </button>
           <div id="zoom-2" class="lightbox" popover>
             <button type="button" class="lightbox-close" popovertarget="zoom-2" popovertargetaction="hide" aria-label="Close the enlarged picture">
-              <img class="lightbox-img" src="./assets/redundancy/02-settings-standby.png" alt="The same tab on the machine standing by: the role set to standby, the name desk-backup, its own port 53110, and the live machine's address as its partner." loading="lazy" style="--max: 1230px; --ratio: 1.3226" />
+              <img class="lightbox-img" src="./assets/redundancy/02-settings-standby.png" alt="The same sheet on the computer standing by: desk-backup (this computer) is standing by; desk-live, the live one, is answering; a Take the show over now button; and its own sentences, called desk-backup, the standby, listening on port 53111, with the other one at port 53110." loading="lazy" style="--max: 780px; --ratio: 0.6190" />
             </button>
           </div>
-          <figcaption>The machine standing by: <em>Standby</em>, its own port, and the other machine's address.</figcaption>
+          <figcaption>The machine standing by: <em>the standby</em>, its own port, and the other machine's address.</figcaption>
         </figure>
       </div>
 
-      <p>What each setting does:</p>
+      <p>
+        The sheet is written as sentences, and the coloured words in them are pressed to change
+        them. What each one does:
+      </p>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Setting</th><th>What it means</th></tr>
+            <tr><th>In the sheet</th><th>What it means</th></tr>
           </thead>
           <tbody>
-            <tr><td>Redundant playback</td><td>Whether this machine is half of a pair at all. Off, it runs the show on its own, opens nothing, and says so.</td></tr>
-            <tr><td>Role</td><td><strong>Live</strong> runs the show. <strong>Standby</strong> mirrors it and waits. Both machines dial each other, so either role may be started first.</td></tr>
-            <tr><td>Name</td><td>What the other machine calls this one. Two desks are easier to tell apart than two addresses; the host name is the default.</td></tr>
-            <tr><td>Port here</td><td>The port this machine listens on for its partner.</td></tr>
-            <tr><td>Other computer, and its port</td><td>Where the other machine is. Left empty, this machine only listens — which is what a half-configured pair looks like, and the status says so instead of pretending.</td></tr>
-            <tr><td>Access code</td><td>A shared secret, the same on both machines. A machine that arrives with a different one is refused before anything else it says is believed, and it stops dialling rather than asking every two seconds. Left empty, the pair is open to whoever finds the port, and the panel says so.</td></tr>
-            <tr><td>Gone after</td><td>How long the partner may say nothing before it is declared gone — three seconds unless you change it, the same three seconds this app already gives a window that has stopped answering.</td></tr>
-            <tr><td>When the partner goes quiet</td><td><strong>Tell me</strong>: the standby reports it and waits for a hand. <strong>Take it over</strong>: the standby claims the show itself.</td></tr>
+            <tr><td>The switch at the top</td><td>Whether this machine is half of a pair at all. Off, the sheet reads <em>Off. This computer runs the show on its own.</em> and nothing is opened on the network.</td></tr>
+            <tr><td><em>It is called desk-live and is the live one.</em></td><td>The name is what the other machine calls this one: two desks are easier to tell apart than two addresses. The last words are the role. <strong>The live one</strong> runs the show. <strong>The standby</strong> follows the other one and waits. Both machines call each other, so either may be started first.</td></tr>
+            <tr><td><em>If the other one stops, it tells me, and waits to be told.</em></td><td>What this machine does when the other goes quiet. <strong>tells me, and waits to be told</strong>: it reports the silence and waits for a hand. <strong>takes the show over by itself</strong>: the standby claims the show.</td></tr>
+            <tr><td><em>The other one counts as stopped after 3s of silence.</em></td><td>How long the other machine may say nothing before it is declared gone. Three seconds unless you change it, the same three seconds this app already gives a window that has stopped answering.</td></tr>
+            <tr><td><em>This one listens on port 53110.</em></td><td>The port this machine listens on for the other one.</td></tr>
+            <tr><td><em>The other one is at 10.0.0.9, port 53111.</em></td><td>Where the other machine is. With no address the sentence reads <em>wherever it calls from</em>, and this machine only listens. That is what a half set-up pair looks like, and <em>Where the pair stands</em> says nothing has answered yet.</td></tr>
+            <tr><td><em>Both use the code stage-left.</em></td><td>A shared secret, the same on both machines; <strong>New code</strong> makes one up. A machine that arrives with a different code is refused before anything else it says is believed, and it stops calling instead of asking every two seconds. With no code the pair is open to whoever finds the port, and the sheet says so under its switch, with a <strong>Make a code</strong> button.</td></tr>
           </tbody>
         </table>
       </div>
 
       <div class="note">
-        Set the same access code on both machines, and the same partner address from the other side
-        — each machine names the other. The pair finds each other without a restart: the dial is
-        retried while the partner is not answering, and a machine that comes back is picked up
-        again by itself.
+        Use the same code on both machines, and give each one the other's address. The pair
+        finds each other without a restart: the call is tried again while the other one is not
+        answering, and a machine that comes back is picked up again by itself.
       </div>
     </section>
 
     <section id="status" class="panel reveal delay-1">
       <h2>2. The status, while nothing is wrong</h2>
       <p>
-        Under the settings is the machine's own account of what it has heard. This is the part
-        an operator actually runs a show from: which half is driving, that the partner is
-        answering, and whether the two have the same show open.
+        Above the set-up, under the switch, is <em>Where the pair stands</em>: the machine's
+        own account of what it has heard. This is the part an operator runs a show from: which
+        half is driving, that the other one is answering, and whether the two have the same
+        show open.
       </p>
 
       <figure class="figure shot-native">
-        <button type="button" class="zoom" popovertarget="zoom-3" aria-label="Enlarge: The status block on the machine standing by: this machine desk-backup standing by; partner desk-live answering; show in sync, one file warmed; last: desk-live is here, running the show; and a Take the show over now button.">
-          <img src="./assets/redundancy/03-status.png" alt="The status block on the machine standing by: this machine desk-backup standing by; partner desk-live answering; show in sync, one file warmed; last: desk-live is here, running the show; and a Take the show over now button." width="574" height="142" />
+        <button type="button" class="zoom" popovertarget="zoom-3" aria-label="Enlarge: Where the pair stands, on the computer standing by: desk-backup (this computer) is standing by; desk-live, the live one, is answering; both have the same show open, 1 file is ready to play there; desk-live is here, running the show; and a Take the show over now button.">
+          <img src="./assets/redundancy/03-status.png" alt="Where the pair stands, on the computer standing by: desk-backup (this computer) is standing by; desk-live, the live one, is answering; both have the same show open, 1 file is ready to play there; desk-live is here, running the show; and a Take the show over now button." width="471" height="197" />
         </button>
         <div id="zoom-3" class="lightbox" popover>
           <button type="button" class="lightbox-close" popovertarget="zoom-3" popovertargetaction="hide" aria-label="Close the enlarged picture">
-            <img class="lightbox-img" src="./assets/redundancy/03-status.png" alt="The status block on the machine standing by: this machine desk-backup standing by; partner desk-live answering; show in sync, one file warmed; last: desk-live is here, running the show; and a Take the show over now button." loading="lazy" style="--max: 861px; --ratio: 4.0423" />
+            <img class="lightbox-img" src="./assets/redundancy/03-status.png" alt="Where the pair stands, on the computer standing by: desk-backup (this computer) is standing by; desk-live, the live one, is answering; both have the same show open, 1 file is ready to play there; desk-live is here, running the show; and a Take the show over now button." loading="lazy" style="--max: 707px; --ratio: 2.3909" />
           </button>
         </div>
-        <figcaption>
-          The standby, with the live machine answering and both machines on the same show.
-        </figcaption>
+        <figcaption>The standby, with the live machine answering and both machines on the same show.</figcaption>
       </figure>
 
-      <p>With a cue running on the other machine, the same panel says so:</p>
+      <p>With a cue running on the other machine, the same part says so:</p>
 
       <figure class="figure shot-native">
-        <button type="button" class="zoom" popovertarget="zoom-4" aria-label="Enlarge: The status block while a cue runs on the live machine: partner desk-live answering, running one cue; show in sync, two files warmed there.">
-          <img src="./assets/redundancy/05-mirror.png" alt="The status block while a cue runs on the live machine: partner desk-live answering, running one cue; show in sync, two files warmed there." width="574" height="142" />
+        <button type="button" class="zoom" popovertarget="zoom-4" aria-label="Enlarge: The same part while a cue runs on the live computer: desk-live, the live one, is answering and running 1 cue; both have the same show open, 2 files are ready to play there.">
+          <img src="./assets/redundancy/05-mirror.png" alt="The same part while a cue runs on the live computer: desk-live, the live one, is answering and running 1 cue; both have the same show open, 2 files are ready to play there." width="471" height="197" />
         </button>
         <div id="zoom-4" class="lightbox" popover>
           <button type="button" class="lightbox-close" popovertarget="zoom-4" popovertargetaction="hide" aria-label="Close the enlarged picture">
-            <img class="lightbox-img" src="./assets/redundancy/05-mirror.png" alt="The status block while a cue runs on the live machine: partner desk-live answering, running one cue; show in sync, two files warmed there." loading="lazy" style="--max: 861px; --ratio: 4.0423" />
+            <img class="lightbox-img" src="./assets/redundancy/05-mirror.png" alt="The same part while a cue runs on the live computer: desk-live, the live one, is answering and running 1 cue; both have the same show open, 2 files are ready to play there." loading="lazy" style="--max: 707px; --ratio: 2.3909" />
           </button>
         </div>
-        <figcaption>
-          The mirror: one cue running on the partner, and two files warmed here — the media for
-          the cue being played and for the one the next GO would fire.
-        </figcaption>
+        <figcaption>The mirror: one cue running on the other machine, and two files ready to play there: the media for the cue being played and for the one the next GO would fire.</figcaption>
       </figure>
 
       <p>
-        Three things are worth knowing about <em>answering</em> and <em>in sync</em>. The partner
-        is described as answering when it was answering half a second ago, because that is how
-        often the pair speak — a number that counted up from the last time anything changed would
-        read as a machine that had stopped. <em>In sync</em> is a comparison of the two shows,
-        not a hope: the same workspace, the same cue count, and a fingerprint of the cue list. And
-        the media being <em>warmed</em> means it is decoded into this machine's own engine
-        already, which is what makes a takeover start rather than decode.
+        Three things are worth knowing about those lines. The other machine is described as
+        <em>answering</em> when it was answering half a second ago, because that is how often
+        the pair speak. A number that counted up from the last time anything changed would read
+        as a machine that had stopped. <em>Both have the same show open</em> is a comparison of
+        the two shows: the same show, the same cue count, and a fingerprint of the cue
+        list. When they differ the line reads <em>The two shows differ</em> and says how. And
+        files <em>ready to play there</em> are files the other machine has already decoded into
+        its own engine, so the live machine's sheet is where to read that the standby is ready:
+        a takeover with its media ready starts playing where one without would first decode.
       </p>
 
       <figure class="figure shot-native">
-        <button type="button" class="zoom" popovertarget="zoom-5" aria-label="Enlarge: The cue list on the machine running the show, with the walk-in music cue playing.">
-          <img src="./assets/redundancy/04-running-live.png" alt="The cue list on the machine running the show, with the walk-in music cue playing." width="940" height="398" />
+        <button type="button" class="zoom" popovertarget="zoom-5" aria-label="Enlarge: The running order on the computer running the show: two presses, Walk-in Music and Entrance, with Walk-in Music playing.">
+          <img src="./assets/redundancy/04-running-live.png" alt="The running order on the computer running the show: two presses, Walk-in Music and Entrance, with Walk-in Music playing." width="860" height="168" />
         </button>
         <div id="zoom-5" class="lightbox" popover>
           <button type="button" class="lightbox-close" popovertarget="zoom-5" popovertargetaction="hide" aria-label="Close the enlarged picture">
-            <img class="lightbox-img" src="./assets/redundancy/04-running-live.png" alt="The cue list on the machine running the show, with the walk-in music cue playing." loading="lazy" style="--max: 1410px; --ratio: 2.3618" />
+            <img class="lightbox-img" src="./assets/redundancy/04-running-live.png" alt="The running order on the computer running the show: two presses, Walk-in Music and Entrance, with Walk-in Music playing." loading="lazy" style="--max: 1290px; --ratio: 5.1190" />
           </button>
         </div>
         <figcaption>The same moment from the other side: the cue running on the machine that drives the show.</figcaption>
@@ -218,53 +221,54 @@
     <section id="takeover" class="panel reveal delay-1">
       <h2>3. When the machine driving goes quiet</h2>
       <p>
-        A partner that has said nothing for the stated silence is declared gone, once. It is an
-        alarm like any other — it appears in the monitor, in the alarm chip, and in the run log —
-        and on the machine that can do something about it, the service row says what happened:
+        A machine that has said nothing for the stated silence is declared gone, once. It is an
+        alarm like any other. It stands at the top of the Activity page, the pulse at the foot
+        of the rail, until it is dismissed; it is counted in the Check lamp at the right of the
+        bar, which is on screen in every room; and it is written in the run log. On the machine
+        that can do something about it, the first row says what happened:
       </p>
 
-      <figure class="figure">
-        <button type="button" class="zoom" popovertarget="zoom-6" aria-label="Enlarge: The show monitor with two alarms from redundant playback — desk-live has not answered for 3.1 s, and this machine has the show — and the services column showing redundant playback degraded: running the show, desk-live has gone quiet.">
-          <img src="./assets/redundancy/07-alarm.png" alt="The show monitor with two alarms from redundant playback — desk-live has not answered for 3.1 s, and this machine has the show — and the services column showing redundant playback degraded: running the show, desk-live has gone quiet." width="1280" height="151" />
+      <figure class="figure shot-native">
+        <button type="button" class="zoom" popovertarget="zoom-6" aria-label="Enlarge: The top of the Activity page on the computer that was standing by: 3 things need a look. Backup machine is having trouble, running the show, desk-live has gone quiet; and two alarms from it, desk-live has not answered for 3.2 s, and this machine has the show.">
+          <img src="./assets/redundancy/07-alarm.png" alt="The top of the Activity page on the computer that was standing by: 3 things need a look. Backup machine is having trouble, running the show, desk-live has gone quiet; and two alarms from it, desk-live has not answered for 3.2 s, and this machine has the show." width="928" height="340" />
         </button>
         <div id="zoom-6" class="lightbox" popover>
           <button type="button" class="lightbox-close" popovertarget="zoom-6" popovertargetaction="hide" aria-label="Close the enlarged picture">
-            <img class="lightbox-img" src="./assets/redundancy/07-alarm.png" alt="The show monitor with two alarms from redundant playback — desk-live has not answered for 3.1 s, and this machine has the show — and the services column showing redundant playback degraded: running the show, desk-live has gone quiet." loading="lazy" style="--max: 1920px; --ratio: 8.4768" />
+            <img class="lightbox-img" src="./assets/redundancy/07-alarm.png" alt="The top of the Activity page on the computer that was standing by: 3 things need a look. Backup machine is having trouble, running the show, desk-live has gone quiet; and two alarms from it, desk-live has not answered for 3.2 s, and this machine has the show." loading="lazy" style="--max: 1392px; --ratio: 2.7294" />
           </button>
         </div>
-        <figcaption>
-          The alarm, and the row underneath it: the machine has taken the show and says why.
-        </figcaption>
+        <figcaption>The top of the Activity page: the machine has taken the show, says why, and the two alarms the silence raised stand under it.</figcaption>
       </figure>
 
       <p>
-        With <em>Take it over</em> the standby claims the show itself; with <em>Tell me</em> it
-        waits, and the operator presses <em>Take the show over now</em> on the same panel. Either
-        way the machine that is now driving says so, in the same status block as before:
+        With <em>takes the show over by itself</em> the standby claims the show; with
+        <em>tells me, and waits to be told</em> it waits, and the operator presses
+        <em>Take the show over now</em> in the sheet. Either way the machine that is now
+        driving says so, in the same part of the sheet as before:
       </p>
 
       <div class="cards two-col">
         <figure class="figure shot-native">
-          <button type="button" class="zoom" popovertarget="zoom-7" aria-label="Enlarge: The Backup machine tab before the takeover: this machine desk-backup standing by, partner desk-live answering and running one cue, show in sync with two files warmed, and a Take the show over now button.">
-            <img src="./assets/redundancy/06-settings-mirror.png" alt="The Backup machine tab before the takeover: this machine desk-backup standing by, partner desk-live answering and running one cue, show in sync with two files warmed, and a Take the show over now button." width="820" height="620" />
+          <button type="button" class="zoom" popovertarget="zoom-7" aria-label="Enlarge: The Backup machine sheet before the takeover: desk-backup (this computer) is standing by; desk-live is answering and running 1 cue; both have the same show open; and a Take the show over now button.">
+            <img src="./assets/redundancy/06-settings-mirror.png" alt="The Backup machine sheet before the takeover: desk-backup (this computer) is standing by; desk-live is answering and running 1 cue; both have the same show open; and a Take the show over now button." width="520" height="840" />
           </button>
           <div id="zoom-7" class="lightbox" popover>
             <button type="button" class="lightbox-close" popovertarget="zoom-7" popovertargetaction="hide" aria-label="Close the enlarged picture">
-              <img class="lightbox-img" src="./assets/redundancy/06-settings-mirror.png" alt="The Backup machine tab before the takeover: this machine desk-backup standing by, partner desk-live answering and running one cue, show in sync with two files warmed, and a Take the show over now button." loading="lazy" style="--max: 1230px; --ratio: 1.3226" />
+              <img class="lightbox-img" src="./assets/redundancy/06-settings-mirror.png" alt="The Backup machine sheet before the takeover: desk-backup (this computer) is standing by; desk-live is answering and running 1 cue; both have the same show open; and a Take the show over now button." loading="lazy" style="--max: 780px; --ratio: 0.6190" />
             </button>
           </div>
           <figcaption>Before: standing by, mirroring a running cue, with the button that takes the show by hand.</figcaption>
         </figure>
         <figure class="figure shot-native">
-          <button type="button" class="zoom" popovertarget="zoom-8" aria-label="Enlarge: The Backup machine tab after the takeover: this machine desk-backup running the show, partner desk-live gone quiet, and the last line reading took the show over at a time, the live machine stopped answering.">
-            <img src="./assets/redundancy/08-took-over.png" alt="The Backup machine tab after the takeover: this machine desk-backup running the show, partner desk-live gone quiet, and the last line reading took the show over at a time, the live machine stopped answering." width="820" height="620" />
+          <button type="button" class="zoom" popovertarget="zoom-8" aria-label="Enlarge: The Backup machine sheet after the takeover: Having trouble; desk-backup (this computer) is running the show; desk-live, the live one, has gone quiet; the line took the show over at a time, the live machine stopped answering; and a Give the show back button.">
+            <img src="./assets/redundancy/08-took-over.png" alt="The Backup machine sheet after the takeover: Having trouble; desk-backup (this computer) is running the show; desk-live, the live one, has gone quiet; the line took the show over at a time, the live machine stopped answering; and a Give the show back button." width="520" height="840" />
           </button>
           <div id="zoom-8" class="lightbox" popover>
             <button type="button" class="lightbox-close" popovertarget="zoom-8" popovertargetaction="hide" aria-label="Close the enlarged picture">
-              <img class="lightbox-img" src="./assets/redundancy/08-took-over.png" alt="The Backup machine tab after the takeover: this machine desk-backup running the show, partner desk-live gone quiet, and the last line reading took the show over at a time, the live machine stopped answering." loading="lazy" style="--max: 1230px; --ratio: 1.3226" />
+              <img class="lightbox-img" src="./assets/redundancy/08-took-over.png" alt="The Backup machine sheet after the takeover: Having trouble; desk-backup (this computer) is running the show; desk-live, the live one, has gone quiet; the line took the show over at a time, the live machine stopped answering; and a Give the show back button." loading="lazy" style="--max: 780px; --ratio: 0.6190" />
             </button>
           </div>
-          <figcaption>After: the same tab, with the machine running the show and the reason written under it.</figcaption>
+          <figcaption>After: the same sheet, with this machine running the show, the reason written under it, and the button that hands the show back.</figcaption>
         </figure>
       </div>
     </section>
@@ -272,45 +276,42 @@
     <section id="carried" class="panel reveal delay-1">
       <h2>4. What the takeover carries</h2>
       <p>
-        A takeover picks the show up rather than restarting it. The audio cue the live machine was
-        playing is put back on this machine's engine at the position it had reached, plus however
-        long passed between the last beat and the takeover — the position was true when the beat
-        arrived and the show ran on. The operator's place in the show comes across with it, so the
-        next GO fires what the live machine would have fired. Anything this machine was running on
-        its own is stopped first: after a takeover, what is playing is what the mirror says.
+        A takeover picks the show up where it was. The audio cue the live machine was playing
+        is put back on this machine's engine at the position it had reached, plus however long
+        passed between the last beat and the takeover: the position was true when the beat
+        arrived and the show ran on. The operator's place in the show comes across with it, so
+        the next GO fires what the live machine would have fired. Anything this machine was
+        running on its own is stopped first: after a takeover, what is playing is what the
+        mirror says.
       </p>
 
-      <figure class="figure">
-        <button type="button" class="zoom" popovertarget="zoom-9" aria-label="Enlarge: The waveform panel on the machine that took the show over, showing overture.wav with the playhead twenty-five seconds into a thirty-second file.">
-          <img src="./assets/redundancy/10-still-running.png" alt="The waveform panel on the machine that took the show over, showing overture.wav with the playhead twenty-five seconds into a thirty-second file." width="1280" height="311" />
+      <figure class="figure shot-native">
+        <button type="button" class="zoom" popovertarget="zoom-9" aria-label="Enlarge: The sound of Walk-in Music in the cue's panel on the computer that took the show over, with the line across it twenty-four seconds into a thirty-second file.">
+          <img src="./assets/redundancy/10-still-running.png" alt="The sound of Walk-in Music in the cue's panel on the computer that took the show over, with the line across it twenty-four seconds into a thirty-second file." width="349" height="214" />
         </button>
         <div id="zoom-9" class="lightbox" popover>
           <button type="button" class="lightbox-close" popovertarget="zoom-9" popovertargetaction="hide" aria-label="Close the enlarged picture">
-            <img class="lightbox-img" src="./assets/redundancy/10-still-running.png" alt="The waveform panel on the machine that took the show over, showing overture.wav with the playhead twenty-five seconds into a thirty-second file." loading="lazy" style="--max: 1920px; --ratio: 4.1158" />
+            <img class="lightbox-img" src="./assets/redundancy/10-still-running.png" alt="The sound of Walk-in Music in the cue's panel on the computer that took the show over, with the line across it twenty-four seconds into a thirty-second file." loading="lazy" style="--max: 524px; --ratio: 1.6308" />
           </button>
         </div>
-        <figcaption>
-          The cue that was playing on the machine that died, playing here now — twenty-five
-          seconds into its file, not at the top of it.
-        </figcaption>
+        <figcaption>The cue that was playing on the machine that died, playing here now, twenty-four seconds into its file.</figcaption>
       </figure>
 
       <p>
-        Everything that could not be carried forward is named rather than faked, in the run log:
+        Everything that could not be carried forward is named in the run log, at the foot of
+        the Activity page:
       </p>
 
-      <figure class="figure">
-        <button type="button" class="zoom" popovertarget="zoom-10" aria-label="Enlarge: The run log: the pair finding each other and going in sync, then desk-live has not answered for 3.1 s, this machine has the show, took the show over 3.1 s after the live machine went quiet with one cue picked up at its position, and the cue starting.">
-          <img src="./assets/redundancy/09-run-log.png" alt="The run log: the pair finding each other and going in sync, then desk-live has not answered for 3.1 s, this machine has the show, took the show over 3.1 s after the live machine went quiet with one cue picked up at its position, and the cue starting." width="1280" height="311" />
+      <figure class="figure shot-native">
+        <button type="button" class="zoom" popovertarget="zoom-10" aria-label="Enlarge: The run log at the foot of the Activity page: standing by with desk-live in sync; then running the show, desk-live has gone quiet; desk-live has not answered for 3.2 s; this machine has the show; took the show over 3.2 s after the live machine went quiet, 1 cue picked up at its position; and Walk-in Music started.">
+          <img src="./assets/redundancy/09-run-log.png" alt="The run log at the foot of the Activity page: standing by with desk-live in sync; then running the show, desk-live has gone quiet; desk-live has not answered for 3.2 s; this machine has the show; took the show over 3.2 s after the live machine went quiet, 1 cue picked up at its position; and Walk-in Music started." width="900" height="503" />
         </button>
         <div id="zoom-10" class="lightbox" popover>
           <button type="button" class="lightbox-close" popovertarget="zoom-10" popovertargetaction="hide" aria-label="Close the enlarged picture">
-            <img class="lightbox-img" src="./assets/redundancy/09-run-log.png" alt="The run log: the pair finding each other and going in sync, then desk-live has not answered for 3.1 s, this machine has the show, took the show over 3.1 s after the live machine went quiet with one cue picked up at its position, and the cue starting." loading="lazy" style="--max: 1920px; --ratio: 4.1158" />
+            <img class="lightbox-img" src="./assets/redundancy/09-run-log.png" alt="The run log at the foot of the Activity page: standing by with desk-live in sync; then running the show, desk-live has gone quiet; desk-live has not answered for 3.2 s; this machine has the show; took the show over 3.2 s after the live machine went quiet, 1 cue picked up at its position; and Walk-in Music started." loading="lazy" style="--max: 1350px; --ratio: 1.7893" />
           </button>
         </div>
-        <figcaption>
-          The whole act in the log, from the pair meeting to the cue starting on this machine.
-        </figcaption>
+        <figcaption>The act in the log, from the pair in step to the cue starting on this machine.</figcaption>
       </figure>
 
       <ul class="tight-list">
@@ -320,9 +321,9 @@
           on the machine that died.</li>
         <li><strong>A cue in its post-wait had already finished</strong>, and the show's next GO
           belongs to the cue after it.</li>
-        <li><strong>A cue that loops is picked up inside its loop</strong> rather than past the
-          end of a region it would have gone round again.</li>
-        <li><strong>Everything else is written down</strong> — in the log line above, next to the
+        <li><strong>A cue that loops is picked up inside its loop</strong>, where it would have
+          gone round again, and never past the end of the region.</li>
+        <li><strong>Everything else is written down</strong>, in the log line above, next to the
           cue it affected.</li>
       </ul>
     </section>
@@ -335,27 +336,27 @@
       </p>
       <ul class="tight-list">
         <li>
-          <strong>Both machines must have the same show open.</strong> The status compares them
-          and says when they do not — including when the cue lists differ because the show was
+          <strong>Both machines must have the same show open.</strong> The sheet compares them
+          and says when they do not, including when the cue lists differ because the show was
           edited and not saved on the live machine. A takeover is not attempted against a
           different show.
         </li>
         <li>
-          <strong>Edits are not mirrored.</strong> The cue stack belongs to the workspace, and a
-          backup that silently rewrote its own copy would be a second editor rather than a
-          backup. Save on the live machine, and the other machine's copy is what the file says.
+          <strong>Edits are not mirrored.</strong> The running order belongs to the show file,
+          and a backup that silently rewrote its own copy would be a second editor. Save on the
+          live machine, and the other machine's copy is what the file says.
         </li>
         <li>
           <strong>A silence cannot be told from a failure.</strong> If the link between the two
-          goes while both machines are running, the standby does what it is configured to do, and
-          the live machine stands down when it hears that the show has moved — which is audible
-          for a moment, on both machines. A pair belongs on a switch that is not also carrying
+          goes while both machines are running, the standby does what it is set to do, and the
+          live machine stands down when it hears that the show has moved, which is audible for
+          a moment on both machines. A pair belongs on a switch that is not also carrying
           somebody else's video.
         </li>
         <li>
-          <strong>Two machines set to <em>Live</em> both believe they are driving</strong>, and
-          both panels say so rather than one of them quietly giving way. The term that settles a
-          returning machine is a claim about who took the show over, not a lock on the operator's
+          <strong>Two machines set to <em>the live one</em> both believe they are driving</strong>,
+          and both sheets say so; neither quietly gives way. The term that settles a returning
+          machine is a claim about who took the show over. It does not lock the operator's
           hands.
         </li>
       </ul>
@@ -369,18 +370,18 @@
     <section id="checklist" class="panel reveal delay-1">
       <h2>Rigging it on the night</h2>
       <ol class="steps">
-        <li>Install the same version of Cuerunner on both machines and open the same workspace file on each.</li>
-        <li>On the machine that will drive: <em>Settings → Backup machine</em>, switch it on, set the role to <em>Live</em>, name it, give it a port, and put in the other machine's address and port.</li>
-        <li>On the machine that will stand by: the same, with the role set to <em>Standby</em>, its own port, and this machine's address as its partner.</li>
-        <li>Set the same access code on both, and decide what should happen when the partner goes quiet.</li>
-        <li>Check the status on both: each one should name the other and say <em>In sync</em>. If it says the cue lists differ, save the show on the machine that has the edits.</li>
-        <li>Fire a cue on the live machine and watch the standby's panel: it should say the partner is answering and running a cue, and that files are warmed.</li>
-        <li>Sound-check the takeover itself: stop the live machine, watch the standby take the show and pick the cue up, then hand it back — <em>Give the show back</em> — and start the live machine again.</li>
+        <li>Install the same version of Cuerunner on both machines and open the same show file on each.</li>
+        <li>On the machine that will drive: <em>Settings → Backup machine</em>, switch it on, name it, make it <em>the live one</em>, give it a port, and put in the other machine's address and port.</li>
+        <li>On the machine that will stand by: the same, as <em>the standby</em>, with its own port and the first machine's address.</li>
+        <li>Use the same code on both, and choose what each does if the other one stops.</li>
+        <li>Read <em>Where the pair stands</em> on both: each one should name the other and say <em>Both have the same show open</em>. If it says the cue lists differ, save the show on the machine that has the edits.</li>
+        <li>Fire a cue on the live machine and watch the standby's sheet: it should say the live one is answering and running a cue, and that files are ready to play there.</li>
+        <li>Sound-check the takeover itself: stop the live machine, watch the standby take the show and pick the cue up, then hand it back with <em>Give the show back</em> and start the live machine again.</li>
       </ol>
       <p>
-        The panel, not the log, is what to watch on the night: it is the only place that says in
-        one line which machine is running the show, and the only place that says when the other
-        one was last heard from.
+        The sheet is what to watch on the night. It is the only place that says in one line
+        which machine is running the show, and the only place that says when the other one was
+        last heard from.
       </p>
     </section>
 
@@ -388,7 +389,7 @@
 
   <footer class="site-footer">
     <p>
-      Cuerunner redundant playback. Every figure and the clip on this page are generated from the
+      Cuerunner’s backup machine. Every figure and the clip on this page are generated from the
       application itself — two real copies of it, one killed mid-cue — by
       <code>scripts/capture-redundancy.mjs</code>, which is the same script that produces the
       images you have just read.

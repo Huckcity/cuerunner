@@ -3,7 +3,11 @@ import { test, expect, type ElectronApplication, type Page } from '@playwright/t
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { closeApp, launchApp, toolbarCueBtn } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import {
+  addCue, addLine, chooseWord, go, line, openFromRecent, openWord, press, selectPress, sentence, typeWord, word,
+  wordEditor
+} from './window'
 
 let app: ElectronApplication | undefined
 let page: Page
@@ -46,7 +50,7 @@ test.afterEach(async () => {
   fs.rmSync(root, { recursive: true, force: true })
 })
 
-test('a fade of volume and pan takes a centred sound out of the right side altogether', async ({}, testInfo) => {
+test('a fade of volume and pan takes a centred sound out of the right side altogether', async () => {
   test.setTimeout(60_000)
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'cuerunner-parity-sweep-fade-pan-'))
   const media = path.join(root, 'tone.wav')
@@ -55,6 +59,8 @@ test('a fade of volume and pan takes a centred sound out of the right side altog
   fs.writeFileSync(showPath, `${JSON.stringify({
     version: 1, id: 'w-pan', name: 'Pan', createdAt: '2026-01-01T00:00:00.000Z',
     audioSettings: { outputDeviceId: 'default' }, midiSettings: { outputPortName: '' },
+    // No firing window: the tone and its fade are two presses a moment apart, on purpose.
+    triggerGuard: { windowMs: 0 },
     cues: [{
       id: 'a1', number: '1', name: 'Tone', type: 'audio',
       colorLabel: 'none', parentId: null, preWait: 0, postWait: 0, timelineOffset: 0,
@@ -65,39 +71,46 @@ test('a fade of volume and pan takes a centred sound out of the right side altog
   }, null, 2)}\n`)
   const userDataDir = path.join(root, 'userdata')
   fs.mkdirSync(userDataDir, { recursive: true })
-  fs.writeFileSync(path.join(userDataDir, 'recent.json'), JSON.stringify([showPath]))
-  const capturePath = testInfo.outputPath('engine-output.wav')
+  // Beside the show, not in the suite's results folder, which every run that starts empties.
+  const capturePath = path.join(root, 'engine-output.wav')
   ;({ app, page } = await launchApp({ userDataDir, env: { CUERUNNER_TEST_AUDIO_CAPTURE: capturePath } }))
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu-recent', { hasText: 'Pan.cuerunner' }).click()
-  const tone = page.locator('.cue-row[data-type="audio"]')
-  await expect(tone.locator('.col-dur')).toHaveText('10.0s')
+  await openFromRecent(page, userDataDir, showPath)
+  const tone = press(page, 'Tone')
+  await expect(tone.locator('.rd-thing-time')).toHaveText('10s')
 
-  // A fade made with the tone selected is aimed at it; make it a fade of both.
-  await tone.click()
-  await toolbarCueBtn(page, 'Fade').click()
-  await page.locator('.inspector-tab', { hasText: 'Fade' }).click()
-  const property = page.locator('.field-row', { hasText: 'Property' }).locator('select')
-  await property.selectOption('both')
-  await page.locator('.field-row', { hasText: 'Target volume' }).locator('input').fill('1')
-  const pan = page.locator('.field-row', { hasText: 'Target pan' }).locator('input')
-  await pan.fill('-1')
-  await page.locator('.field-row', { hasText: 'Duration (s)' }).locator('input').fill('0.3')
-  await page.locator('.field-row', { hasText: 'Stop target when done' }).locator('input').uncheck()
+  // A fade made with the tone selected is aimed at it, and takes it to silence and stops it.
+  await selectPress(tone)
+  await addCue(page, 'Fade')
+  await expect(sentence(page)).toHaveText(/^Fade Tone to silence over \d+(\.\d)?s, then stop it\. Then wait for GO\./)
+
+  // It is made a fade that leaves the level where it is and moves the sound hard left.
+  const level = await openWord(word(sentence(page), 'silence'))
+  await level.locator('input[type=range]').fill('1')
+  await page.keyboard.press('Escape')
+  await expect(wordEditor(page)).toHaveCount(0)
+  await typeWord(word(sentence(page), /^\d+(\.\d)?s$/), 0.3)
+  await chooseWord(word(sentence(page), 'stop it'), 'leave it playing')
+  await addLine(page, 'A move left or right')
+  const move = line(page, /As it fades it moves to/)
+  const side = await openWord(word(move, 'the middle'))
+  await side.getByRole('slider', { name: 'Left to right' }).fill('-1')
+  await page.keyboard.press('Escape')
+  await expect(wordEditor(page)).toHaveCount(0)
+  const fadeSays = 'Fade Tone to 100% over 0.3s, then leave it playing. Then wait for GO.'
+  await expect(sentence(page)).toContainText(fadeSays)
+  await expect(move).toHaveText(/As it fades it moves to the left\./)
 
   // It is still a fade of both when it is selected again.
-  await tone.click()
-  await page.locator('.cue-row[data-type="fade"]').click()
-  await page.locator('.inspector-tab', { hasText: 'Fade' }).click()
-  await expect(property).toHaveValue('both')
-  await expect(pan).toHaveValue('-1')
+  await selectPress(tone)
+  await selectPress(press(page, 'Fade Tone'))
+  await expect(sentence(page)).toContainText(fadeSays)
+  await expect(move).toHaveText(/As it fades it moves to the left\./)
 
   // Play the tone, centred, then the fade.
-  await tone.click()
-  await page.keyboard.press('Space')
+  await selectPress(tone)
+  await go(page, 'key')
   await expect.poll(() => channelPeaks(capturePath, 200)[1], { timeout: 8000 }).toBeGreaterThan(0.05)
-  await page.waitForTimeout(400)
-  await page.keyboard.press('Space')
+  await go(page, 'key')
 
   await expect.poll(() => channelPeaks(capturePath, 200)[1], { timeout: 5000 }).toBeLessThan(0.001)
   expect(channelPeaks(capturePath, 200)[0]).toBeGreaterThan(0.05)

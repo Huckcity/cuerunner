@@ -1,10 +1,14 @@
-// Network and Script cue inspectors: the fields they expose, and proof that the
-// values they store actually reach the engine when the cue is fired.
+// A web request cue and a script cue in the cue panel: what each says and keeps, and proof
+// that what they keep actually reaches the engine when the cue is fired.
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
-import { addCueFromMoreMenu, closeApp, launchApp, startServer, type TestServer } from './helpers'
+import { closeApp, launchApp, startServer, type TestServer } from './helpers'
+import {
+  addClause, addCue, addLine, chooseWord, cuePanel, go, goToPage, lastRan, line, pressAt, selectPress, sentence,
+  typeWord, word, wordEditor
+} from './window'
 
 let app: ElectronApplication
 let page: Page
@@ -31,62 +35,84 @@ function tempPath(name: string): string {
   return p
 }
 
-test('Network tab stores the request configuration', async () => {
-  await addCueFromMoreMenu(page, 'Network')
-  await page.locator('.inspector-tab', { hasText: 'Network' }).click()
+/** Adds a header to the selected web request: its name, then its value, each typed into its word. */
+async function addHeader(name: string, value: string): Promise<void> {
+  await addLine(page, 'A header')
+  // It arrives with a name of its own and that word open.
+  const field = wordEditor(page).locator('input')
+  await field.fill(name)
+  await field.press('Enter')
+  const said = line(page, `With the header ${name} set to a value to type.`)
+  await typeWord(word(said, 'a value to type'), value)
+  await expect(line(page, `With the header ${name} set to ${value}.`)).toHaveCount(1)
+}
 
-  const method = page.locator('.field-row').filter({ hasText: 'Method' }).locator('select')
-  const url = page.locator('.field-row').filter({ hasText: 'URL' }).locator('input')
-  const timeout = page.locator('.field-row').filter({ hasText: 'Timeout' }).locator('input')
-  const body = page.locator('.inspector textarea')
+/** The body a request sends, which is written rather than said. */
+function body() {
+  return cuePanel(page).getByRole('textbox', { name: 'The body it sends' })
+}
 
-  await expect(method).toHaveValue('GET')
-  // GET carries no body, so the field is inert until the method allows one
-  await expect(body).toBeDisabled()
-  await expect(timeout).toHaveValue('5000')
+/** The script of a script cue. */
+function script() {
+  return cuePanel(page).getByRole('textbox', { name: 'The script' })
+}
 
-  await method.selectOption('POST')
-  await expect(body).toBeEnabled()
-  await url.fill('https://example.com/hook')
-  await timeout.fill('2500')
-  await body.fill('{"scene":3}')
+/** Leaves the running order and comes back, so the cue panel is drawn afresh from the show. */
+async function awayAndBack(): Promise<void> {
+  await goToPage(page, 'Activity')
+  await goToPage(page, 'Order')
+  await selectPress(pressAt(page, 0))
+}
 
-  await page.locator('.inspector-add-btn').click()
-  const header = page.locator('.field-row').filter({ hasText: 'Header 1' })
-  await header.locator('input').nth(0).fill('X-Show')
-  await header.locator('input').nth(1).fill('demo')
+test('a web request keeps what it is told to send', async () => {
+  await addCue(page, 'Web request')
+  await expect(sentence(page)).toHaveText('Send a GET to a web address. Then wait for GO.')
 
-  // Switch away and back — the values must survive a remount of the tab
-  await page.locator('.inspector-tab', { hasText: 'Basics' }).click()
-  await page.locator('.inspector-tab', { hasText: 'Network' }).click()
+  // A GET carries no body, so one is not offered until the method allows it.
+  await expect(cuePanel(page).getByRole('button', { name: 'A header', exact: true })).toBeVisible()
+  await expect(cuePanel(page).getByRole('button', { name: 'A body', exact: true })).toHaveCount(0)
 
-  await expect(page.locator('.field-row').filter({ hasText: 'Method' }).locator('select')).toHaveValue('POST')
-  await expect(page.locator('.field-row').filter({ hasText: 'URL' }).locator('input')).toHaveValue('https://example.com/hook')
-  await expect(page.locator('.field-row').filter({ hasText: 'Timeout' }).locator('input')).toHaveValue('2500')
-  await expect(page.locator('.inspector textarea')).toHaveValue('{"scene":3}')
-  await expect(page.locator('.field-row').filter({ hasText: 'Header 1' }).locator('input').nth(0)).toHaveValue('X-Show')
-  await expect(page.locator('.field-row').filter({ hasText: 'Header 1' }).locator('input').nth(1)).toHaveValue('demo')
+  await chooseWord(word(sentence(page), 'GET'), 'POST')
+  await typeWord(word(sentence(page), 'a web address'), 'https://example.com/hook')
+  // It gives up after 5s unless told otherwise, and says how long only once that is not the usual.
+  const limit = await addClause(page, 'How long to wait for an answer')
+  await expect(limit.locator('input')).toHaveValue('5')
+  await limit.locator('input').fill('2.5')
+  await limit.locator('input').press('Enter')
+  await expect(sentence(page)).toHaveText('Send a POST to https://example.com/hook, giving up after 2.5s. Then wait for GO.')
 
-  // Not fired yet, so there is no run result to show
-  await expect(page.locator('.last-run')).toHaveCount(0)
-  await expect(page.locator('.inspector')).toContainText('Not run yet.')
+  await addLine(page, 'A body')
+  await body().fill('{"scene":3}')
+  await addHeader('X-Show', 'demo')
+
+  // Left and come back to: the values are the show's, not the panel's.
+  await awayAndBack()
+  await expect(sentence(page)).toHaveText('Send a POST to https://example.com/hook, giving up after 2.5s. Then wait for GO.')
+  await expect(body()).toHaveValue('{"scene":3}')
+  await expect(line(page, /With the header/)).toHaveText('With the header X-Show set to demo.')
+
+  // Not fired yet, so there is no run to speak of.
+  await expect(lastRan(page)).toHaveCount(0)
+
+  // Back to a GET, the body is kept and said to be unsent rather than thrown away.
+  await chooseWord(word(sentence(page), 'POST'), 'GET')
+  await expect(body()).toHaveCount(0)
+  await expect(line(page, /A GET carries no body/)).toHaveCount(1)
+  await chooseWord(word(sentence(page), 'GET'), 'POST')
+  await expect(body()).toHaveValue('{"scene":3}')
 })
 
-test('network cue sends the configured method, headers, and body', async () => {
+test('a web request sends the method, headers and body it was given', async () => {
   server = await startServer()
 
-  await addCueFromMoreMenu(page, 'Network')
-  await page.locator('.inspector-tab', { hasText: 'Network' }).click()
+  await addCue(page, 'Web request')
+  await chooseWord(word(sentence(page), 'GET'), 'POST')
+  await typeWord(word(sentence(page), 'a web address'), `${server.baseUrl}/hit`)
+  await addHeader('X-Show', 'demo')
+  await addLine(page, 'A body')
+  await body().fill('{"scene":3}')
 
-  await page.locator('.field-row').filter({ hasText: 'Method' }).locator('select').selectOption('POST')
-  await page.locator('.field-row').filter({ hasText: 'URL' }).locator('input').fill(`${server.baseUrl}/hit`)
-  await page.locator('.inspector-add-btn').click()
-  const header = page.locator('.field-row').filter({ hasText: 'Header 1' })
-  await header.locator('input').nth(0).fill('X-Show')
-  await header.locator('input').nth(1).fill('demo')
-  await page.locator('.inspector textarea').fill('{"scene":3}')
-
-  await page.getByRole('button', { name: /GO/ }).click()
+  await go(page)
 
   await expect.poll(() => server!.hits.length, { timeout: 10_000 }).toBe(1)
   const hit = server.hits[0]
@@ -95,56 +121,52 @@ test('network cue sends the configured method, headers, and body', async () => {
   expect(hit.headers['x-show']).toBe('demo')
   expect(hit.body).toBe('{"scene":3}')
 
-  // GO advances the selection past the cue (null — it was the only one), so the
-  // inspector is empty afterwards. Re-select it: the result must have been kept
-  // outside the cue's config and survive that.
-  await page.locator('.cue-row').first().click()
-  await page.locator('.inspector-tab', { hasText: 'Network' }).click()
-  await expect(page.locator('.last-run-badge')).toHaveText('ok')
-  await expect(page.locator('.last-run')).toContainText('200 OK')
+  // GO moves the selection past the cue (to nothing: it was the only one), so the panel is
+  // empty afterwards. Picked up again, the result is there: it is kept apart from what the
+  // cue is told to send, and outlives the selection.
+  await selectPress(pressAt(page, 0))
+  await expect(lastRan(page)).toHaveAttribute('data-failed', 'false')
+  await expect(lastRan(page)).toContainText('with the answer 200 OK')
+  await expect(cuePanel(page).getByRole('group', { name: 'What came back' })).toHaveText('{"ok":true}')
 })
 
-test('network cue reports a failing response in the inspector', async () => {
+test('a web request that is answered with a failure says so under the cue', async () => {
   server = await startServer()
 
-  await addCueFromMoreMenu(page, 'Network')
-  await page.locator('.inspector-tab', { hasText: 'Network' }).click()
-  await page.locator('.field-row').filter({ hasText: 'URL' }).locator('input').fill(`${server.baseUrl}/fail`)
+  await addCue(page, 'Web request')
+  await typeWord(word(sentence(page), 'a web address'), `${server.baseUrl}/fail`)
 
-  await page.getByRole('button', { name: /GO/ }).click()
+  await go(page)
 
-  await page.locator('.cue-row').first().click()
-  await page.locator('.inspector-tab', { hasText: 'Network' }).click()
-  await expect(page.locator('.last-run-badge')).toHaveText('failed')
-  await expect(page.locator('.last-run-error')).toHaveText('HTTP 500 Internal Server Error')
+  await expect(pressAt(page, 0)).toHaveAttribute('data-failed', 'true')
+  await selectPress(pressAt(page, 0))
+  await expect(lastRan(page)).toHaveAttribute('data-failed', 'true')
+  await expect(lastRan(page)).toContainText('and it failed: HTTP 500 Internal Server Error.')
 })
 
-test('Script tab stores the script and shell() runs it on GO', async () => {
+test('a script cue keeps its script, and shell() runs it on GO', async () => {
   test.skip(process.platform === 'win32', 'uses a POSIX shell command')
 
   const marker = tempPath('shell.txt')
-  await addCueFromMoreMenu(page, 'Script')
-  await page.locator('.inspector-tab', { hasText: 'Script' }).click()
+  await addCue(page, 'Script')
 
-  const script = `await shell('printf fired > "${marker}"')`
-  await page.locator('.inspector-code').fill(script)
+  const code = `await shell('printf fired > "${marker}"')`
+  await script().fill(code)
 
-  // Survives a tab switch
-  await page.locator('.inspector-tab', { hasText: 'Basics' }).click()
-  await page.locator('.inspector-tab', { hasText: 'Script' }).click()
-  await expect(page.locator('.inspector-code')).toHaveValue(script)
+  // Left and come back to, it is still what was written.
+  await awayAndBack()
+  await expect(script()).toHaveValue(code)
 
-  await page.getByRole('button', { name: /GO/ }).click()
+  await go(page)
 
   await expect.poll(() => fs.existsSync(marker), { timeout: 10_000 }).toBe(true)
   expect(fs.readFileSync(marker, 'utf-8')).toBe('fired')
 
-  await page.locator('.cue-row').first().click()
-  await page.locator('.inspector-tab', { hasText: 'Script' }).click()
-  await expect(page.locator('.last-run-badge')).toHaveText('ok')
+  await selectPress(pressAt(page, 0))
+  await expect(lastRan(page)).toHaveAttribute('data-failed', 'false')
 })
 
-test('script cue runs another file through include(), which can include its own', async () => {
+test('a script cue runs another file through include(), which can include its own', async () => {
   test.skip(process.platform === 'win32', 'uses a POSIX shell command')
 
   const marker = tempPath('include.txt')
@@ -154,11 +176,10 @@ test('script cue runs another file through include(), which can include its own'
   fs.writeFileSync(nested, `await shell('printf included > "${marker}"')`)
   fs.writeFileSync(included, `await include(${JSON.stringify(nested)})`)
 
-  await addCueFromMoreMenu(page, 'Script')
-  await page.locator('.inspector-tab', { hasText: 'Script' }).click()
-  await page.locator('.inspector-code').fill(`await include(${JSON.stringify(included)})`)
+  await addCue(page, 'Script')
+  await script().fill(`await include(${JSON.stringify(included)})`)
 
-  await page.getByRole('button', { name: /GO/ }).click()
+  await go(page)
 
   await expect.poll(() => fs.existsSync(marker), { timeout: 10_000 }).toBe(true)
   expect(fs.readFileSync(marker, 'utf-8')).toBe('included')

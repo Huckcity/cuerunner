@@ -11,8 +11,6 @@ import type { LogEntryInput } from '../store'
 export interface RemoteDeps {
   getCues: () => Cue[]
   getSelected: () => string | null
-  /** The groups folded shut in the list: next and previous walk what the operator can see. */
-  getCollapsed: () => ReadonlySet<string>
   select: (id: string | null) => void
   go: () => void
   stop: (cueId?: string) => void
@@ -45,21 +43,6 @@ function activeListCues(deps: RemoteDeps): Cue[] {
   const active = deps.getActiveListId?.()
   const cues = deps.getCues()
   return active === undefined ? cues : cuesOfList(cues, active)
-}
-
-/** The cues in the order the list draws them, without the ones a folded group hides. */
-export function visibleOrder(cues: readonly Cue[], collapsed: ReadonlySet<string>): Cue[] {
-  const hidden = new Set<string>()
-  const visible: Cue[] = []
-  for (const cue of cues) {
-    if (cue.parentId !== null && (hidden.has(cue.parentId) || collapsed.has(cue.parentId))) {
-      // A folded group hides its whole subtree, a group inside it included.
-      hidden.add(cue.id)
-      continue
-    }
-    visible.push(cue)
-  }
-  return visible
 }
 
 function findCue(ref: RemoteCueRef, deps: RemoteDeps): Cue | null {
@@ -106,14 +89,14 @@ function runListCommand(list: CueListInfo, verb: RemoteListVerb, deps: RemoteDep
     case 'arm':
     case 'disarm':
       if (!deps.setListArmed) return missing()
-      log(`${verb === 'arm' ? 'Armed' : 'Disarmed'} “${list.name}” from ${source}`)
+      log(verb === 'arm' ? `“${list.name}” put back in the show from ${source}` : `“${list.name}” left out tonight from ${source}`)
       deps.setListArmed(list.id, verb === 'arm')
       return
     case 'next':
     case 'previous': {
       if (!deps.getListPlayhead || !deps.setListPlayhead) return missing()
       const membership = listMembership(deps.getCues())
-      const order = visibleOrder(deps.getCues().filter(cue => membership.get(cue.id) === list.id), deps.getCollapsed())
+      const order = deps.getCues().filter(cue => membership.get(cue.id) === list.id)
       if (order.length === 0) return
       const at = order.findIndex(cue => cue.id === deps.getListPlayhead!(list.id))
       const step = verb === 'next' ? 1 : -1
@@ -175,8 +158,8 @@ export function runRemote(command: RemoteCommand, deps: RemoteDeps, source: stri
     }
     case 'select-next':
     case 'select-previous': {
-      // Next and previous walk the list on screen, as the arrow keys do.
-      const order = visibleOrder(activeListCues(deps), deps.getCollapsed())
+      // Next and previous walk the list on screen, children with their groups.
+      const order = activeListCues(deps)
       if (order.length === 0) return
       const at = order.findIndex(cue => cue.id === deps.getSelected())
       const step = command.kind === 'select-next' ? 1 : -1
@@ -224,7 +207,7 @@ export function runRemote(command: RemoteCommand, deps: RemoteDeps, source: stri
       return
     case 'cue-start':
       if (!cue.isArmed) {
-        log(`not fired by ${source}: the cue is disarmed`, 'error', label)
+        log(`not fired by ${source}: the cue is skipped tonight`, 'error', label)
         return
       }
       log(`Started by ${source}`, 'info', label)

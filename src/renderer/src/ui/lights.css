@@ -4,7 +4,7 @@
    against the dark. Inside it the tokens take their dark-room values. */
 .rd-lx-stage {
   --rd-page: #05070e;  --rd-desk: #05070e;  --rd-wash: #0c111f;  --rd-lift: #141b30;
-  --rd-ink: #eef1fa;  --rd-soft: #a7b0c9;  --rd-faint: #6a7491;  --rd-rule: #1d2640;
+  --rd-ink: #eef1fa;  --rd-soft: #a7b0c9;  --rd-faint: #878fa7;  --rd-rule: #1d2640;
   --rd-blue: #86a2ff;  --rd-blue-wash: #131c3a;
   --rd-warn: #ffb729;  --rd-warn-wash: rgba(255, 183, 41, 0.12);  --rd-ok: #2bd46c;  --rd-bad: #ff6f64;
   --rd-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);

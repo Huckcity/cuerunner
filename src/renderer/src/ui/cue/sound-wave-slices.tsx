@@ -47,6 +47,21 @@ export function countSaid(count: number): string {
   return count === 1 ? 'once' : count === 2 ? 'twice' : `${count} times`
 }
 
+/** The narrowest the words about a slice going round are set in, CSS px: narrower, they would be a word a line. */
+export const TURNING_MIN_PX = 120
+
+/**
+ * Where the words about the slice the music is going round in sit, under its chip: inside the
+ * slice, set over as many lines as they need, so they never run on under the next slice's chip.
+ * A slice too narrow for them has them centred under it, kept inside the drawing.
+ */
+export function turningPlace(left: number, right: number, width: number): { left: number; maxWidth: number } {
+  const room = right - left - 8
+  if (room >= TURNING_MIN_PX) return { left: left + 4, maxWidth: room }
+  const wide = Math.max(0, Math.min(TURNING_MIN_PX, width - 8))
+  return { left: Math.max(4, Math.min(width - 4 - wide, (left + right) / 2 - wide / 2)), maxWidth: wide }
+}
+
 /** What a chip says in the width its slice leaves it: the words, a shorter form, or nothing. */
 function chipSays(count: number, width: number): { text: string; loop: boolean } {
   const words = countSaid(count)
@@ -290,7 +305,7 @@ export const Slices = memo(function Slices({ cue, fileMs, view, onsets, live, ju
       {turning !== null && (
         <span
           className="rd-sw-turning" data-kind={turning.count < 0 ? 'held' : undefined}
-          style={(turning.left + turning.right) / 2 < view.width / 2 ? { left: Math.max(4, turning.left + 4) } : { right: Math.max(4, view.width - turning.right + 4) }}
+          style={turningPlace(turning.left, turning.right, view.width)}
         >{turningSays}</span>
       )}
 

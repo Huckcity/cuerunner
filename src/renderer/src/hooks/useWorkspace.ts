@@ -160,7 +160,7 @@ export async function openDemoWorkspace(): Promise<void> {
     // through the same funnel as an operator's — so it is branched on rather than caught,
     // and lands in the notice bar beside every other load's.
     if (!answer.ok) {
-      reportFailure(`Could not open the demo workspace: ${answer.error}`)
+      reportFailure(`Could not open the demo show: ${answer.error}`)
       return
     }
     loadIntoStore(
@@ -171,7 +171,7 @@ export async function openDemoWorkspace(): Promise<void> {
       { id: crypto.randomUUID(), createdAt: new Date().toISOString() }
     )
   } catch (e) {
-    reportFailure(`Could not open the demo workspace: ${message(e)}`)
+    reportFailure(`Could not open the demo show: ${message(e)}`)
   }
 }
 
@@ -214,8 +214,16 @@ export async function relinkMissingMedia(cueId: string): Promise<void> {
     store.applyRelinkedMedia(resolved)
     store.setMissingMedia(result.missingMedia)
   } catch (e) {
-    reportFailure(`Could not relink media: ${message(e)}`)
+    reportFailure(`Could not find the file: ${message(e)}`)
   }
+}
+
+/** What a packed show says of the files it could not carry, by their names. */
+export function leftOutOfPack(missing: readonly string[]): string {
+  const names = missing.map(path => path.split(/[\\/]/).pop()).join(', ')
+  const one = missing.length === 1
+  return `${missing.length} of the show’s files ${one ? 'was' : 'were'} not on this machine, `
+    + `so ${one ? 'it is' : 'they are'} not in the packed show: ${names}`
 }
 
 /**
@@ -257,17 +265,11 @@ export async function exportShowBundle(): Promise<void> {
     const store = useStore.getState()
     store.appendLog([{
       level: 'info',
-      message: `Exported ${answer.exported.path}`
+      message: `Packed the show into ${answer.exported.path}`
     }])
-    if (answer.exported.missing.length > 0) {
-      const names = answer.exported.missing.map(path => path.split(/[\\/]/).pop()).join(', ')
-      store.setNotice(
-        `${answer.exported.missing.length} of the show's files were not on this machine and are `
-        + `not in the bundle: ${names}`
-      )
-    }
+    if (answer.exported.missing.length > 0) store.setNotice(leftOutOfPack(answer.exported.missing))
   } catch (e) {
-    reportFailure(`Could not export the bundle: ${message(e)}`)
+    reportFailure(`Could not pack the show: ${message(e)}`)
   }
 }
 
@@ -328,7 +330,7 @@ export async function openMergedShow(filePath: string): Promise<void> {
     const answer = await window.cuerunner.workspace.openPath(filePath)
     if (!answer.ok) {
       // A refusal names the file itself — see `openRecent`.
-      reportFailure(`Could not open the workspace: ${answer.error}`)
+      reportFailure(`Could not open the show: ${answer.error}`)
       return
     }
     // The merge reports what it and its input reads repaired through its own report, but
@@ -363,7 +365,7 @@ export async function importShowBundle(): Promise<void> {
       answer.imported.loadNotes
     )
   } catch (e) {
-    reportFailure(`Could not open the bundle: ${message(e)}`)
+    reportFailure(`Could not open the packed show: ${message(e)}`)
   }
 }
 
@@ -408,7 +410,7 @@ export function useWorkspace() {
       // saved by a newer version — so it is branched on rather than caught. A cancel is
       // the null inside the success arm.
       if (!answer.ok) {
-        reportFailure(`Could not open the workspace: ${answer.error}`)
+        reportFailure(`Could not open the show: ${answer.error}`)
         return
       }
       if (!answer.opened) return
@@ -419,7 +421,7 @@ export function useWorkspace() {
         answer.opened.loadNotes
       )
     } catch (e) {
-      reportFailure(`Could not open the workspace: ${message(e)}`)
+      reportFailure(`Could not open the show: ${message(e)}`)
     }
   }, [])
 
@@ -434,7 +436,7 @@ export function useWorkspace() {
         // Every refusal a load can give names the file it is about, because the banner
         // shows the sentence and nothing else — so the path is not said again in front of
         // it. A fault, below, has only the operating system's words, and is told which file.
-        reportFailure(`Could not open the workspace: ${answer.error}`)
+        reportFailure(`Could not open the show: ${answer.error}`)
         return
       }
       loadIntoStore(
@@ -476,7 +478,7 @@ export function useWorkspace() {
       // not one it will read back — so the sentence goes to the operator and the file on
       // disk is left alone.
       if (!answer.ok) {
-        reportFailure(`Could not save the workspace: ${answer.error}`)
+        reportFailure(`Could not save the show: ${answer.error}`)
         return false
       }
       const saved = answer.saved
@@ -496,7 +498,7 @@ export function useWorkspace() {
       }
       return true
     } catch (e) {
-      reportFailure(`Could not save the workspace: ${message(e)}`)
+      reportFailure(`Could not save the show: ${message(e)}`)
       return false
     }
   }, [])
@@ -528,7 +530,7 @@ export function useWorkspace() {
       // Same regime as save: a refusal is an answer, and the name the operator picked is
       // not written to.
       if (!answer.ok) {
-        reportFailure(`Could not save the workspace: ${answer.error}`)
+        reportFailure(`Could not save the show: ${answer.error}`)
         return false
       }
       const saved = answer.saved
@@ -542,7 +544,7 @@ export function useWorkspace() {
       }
       return true
     } catch (e) {
-      reportFailure(`Could not save the workspace: ${message(e)}`)
+      reportFailure(`Could not save the show: ${message(e)}`)
       return false
     }
   }, [])

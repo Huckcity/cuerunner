@@ -93,7 +93,8 @@
 .rd-sw-pop .rd-num-edit { padding: 2px 10px 4px; }
 
 /* The slice the music is going round in, said under its chip while it does. */
-.rd-sw-turning { position: absolute; z-index: 4; top: 31px; max-width: calc(100% - 8px); padding: 2px 8px; border-radius: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--rd-lift); color: var(--rd-ink); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* It keeps to its own slice (turningPlace), over more lines where the slice is narrow. */
+.rd-sw-turning { position: absolute; z-index: 4; top: 31px; box-sizing: border-box; padding: 2px 8px; border-radius: 6px; overflow-wrap: break-word; line-height: 1.35; background: var(--rd-lift); color: var(--rd-ink); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .rd-sw-turning[data-kind='held'] { background: color-mix(in srgb, var(--rd-warn) 22%, var(--rd-page)); color: var(--rd-warn); }
 
 /* A loop going round or a slice passed over: a bracket from where the music was to where it
@@ -128,7 +129,6 @@
 .rd-sw-btn:hover { background: var(--rd-blue-wash); color: var(--rd-blue); }
 .rd-sw-btn[data-on='true'] { background: var(--rd-blue); color: var(--rd-page); }
 .rd-sw-btn .rd-ico { width: 12px; height: 12px; }
-.rd-sw-ask { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .rd-sw-warn { color: var(--rd-warn); }
 .rd-sw-said { flex: 1 0 100%; margin: 0; padding-bottom: 4px; font-size: 12.5px; line-height: 1.4; color: var(--rd-soft); -webkit-user-select: text; user-select: text; }
 .rd-sw-said:empty { display: none; }

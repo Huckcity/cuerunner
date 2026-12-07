@@ -39,7 +39,7 @@ export interface AuditionState {
 }
 
 /** What the window says when the show has nowhere to audition to. */
-export const NO_AUDITION_OUTPUT = 'Choose an audition output in Settings → Audio first'
+export const NO_AUDITION_OUTPUT = 'Choose where to listen, in Sound, first'
 
 /** A cue as an audition plays it, or null for a cue with no sound to play. */
 export function auditionItemOf(cue: Cue): AuditionItem | null {

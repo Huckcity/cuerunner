@@ -24,7 +24,7 @@ export const INTEROP = [
     <section class="panel reveal delay-1">
       <h2>Video</h2>
       <p>
-        Cuerunner plays video, images and text on outputs of its own — see the
+        Cuerunner plays video, pictures and text on screens of its own — see the
         <a href="guides/video.html">video guide</a> — with the sound through the same engine
         as every other cue. A rig whose pictures belong to another program —
         Resolume, Mitti, vMix, a media server — is driven the other way: the ones that listen
@@ -38,7 +38,7 @@ export const INTEROP = [
       </p>
       <p class="note">
         One program keeps the clock; two programs keeping the clock is how a show drifts —
-        which is why Cuerunner's own outputs follow the engine's clock frame by frame.
+        which is why Cuerunner's own screens follow the engine's clock frame by frame.
       </p>
     </section>
 
@@ -52,8 +52,8 @@ export const INTEROP = [
         <li>Any console that speaks MSC takes <a href="reference/cue-types.html">show-control
           cues</a> ${NOT_YET_PROVED} — go, stop, resume, load, reset, to the
           format and the device id the console expects.</li>
-        <li>Cuerunner can run the rig itself: a fixture patch, faders to build a
-          look, and <a href="guides/lighting.html">Light cues</a> that fade it out of this
+        <li>Cuerunner can run the rig itself: the lights on the Lights page, sliders to build a
+          look, and <a href="guides/lighting.html">Lights cues</a> that fade it out of this
           machine as sACN or Art-Net, with tracking. A console on the same network can be
           watched, or merged in.</li>
         <li>The traffic runs both ways. A desk's keys can fire Cuerunner cues through the
@@ -80,9 +80,10 @@ export const INTEROP = [
       <p>
         <code>.cuerunner</code> is JSON with a stable byte order: the same show saves the
         same bytes, so it lives in version control beside the show's notes and its plots,
-        and a diff between two saves says which cues moved. What it does not do yet is read
-        another program's session file — an import from QLab or SCS is a wish, not a
-        feature, and this page will say so until it is not.
+        and a diff between two saves says which cues moved. One other program's session file
+        is read: a QLab workspace, or a QLab that is running, comes across as a new show, and
+        <a href="guides/qlab.html">Coming from QLab</a> lists what is carried and what is left
+        behind. A show built in SCS, or anywhere else, is built again here.
       </p>
     </section>
 `

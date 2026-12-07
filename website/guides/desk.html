@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Scenes and the desk — Cuerunner</title>
-  <meta name="description" content="Plan who is on which fader, scene by scene, and have the sound desk follow from the cue list." />
+  <meta name="description" content="Plan which mics are on, scene by scene, and have the sound desk follow from the cue list." />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="Scenes and the desk — Cuerunner" />
-  <meta property="og:description" content="Plan who is on which fader, scene by scene, and have the sound desk follow from the cue list." />
+  <meta property="og:description" content="Plan which mics are on, scene by scene, and have the sound desk follow from the cue list." />
   <link rel="icon" href="../assets/logo-mark.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../styles.css" />
 </head>
@@ -40,40 +40,40 @@
 
     <section class="guide-hero reveal">
       <h1>Scenes and the desk</h1>
-      <p class="doc-lede">A grid of who is on which fader in each scene — and a cue that moves the desk to match.</p>
+      <p class="doc-lede">A grid of which mics are on in each scene — and a cue that moves the desk to match.</p>
       <p class="guide-time">10 minutes</p>
     </section>
 
     <ol class="howto">
       <li class="panel reveal">
         <h2>Connect the desk</h2>
-        <p><strong>Cuerunner ▾ → Show Settings… → Channels</strong>. Choose how the desk is reached and type its address, then list the desk's channels and how many faders the show uses.</p>
-        <figure class="figure">
-          <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: Show Settings on the Channels tab: the desk connection, the named channels and the faders.">
-            <img src="../assets/guide/19-show-settings.png" alt="Show Settings on the Channels tab: the desk connection, the named channels and the faders." width="820" height="1584" />
+        <p>Open the <strong>Mics</strong> page from the rail. Its first sentence is the desk: press the words to say which desk it is, how it is reached and its address. Mics → The desk has its port, and how many DCAs the show uses.</p>
+        <figure class="figure shot-native">
+          <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The desk’s sheet over the Mics page: the port it listens on, how many DCAs mics are put on, and the keys on the desk that step the scenes.">
+            <img src="../assets/guide/19-show-settings.png" alt="The desk’s sheet over the Mics page: the port it listens on, how many DCAs mics are put on, and the keys on the desk that step the scenes." width="520" height="593" />
           </button>
           <div id="zoom-1" class="lightbox" popover>
             <button type="button" class="lightbox-close" popovertarget="zoom-1" popovertargetaction="hide" aria-label="Close the enlarged picture">
-              <img class="lightbox-img" src="../assets/guide/19-show-settings.png" alt="Show Settings on the Channels tab: the desk connection, the named channels and the faders." loading="lazy" style="--max: 1640px; --ratio: 0.5177" />
+              <img class="lightbox-img" src="../assets/guide/19-show-settings.png" alt="The desk’s sheet over the Mics page: the port it listens on, how many DCAs mics are put on, and the keys on the desk that step the scenes." loading="lazy" style="--max: 1040px; --ratio: 0.8769" />
             </button>
           </div>
-          <figcaption>The desk, its channels and its faders.</figcaption>
+          <figcaption>The desk’s sheet.</figcaption>
         </figure>
       </li>
       <li class="panel reveal">
-        <h2>Enter the cast</h2>
-        <p>On the <strong>Cast</strong> tab beside it, add each performer and their channel.</p>
+        <h2>Name the mics and the cast</h2>
+        <p>Name the mics down the side, in the order they are plugged into the desk. Mics → Cast adds each performer and the mic they wear.</p>
       </li>
       <li class="panel reveal">
         <h2>Build the scenes</h2>
-        <p>Switch the window to <strong>Scenes</strong> and unlock the padlock. <strong>+</strong> adds a scene; press a box to put a performer or a group on that fader.</p>
+        <p><strong>Scene</strong>, at the top right of the grid, adds a scene. Press a cell to turn that mic on in that scene. <strong>Send</strong>, under a scene's name, moves the desk to it now.</p>
         <figure class="figure">
-          <button type="button" class="zoom" popovertarget="zoom-2" aria-label="Enlarge: The Scenes view: faders down the side, scenes across the top, and the performers placed on each.">
-            <img src="../assets/guide/18-scenes.png" alt="The Scenes view: faders down the side, scenes across the top, and the performers placed on each." width="1280" height="579" />
+          <button type="button" class="zoom" popovertarget="zoom-2" aria-label="Enlarge: The Mics page: mics down the side, scenes across the top, and a mark in each cell for whether that mic is on in that scene.">
+            <img src="../assets/guide/18-scenes.png" alt="The Mics page: mics down the side, scenes across the top, and a mark in each cell for whether that mic is on in that scene." width="1216" height="864" />
           </button>
           <div id="zoom-2" class="lightbox" popover>
             <button type="button" class="lightbox-close" popovertarget="zoom-2" popovertargetaction="hide" aria-label="Close the enlarged picture">
-              <img class="lightbox-img" src="../assets/guide/18-scenes.png" alt="The Scenes view: faders down the side, scenes across the top, and the performers placed on each." loading="lazy" style="--max: 2560px; --ratio: 2.2107" />
+              <img class="lightbox-img" src="../assets/guide/18-scenes.png" alt="The Mics page: mics down the side, scenes across the top, and a mark in each cell for whether that mic is on in that scene." loading="lazy" style="--max: 2432px; --ratio: 1.4074" />
             </button>
           </div>
           <figcaption>Two scenes, Act One and Wedding.</figcaption>
@@ -81,7 +81,7 @@
       </li>
       <li class="panel reveal">
         <h2>Put the scene in the cue list</h2>
-        <p>Add a <strong>Scene</strong> cue (toolbar → <strong>More</strong>) and choose the scene. GO now moves the desk with the show.</p>
+        <p>In the grid's last row, <strong>In the show</strong>, press <strong>+</strong> under the scene. A Mic scene cue is added after the cue you are standing on, and GO now moves the desk with the show.</p>
       </li>
     </ol>
 

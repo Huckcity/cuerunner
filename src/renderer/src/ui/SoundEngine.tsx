@@ -6,7 +6,7 @@ import { formatBytes } from '../utils/mediaFootprint'
 import { formatDriftPpm } from '../utils/clockDrift'
 import type { AudioOutputStatus } from '../../../shared/audio'
 import { Ico } from './icons'
-import { times } from './SoundParts'
+import { times, Warn } from './SoundParts'
 
 // What the sound engine is doing, for someone chasing a crackle, a gap or a delay. Every
 // figure is the engine's own reading of what it is running at, said as a sentence with what
@@ -57,13 +57,15 @@ interface Props {
   info: AudioEngineInfo | null
   available: boolean
   statuses: AudioOutputStatus[]
+  /** Why the device the show asks for would not open, in the engine's own words. */
+  refusal?: string | null
   onBack: () => void
   /** Sends the show's settings again, which opens a device that was lost and leaves a healthy one alone. */
   onReopen: () => void
   reopening: boolean
 }
 
-export function SoundEngine({ info, available, statuses, onBack, onReopen, reopening }: Props) {
+export function SoundEngine({ info, available, statuses, refusal = null, onBack, onReopen, reopening }: Props) {
   const footprint = useWorkspaceFootprint(info)
   const back = <button className="rd-so-back" onClick={onBack}><Ico name="chev" />Sound</button>
   if (info === null) {
@@ -146,6 +148,8 @@ export function SoundEngine({ info, available, statuses, onBack, onReopen, reope
         {info.lastError !== null && info.lastError !== '' && <Line level="warn">The last thing the device reported: {info.lastError}</Line>}
       </div>
 
+      {/* A device that would not open again says so here, where the press was made. */}
+      {!silent && refusal !== null && <Warn>The device would not open.<small>{refusal}</small></Warn>}
       {!silent && (
         <div className="rd-so-testrow">
           <button className="rd-btn" disabled={reopening} onClick={onReopen}><Ico name="refresh" />Open the device again</button>

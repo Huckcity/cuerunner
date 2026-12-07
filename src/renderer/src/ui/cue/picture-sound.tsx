@@ -6,12 +6,12 @@ import type { FadeShape, FadeShapePreset } from '../../../../shared/fadeShape'
 import { audioRoutingOf, patchChannelsLabel } from '../../../../shared/audioRouting'
 import { audioEngine } from '../../engine/audioEngineClient'
 import { cueEngine } from '../../engine/CueEngine'
-import { audition, type AuditionState } from '../../engine/audition'
-import { useNav } from '../nav'
+import { audition } from '../../engine/audition'
 import { plainly } from '../page'
 import { Instrument, Line, type Offer } from './parts'
 import { Drop, ShapeEditor, SHAPE_SAID, Slide, type Kept } from './picture-bits'
 import { RouteGrid } from './sound-parts'
+import { AskWhere, useListening } from './hear'
 
 // A video's sound. It is an engine voice like a sound cue's: its level is in the cue's main
 // sentence, and where it sits, how its fades run and where it goes are sentences here.
@@ -164,28 +164,24 @@ function Grid({ outputs, fileChannels, deviceChannels, onChange }: { outputs: Au
   )
 }
 
-/** The audition's state, kept current. */
-function useAudition(): AuditionState {
-  const [state, setState] = useState(audition.current())
-  useEffect(() => audition.subscribe(setState), [])
-  return state
-}
-
-/** Hears the video's sound on the listening output, without firing the show. */
+/**
+ * Hears the video's sound on the listening output, without firing the show. A show with no
+ * named outputs has nowhere apart to listen, and there the video is heard with GO.
+ */
 export function Hear({ cue }: { cue: VideoCue }) {
-  const state = useAudition()
+  const listening = useListening()
+  const { state } = listening
   const playing = state.playing !== null
-  if (cue.filePath === '') return null
+  if (cue.filePath === '' || !listening.offered) return null
+  if (!playing && listening.asking.length > 0) return <AskWhere listening={listening} button="rd-pc-chip" />
   return (
     <>
       <button
         className="rd-pc-chip" data-on={playing} aria-pressed={playing}
         title={playing ? 'Stop listening' : 'Hear its sound on the listening output, without running the cue'}
-        onClick={() => { if (playing) audition.stop(); else audition.playCues([cue], useStore.getState().audioSettings) }}
+        onClick={() => { if (playing) audition.stop(); else listening.hear(() => audition.playCues([cue], useStore.getState().audioSettings)) }}
       >{playing ? 'Stop' : 'Hear it'}</button>
-      {state.refusal !== null && !playing && (
-        <button className="rd-pc-chip rd-pc-chip-warn" title={plainly(state.refusal)} onClick={() => useNav.getState().openSheet('sound')}>Choose where to listen</button>
-      )}
+      {state.refusal !== null && !playing && <span className="rd-pc-chip rd-pc-chip-warn" role="status">{plainly(state.refusal)}</span>}
     </>
   )
 }

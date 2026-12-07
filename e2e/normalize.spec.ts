@@ -1,10 +1,13 @@
-// Normalize: a cue's file measured by the engine (EBU R128) and its trim set to the show's
-// target, the reading shown on the cue; a selection normalised as one edit, which one undo
-// takes back whole.
+// Matching loudness: a cue's file measured by the engine (EBU R128) and turned up or down to
+// the show's target, the reading said on the cue; several cues matched as one edit, which one
+// undo takes back whole.
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
 import { closeApp } from './helpers'
+import {
+  addLine, holdPresses, line, press, selectPress, several, undo, wordEditor
+} from './window'
 import { audioCue, openShow, writeSineWav } from './audioIo'
 
 let app: ElectronApplication | undefined
@@ -17,16 +20,17 @@ test.afterEach(async () => {
   if (root) fs.rmSync(root, { recursive: true, force: true })
 })
 
-/** Edit → Undo, as the menu runs it. */
-async function undo(): Promise<void> {
-  await app!.evaluate(({ Menu, BrowserWindow }) => {
-    Menu.getApplicationMenu()?.getMenuItemById('edit-undo')?.click(undefined, BrowserWindow.getAllWindows()[0])
-  })
+/** The line that says how loud the cue's file is played: there only while it is not as the file is. */
+const loudness = () => line(page, /^The file is/)
+
+/** Closes the open word: Escape with a word open closes the word and nothing else. */
+async function closeWord(): Promise<void> {
+  await expect(wordEditor(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(wordEditor(page)).toHaveCount(0)
 }
 
-const trimReadout = () => page.locator('.inspector .field-row', { hasText: /^Trim/ }).locator('.inspector-readout')
-
-test('a cue is normalised to the target, and a selection as one undo step', async ({}, testInfo) => {
+test('a cue is matched to the target, and several cues as one undo step', async ({}, testInfo) => {
   test.setTimeout(90_000)
   fs.mkdirSync(testInfo.outputDir, { recursive: true })
   // A 1 kHz sine at −20 dBFS in both channels reads −20 LUFS; one at −14 reads −14.
@@ -38,36 +42,40 @@ test('a cue is normalised to the target, and a selection as one undo step', asyn
     cues: [audioCue('a1', '1', 'Quiet', quiet), audioCue('a2', '2', 'Loud', loud)]
   }))
 
-  await page.locator('.cue-row', { hasText: 'Quiet' }).click()
-  await page.locator('.inspector-tab', { hasText: /^Audio$/ }).click()
-  await expect(page.locator('.loudness-readout')).toHaveText('not measured')
-  await page.locator('.normalize-btn').click()
-  // −20 to −23 is −3 dB: a trim of 71%.
-  await expect(page.locator('.loudness-readout')).toContainText('−20.0 LUFS')
-  await expect(page.locator('.loudness-readout')).toContainText('→ −23.0 LUFS with the trim')
-  await expect(trimReadout()).toHaveText('71%')
+  await selectPress(press(page, 'Quiet'))
+  // Nothing measured, nothing changed: the cue has no line about its loudness until it is asked for.
+  await expect(loudness()).toHaveCount(0)
+  await addLine(page, 'Loudness')
+  await expect(loudness()).toContainText('The file is left as loud as it is')
+  const editor = wordEditor(page)
+  await expect(editor).not.toContainText('The file measures')
+  await editor.getByRole('button', { name: 'Match the show at −23.0 LUFS' }).click()
+  // −20 to −23 is −3 dB: the file turned down to 71%. What the file measured is said where it was asked.
+  await expect(editor).toContainText('The file measures −20.0 LUFS')
+  await closeWord()
+  await expect(loudness()).toHaveText('The file is turned down to 71%, which plays it at −23.0 LUFS.')
 
-  // Both selected, from the right-click menu: one edit for the two.
-  await undo()
-  await expect(trimReadout()).toHaveText('100%')
-  await page.locator('.cue-row', { hasText: 'Loud' }).click({ modifiers: ['Shift'] })
-  await page.locator('.cue-row', { hasText: 'Quiet' }).click({ button: 'right' })
-  await page.locator('.cue-context-menu-item[data-action="normalize"]').click()
-  await page.locator('.cue-row', { hasText: 'Loud' }).click()
-  await page.locator('.inspector-tab', { hasText: /^Audio$/ }).click()
+  // One undo puts the file back as loud as it is, and the line goes with it.
+  await undo(page)
+  await expect(loudness()).toHaveCount(0)
+
+  // Both held, and matched from the panel that speaks for them all: one edit for the two.
+  await holdPresses(press(page, 'Quiet'), press(page, 'Loud'))
+  await several(page).getByRole('button', { name: 'Match their loudness' }).click()
+  await selectPress(press(page, 'Loud'))
   // −14 to −23 is −9 dB: 35%.
-  await expect(trimReadout()).toHaveText('35%')
-  await page.locator('.cue-row', { hasText: 'Quiet' }).click()
-  await expect(trimReadout()).toHaveText('71%')
+  await expect(loudness()).toHaveText('The file is turned down to 35%, which plays it at −23.0 LUFS.')
+  await selectPress(press(page, 'Quiet'))
+  await expect(loudness()).toHaveText('The file is turned down to 71%, which plays it at −23.0 LUFS.')
 
   // One undo takes the whole batch back.
-  await undo()
-  await expect(trimReadout()).toHaveText('100%')
-  await page.locator('.cue-row', { hasText: 'Loud' }).click()
-  await expect(trimReadout()).toHaveText('100%')
+  await undo(page)
+  await expect(loudness()).toHaveCount(0)
+  await selectPress(press(page, 'Loud'))
+  await expect(loudness()).toHaveCount(0)
 })
 
-test('the target is the show\'s, set in Settings → Audio', async ({}, testInfo) => {
+test('the target is the show\'s own', async ({}, testInfo) => {
   test.setTimeout(60_000)
   fs.mkdirSync(testInfo.outputDir, { recursive: true })
   const quiet = path.join(testInfo.outputDir, 'quiet.wav')
@@ -76,10 +84,13 @@ test('the target is the show\'s, set in Settings → Audio', async ({}, testInfo
     audioSettings: { loudnessTargetLufs: -16 },
     cues: [audioCue('a1', '1', 'Quiet', quiet)]
   }))
-  await page.locator('.cue-row', { hasText: 'Quiet' }).click()
-  await page.locator('.inspector-tab', { hasText: /^Audio$/ }).click()
-  await expect(page.locator('.normalize-btn')).toHaveText('Normalize to −16.0 LUFS')
-  await page.locator('.normalize-btn').click()
-  // +4 dB is a trim of 158%.
-  await expect(trimReadout()).toHaveText('158%')
+  await selectPress(press(page, 'Quiet'))
+  await addLine(page, 'Loudness')
+  const match = wordEditor(page).getByRole('button', { name: /^Match the show at/ })
+  await expect(match).toHaveText('Match the show at −16.0 LUFS')
+  await match.click()
+  // +4 dB is the file turned up to 158%.
+  await expect(wordEditor(page)).toContainText('The file measures −20.0 LUFS')
+  await closeWord()
+  await expect(loudness()).toHaveText('The file is turned up to 158%, which plays it at −16.0 LUFS.')
 })

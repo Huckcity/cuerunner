@@ -307,7 +307,7 @@ describe('save as', () => {
     // the cue outside it keeps its absolute path.
     gates.saveTarget = target
     expect(await saveAs({} as never, show)).toMatchObject({ path: target })
-    expect(gates.saveDialogs[0].title).toBe('Save Workspace')
+    expect(gates.saveDialogs[0].title).toBe('Save the show')
     expect(gates.saveDialogs[0].defaultPath).toBe('Hamlet.cuerunner')
     const opened = readStored(target)
     expect(opened.history).toEqual([HISTORY_ENTRY])
@@ -371,7 +371,7 @@ describe('merge', () => {
     expect(merged?.path).toBe(destination)
     // The destination is offered beside ours, named after the show, and the dialog is the
     // one the merge flow uses.
-    expect(gates.saveDialogs[0].title).toBe('Save the Merged Show')
+    expect(gates.saveDialogs[0].title).toBe('Save the merged show')
     expect(gates.saveDialogs[0].defaultPath).toBe(join(dirname(oursPath), 'Hamlet (merged).cuerunner'))
 
     // All three inputs are exactly as they were: a merge is safe to try twice.
@@ -513,12 +513,12 @@ describe('bundle import', () => {
     expect(readFileSync(join(destination, 'media', 'walk-in.wav'))).toEqual(audio)
     // Two picks, in order: the bundle, then the folder — each asking for what it needs.
     expect(gates.openDialogs.map(dialog => dialog.title)).toEqual([
-      'Open Bundle',
+      'Open a packed show',
       'Where to unpack “Press Night”'
     ])
     expect(gates.openDialogs[0].properties).toEqual(['openFile'])
     expect(gates.openDialogs[1].properties).toEqual(['openDirectory', 'createDirectory'])
-    expect(gates.openDialogs[1].buttonLabel).toBe('Unpack Here')
+    expect(gates.openDialogs[1].buttonLabel).toBe('Unpack here')
   })
 })
 

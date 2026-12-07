@@ -61,11 +61,11 @@
     <section class="panel reveal delay-1">
       <h2>Trust</h2>
       <p>
-        A workspace file is executable code and network-triggerable: a script cue runs a
+        A show file is executable code and network-triggerable: a script cue runs a
         system command as you when it fires, and a network trigger (OSC, MIDI or show
         control) lets one packet on the show network fire any cue, scripts included. Only
         open <code>.cuerunner</code> files you trust, and only on a network you trust — the
-        composition is the risk, not either half alone. OSC input listens on all interfaces
+        composition is the risk, not either half alone. Remote control listens on all interfaces
         by default.
       </p>
     </section>
@@ -86,7 +86,7 @@ console.log(r.stdout.trim())</code></div>
           </tbody>
         </table>
       </div>
-      <p>Commands start in the workspace's folder.</p>
+      <p>Commands start in the show file's folder.</p>
     </section>
 
     <section class="panel reveal delay-2">
@@ -104,7 +104,10 @@ await rig.blackout()</code></div>
       <h2>Where the output goes</h2>
       <p>
         The run log. In a packaged build there is no developer console, so the
-        <strong>Log</strong> tab is the only place to read what a script printed. Running
+        Activity page — the pulse at the foot of the rail — is the place in the window to
+        read what a script printed, in the history at the foot of the page. The log file
+        keeps the same lines across sessions: File → Open the logs folder, in the File menu
+        behind the mark at the top left of the bar. Running
         from source, the same lines also appear in the terminal as
         <code>[renderer] …</code>.
       </p>

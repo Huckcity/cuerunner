@@ -1,11 +1,15 @@
-// A Fade and a Stop that name several cues: built in the inspector, run on GO, shown in the
-// Active tab — and a show saved when each could name one opens with its one target as a list
-// of one, and is saved back byte for byte until its targets are edited.
+// A Fade and a Stop that name several cues: chosen in the cue's sentence, run on GO, read in
+// what is playing — and a show saved when each could name one opens with its one target as a
+// list of one, and is saved back with that spelling until its targets are edited.
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { closeApp, launchApp } from './helpers'
+import {
+  chooseRoom, expectRunning, fileMenu, go, nextPress, openFromRecent, openWord, pickCues, playingCue, pressNumbered,
+  presses, selectPress, sentence, targetRows, typeWord, unsavedDot, word, wordEditor
+} from './window'
 
 let app: ElectronApplication | undefined
 let page: Page
@@ -59,11 +63,9 @@ async function open(): Promise<void> {
   fs.writeFileSync(showPath, legacyShow(media))
   const userDataDir = path.join(root, 'userdata')
   fs.mkdirSync(userDataDir, { recursive: true })
-  fs.writeFileSync(path.join(userDataDir, 'recent.json'), JSON.stringify([showPath]))
   ;({ app, page } = await launchApp({ userDataDir }))
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu-recent', { hasText: 'Targets.cuerunner' }).click()
-  await expect(page.locator('.cue-row')).toHaveCount(5)
+  await openFromRecent(page, userDataDir, showPath)
+  await expect(presses(page)).toHaveCount(5)
 }
 
 test.afterEach(async () => {
@@ -72,89 +74,89 @@ test.afterEach(async () => {
   fs.rmSync(root, { recursive: true, force: true })
 })
 
-function row(number: string) {
-  return page.locator('.cue-row').filter({ has: page.locator('.cue-number', { hasText: new RegExp(`^${number}$`) }) })
-}
-
-async function save(): Promise<void> {
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu button[data-action="save"]').click()
+/** The fade or stop as the file has it. */
+function saved(id: string): Record<string, unknown> {
+  return JSON.parse(fs.readFileSync(showPath, 'utf8')).cues.find((cue: { id: string }) => cue.id === id)
 }
 
 test('a show saved with one target opens with it as a list of one, and keeps that spelling until it is edited', async () => {
   await open()
-  await row('4').click()
-  await page.locator('.inspector-tab', { hasText: 'Fade' }).click()
-  await expect(page.locator('.target-row')).toHaveCount(1)
-  await expect(page.locator('.target-row')).toContainText('1 Walk-in')
+  await selectPress(pressNumbered(page, '4'))
+  await expect(sentence(page)).toHaveText(/^Fade Walk-in to silence over 0\.8s, then stop it\./)
+  const chosen = await openWord(word(sentence(page), 'Walk-in'))
+  await expect(targetRows(chosen).and(page.locator('[data-on="true"]'))).toHaveText(['1Walk-in'])
+  await page.keyboard.press('Escape')
+  await expect(wordEditor(page)).toHaveCount(0)
 
   // Saved without an edit: the fade and the stop keep the one field they were written with.
   // (The first save of a hand-written show also records where its media is; the cues that
-  // act on cues are what this spec reads, and a second save is the same bytes as the first.)
+  // act on cues are what this spec reads.)
   const before = fs.statSync(showPath).mtimeMs
-  await save()
+  await fileMenu(page, 'save')
   await expect.poll(() => fs.statSync(showPath).mtimeMs).toBeGreaterThan(before)
-  const saved = JSON.parse(fs.readFileSync(showPath, 'utf8'))
-  const byId = (id: string) => saved.cues.find((cue: { id: string }) => cue.id === id)
-  expect(byId('f1').targetCueId).toBe('a1')
-  expect('targetCueIds' in byId('f1')).toBe(false)
-  expect(byId('s1').targetCueId).toBe('w1')
-  expect('targetCueIds' in byId('s1')).toBe(false)
+  expect(saved('f1').targetCueId).toBe('a1')
+  expect('targetCueIds' in saved('f1')).toBe(false)
+  expect(saved('s1').targetCueId).toBe('w1')
+  expect('targetCueIds' in saved('s1')).toBe(false)
 
   // An edit of the targets writes the list, and takes the single field away.
-  const picker = page.locator('#fade-target-add')
-  await picker.selectOption({ label: '2 Storm' })
-  await expect(page.locator('.target-row')).toHaveCount(2)
-  await save()
-  await expect.poll(() => {
-    const fade = JSON.parse(fs.readFileSync(showPath, 'utf8')).cues.find((cue: { id: string }) => cue.id === 'f1')
-    return [fade.targetCueIds, 'targetCueId' in fade]
-  }).toEqual([['a1', 'a2'], false])
+  await pickCues(word(sentence(page), 'Walk-in'), 'Storm')
+  await expect(sentence(page)).toHaveText(/^Fade Walk-in and Storm to silence over 0\.8s, then stop them\./)
+  await fileMenu(page, 'save')
+  await expect(unsavedDot(page)).toHaveCount(0)
+  await expect.poll(() => [saved('f1').targetCueIds, 'targetCueId' in saved('f1')]).toEqual([['a1', 'a2'], false])
 })
 
-test('a fade of two sounds moves both, says so in the Active tab, and stops both when it is done', async () => {
+test('a fade of two sounds moves both, says so where they are playing, and stops both when it is done', async () => {
   await open()
-  await row('4').click()
-  await page.locator('.inspector-tab', { hasText: 'Fade' }).click()
-  await page.locator('#fade-target-add').selectOption({ label: '2 Storm' })
-  await page.locator('.field-row', { hasText: 'Duration' }).locator('input').fill('3')
+  const fade = pressNumbered(page, '4')
+  await selectPress(fade)
+  await pickCues(word(sentence(page), 'Walk-in'), 'Storm')
+  await typeWord(word(sentence(page), '0.8s'), 3)
+  // The press says what it takes away, on its row.
+  await expect(fade.locator('.rd-thing-words')).toHaveText('Walk-in, Storm')
 
-  await page.locator('.dock-tab.btn-active').click()
-  await row('1').click()
-  await page.keyboard.press('Space')
-  await page.keyboard.press('Space')
-  await expect(row('1')).toHaveAttribute('data-running', 'true')
-  await expect(row('2')).toHaveAttribute('data-running', 'true')
+  // Run from the Show room, where what is playing has a card each.
+  await selectPress(pressNumbered(page, '1'))
+  await chooseRoom(page, 'Show')
+  await go(page, 'key')
+  await go(page, 'key')
+  await expectRunning(pressNumbered(page, '1'))
+  await expectRunning(pressNumbered(page, '2'))
+  await expect(playingCue(page, 'Walk-in')).toHaveAttribute('data-fading', 'false')
 
-  await row('4').click()
-  await page.keyboard.press('Space')
-  const fadeRow = page.locator('.active-row[data-type="fade"]')
-  await expect(fadeRow.locator('.active-targets')).toContainText('1 Walk-in, 2 Storm')
-  await expect(page.locator('.active-row[data-cue-id="a1"] [data-fading="true"]')).toBeVisible()
-  await expect(page.locator('.active-row[data-cue-id="a2"] [data-fading="true"]')).toBeVisible()
+  // The hold is pressed past, and the fade is next: it names both sounds before it goes.
+  await go(page, 'key')
+  await expect(nextPress(page)).toHaveAttribute('data-number', '4')
+  await expect(nextPress(page).locator('.rd-willdo .rd-thing-words')).toHaveText('Walk-in, Storm')
+  await go(page, 'key')
+  await expect(playingCue(page, 'Fade walk-in')).toHaveCount(1)
+  await expect(playingCue(page, 'Walk-in')).toHaveAttribute('data-fading', 'true')
+  await expect(playingCue(page, 'Storm')).toHaveAttribute('data-fading', 'true')
 
-  await expect(row('1')).toHaveAttribute('data-running', 'false', { timeout: 6000 })
-  await expect(row('2')).toHaveAttribute('data-running', 'false')
+  // Three seconds on, both are gone: the fade stopped them. The hold was not its business.
+  await expect(playingCue(page, 'Walk-in')).toHaveCount(0, { timeout: 8000 })
+  await expect(playingCue(page, 'Storm')).toHaveCount(0)
+  await expect(playingCue(page, 'Hold')).toHaveCount(1)
 })
 
 test('a stop of several cues takes each away and leaves the rest', async () => {
   await open()
-  await row('5').click()
-  await page.locator('.inspector-tab', { hasText: 'Stop' }).click()
-  // A show saved with one target is a stop of these cues, not of all of them.
-  await expect(page.locator('#stop-target-mode')).toHaveValue('cues')
-  await page.locator('#stop-target-add').selectOption({ label: '1 Walk-in' })
-  await expect(page.locator('.target-row')).toHaveCount(2)
+  await selectPress(pressNumbered(page, '5'))
+  // A show saved with one target is a stop of that cue, not of everything.
+  await expect(sentence(page)).toHaveText(/^Stop Hold at once\./)
+  await pickCues(word(sentence(page), 'Hold'), 'Walk-in')
+  await expect(sentence(page)).toHaveText(/^Stop Hold and Walk-in at once\./)
 
-  await row('1').click()
-  await page.keyboard.press('Space')
-  await page.keyboard.press('Space')
-  await page.keyboard.press('Space')
-  await expect(row('3')).toHaveAttribute('data-running', 'true')
+  await selectPress(pressNumbered(page, '1'))
+  await go(page, 'key')
+  await go(page, 'key')
+  await go(page, 'key')
+  await expectRunning(pressNumbered(page, '3'))
 
-  await row('5').click()
-  await page.keyboard.press('Space')
-  await expect(row('1')).toHaveAttribute('data-running', 'false')
-  await expect(row('3')).toHaveAttribute('data-running', 'false')
-  await expect(row('2')).toHaveAttribute('data-running', 'true')
+  await selectPress(pressNumbered(page, '5'))
+  await go(page, 'key')
+  await expectRunning(pressNumbered(page, '1'), false)
+  await expectRunning(pressNumbered(page, '3'), false)
+  await expectRunning(pressNumbered(page, '2'))
 })

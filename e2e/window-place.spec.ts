@@ -9,6 +9,7 @@ import { test, expect } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
 import { closeApp, launchApp } from './helpers'
+import { transport } from './window'
 
 interface Bounds {
   x: number
@@ -22,7 +23,7 @@ test('a window that was moved and resized opens there again', async () => {
   const stateFile = path.join(userDataDir, 'window-state.json')
   let placed: Bounds
   try {
-    await expect(page.locator('.toolbar')).toBeVisible()
+    await expect(transport(page)).toBeVisible()
     // Not where or what the window opens at by itself, and inside the display: the
     // runners' screens are not all the same size (the Windows one is 1024 wide), and a
     // window asked to be wider than its screen is clamped by the app on the way back in
@@ -58,7 +59,7 @@ test('a window that was moved and resized opens there again', async () => {
 
   ;({ app, page } = await launchApp({ userDataDir }))
   try {
-    await expect(page.locator('.toolbar')).toBeVisible()
+    await expect(transport(page)).toBeVisible()
     const reopened = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getNormalBounds())
     expect(reopened).toEqual(placed)
   } finally {
@@ -75,7 +76,7 @@ test('a file in the profile that is not a window state is ignored, and the windo
   fs.writeFileSync(path.join(first.userDataDir, 'window-state.json'), '{"x":"left","width":99999999999,')
   const { app, page } = await launchApp({ userDataDir: first.userDataDir })
   try {
-    await expect(page.locator('.toolbar')).toBeVisible()
+    await expect(transport(page)).toBeVisible()
     const size = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getSize())
     expect(size).toEqual(opensAt)
   } finally {

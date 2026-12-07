@@ -60,11 +60,12 @@ function StopSentence({ cue, cues, kit }: SentenceProps<StopCue>) {
 // ── Wait ─────────────────────────────────────────────────────────────────────
 
 function WaitSentence({ cue, kit }: SentenceProps<WaitCue>) {
-  const { set, tok, wait, lead, then, className } = kit
+  const { set, tok, wait, lead, then, more, delayClause, className } = kit
   // A wait is the one length whose whole job is to be exact, so it is set to the hundredth.
+  // Its delay is offered like any cue's: inside a timeline it is where the wait starts.
   return (
     <p className={className}>
-      {wait}{lead('Wait')} {tok('time', fine(cue.duration), <Num value={cue.duration / 1000} unit="s" step={0.01} onChange={value => set({ duration: Math.round(value * 1000) })} />)}.{then}
+      {wait}{lead('Wait')} {tok('time', fine(cue.duration), <Num value={cue.duration / 1000} unit="s" step={0.01} onChange={value => set({ duration: Math.round(value * 1000) })} />)}.{then}{more([delayClause])}
     </p>
   )
 }

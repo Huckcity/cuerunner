@@ -1,14 +1,19 @@
 // SMPTE timecode, the whole way: a clock arrives on the network as ArtTimeCode, the window
-// says it is locked, and a cue fires on its frame — and the other way, a timecode cue sends
+// says it is locked, and a cue fires on its frame; and the other way, a timecode cue sends
 // a clock a receiver on this test's own socket reads back frame by frame. Art-Net is the wire
 // because it needs no hardware and no MIDI module: the follower behind it is the one MTC and
 // LTC feed too.
-import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
+import { test, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { createSocket, type Socket } from 'node:dgram'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { addCueFromMoreMenu, closeApp, launchApp, openFromRecent, openLogPanel, toolbarCueBtn } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import {
+  addCue, addLine, checkLamp, chooseWord, closeSheet, cuePanel, expectRunning, go, goToPage, line, logAbout, logLine, openActivity,
+  openFromRecent, openSetup, pressAt, removeLine, saveShow, selectPress, sentence, settingsRow, showName, typeWord,
+  unsavedDot, word, wordEditor
+} from './window'
 
 let app: ElectronApplication
 let page: Page
@@ -59,83 +64,115 @@ function sendClock(port: number, startFrame: number): () => void {
   return () => clearInterval(timer)
 }
 
-async function openTimecodeSettings(): Promise<ReturnType<Page['getByRole']>> {
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu [data-action="settings"]').click()
-  const dialog = page.getByRole('dialog', { name: 'Settings' })
-  await dialog.getByRole('button', { name: 'Timecode', exact: true }).click()
-  return dialog
+/** A row of the Timecode set-up, by what it says. */
+function said(sheet: Locator, text: string | RegExp): Locator {
+  return sheet.locator('.rd-row').filter({ hasText: text })
 }
 
-/** Points the receiver at ArtTimeCode on a port of this test's own. */
-async function listenOnArtnet(port: number, extra?: (dialog: ReturnType<Page['getByRole']>) => Promise<void>): Promise<void> {
-  const dialog = await openTimecodeSettings()
-  await dialog.locator('#settings-timecode-source').selectOption('artnet')
-  await dialog.locator('#settings-timecode-artnet-port').fill(String(port))
-  await dialog.locator('#settings-timecode-artnet-port').blur()
-  await expect(dialog.locator('.settings-service[data-service="timecode"]')).toContainText(`UDP ${port}`)
-  if (extra) await extra(dialog)
-  await dialog.getByRole('button', { name: 'Close' }).click()
+/**
+ * Points the receiver at ArtTimeCode on a port of this test's own, in the Timecode set-up,
+ * and leaves the sheet closed. `extra` changes how the show follows the clock while it is open.
+ */
+async function listenOnArtnet(port: number, extra?: (sheet: Locator) => Promise<void>): Promise<void> {
+  const sheet = await openSetup(page, 'Timecode')
+  const arrives = said(sheet, 'The clock arrives as')
+  await chooseWord(word(arrives, 'choose how'), 'Art-Net, over the network')
+  await typeWord(word(arrives, /^\d+$/), port)
+  await expect(arrives).toHaveText(`The clock arrives as Art-Net on port ${port}.`)
+  const standing = sheet.locator('.rd-st-standing')
+  await expect(standing).toHaveAttribute('data-level', 'ok')
+  await expect(standing).toContainText('On. Listening for the clock.')
+  // The clock itself says which wire it is waiting on.
+  await expect(sheet.locator('.rd-st-clock')).toContainText(`UDP ${port}`)
+  if (extra) await extra(sheet)
+  await closeSheet(sheet)
+  await expect(settingsRow(page, 'Timecode')).toContainText('Timecode is on')
+}
+
+/** Makes the selected cue fire at a frame of the incoming clock: the line that listens, then "or write it: Timecode". */
+async function fireAtTimecode(frame: string): Promise<void> {
+  await addLine(page, 'A message from other gear')
+  await wordEditor(page).getByRole('button', { name: 'Timecode', exact: true }).click()
+  const field = wordEditor(page).locator('input')
+  await field.fill(frame)
+  await field.press('Enter')
+  await expect(line(page, /Also fires when the timecode reaches/)).toHaveText(`Also fires when the timecode reaches ${frame}.`)
+}
+
+/** The incoming clock as Activity shows it: the frame it reads, and whether it is being followed. */
+function clock(): Locator {
+  return page.locator('.rd-page[data-page="activity"] .rd-st-clock')
 }
 
 test('a cue fires on its frame of the incoming clock, and the window says the clock is locked', async () => {
   const port = timecodePort()
   await listenOnArtnet(port)
 
-  await toolbarCueBtn(page, 'Wait').click()
-  await page.locator('.inspector-tab', { hasText: 'Triggers' }).click()
-  await page.locator('#trigger-timecode').fill('01:00:01:10')
-  await page.locator('.trigger-timecode-add').click()
-  await expect(page.locator('.trigger-row[data-kind="timecode"]')).toContainText('Timecode 01:00:01:10')
+  await goToPage(page, 'Order')
+  await addCue(page, 'Wait')
+  await typeWord(word(sentence(page), '2s'), 30)
+  await fireAtTimecode('01:00:01:10')
 
+  await openActivity(page)
+  // Listened for and not yet heard.
+  await expect(clock()).toHaveAttribute('data-state', 'waiting')
   sendClock(port, 0)
 
-  const chip = page.locator('.timecode-chip')
-  await expect(chip).toHaveAttribute('data-state', 'locked')
-  await expect(chip.locator('.timecode-chip-value')).toContainText('01:00:0')
+  await expect(clock()).toHaveAttribute('data-state', 'locked')
+  await expect(clock().locator('.rd-st-clock-face span')).toHaveText('Locked')
+  await expect(clock().locator('.rd-st-clock-face b')).toContainText('01:00:0')
 
-  await openLogPanel(page)
-  await expect(page.locator('.log-panel')).toContainText('Triggered by timecode 01:00:01:10', { timeout: 10_000 })
-  // Once a pass: the clock running on does not fire it again.
-  await page.waitForTimeout(500)
-  await expect(page.locator('.log-panel').getByText('Triggered by timecode 01:00:01:10')).toHaveCount(1)
+  const fired = logAbout(page, '1 Wait').filter({ hasText: 'Triggered by timecode 01:00:01:10' })
+  await expect(fired).toHaveCount(1, { timeout: 10_000 })
+  // Once a pass: the clock runs on two seconds past the frame and does not fire it again.
+  await expect(clock().locator('.rd-st-clock-face b')).toHaveText(/^01:00:0[4-9]/, { timeout: 10_000 })
+  await expect(fired).toHaveCount(1)
+  await expect(fired.locator('em')).toHaveCount(0)
+  await expect(logAbout(page, '1 Wait').filter({ hasText: 'started' })).toHaveCount(1)
 })
 
-test('the show monitor reads the clock back, and says when it is lost', async () => {
+test('Activity reads the clock back, and the window says when it is lost', async () => {
   const port = timecodePort()
-  await listenOnArtnet(port, async dialog => {
-    await dialog.locator('#settings-timecode-hold').fill('300')
-    await dialog.locator('#settings-timecode-hold').blur()
+  await listenOnArtnet(port, async sheet => {
+    const carried = said(sheet, 'A clock that drops out is carried on for')
+    await typeWord(word(carried, /s$/), 0.3)
+    await expect(carried).toHaveText('A clock that drops out is carried on for 0.3s.')
   })
   const stop = sendClock(port, 0)
-  await page.locator('.dock-tab.btn-monitor').click()
-  const panel = page.locator('.timecode-panel')
-  await expect(panel.locator('.timecode-panel-state')).toHaveText('Locked')
-  await expect(panel).toContainText('ArtTimeCode on UDP')
-  await expect(panel).toContainText('25 fps')
+  await openActivity(page)
+  await expect(clock().locator('.rd-st-clock-face span')).toHaveText('Locked')
+  await expect(clock()).toContainText('ArtTimeCode on UDP')
+  await expect(clock()).toContainText('25 fps')
 
   stop()
-  await expect(panel.locator('.timecode-panel-state')).toHaveText('Lost', { timeout: 5_000 })
-  await expect(page.locator('.timecode-chip')).toHaveAttribute('data-state', 'lost')
+  await expect(clock().locator('.rd-st-clock-face span')).toHaveText('Lost', { timeout: 5_000 })
+  await expect(clock()).toHaveAttribute('data-state', 'lost')
+  // A clock that was there and went is something to look at, wherever the operator is: the
+  // lamp counts it, and Activity says it at the top.
+  await expect(page.locator('.rd-page[data-page="activity"] .rd-row').filter({ hasText: /^Timecode lost/ })).toHaveCount(1)
+  await expect(page.locator('.rd-page[data-page="activity"] .rd-row').filter({ hasText: 'Timecode is having trouble.' })).toHaveCount(1)
+  await expect(checkLamp(page)).toHaveText(/\d+ to check/)
 })
 
-test('with chase on, a cue the clock starts inside of is put where the clock is', async () => {
+test('with the cue list following the clock, a cue the clock starts inside of is put where the clock is', async () => {
   const port = timecodePort()
-  await listenOnArtnet(port, async dialog => {
-    await dialog.locator('#settings-timecode-chase').check()
+  await listenOnArtnet(port, async sheet => {
+    const follows = said(sheet, /^The cue list/)
+    await chooseWord(word(follows, 'does not follow'), 'Follows the clock')
+    await expect(follows).toContainText('The cue list follows the clock.')
+    // Only a list that follows the clock has to be told what to do when it stops.
+    await expect(said(sheet, 'When the clock stops, the cues')).toHaveCount(1)
   })
-  await toolbarCueBtn(page, 'Wait').click()
-  await page.locator('.inspector-tab', { hasText: 'Wait' }).click()
-  await page.locator('.field-row').filter({ hasText: 'Duration' }).locator('input').fill('20')
-  await page.locator('.field-row').filter({ hasText: 'Duration' }).locator('input').blur()
-  await page.locator('.inspector-tab', { hasText: 'Triggers' }).click()
-  await page.locator('#trigger-timecode').fill('01:00:00:00')
-  await page.locator('.trigger-timecode-add').click()
+  await goToPage(page, 'Order')
+  await addCue(page, 'Wait')
+  await typeWord(word(sentence(page), '2s'), 20)
+  await fireAtTimecode('01:00:00:00')
 
   // The clock is first heard five seconds after the cue's frame.
   sendClock(port, 125)
-  await openLogPanel(page)
-  await expect(page.locator('.log-panel')).toContainText(/Chased timecode to 5\.\d s in/, { timeout: 10_000 })
+  await expectRunning(pressAt(page, 0), true)
+  await openActivity(page)
+  await expect(logLine(page, /Chased timecode to 5\.\d s in/)).toHaveCount(1, { timeout: 10_000 })
 })
 
 test('a timecode cue sends a clock a receiver reads back frame by frame', async () => {
@@ -149,31 +186,42 @@ test('a timecode cue sends a clock a receiver reads back frame by frame', async 
   })
   await new Promise<void>(resolve => receiver.bind(port, '127.0.0.1', resolve))
 
-  await addCueFromMoreMenu(page, 'Timecode')
-  await page.locator('.inspector-tab', { hasText: 'Timecode' }).click()
-  await page.locator('#timecode-mtc').uncheck()
-  await page.locator('#timecode-artnet').check()
-  await page.locator('.timecode-artnet-host').fill(`127.0.0.1:${port}`)
-  await page.locator('.timecode-artnet-host').blur()
-  await page.locator('.timecode-start').fill('02:00:00:00')
-  await page.locator('.timecode-start').blur()
+  await addCue(page, 'Timecode')
+  await expect(sentence(page)).toHaveText('Send 25 fps timecode from 01:00:00:00. Then wait for GO.')
+  // Off MIDI, which this machine may not have, and onto the network, at this test's socket.
+  await removeLine(line(page, /^MTC goes to/))
+  await expect(line(page, 'It is not sent anywhere yet.')).toHaveCount(1)
+  await addLine(page, 'Art-Net')
+  const address = wordEditor(page).locator('input')
+  await address.fill(`127.0.0.1:${port}`)
+  await address.press('Enter')
+  await expect(line(page, /^Art-Net timecode goes to/)).toHaveText(`Art-Net timecode goes to 127.0.0.1:${port}.`)
+  await typeWord(word(sentence(page), '01:00:00:00'), '02:00:00:00')
+  await expect(sentence(page)).toHaveText('Send 25 fps timecode from 02:00:00:00. Then wait for GO.')
 
-  await page.locator('.btn-go').click()
+  await go(page)
   await expect.poll(() => heard.length, { timeout: 10_000 }).toBeGreaterThan(30)
   expect(heard[0]).toBe('02:00:00:00')
   // Consecutive frames, a frame a datagram.
   expect(heard.slice(0, 26)).toContain('02:00:01:00')
 
-  // The inspector shows the clock it is running, and pausing it stops the datagrams. GO moved
+  // The cue shows the clock it is running, and pausing it stops the datagrams. GO moved
   // the selection on, so the cue is picked again to read it.
-  await page.locator('.cue-row').first().click()
-  await page.locator('.inspector-tab', { hasText: 'Timecode' }).click()
-  await expect(page.locator('.timecode-running-value')).toContainText('02:00:0')
-  await page.locator('.timecode-pause').click()
-  await expect(page.locator('.timecode-running-value')).toContainText('(paused)')
+  await selectPress(pressAt(page, 0))
+  const running = cuePanel(page).getByRole('group', { name: 'The running clock' })
+  await expect(running.locator('b')).toContainText('02:00:0')
+  await running.getByRole('button', { name: 'Pause', exact: true }).click()
+  await expect(running.locator('.rd-sends-clock')).toHaveAttribute('data-held', 'true')
+  await expect(running.getByRole('button', { name: 'Resume', exact: true })).toBeVisible()
+  // The length of the silence is the thing held here: ten frames' worth of time, and at most
+  // the one datagram that was already on its way.
   const paused = heard.length
   await page.waitForTimeout(400)
   expect(heard.length - paused).toBeLessThanOrEqual(1)
+
+  // Resumed, the frames come again from where it was held.
+  await running.getByRole('button', { name: 'Resume', exact: true }).click()
+  await expect.poll(() => heard.length - paused, { timeout: 5_000 }).toBeGreaterThan(10)
 })
 
 test('how the show follows timecode travels in the show file, and a show that never set it saves without it', async () => {
@@ -194,24 +242,39 @@ test('how the show follows timecode travels in the show file, and a show that ne
       timecode: { rate: '25', holdMs: 1500, chase: true, offsetFrames: 0, onStop: 'continue', toleranceFrames: 10 }
     }, null, 2))
     await openFromRecent(page, userDataDir, showPath)
-    await expect(page.locator('.workspace-name')).toContainText('Chase Show')
+    await expect(showName(page)).toContainText('Chase Show')
+    await expect(unsavedDot(page)).toHaveCount(0)
 
-    // The file's own settings are on the tab, under the show's heading.
-    const dialog = await openTimecodeSettings()
-    await expect(dialog.locator('#settings-timecode-chase')).toBeChecked()
-    await expect(dialog.locator('#settings-timecode-on-stop')).toHaveValue('continue')
-    await expect(dialog.locator('#settings-timecode-rate')).toHaveValue('25')
-    // Turning chase off is an edit to the show: the control takes it at once, and the show is dirty.
-    await dialog.locator('#settings-timecode-chase').uncheck()
-    await expect(dialog.locator('#settings-timecode-on-stop')).toBeDisabled()
-    await dialog.getByRole('button', { name: 'Close' }).click()
-    await expect(page.locator('.workspace-name')).toContainText('●')
+    // The file's own settings are in the set-up, under the part that is the show's.
+    const sheet = await openSetup(page, 'Timecode')
+    const follows = said(sheet, /^The cue list/)
+    await expect(follows).toContainText('The cue list follows the clock.')
+    await expect(said(sheet, 'When the clock stops, the cues')).toHaveText('When the clock stops, the cues run on.')
+    await expect(said(sheet, 'It is read at')).toHaveText('It is read at 25 fps.')
+    await expect(said(sheet, 'A skip of up to')).toContainText('A skip of up to 10 frames still fires what it skipped.')
+    // Not following the clock is an edit to the show: the sentence takes it at once, what a
+    // stopped clock does is no longer asked, and the show has changes to save.
+    await chooseWord(word(follows, 'follows'), 'Does not follow the clock')
+    await expect(follows).toContainText('The cue list does not follow the clock.')
+    await expect(said(sheet, 'When the clock stops, the cues')).toHaveCount(0)
+    await closeSheet(sheet)
+    await expect(unsavedDot(page)).toHaveCount(1)
 
-    await page.locator('.toolbar-brand').click()
-    await page.locator('.file-menu button[data-action="save"]').click()
-    await expect(page.locator('.workspace-name')).not.toContainText('●')
+    await saveShow(page)
     await expect.poll(() => JSON.parse(readFileSync(showPath, 'utf8')).timecode?.chase).toBe(false)
     expect(JSON.parse(readFileSync(showPath, 'utf8')).timecode).toMatchObject({ rate: '25', onStop: 'continue', holdMs: 1500 })
+
+    // A show that never said how it follows a clock is saved without the section: opening
+    // and saving it does not write this build's defaults into somebody's file.
+    const plainPath = path.join(root, 'Plain Show.cuerunner')
+    writeFileSync(plainPath, JSON.stringify({ ...base, id: 'w-timecode-plain', name: 'Plain Show' }, null, 2))
+    await openFromRecent(page, userDataDir, plainPath)
+    await expect(showName(page)).toContainText('Plain Show')
+    await goToPage(page, 'Order')
+    await addCue(page, 'Wait')
+    await saveShow(page)
+    await expect.poll(() => JSON.parse(readFileSync(plainPath, 'utf8')).cues.length).toBe(1)
+    expect(JSON.parse(readFileSync(plainPath, 'utf8'))).not.toHaveProperty('timecode')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

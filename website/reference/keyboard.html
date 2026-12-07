@@ -52,16 +52,17 @@
         <table>
           <thead><tr><th>Keys</th><th>Action</th><th>Where</th></tr></thead>
           <tbody>
-            <tr><td><kbd>Space</kbd></td><td>GO — fire the selected cue of the list in front and move on to the next cue of that list. With nothing selected, as after the list's last cue, it fires nothing.</td><td>Anywhere except a text field</td></tr>
-            <tr><td><kbd>Esc</kbd></td><td>STOP — stop the list in front, at once or over the show's STOP fade; a second press during the fade cuts it. Where no other list is running, that is everything</td><td>Anywhere except a text field. With a menu open, the press closes the menu and stops nothing</td></tr>
-            <tr><td><kbd>P</kbd></td><td>PAUSE — hold the whole show where it stands, and let it go on. While it is held GO waits; STOP and PANIC end the hold</td><td>Anywhere except a text field</td></tr>
-            <tr><td><kbd>Shift</kbd> + <kbd>Esc</kbd></td><td>PANIC — stop with a short fade</td><td>Anywhere except a text field</td></tr>
-            <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>PANIC from the application menu — the same silence, reached without the window</td><td>Anywhere, including while the window is busy</td></tr>
-            <tr><td><kbd>F5</kbd></td><td>Show mode — the show in large type, read-only; F5 again to edit</td><td>Anywhere a panel is not open</td></tr>
-            <tr><td><kbd>F6</kbd></td><td>Cart — the list as a wall of buttons, each playing its cue; F6 again for the list</td><td>Anywhere a panel is not open</td></tr>
-            <tr><td><kbd>1</kbd> … <kbd>9</kbd>, <kbd>0</kbd></td><td>Play the first ten cart tiles</td><td>The cart</td></tr>
-            <tr><td>A tile's own key</td><td>Play that tile — set by right-clicking the tile and pressing the key</td><td>Anywhere except a text field, whichever list is in front</td></tr>
-            <tr><td><kbd>Ctrl</kbd> + <kbd>Page Down</kbd> / <kbd>Page Up</kbd></td><td>The next or previous cue list tab</td><td>Anywhere a panel is not open</td></tr>
+            <tr><td><kbd>Space</kbd></td><td>GO — fire the press the show stands on, in the list on screen, and stand on the next press of that list. Standing on a heading, it fires the press under the heading. After the list's last press the transport reads <strong>End of the show</strong>, and GO fires nothing.</td><td>Anywhere except a text field. While a word, a menu or a sheet is open, the key belongs to that</td></tr>
+            <tr><td><kbd>Esc</kbd></td><td>Stop — stop the list on screen, at once or over the show's Stop fade; a second press during the fade cuts it. Where no other list is running, that is everything</td><td>Anywhere except a text field. With a word, a menu or a sheet open, the press closes that and stops nothing</td></tr>
+            <tr><td><kbd>P</kbd></td><td>Pause — hold the whole show where it stands; the button then reads <strong>Resume</strong>, and the same key lets the show go on. While it is held GO waits; Stop and panic end the hold</td><td>Anywhere except a text field, with no sheet open</td></tr>
+            <tr><td><kbd>Shift</kbd> + <kbd>Esc</kbd></td><td>Panic — everything stops with a short fade. The window's words for it are <em>cuts dead</em></td><td>Anywhere except a text field, with no sheet open</td></tr>
+            <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Panic from the menu bar — the same silence, reached without the window</td><td>Anywhere, including while the window is busy</td></tr>
+            <tr><td><kbd>F5</kbd></td><td>The Show room — the show in large type, with nothing in it that can be changed; F5 again leaves it</td><td>Anywhere a sheet is not open</td></tr>
+            <tr><td><kbd>F6</kbd></td><td>Turn the list on screen into a wall of buttons, each playing its cue; F6 again makes it a running order. The list itself is changed, as it is by its sentence <strong>This list is a wall of buttons</strong>, so the choice is saved with the show</td><td>The Build room, with no sheet open</td></tr>
+            <tr><td><kbd>1</kbd> … <kbd>9</kbd>, <kbd>0</kbd></td><td>Play the first ten buttons of the wall</td><td>While a wall of buttons is on screen</td></tr>
+            <tr><td>A button's own key</td><td>Play that button. A key is given in the Build room: press the key cap on the button, which reads <strong>Key</strong> until it has one, then the key. <kbd>Backspace</kbd> or <kbd>Delete</kbd> takes it away again, and a key the window already answers to is refused</td><td>Anywhere except a text field, whichever list is on screen</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>Page Down</kbd> / <kbd>Page Up</kbd></td><td>The next or previous list</td><td>A show with more than one list, with no sheet open</td></tr>
+            <tr><td><kbd>Alt</kbd> + <kbd>←</kbd> / <kbd>→</kbd></td><td>Move that list one place along the row of lists</td><td>A list's name with the keyboard on it, in the Build room</td></tr>
           </tbody>
         </table>
       </div>
@@ -69,15 +70,19 @@
 
     <section class="panel reveal delay-1">
       <h2>The show file</h2>
+      <p>
+        The first four are items of the File menu, behind the mark at the top left of the
+        bar. The Settings page is also the gear at the foot of the rail.
+      </p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Keys</th><th>Action</th></tr></thead>
           <tbody>
-            <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>N</kbd></td><td>New workspace</td></tr>
-            <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>O</kbd></td><td>Open workspace</td></tr>
+            <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>N</kbd></td><td>New show</td></tr>
+            <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>O</kbd></td><td>Open…</td></tr>
             <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>S</kbd></td><td>Save</td></tr>
-            <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd></td><td>Save As…</td></tr>
-            <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>,</kbd></td><td>Settings…</td></tr>
+            <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd></td><td>Save as…</td></tr>
+            <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>,</kbd></td><td>The Settings page</td></tr>
           </tbody>
         </table>
       </div>
@@ -89,23 +94,29 @@
         <table>
           <thead><tr><th>Keys</th><th>Action</th><th>Where</th></tr></thead>
           <tbody>
-            <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Move the selection</td><td>Cue list</td></tr>
-            <tr><td><kbd>Delete</kbd></td><td>Delete the selected cue. The selection moves to the cue that took its place, so GO stays where you were working.</td><td>Cue list</td></tr>
-            <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>D</kbd></td><td>Duplicate the selected cue</td><td>Cue list</td></tr>
-            <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></td><td>Copy, cut or paste the selected cues — a group with everything in it. A paste lands after the cue you stand on, as new cues with the next numbers; a copied fade aimed at a cue copied with it is aimed at that cue's copy. The copy outlives opening another show, so cues move between shows</td><td>Cue list; in a text field the field's own text</td></tr>
-            <tr><td><kbd>Enter</kbd> / <kbd>Esc</kbd></td><td>Commit or cancel a rename</td><td>Renaming a cue</td></tr>
-            <tr><td><kbd>Esc</kbd></td><td>Close a menu — the row menu, Cuerunner ▾ or More ▾ — or cancel a rename; a bare press is the transport's</td><td>Cue list and toolbar</td></tr>
+            <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Stand on the press before or after</td><td>The running order</td></tr>
+            <tr><td><kbd>Shift</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd>, or <kbd>Shift</kbd> with a click</td><td>Hold every press from the one stood on to the one reached. <a href="./cue-types.html#several">Several cues held</a> are changed together in the cue panel</td><td>The running order</td></tr>
+            <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> with a click</td><td>Hold one more press, or let one go</td><td>The running order</td></tr>
+            <tr><td><kbd>Delete</kbd>, or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Backspace</kbd></td><td>Delete the selected cue, or every cue held. The selection moves to the cue that took its place, so GO stays where you were working.</td><td>The running order; a wall of buttons in the Build room</td></tr>
+            <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>D</kbd></td><td>Duplicate the selected cue, or every cue held</td><td>The running order; a wall of buttons in the Build room</td></tr>
+            <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></td><td>Copy or cut the selected cue, or every cue held, a group with what is in it; paste after the cue stood on</td><td>The running order, outside a text field</td></tr>
+            <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd></td><td>Skip the selected cue tonight, or every cue held, and the same keys put them back</td><td>The running order</td></tr>
+            <tr><td><kbd>Enter</kbd>, or a double-click</td><td>Rename the press stood on</td><td>The running order</td></tr>
+            <tr><td><kbd>Enter</kbd> / <kbd>Esc</kbd></td><td>Keep or cancel a rename</td><td>Renaming a press</td></tr>
+            <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd>, <kbd>Enter</kbd></td><td>Move from button to button; <kbd>Enter</kbd> plays the one with the keyboard on it</td><td>A wall of buttons</td></tr>
+            <tr><td><kbd>↑</kbd> / <kbd>↓</kbd>, <kbd>Home</kbd> / <kbd>End</kbd></td><td>Walk the choices of an open menu</td><td>The File menu and the <strong>Add</strong> menu</td></tr>
+            <tr><td><kbd>Esc</kbd></td><td>Close what is open — a word of a sentence, the File menu, the <strong>Add</strong> menu or a sheet — or cancel a rename; a bare press is the transport's</td><td>The whole window</td></tr>
             <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd></td><td>Undo</td><td>Anywhere except a text field</td></tr>
             <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td><td>Redo</td><td>Anywhere except a text field</td></tr>
           </tbody>
         </table>
       </div>
       <div class="note">
-        Undo is one stack for everything an edit destroys — the cue list, the scenes, the
-        desk setup, the cast, the mic plot and how the show follows timecode — so an undo is
+        Undo is one stack for everything an edit destroys — the running order, the scenes, the
+        desk setup, the cast, who wears which pack and how the show follows timecode — so an undo is
         never half a change. It
         keeps the last 50 edits. In a focused text field, the field's own undo applies
-        instead.
+        instead. Undo and Redo are also the two arrows in the bar at the top of the Build room.
       </div>
     </section>
 
@@ -115,14 +126,16 @@
         <table>
           <thead><tr><th>Keys</th><th>Action</th><th>Where</th></tr></thead>
           <tbody>
-            <tr><td><kbd>M</kbd></td><td>Add a slice marker at the cursor — or, while the cue plays, where the music is. A cue's own hotkey on <kbd>M</kbd> still fires everywhere else</td><td>The waveform, once it has the keyboard: click it, or <kbd>Tab</kbd> to it</td></tr>
-            <tr><td>Double-click</td><td>Add a marker at the note under the pointer</td><td>The waveform</td></tr>
-            <tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd></td><td>Walk the slices and markers from left to right</td><td>The waveform's slice strip</td></tr>
-            <tr><td><kbd>←</kbd> / <kbd>→</kbd></td><td>Nudge the marker 10 ms; with <kbd>Shift</kbd> 100 ms, with <kbd>Alt</kbd> 1 ms. Each press is one undo; a held key is one</td><td>A selected marker</td></tr>
-            <tr><td><kbd>Delete</kbd> / <kbd>Backspace</kbd></td><td>Take the marker out; the slices either side join with the earlier one's count</td><td>A selected marker</td></tr>
-            <tr><td><kbd>Enter</kbd></td><td>Choose the slice's count: ×1–×4, a typed count, ∞ vamp or skip</td><td>A focused slice</td></tr>
-            <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>One pass more or fewer: skip, ×1 … ×999, then ∞</td><td>A focused slice</td></tr>
-            <tr><td><kbd>0</kbd> … <kbd>9</kbd>, <kbd>V</kbd></td><td>Set the count: a digit is that many passes, <kbd>0</kbd> skips, <kbd>V</kbd> vamps</td><td>A focused slice</td></tr>
+            <tr><td><kbd>M</kbd></td><td>Cut the sound at the cursor — or, while the cue plays, where the music is. The window calls the mark a cut, and the button for it is <strong>Cut here</strong>. A cue's own key on <kbd>M</kbd> still fires everywhere else</td><td>The waveform in a sound cue's panel, once it has the keyboard: press on it, or <kbd>Tab</kbd> to it</td></tr>
+            <tr><td>Double-click</td><td>Cut at the note under the pointer</td><td>The waveform</td></tr>
+            <tr><td><kbd>+</kbd> / <kbd>−</kbd></td><td>Look closer, or at more of the file</td><td>The waveform</td></tr>
+            <tr><td><kbd>←</kbd> / <kbd>→</kbd></td><td>Move along the file; with <kbd>Shift</kbd>, half a window at a time</td><td>The waveform, when it shows part of the file</td></tr>
+            <tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd></td><td>Walk the slices and cuts from left to right</td><td>The row of slices under the waveform</td></tr>
+            <tr><td><kbd>←</kbd> / <kbd>→</kbd></td><td>Nudge the cut 10 ms; with <kbd>Shift</kbd> 100 ms, with <kbd>Alt</kbd> 1 ms. Each press is one undo; a held key is one. The start and the end of the part that plays nudge the same way</td><td>A cut with the keyboard on it</td></tr>
+            <tr><td><kbd>Delete</kbd> / <kbd>Backspace</kbd></td><td>Take the cut out; the slices either side join with the earlier one's count</td><td>A cut with the keyboard on it</td></tr>
+            <tr><td><kbd>Enter</kbd></td><td>Choose how the slice plays: once, twice, 3 or 4 times, a typed number of times, held in a loop until it is released, or skipped</td><td>A slice with the keyboard on it</td></tr>
+            <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>One pass more or fewer: skipped, 1 … 999 times, then held in a loop</td><td>A slice with the keyboard on it</td></tr>
+            <tr><td><kbd>0</kbd> … <kbd>9</kbd>, <kbd>H</kbd> or <kbd>V</kbd></td><td>Say how it plays: a digit is that many passes, <kbd>0</kbd> skips it, <kbd>H</kbd> or <kbd>V</kbd> holds it in a loop</td><td>A slice with the keyboard on it</td></tr>
           </tbody>
         </table>
       </div>

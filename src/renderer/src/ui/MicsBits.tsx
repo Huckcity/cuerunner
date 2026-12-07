@@ -127,7 +127,14 @@ export function Inline({ value, placeholder, label, mark, bold = false, onCommit
     <input
       key={value} className="rd-mx-inline" data-bold={bold} {...mark}
       type="text" defaultValue={value} placeholder={placeholder} aria-label={label} spellCheck={false}
-      onBlur={e => { const next = e.currentTarget.value.trim(); if (next !== value) onCommit(next) }}
+      // A column cuts a long name short; the whole of it is read here.
+      title={value === '' ? undefined : value}
+      onBlur={e => {
+        const next = e.currentTarget.value.trim()
+        // A name that is not taken (a scene called nothing) leaves the one it had showing.
+        e.currentTarget.value = value
+        if (next !== value) onCommit(next)
+      }}
       onKeyDown={e => {
         if (e.key === 'Enter') { const input = e.currentTarget; input.blur(); onEnter?.(input) }
         if (e.key === 'Escape') { e.currentTarget.value = value; e.currentTarget.blur() }
@@ -164,8 +171,14 @@ export function Pop({ anchor, label, onClose, children }: { anchor: HTMLElement;
       close.current()
     }
     const key = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape') return
-      e.stopPropagation(); e.preventDefault(); close.current()
+      if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close.current(); return }
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+      // The arrows walk what can be pressed, round and round.
+      const items = [...(ref.current?.querySelectorAll<HTMLElement>('button:not(:disabled)') ?? [])]
+      if (items.length === 0) return
+      e.stopPropagation(); e.preventDefault()
+      const on = items.indexOf(document.activeElement as HTMLElement)
+      items[e.key === 'ArrowDown' ? (on + 1) % items.length : on <= 0 ? items.length - 1 : on - 1].focus()
     }
     const moved = (e: Event): void => { if (!inside(e.target)) close.current() }
     document.addEventListener('mousedown', away)
@@ -179,6 +192,20 @@ export function Pop({ anchor, label, onClose, children }: { anchor: HTMLElement;
       window.removeEventListener('resize', moved)
     }
   }, [anchor])
+  // The keyboard goes into what opened, on the choice that stands, so Enter and the arrows are
+  // its own; and back to the word it hangs from when it closes with the keyboard still in it.
+  const shown = at !== null
+  useEffect(() => {
+    if (!shown) return
+    const el = ref.current
+    const first = el?.querySelector<HTMLElement>('button[aria-pressed="true"]:not(:disabled)') ?? el?.querySelector<HTMLElement>('button:not(:disabled)')
+    first?.focus({ preventScroll: true })
+    return () => {
+      // What had the keyboard has gone from the page, so nothing has it: a press somewhere
+      // else has already taken it there, and is left alone.
+      if (anchor.isConnected && (document.activeElement === null || document.activeElement === document.body)) anchor.focus({ preventScroll: true })
+    }
+  }, [shown, anchor])
   return (
     <div ref={ref} className="rd-mx-pop" role="dialog" aria-label={label} style={at === null ? { left: 0, top: 0, visibility: 'hidden' } : at}>
       {children}

@@ -1,16 +1,20 @@
-// The Active tab: what is running, each with its own stop, and an audio cue's bar that can be
-// dragged to move the playhead of the cue that is actually playing.
+// What is playing: a card for each thing running, each with its own Stop, and a playing
+// sound's waveform, pressed, moves the playhead of the cue that is actually sounding.
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { closeApp, launchApp, toolbarCueBtn } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import {
+  addCue, chooseRoom, expectRunning, go, nameCue, openFromRecent, playing, playingCue, playingSeconds, press,
+  rehearseTab, selectPress, sentence, typeWord, wavePoint, word
+} from './window'
 
 let app: ElectronApplication
 let page: Page
 let root: string
 
-/** Twenty seconds of quiet tone: long enough that a drag across it is a jump worth seeing. */
+/** Twenty seconds of quiet tone: long enough that a press far along it is a jump worth seeing. */
 function writeWav(filePath: string, seconds = 20): void {
   const sampleRate = 48000
   const frames = sampleRate * seconds
@@ -36,6 +40,8 @@ test.beforeEach(async () => {
     createdAt: '2026-01-01T00:00:00.000Z',
     audioSettings: { outputDeviceId: 'default' },
     midiSettings: { outputPortName: '' },
+    // Two presses follow one another at once here, on purpose.
+    triggerGuard: { windowMs: 0 },
     cues: [{
       id: 'a1', number: '1', name: 'Bed', type: 'audio',
       colorLabel: 'none', parentId: null, preWait: 0, postWait: 0, timelineOffset: 0,
@@ -47,11 +53,9 @@ test.beforeEach(async () => {
   }, null, 2)}\n`)
   const userDataDir = path.join(root, 'userdata')
   fs.mkdirSync(userDataDir, { recursive: true })
-  fs.writeFileSync(path.join(userDataDir, 'recent.json'), JSON.stringify([showPath]))
   ;({ app, page } = await launchApp({ userDataDir }))
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu-recent', { hasText: 'Active.cuerunner' }).click()
-  await expect(page.locator('.cue-row', { hasText: 'Bed' }).locator('.col-dur')).toHaveText('20.0s')
+  await openFromRecent(page, userDataDir, showPath)
+  await expect(press(page, 'Bed').locator('.rd-thing-time')).toHaveText('20s')
 })
 
 test.afterEach(async () => {
@@ -59,49 +63,44 @@ test.afterEach(async () => {
   fs.rmSync(root, { recursive: true, force: true })
 })
 
-/** The time left on the active row, in seconds, read off its "−m:ss.t". */
-async function remainingSeconds(): Promise<number> {
-  const text = (await page.locator('.active-row[data-type="audio"] .active-time').textContent()) ?? ''
-  const match = /−(\d+):(\d+(?:\.\d)?)/.exec(text)
-  return match ? Number(match[1]) * 60 + Number(match[2]) : Number.NaN
-}
+test('says what is playing, a press on a playing sound’s waveform moves its playhead, and each has its own Stop', async () => {
+  // A wait beside the music, long enough to outlast the test, so more than one thing plays
+  // and the one that is left at the end is still running.
+  await selectPress(press(page, 'Bed'))
+  await addCue(page, 'Wait')
+  await nameCue(page, 'Hold')
+  await typeWord(word(sentence(page), '2s'), 60)
 
-test('lists what is running, and dragging an audio cue’s bar moves its playhead', async () => {
-  await page.locator('.dock-tab.btn-active').click()
-  await expect(page.locator('.active-panel')).toContainText('Nothing is running')
+  // Rehearse: the show as it runs, with what is playing beside it and the cue a tab away.
+  await selectPress(press(page, 'Bed'))
+  await chooseRoom(page, 'Rehearse')
+  await expect(page.locator('.rd-quiet')).toHaveText('Nothing playing')
 
-  // A wait beside the music, so the panel is shown holding more than one thing.
-  await toolbarCueBtn(page, 'Wait').click()
-  // Long enough to outlast the test, so the row that is left at the end is still running.
-  await page.locator('.inspector-tab', { hasText: 'Wait' }).click()
-  await page.locator('.field-row', { hasText: 'Duration (s)' }).locator('input').fill('60')
-  await page.locator('.cue-row', { hasText: 'Bed' }).click()
-  await page.getByRole('button', { name: /GO/ }).click()
-  await expect(page.locator('.active-row')).toHaveCount(1)
-  // Past the repeat guard's window, so the second press is a press of its own.
-  await page.waitForTimeout(400)
-  await page.getByRole('button', { name: /GO/ }).click()
+  await go(page)
+  await expect(playing(page)).toHaveCount(1)
+  await go(page)
+  await expect(playing(page)).toHaveCount(2)
+  // The tab counts them, for when the cue is in front.
+  await expect(page.locator('.rd-tabs').getByRole('button', { name: 'Playing 2' })).toBeVisible()
+  const bed = playingCue(page, 'Bed')
+  await expect.poll(() => playingSeconds(bed)).toBeGreaterThan(15)
 
-  await expect(page.locator('.active-row')).toHaveCount(2)
-  await expect(page.locator('.active-count')).toHaveText('2 running')
-  await expect.poll(remainingSeconds).toBeGreaterThan(15)
-
-  // Take hold of the bar near its start and let go most of the way along.
-  const bar = page.locator('.active-row[data-type="audio"] .active-bar')
-  await expect(bar).toHaveAttribute('data-scrubbable', 'true')
-  const box = (await bar.boundingBox())!
-  await page.mouse.move(box.x + box.width * 0.1, box.y + box.height / 2)
-  await page.mouse.down()
-  await page.mouse.move(box.x + box.width * 0.85, box.y + box.height / 2, { steps: 5 })
-  await page.mouse.up()
+  // Bed's own waveform, pressed most of the way along while it plays.
+  await page.locator('[data-press]', { hasText: 'Bed' }).first().click()
+  await rehearseTab(page, 'Cue')
+  const at = await wavePoint(page, 0.85)
+  await page.mouse.click(at.x, at.y)
 
   // The cue plays on from about 17 s into its 20: three or so left, not fifteen.
-  await expect.poll(remainingSeconds).toBeLessThan(5)
-  await expect(page.locator('.cue-row', { hasText: 'Bed' })).toHaveAttribute('data-running', 'true')
+  await rehearseTab(page, 'Playing')
+  await expect.poll(() => playingSeconds(bed)).toBeLessThan(5)
+  await expect(bed).toHaveAttribute('data-state', 'playing')
 
-  // Its own stop takes that cue away and leaves the other running.
-  await page.locator('.active-row[data-type="audio"] .active-stop').click()
-  await expect(page.locator('.active-row')).toHaveCount(1)
-  await expect(page.locator('.active-row')).toHaveAttribute('data-type', 'wait')
-  await expect(page.locator('.cue-row', { hasText: 'Bed' })).toHaveAttribute('data-running', 'false')
+  // Its own Stop takes that cue away and leaves the other running.
+  await bed.getByRole('button', { name: 'Stop' }).click()
+  await expect(playing(page)).toHaveCount(1)
+  await expect(playingCue(page, 'Hold')).toHaveCount(1)
+  await chooseRoom(page, 'Build')
+  await expectRunning(press(page, 'Bed'), false)
+  await expectRunning(press(page, 'Hold'))
 })

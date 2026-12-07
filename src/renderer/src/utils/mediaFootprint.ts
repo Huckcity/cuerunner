@@ -97,13 +97,13 @@ export function summariseFootprint(
   if (overBudget) {
     const soFar = truncated ? ` ${measured} of ${files} file${plural(files)} measured so far, and there is more.` : ''
     warning =
-      `Workspace media decodes to about ${formatBytes(totalBytes)} — more than the ` +
+      `The show’s sound decodes to about ${formatBytes(totalBytes)} — more than the ` +
       `${formatBytes(budget.limitBytes)} the engine holds at once. Files past that budget stream ` +
       `from disk as the show plays.${soFar}`
   } else if (streaming > 0) {
     const rest = files > measured ? ` ${files - measured} more file${plural(files - measured)} not measured.` : ''
     warning =
-      `Workspace media: ${streaming} of ${measured} file${plural(measured)} ` +
+      `The show’s sound: ${streaming} of ${measured} file${plural(measured)} ` +
       `${streaming === 1 ? 'is' : 'are'} above the engine's ${formatBytes(budget.maxFileBytes)} per-file ` +
       `cache bound and stream from disk instead of being held decoded.${rest}`
   }

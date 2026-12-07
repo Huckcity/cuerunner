@@ -44,8 +44,6 @@ import { partName, regionEndMs, splitAudioCue } from '../utils/cueSplit'
 import { slicesInUse, type CueSlices } from '../../../shared/slices'
 import type { MediaLengthAnswer } from '../utils/mediaLength'
 import {
-  addEnsemble,
-  updateEnsemble,
   removeChannel as removeChannelFromCast,
   removeEnsemble as removeEnsembleFromCast,
   removePerformerFromCast,
@@ -58,7 +56,6 @@ import {
   removeChannelsFromScenes,
   removeDcasFromScenes,
   removeEnsembleFromScenes,
-  setRowMember,
   UNKNOWN_DESK_STATE,
   type DeskState
 } from '../utils/scenes'
@@ -90,13 +87,7 @@ import { cursorFor, cursorOf, withCueLists, type ListCursor } from './cueLists'
 
 export type RunState = 'idle' | 'pre-wait' | 'playing' | 'post-wait' | 'paused'
 
-/** The tabs the settings dialog has. */
-export type SettingsTab = 'general' | 'audio' | 'midi' | 'network' | 'wireless' | 'redundancy' | 'timecode' | 'updates'
-
-/** The tabs Show Settings has, in the order they are drawn. */
-export type ShowSettingsTab = 'channels' | 'cast' | 'mic-plot'
-
-/** The two halves of the Changes dialog: what this file did, and how it differs. */
+/** The two halves of the Changes sheet: what this file did, and how it differs. */
 export type ChangesTab = 'history' | 'compare'
 
 /** What a merge did, as the window shows it: where the result is, and what to read. */
@@ -288,8 +279,6 @@ interface CueListState {
   selectionAnchorId: string | null
   /** One cue, or none: the operator put their hand on it. */
   select: (id: string | null) => void
-  /** The selection as a whole, for a caller that worked it out (a range, a set). */
-  setSelection: (ids: string[], active?: string | null, anchor?: string | null) => void
   /** Shift-click: the run of cues from the anchor to this one, in the order given. */
   extendSelection: (orderedIds: string[], toId: string) => void
   /** Cmd-click: this cue in the set, or out of it. */
@@ -352,23 +341,6 @@ interface CueListState {
   // Running state
   setRunning: (id: string, state: RunningCue | null) => void
   clearAllRunning: () => void
-
-  /**
-   * The groups whose children are hidden, by id. Where the operator's eye is is not what
-   * the show is, so this is session state: it never dirties the workspace and never
-   * enters undo.
-   */
-  collapsedGroupIds: Set<string>
-  /** Opens or closes one group's children. */
-  toggleGroup: (id: string) => void
-  /**
-   * Opens the top-level groups and leaves the nested ones as the operator left them: a
-   * group inside a group is a decision somebody made, and opening everything to reach
-   * the top level would take that decision away.
-   */
-  expandTopLevel: () => void
-  /** Closes every group: collapsing has no partial reading. */
-  collapseAll: () => void
   syncCueDuration: (id: string, durationMs: number) => void
   /**
    * Writes down where a scan found the sound in a cue's file. A measurement rather than
@@ -507,20 +479,6 @@ interface CueListState {
   /** Records a refusal, or forgets one when a cue is pointed at another file. */
   setSilenceFailure: (cueId: string, filePath: string | null) => void
 
-  /** Which tab the settings dialog is on, or null when it is closed. */
-  settingsTab: SettingsTab | null
-  openSettings: (tab: SettingsTab) => void
-  closeSettings: () => void
-
-  /**
-   * Which tab Show Settings is on, or null when it is closed. The show's setup is
-   * workspace content, so this is the panel the menu opens rather than a section of the
-   * app's own settings.
-   */
-  showSettingsTab: ShowSettingsTab | null
-  openShowSettings: (tab: ShowSettingsTab) => void
-  closeShowSettings: () => void
-
   /**
    * Which half of the Changes dialog is up, or null when it is closed: the show's own
    * history of its saves, or how it differs from another file. One dialog with two tabs
@@ -563,7 +521,8 @@ interface CueListState {
   updateScriptSettings: (patch: Partial<ScriptSettings>) => void
   updateCompanionSettings: (patch: Partial<CompanionSettings>) => void
   /** How the show reaches the desk: where it is, and what a DCA's number means to it. */
-  updateDeskSettings: (patch: Partial<DeskSettings>) => void
+  /** Changes the desk; with a count, the show's DCAs are set to that many in the same edit. */
+  updateDeskSettings: (patch: Partial<DeskSettings>, dcaCount?: number) => void
   updateScenesSettings: (patch: Partial<ScenesSettings>) => void
   updateCastSettings: (patch: Partial<CastSettings>) => void
   /**
@@ -572,23 +531,6 @@ interface CueListState {
    * grid again.
    */
   removeEnsemble: (ensembleId: string) => void
-
-  /**
-   * Saves the ensemble the builder is holding, and puts it on the row it was opened from.
-   * One edit rather than two: an ensemble built from a row and not put on it is a grouping
-   * that disappears the moment the operator looks away from the grid.
-   *
-   * `ensembleId` is the group being edited, or null for a new one — the builder is the only
-   * place a group is named and filled now, so it is both of those — and `channelIds` are the
-   * strips it holds, which is what the builder shows and what the row will open.
-   */
-  saveEnsembleOnRow: (
-    sceneId: string,
-    dcaId: string,
-    ensembleId: string | null,
-    name: string,
-    channelIds: string[]
-  ) => void
   /**
    * Drops a performer from the cast: released from every pack they wore, each a swap of its
    * own. The plot and its history are one section and change as one edit, because a pack
@@ -626,7 +568,6 @@ interface CueListState {
   // last sent.
   deskState: DeskState
   deskSceneId: string | null
-  setDeskState: (deskState: DeskState, deskSceneId: string | null) => void
 
   /**
    * Writes the facts one recall actually moved onto the record as it stands, rather than
@@ -637,14 +578,6 @@ interface CueListState {
    * can record its facts as they land and name its scene at the end.
    */
   mergeDeskState: (patch: Partial<DeskState>, deskSceneId?: string | null) => void
-
-  /**
-   * Whether the Scenes view is being edited. Session state, and off whenever a show is
-   * opened: the view is run from at curtain up, so it starts where a stray click changes
-   * nothing, and editing is a press somebody made on purpose.
-   */
-  scenesEditing: boolean
-  setScenesEditing: (editing: boolean) => void
 
   /**
    * How many modal panels are up. Session state: the transport bindings stand down while
@@ -925,30 +858,13 @@ function isDescendant(cues: Cue[], cueId: string, possibleAncestorId: string): b
 
 /**
  * The cue a removal leaves in the removed cue's place: the first one after it that is still
- * in the show and on screen, or failing that the last one before it. Null when the show is
- * empty. A cue folded away under a collapsed group is passed over — a selection nobody can
- * see is not somewhere to leave the operator's hand.
+ * in the show, or failing that the last one before it. Null when the show is empty.
  */
-function neighbourOfRemoved(
-  cues: Cue[],
-  removed: ReadonlySet<string>,
-  removedId: string,
-  collapsed: ReadonlySet<string>
-): string | null {
+function neighbourOfRemoved(cues: Cue[], removed: ReadonlySet<string>, removedId: string): string | null {
   const at = cues.findIndex(cue => cue.id === removedId)
   if (at < 0) return null
-  const byId = new Map(cues.map(cue => [cue.id, cue]))
-  const onScreen = (cue: Cue): boolean => {
-    if (removed.has(cue.id)) return false
-    const seen = new Set<string>()
-    for (let parent = cue.parentId; parent !== null && !seen.has(parent); parent = byId.get(parent)?.parentId ?? null) {
-      if (collapsed.has(parent)) return false
-      seen.add(parent)
-    }
-    return true
-  }
-  for (let i = at + 1; i < cues.length; i++) if (onScreen(cues[i])) return cues[i].id
-  for (let i = at - 1; i >= 0; i--) if (onScreen(cues[i])) return cues[i].id
+  for (let i = at + 1; i < cues.length; i++) if (!removed.has(cues[i].id)) return cues[i].id
+  for (let i = at - 1; i >= 0; i--) if (!removed.has(cues[i].id)) return cues[i].id
   return null
 }
 
@@ -973,7 +889,6 @@ export const useStore = create<CueListState>()(withCueLists<CueListState>((set, 
   waveformCursor: null,
   selectedSliceMarker: null,
   waveformReveal: 0,
-  collapsedGroupIds: new Set<string>(),
   running: new Map(),
   lastRuns: {},
   log: [],
@@ -996,7 +911,6 @@ export const useStore = create<CueListState>()(withCueLists<CueListState>((set, 
   redundancySettings: null,
   deskState: UNKNOWN_DESK_STATE,
   deskSceneId: null,
-  scenesEditing: false,
   modals: 0,
   audioDeviceError: null,
   notice: null,
@@ -1007,8 +921,6 @@ export const useStore = create<CueListState>()(withCueLists<CueListState>((set, 
   past: [],
   future: [],
 
-  settingsTab: null,
-  showSettingsTab: null,
   changesTab: null,
   reportOpen: false,
   mergeReport: null,
@@ -1108,7 +1020,7 @@ export const useStore = create<CueListState>()(withCueLists<CueListState>((set, 
     // took its place. Left on nothing, the next Delete did nothing and the next GO fired
     // the first cue of the show — from wherever in it the operator had been working.
     const heldIsGone = selectedIds.length === 0 && s.selectedId !== null && removed.has(s.selectedId)
-    const neighbour = heldIsGone ? neighbourOfRemoved(s.cues, removed, s.selectedId!, s.collapsedGroupIds) : null
+    const neighbour = heldIsGone ? neighbourOfRemoved(s.cues, removed, s.selectedId!) : null
     if (neighbour !== null) {
       return {
         cues: s.cues.filter(c => !removed.has(c.id)),
@@ -1364,7 +1276,7 @@ export const useStore = create<CueListState>()(withCueLists<CueListState>((set, 
     const id = crypto.randomUUID()
     const list = canonicalCueList({
       id,
-      name: (name?.trim() || newListName(s.cueLists, cart ? 'Cart' : 'Cue List')).slice(0, CUE_LIST_NAME_MAX),
+      name: (name?.trim() || newListName(s.cueLists, cart ? 'Cart' : 'List')).slice(0, CUE_LIST_NAME_MAX),
       cart
     })
     return {
@@ -1446,7 +1358,7 @@ export const useStore = create<CueListState>()(withCueLists<CueListState>((set, 
     const lead = s.selectedId !== null && gone.has(s.selectedId) ? s.selectedId : [...gone][0]
     const neighbour = stillHere.length > 0 || lead === undefined
       ? null
-      : neighbourOfRemoved(before, gone, lead, s.collapsedGroupIds)
+      : neighbourOfRemoved(before, gone, lead)
     return {
       cues,
       // Named, so the write is taken as a write about lists: the cues say where they went.
@@ -1473,16 +1385,6 @@ export const useStore = create<CueListState>()(withCueLists<CueListState>((set, 
   }),
 
   select: (id) => set(() => id === null ? { ...NO_SELECTION } : selectionFor(id)),
-
-  setSelection: (ids, active = null, anchor = null) => set(() => {
-    const unique = [...new Set(ids)]
-    const activeId = active !== null && unique.includes(active) ? active : unique[unique.length - 1] ?? null
-    return {
-      selectedIds: unique,
-      selectedId: activeId,
-      selectionAnchorId: anchor !== null && unique.includes(anchor) ? anchor : activeId
-    }
-  }),
 
   extendSelection: (orderedIds, toId) => set(s => {
     const from = s.selectionAnchorId ?? toId
@@ -1673,24 +1575,6 @@ export const useStore = create<CueListState>()(withCueLists<CueListState>((set, 
 
   clearAllRunning: () => set({ running: new Map() }),
 
-  toggleGroup: (id) => set(s => {
-    const collapsed = new Set(s.collapsedGroupIds)
-    if (collapsed.has(id)) collapsed.delete(id)
-    else collapsed.add(id)
-    return { collapsedGroupIds: collapsed }
-  }),
-
-  expandTopLevel: () => set(s => {
-    const topLevel = new Set(
-      s.cues.filter(cue => cue.type === 'group' && cue.parentId === null).map(cue => cue.id)
-    )
-    return { collapsedGroupIds: new Set([...s.collapsedGroupIds].filter(id => !topLevel.has(id))) }
-  }),
-
-  collapseAll: () => set(s => ({
-    collapsedGroupIds: new Set(s.cues.filter(cue => cue.type === 'group').map(cue => cue.id))
-  })),
-
   syncCueDuration: (id, durationMs) => set(s => {
     const cue = s.cues.find(c => c.id === id)
     if (!cue || cue.duration === durationMs) return s
@@ -1826,14 +1710,6 @@ export const useStore = create<CueListState>()(withCueLists<CueListState>((set, 
 
   setAudioDeviceError: (audioDeviceError) => set({ audioDeviceError }),
 
-  openSettings: (settingsTab) => set({ settingsTab }),
-
-  closeSettings: () => set({ settingsTab: null }),
-
-  openShowSettings: (showSettingsTab) => set({ showSettingsTab }),
-
-  closeShowSettings: () => set({ showSettingsTab: null }),
-
   openChanges: (changesTab) => set({ changesTab }),
 
   openReport: () => set({ reportOpen: true }),
@@ -1865,9 +1741,6 @@ export const useStore = create<CueListState>()(withCueLists<CueListState>((set, 
       workspaceCreatedAt: identity?.createdAt ?? new Date().toISOString(),
       isDirty: false,
       ...(first === null ? NO_SELECTION : selectionFor(first)),
-      // A show opens with its groups open: what the last one had folded away is not this
-      // one's business.
-      collapsedGroupIds: new Set<string>(),
       running: new Map(),
       lastRuns: {},
       notice: null,
@@ -1903,7 +1776,6 @@ export const useStore = create<CueListState>()(withCueLists<CueListState>((set, 
       // Nothing has been told to this show's desk yet.
       deskState: UNKNOWN_DESK_STATE,
       deskSceneId: null,
-      scenesEditing: false,
       past: [],
       future: [],
     }
@@ -2034,12 +1906,23 @@ export const useStore = create<CueListState>()(withCueLists<CueListState>((set, 
 
   // Where the desk is travels with the show, and pointing it at the wrong address is a
   // press away from being undone.
-  updateDeskSettings: (patch) => set(s => ({
-    showSettings: { ...s.showSettings, desk: { ...s.showSettings.desk, ...patch } },
-    past: pushPast(s.past, snapshotOf(s)),
-    future: [],
-    isDirty: true
-  })),
+  updateDeskSettings: (patch, dcaCount) => set(s => {
+    const cast = dcaCount === undefined ? s.showSettings.cast : setDcaCountInCast(s.showSettings.cast, dcaCount)
+    // DCAs the new desk does not have go with the choice of desk, as the one edit it is.
+    const gone = s.showSettings.cast.dcas.slice(cast.dcas.length).map(dca => dca.id)
+    return {
+      showSettings: {
+        ...s.showSettings,
+        desk: { ...s.showSettings.desk, ...patch },
+        cast,
+        scenes: gone.length === 0 ? s.showSettings.scenes : removeDcasFromScenes(s.showSettings.scenes, gone)
+      },
+      deskState: gone.length === 0 ? s.deskState : forgetDcas(s.deskState, gone),
+      past: pushPast(s.past, snapshotOf(s)),
+      future: [],
+      isDirty: true
+    }
+  }),
 
   // Placements and scene names are the grid's work, so a delete or a stray press is one
   // undo away from being back. The duplicate rule travels with the list rather than beside
@@ -2147,49 +2030,6 @@ export const useStore = create<CueListState>()(withCueLists<CueListState>((set, 
     }
   }),
 
-  // The builder names the strips and a group holds strips, so the membership is what it was
-  // given — the one list, with no second identity to map it through. The grouping and the row
-  // it was opened from are one write, so one undo takes both back. Nothing here is a desk
-  // command: this is how the scene names its membership, not what a recall sends.
-  saveEnsembleOnRow: (sceneId, dcaId, ensembleId, name, channelIds) => set(s => {
-    const cast = s.showSettings.cast
-    const scene = s.showSettings.scenes.list.find(candidate => candidate.id === sceneId)
-    if (scene === undefined) return s
-    // A group with nothing in it opens nothing, and the row would hold a block that stands
-    // for nothing: the press that made it must not write.
-    if (channelIds.length === 0) return s
-
-    const existing = cast.ensembles.find(ensemble => ensemble.id === ensembleId)
-    const grouped = ensembleId === null
-      ? addEnsemble(cast, name, channelIds)
-      : updateEnsemble(cast, ensembleId, {
-          // A group is read by its name, so an empty field keeps the one it had rather than
-          // leaving a row holding a block with nothing to draw.
-          name: name.trim() === '' ? existing?.name ?? '' : name.trim(),
-          channelIds
-        })
-    const ensemble = ensembleId === null
-      ? grouped.ensembles[grouped.ensembles.length - 1]
-      : grouped.ensembles.find(candidate => candidate.id === ensembleId)
-    if (ensemble === undefined) return s
-
-    return {
-      showSettings: {
-        ...s.showSettings,
-        cast: grouped,
-        scenes: setRowMember(
-          s.showSettings.scenes,
-          sceneId,
-          dcaId,
-          { kind: 'ensemble', memberId: ensemble.id }
-        )
-      },
-      past: pushPast(s.past, snapshotOf(s)),
-      future: [],
-      isDirty: true
-    }
-  }),
-
   // Two sections change as one edit: the pack they wore is released (a swap in its own
   // right) and the cast drops them. The scenes are not touched — they name channels, and the
   // strip stays on the console after the person who was on it has gone.
@@ -2225,8 +2065,6 @@ export const useStore = create<CueListState>()(withCueLists<CueListState>((set, 
     }
   }),
 
-  setDeskState: (deskState, deskSceneId) => set({ deskState, deskSceneId }),
-
   mergeDeskState: (patch, deskSceneId) => set(s => ({
     deskState: {
       mutes: { ...s.deskState.mutes, ...patch.mutes },
@@ -2234,8 +2072,6 @@ export const useStore = create<CueListState>()(withCueLists<CueListState>((set, 
     },
     ...(deskSceneId === undefined ? {} : { deskSceneId })
   })),
-
-  setScenesEditing: (scenesEditing) => set({ scenesEditing }),
 
   pushModal: () => set(s => ({ modals: s.modals + 1 })),
 

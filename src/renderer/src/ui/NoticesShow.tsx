@@ -10,11 +10,6 @@ import type { Source } from './NoticesKit'
 // What the app has to say about the show that is open: something it tried and could not do,
 // sound that is not coming out where it was sent, and what it mended as the show opened.
 
-/** The store says "workspace" where this window says "show". */
-function inPlainWords(message: string): string {
-  return message.replace(/\bworkspace\b/g, 'show').replace(/\bWorkspace\b/g, 'Show')
-}
-
 /** A save or an open that failed: the sentence the store was handed, until it is put away. */
 export function useFailure(): Source {
   const notice = useStore(s => s.notice)
@@ -24,7 +19,7 @@ export function useFailure(): Source {
     note: {
       id: `failure:${notice}`,
       rank: 'failed',
-      say: inPlainWords(notice),
+      say: notice,
       acts: [{ label: 'OK', run: () => setNotice(null) }]
     }
   }

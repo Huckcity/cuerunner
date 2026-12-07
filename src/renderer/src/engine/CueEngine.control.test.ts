@@ -74,7 +74,7 @@ describe('a Control cue', () => {
     // w1 was not restarted: its run still counts from the first second.
     expect(running.get('w1')?.startedAt).toBeLessThan(Date.now() - 900)
     expect(running.has('w2')).toBe(false)
-    expect(logged()).toContain('not started: it is disarmed')
+    expect(logged()).toContain('not started: it is skipped tonight')
   })
 
   it('never acts on itself', async () => {
@@ -191,7 +191,7 @@ describe('a Control cue', () => {
   it('arms and disarms what it names, as one edit of the show', async () => {
     const off = { ...wait('w1'), isArmed: false }
     const cues: Cue[] = [control('arm', ['w1', 'w2']), off, wait('w2'), control('disarm', ['w2'], { id: 'd' })]
-    const { runner, setArmed } = setup(cues)
+    const { runner, setArmed, logged } = setup(cues)
     runner.goById('c')
     await vi.advanceTimersByTimeAsync(50)
     // Only what changes is edited: w2 was armed already.
@@ -199,6 +199,8 @@ describe('a Control cue', () => {
     runner.goById('d')
     await vi.advanceTimersByTimeAsync(50)
     expect(setArmed).toHaveBeenLastCalledWith(['w2'], false)
+    // Said in the window's words for it: skipped tonight, and put back.
+    expect(logged()).toEqual(expect.arrayContaining(['put 2 cues back in the show', 'skipped 1 cue tonight']))
   })
 
   it('says how many of its targets the show no longer has, and acts on the rest', async () => {
@@ -290,7 +292,7 @@ describe('a Control, Stop and Fade cue across cue lists', () => {
     runner.go()
     await vi.advanceTimersByTimeAsync(50)
     expect(running.has('x1')).toBe(false)
-    expect(logged()).toContain('not fired: the list “Effects” is disarmed')
+    expect(logged()).toContain('not fired: the list “Effects” is left out tonight')
   })
 
   it('stops and fades cues in several lists at once', async () => {

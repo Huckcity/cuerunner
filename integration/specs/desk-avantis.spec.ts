@@ -26,7 +26,9 @@
 import { test, expect } from '@playwright/test'
 import type { ElectronApplication, Page } from '@playwright/test'
 import { startDeskPeer, type DeskPeer } from '../peers/desk'
-import { closeApp, launchApp, openFromRecent, openLogPanel, openScenesView, openShowSettings } from '../../e2e/helpers'
+import { closeApp, launchApp } from '../../e2e/helpers'
+import { closeSheet, logAbout, openActivity, openFromRecent, openWord, word } from '../../e2e/window'
+import { allOff, openDesk, openMics, sceneHead, sendScene, sheetRow } from '../../e2e/mics'
 import { DESK_HOST, writeDeskShow } from './deskFixture'
 
 /** The desk's own channel, 12 — its default — which is what the show is told. */
@@ -67,7 +69,10 @@ test.beforeAll(async () => {
   const show = writeDeskShow({ port: peer.port, channel: DESK_CHANNEL, profile: 'avantis' })
   ;({ app, page, userDataDir } = await launchApp())
   await openFromRecent(page, userDataDir, show)
-  await openScenesView(page)
+  // The Mics page is where a scene is sent by hand, and the show's one scene heading its
+  // column there is the app saying the show is in.
+  await openMics(page)
+  await expect(sceneHead(page, 'Wedding')).toBeVisible()
 })
 
 test.afterAll(async () => {
@@ -76,7 +81,7 @@ test.afterAll(async () => {
 })
 
 test('a recall writes the membership first and then the mic’s mute, both on the desk’s own channel', async () => {
-  await page.locator('.matrix-scene:not([data-all-closed]) .matrix-recall').click()
+  await sendScene(sceneHead(page, 'Wedding'))
 
   await expect.poll(() => peer.received.length).toBeGreaterThan(0)
   // The assignment, as the document writes it: the parameter's MSB names the input — 0, this
@@ -109,7 +114,7 @@ test('a recall writes the membership first and then the mic’s mute, both on th
 })
 
 test('the close clears the membership and is a note-on at velocity 7F, which is the ON this desk has', async () => {
-  await page.locator('.matrix-scene[data-all-closed] .matrix-recall').click()
+  await allOff(page).click()
 
   // The clear is the same three controllers with the place alone as the value, and the mic
   // is closed with velocity 7F. The half that never worked before the profile: the app used
@@ -133,28 +138,35 @@ test('the close clears the membership and is a note-on at velocity 7F, which is 
 test('the desk’s own scene recall fires the cue that answers to it', async () => {
   peer.recallScene(7)
 
-  await openLogPanel(page)
-  await expect(page.locator('.log-panel')).toContainText('Triggered by MIDI')
-  await expect(page.locator('.log-panel')).toContainText(`${DESK_HOST}:${peer.port}`)
+  // The cue's own line in the log, at the foot of the Activity page: what fired it, and the
+  // desk it came from.
+  await openActivity(page)
+  await expect(logAbout(page, '1 Desk called a scene').filter({ hasText: 'Triggered by MIDI' }))
+    .toContainText(`from "${DESK_HOST}:${peer.port}"`)
 })
 
 test('a channel too high for the desk’s group block is named in the settings, and the recall still goes', async () => {
   // 13 + 4 is channel 17, which MIDI does not have. That block is where an Avantis's DCAs and
-  // its mute groups answer, so its buttons are what this show cannot read — and the row says so
-  // before the night rather than previewing buttons nothing could arrive on. What is *not* out
+  // its mute groups answer, so its keys are what this show cannot read — and the desk's own sheet
+  // says so before the night, where the keys would otherwise be set. What is *not* out
   // of reach is the recall: a mic is an input, and every range addresses its inputs on the
   // desk's own channel, so both facts are still written. This is the last case in the file
   // because it changes the show's desk for good.
-  await openShowSettings(page)
-  const settings = page.locator('.show-settings-dialog')
-  await settings.locator('.desk-tcp-channel').fill('13')
-  await settings.locator('.desk-tcp-channel').blur()
-  await expect(settings.locator('.desk-gap'))
-    .toHaveText('An Avantis reads its GO and BACK keys four channels above its own — past what MIDI has from channel 13 — so the desk cannot run the show from its keys, but a recall still sends.')
-  await settings.locator('.show-settings-done').click()
+  const desk = await openDesk(page)
+  const listens = sheetRow(desk, 'It listens on port')
+  await expect(listens).toContainText(`MIDI channel ${DESK_CHANNEL}`)
+  const channels = await openWord(word(listens, String(DESK_CHANNEL)))
+  await channels.getByRole('button', { name: 'MIDI channel 13', exact: true }).click()
+  await expect(listens).toContainText('MIDI channel 13')
+  await expect(desk).toContainText(
+    'An Avantis reads its keys four MIDI channels above its own, and channel 13 leaves none. Mics are still sent.'
+  )
+  // And with no room for them there is nothing to set: the sentence stands where the keys were.
+  await expect(sheetRow(desk, 'sends the next scene')).toHaveCount(0)
+  await closeSheet(desk)
 
   const before = peer.received.length
-  await page.locator('.matrix-scene:not([data-all-closed]) .matrix-recall').click()
+  await sendScene(sceneHead(page, 'Wedding'))
 
   // The desk the show now names is on 13 — nibble 0c — and every fact about a mic carries it.
   // Nothing is addressed at 17, which is what a show that still wrote the DCA/mute-group block

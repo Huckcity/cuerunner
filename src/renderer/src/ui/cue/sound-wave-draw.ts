@@ -25,7 +25,7 @@ export function readInk(el: Element): WaveInk {
     lift: token('--rd-lift', '#141b30'),
     rule: token('--rd-rule', '#1d2640'),
     soft: token('--rd-soft', '#a7b0c9'),
-    faint: token('--rd-faint', '#6a7491'),
+    faint: token('--rd-faint', '#878fa7'),
     blue: token('--rd-blue', '#86a2ff'),
     ok: token('--rd-ok', '#2bd46c')
   }

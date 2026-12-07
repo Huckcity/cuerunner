@@ -22,8 +22,11 @@ export function Sentence({ cue, cues, sub = false }: { cue: Cue; cues: Cue[]; su
   return <p className={kit.className}>{kit.wait}{TYPE_LABEL[cue.type]}.{kit.then}{kit.more([kit.delayClause])}</p>
 }
 
-/** What the cue has that its sentence cannot hold, drawn under it. */
+/**
+ * What the cue has that its sentence cannot hold, drawn under it. Drawn afresh for each cue,
+ * so what was laid out or half-done under one cue is not still there under the next.
+ */
 export function Details({ cue, loose = false }: { cue: Cue; loose?: boolean }) {
   const More = DETAILS[cue.type]
-  return More === undefined ? null : <More cue={cue} loose={loose} />
+  return More === undefined ? null : <More key={cue.id} cue={cue} loose={loose} />
 }

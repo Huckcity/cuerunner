@@ -8,24 +8,33 @@
 // and only accepts the test hook on the silent backend, so this cannot mask or imitate
 // a genuine event. The engine is the real one either way.
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
-import { closeApp, launchApp } from './helpers'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { closeApp } from './helpers'
+import { audioCue, openShow, writeSineWav } from './audioIo'
+import {
+  checkLamp, checkRow, closeSheet, go, goToPage, lastRan, logAbout, logLine, mainPage, openCheck, openSound,
+  press, selectPress, stopEverything, waitUntilNothingRuns, waitUntilRunning
+} from './window'
 import type { PlaybackDevHarness } from '../src/main/safety/devHarness'
 import type { AudioEndedEvent, AudioEngineEvent, AudioErrorEvent } from '../src/shared/audio'
 import type { ShowAlert } from '../src/shared/show'
 
-let app: ElectronApplication
+let app: ElectronApplication | undefined
 let page: Page
+let root: string
+let mediaDir: string
 
-test.beforeAll(async () => {
-  ;({ app, page } = await launchApp())
-})
-
-test.afterAll(async () => {
-  await closeApp(app)
+test.afterEach(async () => {
+  if (app) await closeApp(app)
+  app = undefined
+  if (root) fs.rmSync(root, { recursive: true, force: true })
+  if (mediaDir) fs.rmSync(mediaDir, { recursive: true, force: true })
 })
 
 async function engineVoices(): Promise<number | null> {
-  return app.evaluate(async () => {
+  return app!.evaluate(async () => {
     const harness: PlaybackDevHarness | undefined = globalThis.__cuerunnerDevHarness
     if (!harness) return null
     return (await harness.engineInfo()).activeVoices
@@ -33,27 +42,21 @@ async function engineVoices(): Promise<number | null> {
 }
 
 async function engineEvents(): Promise<AudioEngineEvent[]> {
-  return app.evaluate(() => globalThis.__cuerunnerDevHarness?.engineEvents() ?? [])
+  return app!.evaluate(() => globalThis.__cuerunnerDevHarness?.engineEvents() ?? [])
 }
 
-async function openDemo(): Promise<void> {
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu button', { hasText: 'Open Demo Workspace' }).click()
-  await expect(page.locator('.cue-row', { hasText: 'Walk-in Music' })).toBeVisible()
-}
-
-/** The demo's walk-in, looped until something stops it. */
-async function playWalkInForever(): Promise<void> {
-  await page.locator('.cue-row', { hasText: 'Walk-in Music' }).click()
-  await page.locator('.inspector-tab', { hasText: 'Time & Loops' }).click()
-  await page.locator('.field-row').filter({ hasText: 'Loop count' }).locator('input').fill('-1')
-  await page.getByRole('button', { name: /GO/ }).click()
-}
-
-test('a device that goes away mid-show silences the show, says why, and the show goes on', async () => {
+test('a device that goes away mid-show silences the show, says why, and the show goes on', async ({}, testInfo) => {
   test.setTimeout(120_000)
-  await openDemo()
-  await playWalkInForever()
+  mediaDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cuerunner-device-loss-'))
+  const media = path.join(mediaDir, 'walk-in.wav')
+  // Long enough that nothing but the loss ends it.
+  writeSineWav(media, { seconds: 120 })
+  ;({ app, page, root } = await openShow(testInfo, 'Loss', { cues: [audioCue('a1', '1', 'Walk-in', media)] }))
+  const walkIn = press(page, 'Walk-in')
+
+  await selectPress(walkIn)
+  await go(page)
+  await waitUntilRunning(walkIn)
   await expect.poll(engineVoices, { timeout: 15_000 }).toBeGreaterThanOrEqual(1)
 
   // What the engine had said before the loss, so the lines below are read against the
@@ -62,7 +65,7 @@ test('a device that goes away mid-show silences the show, says why, and the show
   const endsBeforeLoss = (await engineEvents()).filter((event) => event.type === 'ended').length
 
   // The device is gone.
-  await app.evaluate(async () => {
+  await app!.evaluate(async () => {
     await globalThis.__cuerunnerDevHarness?.simulateDeviceLoss()
   })
 
@@ -97,81 +100,86 @@ test('a device that goes away mid-show silences the show, says why, and the show
     .toContain('device-lost')
   expect(await lossEnds()).not.toContain('stopped')
 
-  // Nothing reads as playing once the loss is reported: the transport is idle again, and
-  // the cue's own record carries the fault.
-  await expect(page.locator('.running-badge')).toHaveText('idle')
+  // Nothing reads as playing once the loss is reported, and the cue's own record carries the
+  // fault: on its row, and in its panel.
+  await waitUntilNothingRuns(page)
+  await expect(walkIn).toHaveAttribute('data-failed', 'true')
+  await expect(walkIn.locator('.rd-failed')).toHaveText('Failed: audio device lost')
+  await selectPress(walkIn)
+  await expect(lastRan(page)).toHaveAttribute('data-failed', 'true')
+  await expect(lastRan(page)).toContainText('it failed: audio device lost')
 
-  // The session log carries it too, phrased as the engine speaking — and as the cue's own
-  // failure, which is the line the release is recorded from.
-  await page.locator('.btn-log').click()
-  await expect(page.locator('.log-panel')).toContainText('audio engine:')
-  await expect(page.locator('.log-panel')).toContainText('stopped unexpectedly')
-  await expect(page.locator('.log-panel')).toContainText('audio device lost')
-
-  // The loss raises an alarm where the operator already looks for alarms: the engine's
-  // own fault line, on the monitor's strip and in the transport's chip, raised in main
-  // where the engine events are consumed rather than invented by the window. Standing
-  // alarms are shared with every other service, so this asks that the loss's is among
-  // them.
+  // The loss raises an alarm, raised in main where the engine events are consumed rather than
+  // invented by the window. Standing alarms are shared with every other service, so this asks
+  // that the loss's is among them.
   const alertSnapshot = await page.evaluate<ShowAlert[]>(
     'window.cuerunner.show.snapshot().then(snapshot => snapshot.alerts)'
   )
   expect(alertSnapshot).toContainEqual(
     expect.objectContaining({ level: 'critical', source: 'audio', message: expect.stringMatching(/stopped unexpectedly/) })
   )
-  await page.locator('.btn-monitor').click()
-  const strip = page.locator('.monitor-alert', { hasText: 'stopped unexpectedly' })
-  await expect(strip).toBeVisible()
-  await expect(page.locator('.alert-chip')).toContainText('stopped unexpectedly')
+  // It is on the lamp, which is on screen in every room, and the check leads to where it stands.
+  await expect(checkLamp(page)).toHaveAttribute('data-trouble', 'true')
+  const check = await openCheck(page)
+  const row = checkRow(check, 'Audio device stopped unexpectedly')
+  await expect(row).toHaveAttribute('data-level', 'broken')
+  await row.getByRole('button', { name: 'Activity' }).click()
+  await expect(mainPage(page)).toHaveAttribute('data-view', 'activity')
+  const alarm = page.locator('.rd-page[data-page="activity"] .rd-row').filter({ hasText: 'Audio device stopped unexpectedly' })
+  await expect(alarm).toBeVisible()
 
-  // And it is dismissed the way every other alarm is.
-  await strip.locator('.monitor-alert-dismiss').click()
-  await expect(page.locator('.alert-chip', { hasText: 'stopped unexpectedly' })).toHaveCount(0)
-  await expect(page.locator('.monitor-alert', { hasText: 'stopped unexpectedly' })).toHaveCount(0)
+  // The log carries it too, phrased as the engine speaking — and as the cue's own failure,
+  // which is the line the release is recorded from.
+  await expect(logLine(page, 'audio engine: audio device stopped unexpectedly')).toHaveCount(1)
+  await expect(logAbout(page, '1 Walk-in').filter({ hasText: 'audio device lost' })).toHaveAttribute('data-problem', 'true')
 
-  // And it stays on screen while the condition lasts, where a rig is checked.
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu [data-action="settings"]').click()
-  const dialog = page.getByRole('dialog', { name: 'Settings' })
-  await expect(dialog).toBeVisible()
-  // The warning lives beside the engine readout, which is the Audio tab's.
-  await dialog.getByRole('button', { name: 'Audio', exact: true }).click()
-  await expect(page.locator('.settings-warning')).toContainText('stopped unexpectedly', { timeout: 15_000 })
-  await page.keyboard.press('Escape')
+  // And it is dismissed the way every other alarm is: from Activity, and from the check with it.
+  await alarm.getByRole('button', { name: 'Dismiss' }).click()
+  await expect(alarm).toHaveCount(0)
+  const after = await openCheck(page)
+  await expect(checkRow(after, 'Audio device stopped unexpectedly')).toHaveCount(0)
+  await after.getByRole('button', { name: 'Close' }).click()
+
+  // What the device last said stays where a rig is checked, in the Sound sheet's own figures,
+  // for as long as the engine has it to say.
+  const sound = await openSound(page)
+  await sound.getByRole('button', { name: 'Chasing a crackle or a delay?' }).click()
+  await expect(sound.locator('.rd-so-line[data-level="warn"]'))
+    .toHaveText('The last thing the device reported: audio device stopped unexpectedly', { timeout: 15_000 })
+  await closeSheet(sound)
 
   // The show is not over: the same cue plays again on the same engine, which is what the
   // release bought — a GO on the row the device took is a new firing, not a refused
   // repeat of a cue that is still somehow making a sound.
-  await playWalkInForever()
+  await goToPage(page, 'Order')
+  await selectPress(walkIn)
+  await go(page)
   try {
     await expect.poll(engineVoices, { timeout: 15_000 }).toBeGreaterThanOrEqual(1)
   } catch (error) {
-    // Saying only "it did not play" costs a CI round trip; say what the engine and the
-    // session log had to say about it.
-    const info = await app.evaluate(async () => {
+    // Saying only "it did not play" costs a CI round trip; say what the engine had to say about it.
+    const info = await app!.evaluate(async () => {
       const harness = globalThis.__cuerunnerDevHarness
       return harness ? await harness.engineInfo() : null
     })
-    const log = await page.locator('.log-panel').innerText().catch(() => '')
     // What the engine actually did with the second start, which is the difference between
     // "the cue never reached it" and "it played and ended on its own".
-    const events = await app.evaluate(() => {
-      const harness = globalThis.__cuerunnerDevHarness
-      return (harness?.engineEvents() ?? []).slice(-12).map(event => {
-        if (event.type === 'ended') return `ended ${event.cueId} ${event.reason} loops=${event.loopsCompleted}`
-        if (event.type === 'error') return `error ${event.code}: ${event.message}`
-        if (event.type === 'panic') return 'panic'
-        return `state ${event.cueId ?? '-'} ${event.state ?? '-'} playing=${event.playing}`
-      })
+    const events = (await engineEvents()).slice(-12).map(event => {
+      if (event.type === 'ended') return `ended ${event.cueId} ${event.reason} loops=${event.loopsCompleted}`
+      if (event.type === 'error') return `error ${event.code}: ${event.message}`
+      if (event.type === 'panic') return 'panic'
+      return `state ${event.cueId ?? '-'} ${event.state ?? '-'} playing=${event.playing}`
     })
     throw new Error(
-      `nothing played after the device came back\n` +
+      `nothing played after the device came back (${String(error)})\n` +
         `engine warnings: ${JSON.stringify(info?.warnings ?? [])}\n` +
         `engine lastError: ${String(info?.lastError)}\n` +
-        `engine events: ${events.join(' | ')}\n` +
-        `session log tail: ${log.slice(-600)}`
+        `engine events: ${events.join(' | ')}`
     )
   }
-  await page.locator('.btn-stop').click()
+  await waitUntilRunning(walkIn)
+  // The row no longer says it failed: this run is the one it speaks for.
+  await expect(walkIn).toHaveAttribute('data-failed', 'false')
+  await stopEverything(page)
   await expect.poll(engineVoices, { timeout: 10_000 }).toBe(0)
 })

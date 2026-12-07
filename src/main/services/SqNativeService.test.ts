@@ -112,7 +112,7 @@ describe('SqNativeService', () => {
 
     expect(setState).toHaveBeenCalledWith('running', `session open with ${DEVICE}`)
     const device = row(bus)
-    expect(device).toMatchObject({ service: 'sq-native', name: DEVICE, model: 'Desk (SQ native control)', online: true })
+    expect(device).toMatchObject({ service: 'sq-native', name: DEVICE, model: 'Sound desk’s DCA link', online: true })
     // `DeviceState.detail` is rendered nowhere, so a row that carried the fault in one would
     // be a fault nobody could read.
     expect(Object.keys(device ?? {})).not.toContain('detail')

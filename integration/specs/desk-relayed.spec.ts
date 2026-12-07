@@ -32,7 +32,9 @@ import { startSqNativePeer } from '../peers/sqNative.ts'
 import type { SqNativeFlagFrame, SqNativePairFrame, SqNativePeer } from '../peers/sqNative.ts'
 import { startDeskRelay } from '../deskRelay.ts'
 import type { DeskRelay } from '../deskRelay.ts'
-import { closeApp, launchApp, openFromRecent, openScenesView } from '../../e2e/helpers'
+import { closeApp, launchApp } from '../../e2e/helpers'
+import { openFromRecent } from '../../e2e/window'
+import { openMics, sceneHead, sendScene } from '../../e2e/mics'
 import { writeDeskShow, DCA_ID, membershipFrames } from './deskFixture'
 import type { DeskShowFader, DeskShowScene } from './deskFixture'
 import { createFrameReader } from '../../src/main/desk/frames'
@@ -66,9 +68,6 @@ const CLOSING: DeskShowScene = { id: 's-2', name: 'Interval', places: { [DCA_ID]
 /** Where the show stands before its first recall: no fader carries anybody. */
 const NOTHING_PLACED: DeskShowScene = { id: 'none', name: 'nothing recalled', places: {} }
 
-/** The scene selectors the two recalls are made with, by id rather than by "not all closed". */
-const OPENING_SCENE = `.matrix-scene[data-scene-id="${OPENING.id}"] .matrix-recall`
-const CLOSING_SCENE = `.matrix-scene[data-scene-id="${CLOSING.id}"] .matrix-recall`
 
 let app: ElectronApplication
 let page: Page
@@ -173,7 +172,11 @@ test.beforeAll(async () => {
   })
   ;({ app, page, userDataDir } = await launchApp())
   await openFromRecent(page, userDataDir, show)
-  await openScenesView(page)
+  // The Mics page is where a scene is sent by hand: each of the show's two heads a column
+  // there, by its own name, and that is the app saying the show is in.
+  await openMics(page)
+  await expect(sceneHead(page, OPENING.name)).toBeVisible()
+  await expect(sceneHead(page, CLOSING.name)).toBeVisible()
   running = true
 })
 
@@ -191,14 +194,14 @@ test('a recall writes its membership over the desk’s own service and its mics 
   // case because a recall is one act, and both are the models' own records rather than the app's.
   const opened = membershipFrames(NOTHING_PLACED, OPENING, CHANNELS, FADERS)
   const beforeOpening = relay.native!.toDesk.length
-  await page.locator(OPENING_SCENE).click()
+  await sendScene(sceneHead(page, OPENING.name))
   await expect.poll(() => membership(native).length).toBe(opened.length)
   expect(membership(native).map(frame => sound(frame.bytes))).toEqual(opened.map(sound))
   expect(membership(native)[0]).toMatchObject({ kind: 'pair', channel: 1, dca: 1, placed: true })
   expect(membership(native)[1]).toMatchObject({ kind: 'flag', channel: 1, rides: true })
   // The same frames as the app wrote them, on the relay's own record of the route — the record the
   // hardware lane's membership assertion reads with no model behind it, measured from where it
-  // stood before the click.
+  // stood before the send.
   expect(framesWritten(relay.native!.toDesk.slice(beforeOpening)).map(sound)).toEqual(opened.map(sound))
 
   // The mics, on the desk link: a mute per controlled channel, at page 00 and the input's own
@@ -218,7 +221,7 @@ test('a recall writes its membership over the desk’s own service and its mics 
   // what the show's own placement and what arrived agree about.
   const handed = membershipFrames(OPENING, CLOSING, CHANNELS, FADERS)
   const beforeClosing = relay.native!.toDesk.length
-  await page.locator(CLOSING_SCENE).click()
+  await sendScene(sceneHead(page, CLOSING.name))
   await expect.poll(() => membership(native).length).toBe(opened.length + handed.length)
   expect(membership(native).slice(opened.length).map(frame => sound(frame.bytes))).toEqual(handed.map(sound))
   expect(framesWritten(relay.native!.toDesk.slice(beforeClosing)).map(sound)).toEqual(handed.map(sound))

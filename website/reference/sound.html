@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Audio cues — Cuerunner</title>
-  <meta name="description" content="The file and what plays of it, level, pan, fades, loops, vamps, slices and where the channels go." />
+  <meta name="description" content="The file and what plays of it, level, pan, fades, loops, slices and where the channels go." />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="Audio cues — Cuerunner" />
-  <meta property="og:description" content="The file and what plays of it, level, pan, fades, loops, vamps, slices and where the channels go." />
+  <meta property="og:description" content="The file and what plays of it, level, pan, fades, loops, slices and where the channels go." />
   <link rel="icon" href="../assets/logo-mark.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../styles.css" />
 </head>
@@ -49,81 +49,110 @@
     <section class="panel reveal delay-1">
       <h2>The file, and what plays of it</h2>
       <figure class="figure shot-narrow">
-        <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The Audio tab of the inspector: file, playback rate, trim, volume, pan and output routing.">
-          <img src="../assets/guide/03-inspector-audio.png" alt="The Audio tab of the inspector: file, playback rate, trim, volume, pan and output routing." width="340" height="370" />
+        <button type="button" class="zoom" popovertarget="zoom-1" aria-label="Enlarge: The cue panel of a sound cue: its number and name, the sentence that says how it plays with each setting a coloured word, its note, its waveform, and under that the things it can also do.">
+          <img src="../assets/guide/03-inspector-audio.png" alt="The cue panel of a sound cue: its number and name, the sentence that says how it plays with each setting a coloured word, its note, its waveform, and under that the things it can also do." width="384" height="636" />
         </button>
         <div id="zoom-1" class="lightbox" popover>
           <button type="button" class="lightbox-close" popovertarget="zoom-1" popovertargetaction="hide" aria-label="Close the enlarged picture">
-            <img class="lightbox-img" src="../assets/guide/03-inspector-audio.png" alt="The Audio tab of the inspector: file, playback rate, trim, volume, pan and output routing." loading="lazy" style="--max: 680px; --ratio: 0.9189" />
+            <img class="lightbox-img" src="../assets/guide/03-inspector-audio.png" alt="The cue panel of a sound cue: its number and name, the sentence that says how it plays with each setting a coloured word, its note, its waveform, and under that the things it can also do." loading="lazy" style="--max: 768px; --ratio: 0.6038" />
           </button>
         </div>
-        <figcaption>The Audio tab.</figcaption>
+        <figcaption>A sound cue: the sentence, the note and the waveform.</figcaption>
       </figure>
       <p>
-        <strong>Browse</strong> picks the file; the folder it sits in is written under the
-        name. WAV, AIFF, FLAC, MP3, M4A and OGG all play. A file at a different sample rate
-        to the device is resampled as it plays — pitch and tempo are unchanged.
+        A sound cue's sentence starts with its file: <em>Play rain.flac at 80%</em>. Press the
+        file's name to choose another. WAV, AIFF, FLAC, MP3, M4A and OGG all play. A file at a
+        different sample rate to the device is resampled as it plays — pitch and tempo are
+        unchanged.
       </p>
       <p>
-        <strong>Start time</strong> and <strong>End time</strong>, on the Time &amp; Loops
-        tab, are the part of the file this cue plays. Leave the end empty to play to the
-        end of the file. The waveform in the dock shows both, and you can drag them there.
+        The waveform under the note is the file, and the handle at each end is where the cue
+        starts and stops in it. Hold a handle and move it to start further in or end sooner;
+        the panel then says <em>Starts 0:02.5 in and ends at 0:13.3</em>, and both times can be
+        pressed and typed. <strong>Play only part of it</strong>, under the waveform, adds the
+        same sentence. With no end set the cue plays to the end of the file.
+        <kbd>+</kbd> and <kbd>−</kbd> look closer and further.
       </p>
       <p>
-        <strong>Trim silence</strong> moves the start and end to the first and last sound
-        in the file, so a cue fires on the sound rather than on whatever the editor left in
-        front of it. It can be the default for new cues in Settings → Audio.
+        <strong>Skip silence at its ends</strong> moves the start and end to the first and last
+        sound in the file, so a cue fires on the sound rather than on whatever the editor left in
+        front of it. Whether new cues do that from the start is on the Settings page, under
+        Running the show: <strong>New sounds keep the silence at their start and end</strong>,
+        and <strong>keep</strong> is the word to press.
+      </p>
+      <p>
+        Press the waveform to put the cursor on a moment. <strong>Make two cues here</strong>
+        splits the cue there, one up to the cursor and one from it on. While the cue is playing,
+        a press on its waveform moves the music to that moment.
       </p>
     </section>
 
     <section class="panel reveal delay-1">
       <h2>Level, pan and fades</h2>
       <p>
-        <strong>Volume</strong> and <strong>Pan</strong> are the cue's own, applied as it
-        plays. <strong>Fade in</strong> ramps it up from silence over that many seconds
-        when it starts, and <strong>Fade out</strong> takes it down to silence over that
-        many seconds before its own end — the end of its region, or of its last loop — so a
-        track that should not stop dead does not.
+        The level is the percentage in the sentence; press it for a slider.
+        <strong>Left or right</strong> adds where the sound sits between the speakers. The
+        <strong>+</strong> at the end of the sentence adds <strong>A fade in</strong>, which
+        ramps the cue up from silence when it starts, and <strong>A fade out at its end</strong>,
+        which takes it down to silence before its own end — the end of its part of the file, or of
+        its last loop — so a track that should not stop dead does not.
       </p>
       <p>
-        To change a level while a cue is already playing, use a <strong>fade cue</strong>
-        pointed at it: a target, a level to reach, and a time to take getting there. Tick
-        <strong>Stop when done</strong> and the fade becomes a fade-out — the usual way to
-        take music out under dialogue.
+        To change a level while a cue is already playing, use a <strong>Fade</strong> cue
+        pointed at it: <em>Fade House music to silence over 6s, then stop it.</em> The target, the
+        level, the time and what happens after are all words to press, and a fade that stops its
+        target is the usual way to take music out under dialogue. <strong>Fade it out
+        later</strong>, at the foot of a sound cue's panel, adds that cue for you, already aimed.
       </p>
       <p>
-        Every fade has a <strong>shape</strong>: the cue's fade in and fade out, a fade cue,
-        a Light cue's fade. Leave it at its default, pick a preset — <strong>equal power</strong>
-        for a crossfade that does not dip, <strong>exponential</strong> for a slow start — or
-        choose <strong>Custom</strong> and drag the curve's two handles until it moves the way
+        Every fade has a <strong>shape</strong>: the cue's fade in and fade out, a Fade cue, a
+        Lights cue's fade. Press the fade's time and the shapes are under it — <strong>steady</strong>,
+        <strong>gentle at both ends</strong>, <strong>quick at first</strong>, <strong>slow at
+        first</strong>, <strong>equal power</strong> for a crossfade that does not dip — or
+        <strong>a curve of your own</strong>, whose two handles you drag until it moves the way
         the moment wants. What is drawn is what plays.
       </p>
       <p>
-        <strong>Normalize</strong>, on the Audio tab beside the trim, measures the file the way
-        a broadcast meter does (EBU R128) and sets the trim so the cue plays at the show's
-        loudness target, its true peak kept under the ceiling. Select a run of cues and choose
-        <strong>Normalize loudness</strong> from the right-click menu to level the whole set in
-        one go — and take it back with one undo. The target and ceiling are in Settings → Audio.
+        <strong>Loudness</strong> is the file's own gain, apart from the cue's level. Its button,
+        <strong>Match the show at −23.0 LUFS</strong>, measures the file the way a broadcast meter does (EBU
+        R128) and sets that gain so the cue plays at the show's loudness, its true peak kept under
+        the ceiling; the line then reads <em>The file is turned down to 76%, which plays it at
+        −23.0 LUFS</em>. The loudness the show aims for and the ceiling are in the Sound sheet,
+        under <strong>The loudness sounds are matched to</strong>. With several sound cues
+        held at once, <strong>Match their loudness</strong> does it for all of them in one step.
       </p>
       <p>
-        A <strong>stop cue</strong> stops a target at once, or fades it out first over a
-        time you set. <strong>Wait for fade</strong> holds the show until that fade has
-        finished, which matters when the next cue starts the moment this one is done.
+        <strong>Speed</strong> plays the file faster or slower, which moves its pitch with it.
+      </p>
+      <p>
+        A <strong>Stop</strong> cue stops one sound, several, or everything, <strong>at once</strong> or
+        <strong>fading over</strong> a time you set. <strong>A wait for the fade to finish</strong>
+        holds the show until that fade is done, which matters when the next cue starts the moment
+        this one ends. <strong>Stop it later</strong> on a sound cue's panel adds one aimed at it.
       </p>
     </section>
 
     <section class="panel reveal delay-2">
-      <h2>Loops and vamps</h2>
+      <h2>Loops and holding</h2>
       <p>
-        <strong>Loop count</strong> on the Time &amp; Loops tab repeats the section between
-        the start and end times. <code>0</code> plays it once; a number plays it that many
-        extra times; <code>-1</code> loops for ever, which is a <strong>vamp</strong>.
+        The sentence says how many times the cue plays. Press <strong>once</strong> for a number
+        of times or <strong>looping until stopped</strong>; what repeats is the part of the file
+        between its start and its end.
       </p>
       <p>
-        A vamp holds until you let it go. <strong>Make this a vamp</strong> sets it up, and
-        a <strong>devamp cue</strong> aimed at that cue releases it: the loop finishes the
-        lap it is on and plays out to the end of the file. That is the underscore that
-        holds for a scene change of unknown length and then resolves properly.
+        A cue that loops until stopped holds for as long as the scene needs, and a
+        <strong>Release loop</strong> cue lets it go: <em>Release Rain from its loop and let it
+        play on</em>. The loop finishes the lap it is on and the file plays out to its end — the
+        underscore that holds for a scene change of unknown length and then resolves properly.
+        <strong>Release it later</strong>, on the looping cue's panel, adds that cue already
+        aimed. Press <strong>let it play on</strong> to have it <strong>stop it as that loop
+        ends</strong> instead. A looping video is released the same way, picture and sound
+        together, and always plays on.
+      </p>
+      <p>
+        A cue that loops and has nothing to stop, fade or release it is on the
+        <strong>Check</strong> lamp's list, and its line in the margin of the running order runs
+        off the end of the show.
       </p>
       <p>
         For music with more than one place to hold, cut the cue into <a href="#slices-on-the-waveform">slices</a>
@@ -133,125 +162,132 @@
 
     <section class="panel reveal delay-2" id="slices-on-the-waveform">
       <h2>Slices, on the waveform</h2>
-      <figure class="figure">
-        <button type="button" class="zoom" popovertarget="zoom-2" aria-label="Enlarge: The waveform of a sliced cue: a grip and a line at every marker, and along the top each slice's count — ×1, ×2, an amber ∞ over a tinted vamp, a struck-out skip over a hatched, dimmed bar. The vamp is playing: it is lit, says pass 2, and the header names the devamp that will release it.">
-          <img src="../assets/guide/20-slices.png" alt="The waveform of a sliced cue: a grip and a line at every marker, and along the top each slice's count — ×1, ×2, an amber ∞ over a tinted vamp, a struck-out skip over a hatched, dimmed bar. The vamp is playing: it is lit, says pass 2, and the header names the devamp that will release it." width="1280" height="191" />
+      <figure class="figure shot-narrow">
+        <button type="button" class="zoom" popovertarget="zoom-2" aria-label="Enlarge: The waveform of a sliced cue while it plays: a line and a grip at each cut, and over each slice how it plays — once, held, skipped. The held slice is lit, with the note that it is on its second pass and what will release it.">
+          <img src="../assets/guide/20-slices.png" alt="The waveform of a sliced cue while it plays: a line and a grip at each cut, and over each slice how it plays — once, held, skipped. The held slice is lit, with the note that it is on its second pass and what will release it." width="349" height="249" />
         </button>
         <div id="zoom-2" class="lightbox" popover>
           <button type="button" class="lightbox-close" popovertarget="zoom-2" popovertargetaction="hide" aria-label="Close the enlarged picture">
-            <img class="lightbox-img" src="../assets/guide/20-slices.png" alt="The waveform of a sliced cue: a grip and a line at every marker, and along the top each slice's count — ×1, ×2, an amber ∞ over a tinted vamp, a struck-out skip over a hatched, dimmed bar. The vamp is playing: it is lit, says pass 2, and the header names the devamp that will release it." loading="lazy" style="--max: 2560px; --ratio: 6.7016" />
+            <img class="lightbox-img" src="../assets/guide/20-slices.png" alt="The waveform of a sliced cue while it plays: a line and a grip at each cut, and over each slice how it plays — once, held, skipped. The held slice is lit, with the note that it is on its second pass and what will release it." loading="lazy" style="--max: 698px; --ratio: 1.4016" />
           </button>
         </div>
-        <figcaption>A sliced cue on the waveform, holding in its vamp.</figcaption>
+        <figcaption>A sliced cue, holding in its loop.</figcaption>
       </figure>
       <p>
-        A slice is a piece of the cue's music between two <strong>markers</strong>, and it plays
-        a number of times, not at all, or until a devamp moves it on. Every marker is a line on
-        the waveform with a grip above it, and every slice says its count in the strip along the
-        top: <strong>×2</strong>, an amber <strong>∞</strong> over a tinted vamp, and
-        <strong>skip</strong> struck through over a dimmed, hatched bar. The cue plays the intro
-        once, vamps the groove until the devamp, plays the bridge twice and holds on the next
-        vamp — each change landing on its sample.
+        A slice is a piece of the cue's music between two <strong>cuts</strong>, and it plays a
+        number of times, not at all, or round and round until it is released. Every cut is a
+        line on the waveform with a grip on it, and every slice says how it plays in the strip
+        along the top: <strong>once</strong>, <strong>twice</strong>, <strong>held</strong> over a
+        tinted slice, and <strong>skipped</strong>, struck through over a hatched one. The cue
+        plays the intro once, holds on the groove until it is released, plays the bridge twice
+        and holds again — each change landing on its sample. The sentence counts them:
+        <em>Play interval-music.flac at 70%, in 3 slices</em>.
       </p>
       <ul class="tight-list">
-        <li><strong>Add a marker</strong> — click the waveform to put the cursor on the note and press <kbd>M</kbd>, double-click, or right-click and choose <strong>Add marker</strong>. While the cue plays, <kbd>M</kbd> marks where the music is.</li>
-        <li><strong>Move one</strong> — drag its grip, or its line. It lands on a note near the pointer and then on the zero crossing beside it, so the cut does not click; hold <kbd>Shift</kbd> for a free hand. Markers stop against each other rather than cross. With the grip selected, <kbd>←</kbd> <kbd>→</kbd> nudge it 10 ms, 100 ms with <kbd>Shift</kbd>.</li>
-        <li><strong>Take one out</strong> — <kbd>Delete</kbd> on a selected marker, or <strong>Delete marker</strong> from the right-click menu on it. The slices either side join and keep the <em>earlier</em> one's count; the waveform's header says which.</li>
-        <li><strong>Set a count</strong> — click a slice and choose ×1 to ×4, type a larger count, <strong>∞ vamp</strong> or <strong>skip</strong>. On a focused slice <kbd>↑</kbd> <kbd>↓</kbd> step the count, a digit sets it (<kbd>0</kbd> skips) and <kbd>V</kbd> makes it a vamp; the scroll wheel over it steps it too.</li>
+        <li><strong>Make a cut</strong> — press the waveform to put the cursor on the note and press <kbd>M</kbd> or <strong>Cut here</strong>, or double-click the waveform. While the cue plays, <kbd>M</kbd> cuts where the music is.</li>
+        <li><strong>Move one</strong> — hold its grip and move it. It lands on a note near the pointer and then on the zero crossing beside it, so the cut does not click; hold <kbd>Shift</kbd> for a free hand. Cuts stop against each other rather than cross. With the grip chosen, <kbd>←</kbd> <kbd>→</kbd> nudge it 10 ms, 100 ms with <kbd>Shift</kbd> and 1 ms with <kbd>Alt</kbd>.</li>
+        <li><strong>Take one out</strong> — <kbd>Delete</kbd> on a chosen grip, or the cross beside it. The slices either side join and keep the <em>earlier</em> one's count.</li>
+        <li><strong>Say how a slice plays</strong> — press its word and choose once, twice, 3 or 4 times, <strong>more times</strong> for a larger count, <strong>held in a loop until it is released</strong>, or <strong>skipped</strong>. With the word chosen, <kbd>↑</kbd> <kbd>↓</kbd> step the count, a digit sets it (<kbd>0</kbd> skips) and <kbd>H</kbd> holds it.</li>
       </ul>
       <p>
         Each of those is one edit, and one <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> takes it
-        back — a whole drag included. <kbd>Tab</kbd> walks the strip from left to right, a
-        slice and then the marker that ends it. Zoom in to place a marker on a note; zoomed out,
-        a slice too narrow for its label still shows its tint and its line.
+        back — a whole move of a grip included. Look closer to place a cut on a note.
+        <strong>Make it one piece again</strong>, where the sentence's slices are listed, takes
+        every cut out.
       </p>
       <p>
-        While the cue plays, the slice the music is in is lit and counts its passes —
-        <strong>2/4</strong> on a slice that plays four times, <strong>pass 3</strong> on a
-        vamp — and a bracket over the waveform shows the playhead jumping back at each pass and
-        over each skipped slice. A vamp that is holding says so in the header, with the devamp
-        cue that will let it go. A devamp set to <strong>Stop at the end of the slice</strong>
-        ends the cue there instead.
+        While the cue plays, the slice the music is in is lit, and a held one counts its passes
+        and names the cue that will let it go — <em>Pass 2. Release the groove lets it go</em> —
+        or says that nothing is set to release it yet. A Release loop cue set to <strong>stop it as that loop ends</strong> ends the cue
+        there instead.
       </p>
       <p>
-        A slice set to play <strong>0</strong> times is skipped — a cut bar, or the bar a
-        recording repeats after a vamp — and the music goes from the slice before straight into
-        the slice after; a last slice of 0 ends the cue where it begins. A cue with slices
-        ignores its loop count. The inspector's <strong>Slices</strong> tab counts the slices,
-        vamps and skips, lists the markers — pick one to select it on the waveform — and
-        <strong>Show on waveform</strong> opens the waveform when the dock is showing something
-        else.
+        A skipped slice is a cut bar, or the bar a recording repeats after a hold: the music goes
+        from the slice before straight into the slice after, and a skipped last slice ends the
+        cue where it begins. In a cue with slices, the words <em>in 3 slices</em> stand
+        where the sentence's loop count was.
       </p>
       <p>
-        None of these jumps leaves a gap — a loop going round, a skipped slice, a devamp, a
-        Control cue's load to a later slice — whether the file is a long one played from disk
+        None of these jumps leaves a gap — a loop going round, a skipped slice, a release, a
+        Control cue's jump to a later slice — whether the file is a long one played from disk
         or a short one held in memory. Where the music either side of a jump does not meet, the
         jump is made over a 3&nbsp;ms crossfade, so a slice cut away from a zero crossing does
         not click; where it does meet, it is joined sample for sample. Each pass and each slice
-        still starts on its own sample, so a devamp lands where it always did.
+        still starts on its own sample, so a release lands where it always did.
       </p>
     </section>
 
     <section class="panel reveal delay-2">
       <h2>Where the channels go</h2>
       <p>
-        <strong>Output routing</strong> on the Audio tab has three modes:
+        <strong>Where it comes out</strong>, under a sound cue's waveform, adds the sentence
+        <em>Goes to the main output straight through</em>. Its last words are the three ways:
       </p>
       <ul class="tight-list">
-        <li><strong>Automatic</strong> — the file's channels play in order on the device. Stereo file, stereo out.</li>
-        <li><strong>Matrix</strong> — you say which file channel feeds which device channel, and at what gain. One channel can feed several outputs, and several can meet on one. This is how a mono effect reaches four zones, or a stereo file lands on outputs 7 and 8.</li>
-        <li><strong>Silent</strong> — the cue runs and takes its time, and sends nothing. Useful as a placeholder that keeps a sequence's timing honest.</li>
+        <li><strong>straight through</strong> — the file's channels play in order on the device. Stereo file, stereo out.</li>
+        <li><strong>through the grid below</strong> — a grid of the file's channels against the device's, where you press the crossings you want and set each one's level. One channel can feed several outputs, and several can meet on one. This is how a mono effect reaches four zones, or a stereo file lands on outputs 7 and 8.</li>
+        <li><strong>but is kept silent</strong> — the cue runs and takes its time, and sends nothing. Useful as a placeholder that keeps a sequence's timing honest.</li>
       </ul>
       <p>
-        The device itself, its sample rate, buffer and channel count are in
-        Settings → Audio, with what the engine is actually doing underneath them.
+        The meter beside Stop, at the foot of the window, opens the <strong>Sound</strong> sheet.
+        Its first sentence is the device — <em>Sound comes out of Scarlett 18i20</em> — and the
+        rate, the buffer and how many of its outputs are used are words in it. Each output has a
+        level and a switch there, beside the show's <strong>Volume</strong>, and <strong>Play a
+        test</strong> plays the first few seconds of the show's first sound without moving the
+        show. <strong>Chasing a crackle or a delay?</strong> opens what the engine is actually
+        doing: its rate, its buffer, how long sound takes to leave the device, and what has
+        dropped out.
       </p>
       <p>
-        <strong>Output patches</strong>, also in Settings → Audio, name sets of outputs —
-        Mains, Foldback, Delays — so a cue says where it goes by name: choose the patch under
-        <strong>Output patch</strong>, and a matrix then addresses the patch's own channels. When
-        the rig changes, change the patch, not every cue. The <strong>Mixer</strong> button by
-        the master opens a strip for each patch and each output, with a fader, a mute and a
-        meter, and the master beside them.
+        Sound → Another output names a set of outputs — Mains, Foldback, Delays — so a cue says
+        where it goes by name: press <strong>the main output</strong> in the cue's sentence and
+        choose the name, and a grid then addresses that output's own channels. When the rig
+        changes, change the named output, not every cue. Each named output has its level and its
+        switch in the Sound sheet.
       </p>
       <p>
-        A patch can play on another interface: choose it as the patch's device — the band's
-        in-ear rack beside the house system, a second USB interface for the delays. The engine
-        plays every device the patches name at once, opened when the show loads so the first
-        cue on one starts at once, and holds each to the show's own device's clock, so a cue
-        sent to two of them stays in phase all night rather than drifting apart. The master,
-        PAUSE, PANIC, fades and live inputs reach them all. <strong>Output devices</strong>, under
-        the patches, says how each one is: its rate, its clock against the show's device and
-        how far behind it it sounds. If one goes — unplugged, taken by another program — its
-        cues stop, the rest of the show plays on, and its patches play on the show's device
-        until <strong>Reconnect</strong> brings it back. A show opened on a machine that has not
-        got one of its devices says which patches fell back, and where they are playing instead.
+        A named output can play on another interface: press <strong>The main output</strong> in
+        its line and choose the device — the band's in-ear rack beside the house system, a
+        second USB interface for the delays. The engine plays every device the outputs name at
+        once, opened when the show loads so the first cue on one starts at once, and holds each
+        to the main device's clock, so a cue sent to two of them stays in phase all night rather
+        than drifting apart. The volume, Pause, Stop, fades and live inputs reach them all. If
+        one goes — unplugged, taken by another program — its cues stop, the rest of the show
+        plays on, and its outputs play on the main device, marked <strong>On the main output for
+        now</strong>, until <strong>Reconnect</strong> brings it back. A show opened on a machine
+        that has not got one of its devices says the same of each output that fell back.
       </p>
       <p>
-        <strong>Audition</strong> plays a cue, a selection or a whole file on the show's
-        audition output — headphones at the desk — without firing anything: the list does not
-        move. Choose the audition output in Settings → Audio first.
+        <strong>Hear it</strong>, under the waveform, plays the cue on the show's listening
+        output — headphones at the desk — without firing anything: the show does not move.
+        <strong>Hear the whole file</strong> is beside it when the cue plays only part. Choose
+        the listening output in the Sound sheet, in the sentence <strong>A cue heard on its
+        own, away from the audience, plays through…</strong>, or answer <strong>Listen on</strong>
+        the first time; it is one of the named outputs. A show with no named outputs has nowhere
+        apart from the house to listen, so no cue offers it.
       </p>
       <p>
-        A <strong>Live Input</strong> cue plays a microphone or a line input through the engine
-        with the same level, pan, routing, patches and fades as a file. Pick the input and its
-        channels; <strong>Open input</strong> shows the level and the time through the engine. A
-        separate interface works: the engine follows its clock and keeps the buffer steady.
+        A <strong>Live input</strong> cue plays a microphone or a line input through the engine
+        with the same level, pan, routing, named outputs and fades as a file: <em>Open the usual
+        input channels 1 and 2 at 100%</em>. Press the input and the channels to choose them; the
+        meter under the note shows the level, the rate and how far behind the input sounds. It
+        stays open until it is stopped, or the <strong>+</strong> gives it <strong>A length</strong>
+        and it closes itself when that is up. A separate interface works: the engine follows its
+        clock and keeps the buffer steady.
       </p>
       <p>
-        On Windows, <strong>Audio system</strong> above the device picks how the sound
-        leaves the machine: <strong>Windows audio</strong>, the platform's own mixer, or
+        On Windows, the Sound sheet's first sentence also says how the sound leaves the machine:
+        through <strong>Windows audio</strong>, the platform's own mixer, or
         <strong>ASIO®</strong>, which drives an interface through its own driver instead.
-        Everywhere else the row is the platform's own stack and nothing more. ASIO is the
-        one for a rig whose interface has its own driver — a professional one, or a
+        ASIO is the one for a rig whose interface has its own driver — a professional one, or a
         virtual one like Dante Virtual Soundcard — and for setting the buffer on the
         interface rather than letting Windows mix. While the show is open that driver is
         held by Cuerunner alone, and its own control panel owns the sample rate, the buffer
-        and the channel count; Cuerunner reports what it was given, and the latency beside
-        it is the driver's own, marked (driver). One driver at a time, and the whole
+        and the channel count; Cuerunner reports what it was given, and the delay it shows
+        is the driver's own. One driver at a time, and the whole
         interface's outputs, up to 32 channels. A machine with no ASIO driver says so
         when you choose it, and a driver that asks for a reset reopens the device — the
-        show stops for that instant and the Audio tab says why.
+        show stops for that instant and the Sound sheet says why.
       </p>
       <p class="asio-mark"><img src="../assets/asio-compatible.svg" alt="ASIO Compatible" /> ASIO is a registered trademark of Steinberg Media Technologies GmbH.</p>
     </section>

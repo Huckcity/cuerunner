@@ -223,6 +223,9 @@ const CHANNELS_SHOWN = 4
 
 /** The cue whose look has been put on the stage to be changed, so coming back to the page does not put it there again. */
 let loadedLook: string | null = null
+// A look is often closed as the page goes away (the cue is updated and shown, another page is
+// pressed): the next time that cue's look is opened, it is put on the stage afresh.
+useNav.subscribe(state => { if (state.lookCueId === null) loadedLook = null })
 
 const cueLabel = (cue: Cue): string => `cue ${cue.number}`.trim()
 
@@ -257,6 +260,8 @@ export function Lights() {
   const closeReach = useCallback(() => setReach(false), [])
   /** Channels brought to hand with the plus. */
   const [asked, setAsked] = useState<Set<string>>(new Set())
+  /** Whether a light has been taken out of the look being changed: a look left with none can then be kept. */
+  const [tookOut, setTookOut] = useState(false)
   const touchedAt = useRef(0)
   const lastMix = useRef(new Map<string, Mix>())
 
@@ -319,6 +324,7 @@ export function Lights() {
     hold(values, true)
     setSelected(new Set(values.map(value => value.fixtureId)))
     setNote(null)
+    setTookOut(false)
     void lightingCommand('clearProgrammer').then(() => { if (values.length > 0) void lightingCommand('program', { values }) })
   }, [lookCueId, editLook])
 
@@ -410,6 +416,19 @@ export function Lights() {
     touchedAt.current = Date.now()
     setHeld(new Map())
     void lightingCommand('clearProgrammer')
+  }
+
+  /**
+   * The lights in the hand, taken out of the look being changed: they are let go, so the stage
+   * shows them as the show has them without this cue, and the cue is kept without them.
+   */
+  const takeOut = (): void => {
+    const out = new Set(chosen.map(fixture => fixture.id))
+    const rest = [...held.values()].filter(value => !out.has(value.fixtureId))
+    hold(rest, true)
+    setSelected(new Set())
+    setTookOut(true)
+    void lightingCommand('clearProgrammer').then(() => { if (rest.length > 0) void lightingCommand('program', { values: rest }) })
   }
 
   /**
@@ -582,7 +601,8 @@ export function Lights() {
     : move !== null ? `Move ${move.fixture.name} to address ${move.address}${move.universe === move.fixture.universe ? '' : ` on line ${move.universe}`}`
       : 'Give each its own address'
 
-  const heldLights = new Set([...held.values()].filter(value => byId.has(value.fixtureId)).map(value => value.fixtureId)).size
+  const inLook = new Set([...held.values()].filter(value => byId.has(value.fixtureId)).map(value => value.fixtureId))
+  const heldLights = inLook.size
   const groupOn = (ids: readonly string[]): boolean => ids.length > 0 && ids.length === selected.size && ids.every(id => selected.has(id))
   const lit = (id: string): boolean => (group !== undefined ? group.fixtureIds.includes(id) : selected.has(id))
 
@@ -700,6 +720,11 @@ export function Lights() {
                 )}
               </div>
               <span className="rd-lx-acts">
+                {editing !== undefined && chosen.some(fixture => inLook.has(fixture.id)) && (
+                  <button className="rd-btn" onClick={takeOut} title={`${cueLabel(editing)[0].toUpperCase()}${cueLabel(editing).slice(1)} then leaves ${chosen.length === 1 ? 'this light as it is' : 'these lights as they are'}`}>
+                    Take out of {cueLabel(editing)}
+                  </button>
+                )}
                 <button className="rd-btn" onClick={flash} title="Flash, to see which this is">Flash</button>
                 <button className="rd-icon-btn" title={chosen.length === 1 ? 'Take this light out of the show' : 'Take these lights out of the show'}
                   onClick={() => setLighting(removeFixtures(lighting, chosen.map(fixture => fixture.id)))}><Ico name="trash" /></button>
@@ -753,7 +778,7 @@ export function Lights() {
               : <>{heldLights === 1 ? '1 light is' : `${heldLights} lights are`} held like this until you let go.</>}
           </p>
           {editing !== undefined ? (
-            <button className="rd-btn rd-btn-main" disabled={heldLights === 0} onClick={() => update(editing, 'replace')}>Update {cueLabel(editing)}</button>
+            <button className="rd-btn rd-btn-main" disabled={heldLights === 0 && !tookOut} onClick={() => update(editing, 'replace')}>Update {cueLabel(editing)}</button>
           ) : (
             <button className="rd-btn rd-btn-main" onClick={saveNew}>Save as a cue</button>
           )}

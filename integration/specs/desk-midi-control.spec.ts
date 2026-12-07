@@ -18,7 +18,9 @@
 import { test, expect } from '@playwright/test'
 import type { ElectronApplication, Page } from '@playwright/test'
 import { startDeskPeer, type DeskPeer } from '../peers/desk'
-import { closeApp, launchApp, openFromRecent, openLogPanel, openScenesView } from '../../e2e/helpers'
+import { closeApp, launchApp } from '../../e2e/helpers'
+import { logAbout, openActivity, openFromRecent, presses } from '../../e2e/window'
+import { allOff, openMics, sceneHead, sendScene } from '../../e2e/mics'
 import { writeDeskShow } from './deskFixture'
 import type { DeskProfile } from '../../src/shared/show'
 
@@ -109,6 +111,9 @@ function bridge(): string {
   ].join('\n')
 }
 
+/** The one scene the fixture's show has: it places the show's mic. */
+const SCENE = 'Wedding'
+
 let app: ElectronApplication
 let page: Page
 let userDataDir: string
@@ -166,9 +171,11 @@ test.beforeAll(async () => {
   })
   ;({ app, page, userDataDir } = await launchApp())
   await openFromRecent(page, userDataDir, show)
-  // The show has to be in before anything else is fair: the cue row is the app saying so.
-  await expect(page.locator('.cue-row')).toHaveCount(1)
-  await openScenesView(page)
+  // The show has to be in before anything else is fair: its one press is the app saying so,
+  // and its one scene heading a column of the Mics page, where a scene is sent by hand.
+  await expect(presses(page)).toHaveCount(1)
+  await openMics(page)
+  await expect(sceneHead(page, SCENE)).toBeVisible()
 })
 
 test.afterAll(async () => {
@@ -177,7 +184,7 @@ test.afterAll(async () => {
 })
 
 test('a scene recall reaches the desk through the virtual port, as the bytes it takes', { tag: '@ah' }, async () => {
-  await page.locator('.matrix-scene:not([data-all-closed]) .matrix-recall').click()
+  await sendScene(sceneHead(page, SCENE))
 
   try {
     await expect.poll(() => peer.received.length, { timeout: 10_000 }).toBeGreaterThan(0)
@@ -198,7 +205,7 @@ test('a scene recall reaches the desk through the virtual port, as the bytes it 
 
 test('the close is the same messages with the other value, and the desk comes back down', { tag: '@ah' }, async () => {
   const before = peer.received.length
-  await page.locator('.matrix-scene[data-all-closed] .matrix-recall').click()
+  await allOff(page).click()
 
   // The half that never worked before the profile: the app used to close with a note-off, and
   // neither range reads one as a mute. The close is the same messages with the other value.
@@ -215,10 +222,13 @@ test('the desk’s own scene recall comes back through the bridge and fires the 
   test.setTimeout(60_000)
   peer.recallScene(7)
 
-  await openLogPanel(page)
+  // The cue's own line in the log, at the foot of the Activity page: what fired it, and the
+  // port it came in on.
+  await openActivity(page)
+  const fired = logAbout(page, '1 Desk called a scene').filter({ hasText: 'Triggered by MIDI' })
   try {
-    await expect(page.locator('.log-panel')).toContainText('Triggered by MIDI', { timeout: 20_000 })
-    await expect(page.locator('.log-panel')).toContainText(`"${MIDI_PORT}"`)
+    await expect(fired).not.toHaveCount(0, { timeout: 20_000 })
+    await expect(fired.first()).toContainText(`from "${MIDI_PORT}"`)
   } catch (error) {
     throw new Error(`${(error as Error).message}\n\n${bridge()}`)
   }

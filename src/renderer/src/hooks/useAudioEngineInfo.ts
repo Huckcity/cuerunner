@@ -29,6 +29,29 @@ export interface AudioEngineStatus {
   accept: (reading: AudioEngineInfo) => void
 }
 
+/**
+ * How long the engine has to have been silent before a part of the window that is always on
+ * screen says so. Longer than one poll, so a second reading has had its chance: an engine
+ * that is still starting when the window opens, or one being replaced mid-show, refuses a
+ * reading or two and is then fine — and a warning that flashes at every launch is one
+ * nobody reads on the night it means something.
+ */
+export const ENGINE_SILENCE_GRACE_MS = 5000
+
+/** Whether the engine has stayed unreachable past the grace: one refused reading is not it. */
+export function useEngineSilent(available: boolean): boolean {
+  const [silent, setSilent] = useState(false)
+  useEffect(() => {
+    if (available) {
+      setSilent(false)
+      return
+    }
+    const timer = setTimeout(() => setSilent(true), ENGINE_SILENCE_GRACE_MS)
+    return () => clearTimeout(timer)
+  }, [available])
+  return silent
+}
+
 export function useAudioEngineInfo(): AudioEngineStatus {
   const [info, setInfo] = useState<AudioEngineInfo | null>(null)
   const [available, setAvailable] = useState(true)

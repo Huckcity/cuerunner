@@ -4,7 +4,7 @@ import { audioEngine } from '../engine/audioEngineClient'
 import type { AudioEngineInfo } from '../engine/audioEngineClient'
 import { applyAudioDeviceSettings, backendHasNoDevice } from '../engine/audioDeviceSettings'
 import { syncAudioRouting } from '../engine/audioRouting'
-import { useAudioEngineInfo } from '../hooks/useAudioEngineInfo'
+import { useAudioEngineInfo, useEngineSilent } from '../hooks/useAudioEngineInfo'
 import { useOutputDevices } from '../hooks/useOutputDevices'
 import { masterDb, setMasterDb, subscribeMaster } from '../utils/masterLevel'
 import { currentPlatform } from '../utils/shortcuts'
@@ -99,6 +99,9 @@ export function SoundKey() {
   const openSheet = useNav(s => s.openSheet)
   const deviceError = useStore(s => s.audioDeviceError)
   const { info, available } = useAudioEngineInfo()
+  // The transport is always on screen, so it waits for the engine to have stayed silent: one
+  // refused reading as the window opens is an engine still starting.
+  const silent = useEngineSilent(available)
   const dropouts = useDropouts(info)
   const { fallbacks } = useOutputDevices()
   const hit = useClipped()
@@ -108,7 +111,7 @@ export function SoundKey() {
     return audioEngine.onSessionChange(send)
   }, [db])
   useEffect(() => watchMeters(reading => { if (reading.peaks.some(peak => peak >= 1)) setClipped(true) }), [])
-  const trouble = !available || refusalOf(deviceError, info, available) !== null || noneOpen(info) || dropouts.crackles + dropouts.gaps > 0 || fallbacks.length > 0
+  const trouble = silent || (available && refusalOf(deviceError, info, available) !== null) || noneOpen(info) || dropouts.crackles + dropouts.gaps > 0 || fallbacks.length > 0
   return (
     <div className="rd-so-key">
       <button className="rd-so-open" data-clipped={hit} data-trouble={trouble} onClick={() => openSheet('sound')} title={trouble ? 'Sound needs a look' : 'Sound'}>
@@ -339,7 +342,7 @@ export function SoundSheet({ onClose: closeSheet }: { onClose: () => void }) {
   if (step === 'engine') {
     return (
       <Sheet title="Sound" onClose={onClose} icon={<Ico name="speaker" />} tone={troubled ? 'warn' : undefined}>
-        <SoundEngine info={info} available={available} statuses={outs.statuses} onBack={() => setStep('sound')} onReopen={() => { void again() }} reopening={trying} />
+        <SoundEngine info={info} available={available} statuses={outs.statuses} refusal={refusal} onBack={() => setStep('sound')} onReopen={() => { void again() }} reopening={trying} />
       </Sheet>
     )
   }
@@ -428,7 +431,11 @@ export function SoundSheet({ onClose: closeSheet }: { onClose: () => void }) {
         </p>
 
         {!available ? (
-          <Warn fixes={<button className="rd-btn" disabled={trying} onClick={() => { void again() }}>Try again</button>}>The sound engine is not answering.</Warn>
+          <Warn fixes={<button className="rd-btn" disabled={trying} onClick={() => { void again() }}>Try again</button>}>
+            The sound engine is not answering.
+            {/* Why another try did not start it: nothing else would say the press did anything. */}
+            {refusal !== null && <small>{refusal}</small>}
+          </Warn>
         ) : refusal !== null ? (
           <Warn fixes={<>
             {custom

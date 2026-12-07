@@ -130,7 +130,7 @@ export function Settings() {
         <Rows>
           <Row>
             {guard.windowMs > 0
-              ? <>GO ignores a second press within {tok('guard', seconds(guard.windowMs), <GuardEdit value={guard.windowMs} onChange={windowMs => updateGuard({ windowMs })} />)}.</>
+              ? <>GO ignores a second press within {tok('guard', guardSaid(guard.windowMs), <GuardEdit value={guard.windowMs} onChange={windowMs => updateGuard({ windowMs })} />)}.</>
               : <>GO {tok('guard', 'takes every press', <GuardEdit value={0} onChange={windowMs => updateGuard({ windowMs })} />)}, however close together.</>}
           </Row>
           <Row>
@@ -213,6 +213,9 @@ export function Settings() {
     </Page>
   )
 }
+
+/** The window as it was set: it is typed in steps of a twentieth of a second, so under a second it is said to the hundredth. */
+const guardSaid = (ms: number): string => ms < 1000 ? `${Math.round(ms / 10) / 100}s` : seconds(ms)
 
 function GuardEdit({ value, onChange }: { value: number; onChange: (ms: number) => void }) {
   return (

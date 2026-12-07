@@ -354,7 +354,7 @@ describe('unpacking a bundle', () => {
 
     await expect(readBundle(brokenBundle)).rejects.toThrow(Refusal)
     await expect(readBundle(brokenBundle))
-      .rejects.toThrow(`that bundle carries no show — ${brokenBundle}’s show.cuerunner entry is not JSON`)
+      .rejects.toThrow(`that file carries no show — ${brokenBundle}’s show.cuerunner entry is not JSON`)
   })
 
   it('refuses a bundle whose show is JSON but is not a show, naming its entry', async () => {
@@ -368,6 +368,6 @@ describe('unpacking a bundle', () => {
 
     await expect(readBundle(bundlePath)).rejects.toThrow(Refusal)
     await expect(readBundle(bundlePath))
-      .rejects.toThrow(`that bundle carries no show — ${bundlePath}’s show.cuerunner entry holds no cue list`)
+      .rejects.toThrow(`that file carries no show — ${bundlePath}’s show.cuerunner entry holds no cue list`)
   })
 })

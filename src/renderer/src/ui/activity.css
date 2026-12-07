@@ -21,6 +21,7 @@
 .rd-ac-line em { font-style: normal; font-weight: 700; color: var(--rd-soft); margin-left: 8px; }
 .rd-ac-line[data-problem='true'] { background: color-mix(in srgb, var(--rd-bad) 9%, transparent); }
 .rd-ac-line[data-problem='true'] b { color: var(--rd-bad); }
+.rd-ac-line[data-problem='true'] time { color: var(--rd-soft); }
 
 .rd .rd-ac-latest {
   position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 7px;

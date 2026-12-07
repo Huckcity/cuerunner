@@ -61,7 +61,7 @@ export interface OscInputOptions {
  */
 export class OscInputService implements ShowService {
   readonly id = 'osc-in'
-  readonly label = 'OSC input'
+  readonly label = 'Remote control'
   readonly settingsSections = ['oscIn'] as const
 
   private socket: OscSocket | null = null
@@ -132,7 +132,7 @@ export class OscInputService implements ShowService {
     context.setState('starting', `binding ${bindAddress}:${port}`)
     if (binding.missing) {
       context.bus.alert('warning', this.id,
-        `OSC input: ${binding.name ?? 'the chosen interface'} is not on this machine — listening on every interface`)
+        `Remote control: ${binding.name ?? 'the chosen interface'} is not on this machine — listening on every interface`)
     }
 
     // Without a listener, an 'error' event on the socket is an unhandled throw that takes
@@ -148,7 +148,7 @@ export class OscInputService implements ShowService {
     socket.on('error', (error: Error) => {
       const sentence = bound ? `stopped listening: ${describe(error)}` : refusalSentence(error, bindAddress, port)
       context.setState('degraded', sentence)
-      if (bound) context.bus.alert('warning', this.id, `OSC input: ${sentence}`)
+      if (bound) context.bus.alert('warning', this.id, `Remote control: ${sentence}`)
       if (!bound) {
         // A socket that never bound holds nothing; closing it lets the next start begin clean.
         this.closeSocket(socket)
@@ -215,7 +215,7 @@ export class OscInputService implements ShowService {
       const host = senderHost(remote.address)
       if (!this.refused.has(host) && this.refused.size < MAX_REFUSED_REPORTED) {
         this.refused.add(host)
-        context.bus.alert('info', this.id, `OSC input: ignored ${host}, which is not on the allow list`)
+        context.bus.alert('info', this.id, `Remote control: ignored ${host}, which is not on the allow list`)
       }
       return
     }
@@ -230,7 +230,7 @@ export class OscInputService implements ShowService {
       if (!(error instanceof OscDecodeError)) throw error
       if (!this.warnedJunk) {
         this.warnedJunk = true
-        context.bus.alert('info', this.id, `OSC input: ignored a datagram from ${remote.address} that is not an OSC message`)
+        context.bus.alert('info', this.id, `Remote control: ignored a datagram from ${remote.address} that is not an OSC message`)
       }
       return
     }

@@ -259,8 +259,7 @@ function ReportProblem() {
 
 /**
  * Mounted once by the shell, always. Renders whichever of history / compare / merge result /
- * report a problem / QLab import is open (from the same store state the classic dialogs
- * read), or nothing. One at a time: what was asked for last in the show's own flow stands
+ * report a problem / QLab import is open, or nothing. One at a time: what was asked for last in the show's own flow stands
  * in front, and the one behind it comes back when that is closed.
  */
 export function FileSheets(): JSX.Element | null {

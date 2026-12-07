@@ -18,16 +18,23 @@ import { createConnection } from 'node:net'
 import type { Socket } from 'node:net'
 import { once } from 'node:events'
 import { startDeskPeer, type DeskPeer } from '../peers/desk'
-import { closeApp, launchApp, openFromRecent, openLogPanel, openScenesView } from '../../e2e/helpers'
+import { closeApp, launchApp } from '../../e2e/helpers'
+import { deskAnswered, logAbout, logLine, openActivity, openFromRecent } from '../../e2e/window'
+import { allOff, micsNote, openMics, sceneHead, sendScene } from '../../e2e/mics'
 import { DESK_HOST, writeDeskShow } from './deskFixture'
 
 /** The channel the desk is set to, and the one the show is told it is. */
 const CHANNEL = 1
 /** The one mic's own mute, as the peer keys it: the input page 00 at the channel's own number. */
 const MIC_KEY = '00:00'
+/** The one scene the fixture's show has: it places the show's mic on its fader. */
+const SCENE = 'Wedding'
 /** The link's own sentence for a connection the desk took and then ended. */
 const RESET_SENTENCE = 'accepted the connection and then reset it'
-/** The beat between two recalls at the held desk, so each answer lands before the next. */
+/**
+ * The beat between two recalls at the held desk. Each press waits for its own answer; the beat
+ * is the link's, which dials the held desk again between them.
+ */
 const RECALL_ANSWER_MS = 700
 /** How long the link's own report, and the held half, are given. */
 const LINK_REPORT_MS = 5000
@@ -57,9 +64,31 @@ test.beforeAll(async () => {
   const show = writeDeskShow({ port: peer.port, channel: CHANNEL, profile: 'sq' })
   ;({ app, page, userDataDir } = await launchApp())
   await openFromRecent(page, userDataDir, show)
-  await openScenesView(page)
+  // The Mics page is where a scene is sent by hand, and the show's one scene heading its
+  // column there is the app saying the show is in.
+  await openMics(page)
+  await expect(sceneHead(page, SCENE)).toBeVisible()
   running = true
 })
+
+/**
+ * One of the show's two recalls, sent from the Mics page: the scene from the head of its
+ * column, or "All off" beside what the desk holds. The page offers each only while it would
+ * tell the desk something — a scene the desk holds as written reads "On now" and has no Send,
+ * and "All off" is not pressable once every mic is off there — so the one asked for is sent
+ * when it can be and the other when it cannot. Whichever way a recall left the show's own
+ * record, one of the two is a change and is offered.
+ */
+async function recall(which: 'scene' | 'all off'): Promise<void> {
+  const scene = sceneHead(page, SCENE)
+  const sendable = await scene.locator('.rd-mx-send').count() > 0
+  const closable = await allOff(page).isEnabled()
+  if (which === 'scene' ? sendable || !closable : !closable) await sendScene(scene)
+  else await allOff(page).click()
+  // The answer is in before the page is read or asked for the next one: while a send is on its
+  // way the page offers neither.
+  await deskAnswered(page)
+}
 
 test.afterAll(async () => {
   if (!running) return
@@ -69,23 +98,19 @@ test.afterAll(async () => {
 })
 
 test('a recall at a held desk names the taken connection, and lands once the holder lets go', async () => {
-  await openLogPanel(page)
-  const log = page.locator('.log-panel')
   const desk = `${DESK_HOST}:${peer.port}`
 
-  // The link's own report of the connection, read before anything is recalled: the desk took
-  // it and then reset it, so the recall below is made at a desk the app already knows it is
-  // not talking to.
-  await expect(log).toContainText(`${desk}: the connection was taken or reset`, {
+  // The link's own report of the connection, read in the log at the foot of Activity before
+  // anything is recalled: the desk took it and then reset it, so the recall below is made at
+  // a desk the app already knows it is not talking to.
+  await openActivity(page)
+  await expect(logLine(page, `${desk}: the connection was taken or reset`)).not.toHaveCount(0, {
     timeout: LINK_REPORT_MS
   })
 
-  // The two scenes, asked for in turn: they are each other's opposite state, so whichever way
+  // The two recalls, asked for in turn: they are each other's opposite state, so whichever way
   // a recall left the show's own desk state, the next one is a change and sends.
-  const recalls = [
-    page.locator('.matrix-scene:not([data-all-closed]) .matrix-recall'),
-    page.locator('.matrix-scene[data-all-closed] .matrix-recall')
-  ]
+  const recalls = ['scene', 'all off'] as const
 
   // The recall at the held desk, repeated until the link's own sentence is what it says.
   //
@@ -97,25 +122,36 @@ test('a recall at a held desk names the taken connection, and lands once the hol
   // engine rather than about this lane, so the lane recalls again from the same state instead
   // of asserting about the attempt. The sentence it is about is asserted once it appears, and
   // the address is never blamed on any of them.
+  //
+  //
+  // A recall is pressed on the Mics page and its whole answer is read in the log, a page away:
+  // where the hand is, the page says the desk did not take what was sent and gives the first
+  // reason it has, which on an SQ is the membership's; the log's line gives every reason.
+  const reset = logLine(page, 'Could not reach the desk').filter({ hasText: RESET_SENTENCE })
   let attempt = 0
+  let noted = ''
   await expect.poll(async () => {
-    await recalls[attempt++ % recalls.length].click()
-    return (await log.innerText()).includes(RESET_SENTENCE)
+    await openMics(page)
+    await recall(recalls[attempt++ % recalls.length])
+    noted = (await micsNote(page).allInnerTexts()).join(' ')
+    await openActivity(page)
+    return await reset.count() > 0
   }, {
     timeout: LINK_REPORT_MS,
     intervals: [RECALL_ANSWER_MS],
     message: `a recall at the held desk never said the connection was taken (${desk})`
   }).toBe(true)
-  await expect(log, 'the address is not what is wrong here').not.toContainText('did not answer')
+  expect(noted, 'the page the recall was pressed on said nothing about it').toContain('The desk did not take')
+  await expect(logLine(page, 'did not answer'), 'the address is not what is wrong here').toHaveCount(0)
 
   // Held, so nothing arrived: the desk reads nothing off a connection it is about to reset.
   expect(peer.received).toEqual([])
 
   // The holder lets go. Nothing is touched in the app: the link dials again within its own
-  // retry window — the app's own row says the desk is back, one more than the held half saw —
+  // retry window — the log's own line says the desk is back, one more than the held half saw —
   // and the desk's own client list says who is attached, so what follows is a recall on the
-  // link the app brought back rather than on a dial the click started.
-  const online = log.locator('.log-event[data-kind="device"]', { hasText: `${desk} online` })
+  // link the app brought back rather than on a dial the press started.
+  const online = logAbout(page, 'Device').filter({ hasText: `${desk} online` })
   const reported = await online.count()
   holder.destroy()
   await expect.poll(() => online.count(), {
@@ -127,12 +163,14 @@ test('a recall at a held desk names the taken connection, and lands once the hol
     message: 'the desk never had the app attached again'
   }).toBe(1)
 
-  // Both columns are recalled, in turn: a recall only sends a change, and which one the app's
-  // own record makes a change is whatever the refused attempts left it as — so asking for both
-  // is what keeps this about the link the app brought back rather than about the bookkeeping.
-  // The first scene is asked for last, so the state the desk ends in is the one asserted below.
-  await recalls[1].click()
-  await recalls[0].click()
+  // Both are recalled, in turn: a recall only sends a change, and which one the app's own
+  // record makes a change is whatever the refused attempts left it as — so asking for both is
+  // what keeps this about the link the app brought back rather than about the bookkeeping. The
+  // scene is asked for last, so the state the desk ends in is the one asserted below: after
+  // "All off" its column offers Send again whatever came before.
+  await openMics(page)
+  if (await allOff(page).isEnabled()) await allOff(page).click()
+  await sendScene(sceneHead(page, SCENE))
   await expect.poll(() => peer.received.length, { timeout: RECONNECT_MS }).toBeGreaterThan(0)
 
   // What landed is the recall the show asked for, read on the desk's own state rather than

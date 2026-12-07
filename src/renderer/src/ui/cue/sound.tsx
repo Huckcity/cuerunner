@@ -1,6 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { useStore } from '../../store'
 import type { AudioCue, Cue, DevampCue, InputCue } from '../../../../shared/cue'
+import type { VideoCue } from '../../../../shared/visual'
 import { audioRoutingOf } from '../../../../shared/audioRouting'
 import { formatDbtp, formatLufs } from '../../../../shared/loudness'
 import { addMarker, slicePieces, slicesInUse, type CueSlices } from '../../../../shared/slices'
@@ -75,7 +76,7 @@ function AudioSentence({ cue, kit }: SentenceProps<AudioCue>) {
   const pickFile = async (): Promise<void> => {
     const path = await audioEngine.pickFile()
     if (!path) return
-    set(audio.name === DEFAULT_AUDIO_CUE_NAME || audio.name === '' ? { filePath: path, name: cueNameFromFile(path) } : { filePath: path })
+    set(audio.name === DEFAULT_AUDIO_CUE_NAME || audio.name === 'Audio Cue' || audio.name === '' ? { filePath: path, name: cueNameFromFile(path) } : { filePath: path })
     try {
       const metadata = await audioEngine.prepare(audio.id, path)
       set({ duration: Math.round(metadata.durationMs) })
@@ -283,8 +284,8 @@ function AudioDetails({ cue, loose = false }: { cue: AudioCue; loose?: boolean }
     </Line>
   )
 
-  const goes = routed(cue) || open === 'way' || open === 'patch'
-  offers.push({ id: 'out', label: 'Where it comes out', present: goes, add: () => setOpen('way') })
+  const goes = routed(cue) || open === 'way' || open === 'patch' || out.begun
+  offers.push({ id: 'out', label: 'Where it comes out', present: goes, add: out.begin })
   if (goes) lines.push(<Fragment key="out">{out.line}</Fragment>)
 
   if (file.fault !== null) lines.push(<p key="fault" className="rd-line rd-csd-trouble" role="status"><Ico name="warn" />This file cannot be played: {file.fault}</p>)
@@ -328,6 +329,9 @@ function InputSentence({ cue, kit }: SentenceProps<InputCue>) {
   const volume = (value: number): void => { set({ volume: value }); cueEngine.setLiveParameter(input.id, 'volume', value) }
   const fadesIn = input.fadeInDuration !== INPUT_DEFAULTS.fadeInDuration || open === 'in'
   const fadesOut = input.fadeOutDuration !== INPUT_DEFAULTS.fadeOutDuration || open === 'out'
+  // An input stays open until something stops it, unless it is given a length: then it closes
+  // itself when that is up, over its fade out. Emptied back to nothing, it runs on again.
+  const lasts = input.duration > 0 || open === 'len'
   return (
     <p className={className}>
       {wait}{lead('Open')} {tok('device', input.device === '' ? 'the usual input' : device ? device.name : `${input.device}, which is not plugged in`, (
@@ -349,6 +353,9 @@ function InputSentence({ cue, kit }: SentenceProps<InputCue>) {
         </span>
       ))}
       {' '}at {tok('vol', percent(input.volume), <Slide value={input.volume} min={0} max={1} step={0.01} say={percent} rest={1} restLabel="Full" onChange={volume} />)}
+      {lasts && <> for {tok('len', span(input.duration), (
+        <Num value={input.duration / 1000} unit="s" min={0} step={0.5} onChange={value => set({ duration: Math.max(0, Math.round(value * 1000)) })} />
+      ))}</>}
       {fadesIn && <>, fading in over {tok('in', <>{span(input.fadeInDuration)}{shaped(input.fadeInShape, 'linear') && <ShapeGlyph shape={input.fadeInShape} usual="linear" />}</>, (
         <span className="rd-csd-fade">
           <Num value={input.fadeInDuration / 1000} unit="s" step={0.05} onChange={value => set({ fadeInDuration: Math.round(value * 1000) })} />
@@ -356,9 +363,10 @@ function InputSentence({ cue, kit }: SentenceProps<InputCue>) {
         </span>
       ))}</>}
       {fadesOut && <>{fadesIn ? ' and out over ' : ', fading out over '}{tok('out', span(input.fadeOutDuration),
-        <Num value={input.fadeOutDuration / 1000} unit="s" step={0.05} onChange={value => set({ fadeOutDuration: Math.round(value * 1000) })} />)} when it is stopped</>}
+        <Num value={input.fadeOutDuration / 1000} unit="s" step={0.05} onChange={value => set({ fadeOutDuration: Math.round(value * 1000) })} />)} {input.duration > 0 ? 'as it ends' : 'when it is stopped'}</>}
       .{then}{more([
         delayClause,
+        { id: 'len', label: 'A length', present: lasts },
         { id: 'in', label: 'A fade in', present: fadesIn },
         { id: 'out', label: 'A fade out when it is stopped', present: fadesOut }
       ])}
@@ -377,7 +385,7 @@ function InputDetails({ cue, loose = false }: { cue: InputCue; loose?: boolean }
   const out = useOut(cue, rows, tok, setOpen, set)
 
   const panned = cue.pan !== 0 || open === 'pan'
-  const goes = routed(cue) || open === 'way' || open === 'patch'
+  const goes = routed(cue) || open === 'way' || open === 'patch' || out.begun
   const later = (type: 'fade' | 'stop'): void => useStore.getState().addCue(type, cue.id, (type === 'stop'
     ? { name: `Stop ${cue.name}`, ...stopTargetsPatch([cue.id]) }
     : { name: `Fade ${cue.name}`, targetCueIds: [cue.id] }) as Partial<Cue>)
@@ -398,7 +406,7 @@ function InputDetails({ cue, loose = false }: { cue: InputCue; loose?: boolean }
       {out.grid}
       <Adder offers={[
         { id: 'pan', label: 'Left or right', present: panned, add: () => setOpen('pan') },
-        { id: 'out', label: 'Where it comes out', present: goes, add: () => setOpen('way') }
+        { id: 'out', label: 'Where it comes out', present: goes, add: out.begin }
       ]} />
       <div className="rd-csd-later">
         {loose && <span><Ico name="warn" />Nothing stops this</span>}
@@ -422,24 +430,34 @@ function DevampSentence({ cue, cues, kit }: SentenceProps<DevampCue>) {
   const devamp = cue as DevampCue
   const ids = devamp.targetCueId === '' ? [] : [devamp.targetCueId]
   const mode = devamp.devampMode ?? 'next'
+  // A looping video is let go of as a sound is, picture and sound together. It always plays
+  // on: the engine can stop a sound as its loop ends, but the picture would play on without
+  // it, so a video is not offered the choice.
+  const video = cues.find(entry => entry.id === devamp.targetCueId)?.type === 'video'
+  const aim = (next: string[]): void => {
+    const chosen = cues.find(entry => entry.id === next[0])
+    set({ targetCueId: next[0] ?? '', ...(chosen?.type === 'video' ? { devampMode: undefined } : {}) })
+    setOpen(null)
+  }
   return (
     <p className={className}>
-      {wait}{lead('Release')} {tok('target', targetName(ids), <TargetPick self={cue.id} cues={cues} chosen={ids} can={entry => entry.type === 'audio'} one onChange={next => { set({ targetCueId: next[0] ?? '' }); setOpen(null) }} />)} from its loop
-      {' '}and {tok('mode', RELEASES.find(entry => entry.value === mode)?.label,
+      {wait}{lead('Release')} {tok('target', targetName(ids), <TargetPick self={cue.id} cues={cues} chosen={ids} can={entry => entry.type === 'audio' || entry.type === 'video'} one onChange={aim} />)} from its loop
+      {' '}and {video ? 'let it play on' : tok('mode', RELEASES.find(entry => entry.value === mode)?.label,
         <Pick value={mode} options={RELEASES} onChange={value => { set({ devampMode: value === 'stop' ? 'stop' : undefined }); setOpen(null) }} />)}.{then}{more([delayClause])}
     </p>
   )
 }
 
-/** A release aimed at a sound that never holds in a loop does nothing: said here, with the way to the sound. */
+/** A release aimed at a sound or video that never holds in a loop does nothing: said here, with the way to it. */
 function DevampDetails({ cue }: { cue: DevampCue }) {
   const target = useStore(s => s.cues.find(entry => entry.id === cue.targetCueId))
   const select = useStore(s => s.select)
-  if (target === undefined || target.type !== 'audio' || holds(target as AudioCue)) return null
+  if (target === undefined) return null
+  if (target.type === 'audio' ? holds(target as AudioCue) : target.type !== 'video' || (target as VideoCue).loopCount !== 0) return null
   return (
     <Lines>
       <Line dim>
-        {target.name || 'That sound'} does not loop, so there is nothing to release yet.{' '}
+        {target.name || (target.type === 'video' ? 'That video' : 'That sound')} does not loop, so there is nothing to release yet.{' '}
         <Word className="rd-link" onPress={() => select(target.id)}>Open it</Word>
       </Line>
     </Lines>

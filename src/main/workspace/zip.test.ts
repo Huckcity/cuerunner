@@ -89,7 +89,7 @@ describe('writing a zip', () => {
     const target = join(dir, 'too-big.cuerunnerx')
 
     await expect(writeZip(target, [{ name: 'media/huge.bin', file: huge }]))
-      .rejects.toThrow('more than a bundle this app writes can hold')
+      .rejects.toThrow('more than a packed show this app writes can hold')
     expect(existsSync(target)).toBe(false)
   })
 
@@ -135,7 +135,7 @@ describe('writing a zip', () => {
       { name: 'show.cuerunner', data: Buffer.from('{}') },
       { name: 'media/huge.bin', file: huge }
     ])
-    await expect(writing).rejects.toThrow('more than a bundle this app writes can hold')
+    await expect(writing).rejects.toThrow('more than a packed show this app writes can hold')
     await expect(writing).rejects.toBeInstanceOf(Refusal)
     // Measured before anything was written: there is no half-archive on disk.
     expect(existsSync(target)).toBe(false)

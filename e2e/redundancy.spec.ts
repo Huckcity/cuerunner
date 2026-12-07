@@ -13,7 +13,10 @@ import fs from 'node:fs'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import { closeApp, launchApp, openFromRecent, openLogPanel } from './helpers'
+import { closeApp, launchApp } from './helpers'
+import {
+  closeSheet, goToPage, logLine, openActivity, openFromRecent, openSetup, press, runningPresses, settingsRow, transport
+} from './window'
 import { cueListHash, decodeMessage, REDUNDANCY_PROTOCOL } from '../src/shared/redundancy'
 import type { RedundancyDigest } from '../src/shared/redundancy'
 
@@ -244,23 +247,25 @@ test('the standby takes the live machine’s show and warms the media before it 
   // that is what a takeover starting instantly is made of.
   await expect.poll(() => peer.digest()?.prepared ?? 0).toBeGreaterThan(0)
 
-  // The status the operator reads: this machine is standing by, it has heard from the
-  // partner, and the two have the same show open.
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu [data-action="settings"]').click()
-  const dialog = page.getByRole('dialog', { name: 'Settings' })
-  await dialog.getByRole('button', { name: 'Backup machine', exact: true }).click()
+  // The status the operator reads, in the set-up of the backup machine: this machine is
+  // standing by, it has heard from the partner, and the two have the same show open.
+  const backup = await openSetup(page, 'Backup machine')
+  const pair = backup.locator('.rd-st-pair p')
+  await expect(pair.nth(0)).toHaveText('desk-b (this computer) is standing by.')
+  // A partner that is answering is described as answering, and not with an age worked out
+  // from a status that has simply not changed since, which reads as a partner that has stopped.
+  await expect(pair.nth(1)).toHaveText('desk-a, the live one, is answering and running 1 cue.')
+  await expect(pair.nth(2)).toContainText('Both have the same show open.')
+  await expect(backup.locator('.rd-st-standing')).toHaveAttribute('data-level', 'ok')
+  await expect(backup.getByRole('switch', { name: 'Backup machine' })).toHaveAttribute('aria-checked', 'true')
+  // Standing by, the show can be taken from here, by hand.
+  await expect(backup.getByRole('button', { name: 'Take the show over now' })).toBeEnabled()
+  await closeSheet(backup)
 
-  await expect(dialog.locator('.redundancy-line[data-field="machine"]')).toContainText('desk-b — standing by')
-  await expect(dialog.locator('.redundancy-line[data-field="partner"]')).toContainText('desk-a (live)')
-  // A partner that is answering is described as answering — not with an age worked out
-  // from a status that has simply not changed since, which reads as a partner that has
-  // stopped.
-  await expect(dialog.locator('.redundancy-line[data-field="partner"]')).toContainText('answering')
-  await expect(dialog.locator('.redundancy-line[data-field="show"]')).toContainText('In sync')
-  await expect(dialog.locator('.settings-service[data-service="redundancy"]')).toHaveAttribute('data-state', 'running')
-
-  await dialog.getByRole('button', { name: 'Close' }).click()
+  // And its row on the Settings page says the same in a line.
+  await expect(settingsRow(page, 'Backup machine')).toContainText('Backup machine is on')
+  await expect(settingsRow(page, 'Backup machine').locator('.rd-lampdot')).toHaveAttribute('data-level', 'ok')
+  await goToPage(page, 'Order')
 })
 
 test('the live machine going quiet is a takeover, and the cue comes back where it was', async () => {
@@ -268,14 +273,14 @@ test('the live machine going quiet is a takeover, and the cue comes back where i
   // and the show is never reloaded.
   await peer.stop()
 
-  await openLogPanel(page)
-  await expect(page.locator('.log-panel')).toContainText('took the show over')
-  await expect(page.locator('.log-panel')).toContainText('1 cue picked up at its position')
+  await openActivity(page)
+  await expect(logLine(page, 'took the show over')).not.toHaveCount(0)
+  await expect(logLine(page, '1 cue picked up at its position')).toHaveCount(1)
 
-  // The cue is playing on this machine's engine — and the engine says it is four
-  // seconds in and counting, not starting again from the top. This is the whole claim:
-  // a takeover picks the show up rather than restarting it.
-  await expect(page.locator('.cue-row[data-running="true"]')).toHaveCount(1)
+  // The cue is playing on this machine's engine, and the engine says it is four seconds in
+  // and counting, not starting again from the top. This is the whole claim: a takeover
+  // picks the show up rather than restarting it.
+  await expect(transport(page)).toHaveAttribute('data-running', '1')
   await expect.poll(async () => {
     const progress = await page.evaluate(() =>
       (window as unknown as {
@@ -284,13 +289,18 @@ test('the live machine going quiet is a takeover, and the cue comes back where i
     )
     return Math.round(progress?.elapsedMs ?? 0)
   }).toBeGreaterThanOrEqual(LIVE_POSITION_MS)
+  // The running order shows it running, as it would had GO been pressed here.
+  await goToPage(page, 'Order')
+  await expect(runningPresses(page)).toHaveCount(1)
+  await expect(press(page, 'Overture')).toHaveAttribute('data-live', 'true')
 
   // And the status says which machine is running the show now.
-  await page.locator('.toolbar-brand').click()
-  await page.locator('.file-menu [data-action="settings"]').click()
-  const dialog = page.getByRole('dialog', { name: 'Settings' })
-  await dialog.getByRole('button', { name: 'Backup machine', exact: true }).click()
-  await expect(dialog.locator('.redundancy-line[data-field="machine"]')).toContainText('desk-b — running the show')
-  await expect(dialog.locator('.redundancy-line[data-field="partner"]')).toContainText('gone quiet')
-  await dialog.getByRole('button', { name: 'Close' }).click()
+  const backup = await openSetup(page, 'Backup machine')
+  const pair = backup.locator('.rd-st-pair p')
+  await expect(pair.nth(0)).toHaveText('desk-b (this computer) is running the show.')
+  await expect(pair.nth(1)).toContainText('desk-a, the live one, has gone quiet.')
+  // A standby that has the show can hand it back, and has nobody to take it from.
+  await expect(backup.getByRole('button', { name: 'Give the show back' })).toBeVisible()
+  await expect(backup.getByRole('button', { name: 'Take the show over now' })).toHaveCount(0)
+  await closeSheet(backup)
 })

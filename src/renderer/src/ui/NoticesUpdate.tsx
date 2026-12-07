@@ -9,6 +9,17 @@ import { Sheet } from './page'
 import { useNav } from './nav'
 import type { Act, Source } from './NoticesKit'
 
+// Whether the Updates sheet was asked for by "What it changes". Read as the sheet opens and
+// forgotten once it has.
+let changesAsked = false
+export const changesWereAsked = (): boolean => changesAsked
+export function forgetChangesAsked(): void { changesAsked = false }
+/** Goes to where updates are kept, with what this one changes already up. */
+export function readChanges(): void {
+  changesAsked = true
+  useNav.getState().openSetting('updates')
+}
+
 // A newer CueRunner, and what the one just installed changed. Neither is ever urgent, and
 // neither is said while a show is being run.
 
@@ -101,8 +112,9 @@ export function useUpdate(showMode: boolean): Source {
       more,
       acts,
       progress: phase === 'downloading' ? status.progress : undefined,
-      // What it changes is read where updates are kept, beside getting it and putting it off.
-      link: { label: 'What it changes', run: () => useNav.getState().openSetting('updates') }
+      // What it changes is read where updates are kept, beside getting it and putting it off:
+      // the sheet opens with the notes already up, so the press that asked for them is the only one.
+      link: { label: 'What it changes', run: readChanges }
     }
   }
 }

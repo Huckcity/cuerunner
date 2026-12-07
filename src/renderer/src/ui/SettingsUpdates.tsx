@@ -4,10 +4,10 @@ import { checkForUpdate, configureUpdates, downloadUpdate, faultReason, installU
 import { canSelfUpdate, type UpdateInstall, type UpdateSettings, type UpdateStatus } from '../../../shared/update'
 import { parseReleaseNotes, sectionsBetween } from '../../../shared/releaseNotes'
 import { Ico } from './icons'
-import { Row, Rows, Sheet, type Level } from './page'
+import { Row, Rows, Sheet, plainly, type Level } from './page'
 import { Pick, useWords } from './words'
 import { Add, Caution, Choice, Drop, Standing } from './SettingsParts'
-import { ReleaseList } from './NoticesUpdate'
+import { changesWereAsked, forgetChangesAsked, ReleaseList } from './NoticesUpdate'
 
 // Updates on this computer: which CueRunner this is, whether there is a newer one, getting
 // it, and the rules for looking. Nothing is ever fetched or put in without a press.
@@ -74,7 +74,9 @@ export function UpdatesSheet({ onClose, checkFirst = false }: { onClose: () => v
   const dirty = useStore(s => s.isDirty)
   // What a press was refused with, or why a setting could not be kept.
   const [note, setNote] = useState<string | null>(null)
-  const [notes, setNotes] = useState(false)
+  // Opened from the note's "What it changes", the notes are already up.
+  const [notes, setNotes] = useState(changesWereAsked)
+  useEffect(forgetChangesAsked, [])
   const { tok, setOpen } = useWords()
 
   const check = (): void => {
@@ -122,7 +124,8 @@ export function UpdatesSheet({ onClose, checkFirst = false }: { onClose: () => v
         {available !== null && <button className="rd-btn" data-on={notes} onClick={() => setNotes(shown => !shown)}>What it changes</button>}
       </div>
       {status.phase === 'downloading' && <div className="rd-st-progress" role="progressbar" aria-valuenow={status.progress === null ? undefined : Math.round(status.progress * 100)}><i style={{ width: `${Math.round((status.progress ?? 0) * 100)}%` }} /></div>}
-      {note !== null && <Caution>{note}</Caution>}
+      {/* A refusal goes through plainly so its punctuation and places match the page. */}
+      {note !== null && <Caution>{plainly(note)}</Caution>}
       {notes && available !== null && (
         <>
           <p className="rd-say-soft">What changes from {status.current}{available.releaseDate ? `, released ${available.releaseDate.slice(0, 10)}` : ''}:</p>

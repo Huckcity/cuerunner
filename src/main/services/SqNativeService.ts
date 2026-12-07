@@ -143,7 +143,7 @@ function found(value: unknown): string {
  */
 export class SqNativeService implements ShowService {
   readonly id = 'sq-native'
-  readonly label = 'Desk (SQ native control)'
+  readonly label = 'Sound desk’s DCA link'
   readonly settingsSections = ['desk'] as const
 
   /** The context to publish through, so the desk's row can be taken offline on stop. */

@@ -25,10 +25,14 @@ export const choiceOf = (shape: FadeShape): ShapeChoice => shape.kind === 'bezie
 /** What "a curve of your own" looks like in the list before one has been drawn. */
 const SAMPLE: DrawnShape = { kind: 'bezier', x1: 0.1, y1: 0.7, x2: 0.9, y2: 0.3 }
 
-/** A fade's shape drawn small enough to sit in a word or beside its name. `down` draws it falling, as a fade out. */
-export function ShapeGlyph({ shape, down = false }: { shape: FadeShape; down?: boolean }) {
+/**
+ * A fade's shape drawn small enough to sit in a word or beside its name. `down` draws it falling,
+ * as a fade out. Beside its name it is only a drawing (`named`): said once, by the name.
+ */
+export function ShapeGlyph({ shape, down = false, named = false }: { shape: FadeShape; down?: boolean; named?: boolean }) {
+  const said = named ? { 'aria-hidden': true } : { role: 'img', 'aria-label': SHAPE_SAID[choiceOf(shape)] }
   return (
-    <svg className="rd-shape-glyph" viewBox="-1 -1 20 13" role="img" aria-label={SHAPE_SAID[choiceOf(shape)]}>
+    <svg className="rd-shape-glyph" viewBox="-1 -1 20 13" {...said}>
       <path d={shapePath(shape, 18, 11)} transform={down ? 'translate(0 11) scale(1 -1)' : undefined} />
     </svg>
   )
@@ -46,7 +50,7 @@ export function ShapePick({ value, drawn, down = false, onChange }: {
     <span className="rd-pick rd-shape-pick">
       {SHAPE_CHOICES.map(entry => (
         <button key={entry} data-on={entry === value} onClick={() => onChange(entry)}>
-          <ShapeGlyph shape={entry === 'bezier' ? (drawn ?? SAMPLE) : { kind: 'preset', preset: entry }} down={down} />{SHAPE_SAID[entry]}
+          <ShapeGlyph shape={entry === 'bezier' ? (drawn ?? SAMPLE) : { kind: 'preset', preset: entry }} down={down} named />{SHAPE_SAID[entry]}
         </button>
       ))}
     </span>

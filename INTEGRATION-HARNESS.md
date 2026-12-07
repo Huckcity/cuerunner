@@ -205,8 +205,8 @@ in the app:
   the port-based engine uses — one encoder, one framer, both unit-tested.
 - `MidiTcpService` sits on the show runtime, so the desk's *own* messages — a scene
   recalled at the desk, an answer to a get — reach the triggers instead of only leaving.
-- `midi:sendTcp` carries a scene's messages from the renderer, and the desk row in Show
-  Settings → Channels is where an operator points it at the room.
+- `midi:sendTcp` carries a scene's messages from the renderer, and the opening sentence of
+  the Mics page, with the desk's sheet behind it, is where an operator points it at the room.
 
 A&H MIDI Control stays supported, and the vendor lane is where the desk path through it is
 exercised, because it is still how anyone with a virtual port is driving their desk today:

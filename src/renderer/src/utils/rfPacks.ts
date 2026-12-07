@@ -4,6 +4,20 @@ const RF_DEVICE_PREFIX = 'rf:'
 
 export type RfPackState = 'ok' | 'low' | 'critical' | 'offline' | 'silent' | 'unpatched'
 
+/**
+ * The pack alarms the Packs page keeps in front of the cards: every critical one, and the newest
+ * of the rest in whatever room is left of three lines. A pack that has to come off its performer
+ * is never pushed out of sight by three later warnings. In the order they were raised.
+ */
+export function packAlertsShown(alerts: ShowAlert[], lines = 3): ShowAlert[] {
+  const packs = alerts.filter(isRfAlert)
+  const critical = packs.filter(alert => alert.level === 'critical')
+  const room = Math.max(0, lines - critical.length)
+  const rest = packs.filter(alert => alert.level !== 'critical')
+  const kept = new Set([...critical, ...(room === 0 ? [] : rest.slice(-room))])
+  return packs.filter(alert => kept.has(alert))
+}
+
 /** True for an alarm raised against a wireless channel rather than the wider show. */
 export function isRfAlert(alert: ShowAlert): boolean {
   return alert.deviceId?.startsWith(RF_DEVICE_PREFIX) ?? false

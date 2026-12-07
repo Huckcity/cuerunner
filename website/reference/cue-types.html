@@ -41,7 +41,17 @@
     <section class="panel reveal">
       <h1>Cue types</h1>
       <p class="doc-lede">
-        Every type carries the common fields below, and then its own.
+        Every type carries the common parts below, and then its own.
+      </p>
+      <p>
+        A cue is a sentence in the cue panel, beside the running order, and a word in it is
+        pressed to change it. What a cue does not do yet is offered by the plus at the end of
+        its sentence and, below its details, behind <strong>More it can do</strong> and
+        <strong>How else it is fired</strong>; with only one or two things left to offer, the
+        window lists them there by name. A cross beside an added sentence takes it out again.
+        New cues come from the <strong>Add</strong> menu at the head of the running order,
+        which calls the types by the names used on this page. The tables give each part a
+        plain name; the words in bold are the window's own.
       </p>
     </section>
 
@@ -49,73 +59,113 @@
       <h2>Every cue</h2>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Field</th><th>Default</th><th>What it does</th></tr></thead>
+          <thead><tr><th>Part</th><th>Default</th><th>What it does</th></tr></thead>
           <tbody>
-            <tr><td>Number</td><td>next free</td><td>Text, not a position. <code>12.5</code> and <code>LX 12</code> are both valid, and inserting a cue renumbers nothing. A duplicate is a new cue and takes the next free number too, as does every cue inside a duplicated group.</td></tr>
-            <tr><td>Name</td><td>the type</td><td>What you read at speed.</td></tr>
-            <tr><td>Colour</td><td>none</td><td>A stripe down the row's edge. Eight colours.</td></tr>
-            <tr><td>Notes</td><td>empty</td><td>The first line shows in the live/next bar when the cue is playing or next.</td></tr>
-            <tr><td>Pre-wait</td><td>0 s</td><td>Waits this long after GO before the cue acts.</td></tr>
-            <tr><td>Post-wait</td><td>0 s</td><td>Waits this long after the cue finishes before handing over.</td></tr>
-            <tr><td>Advance</td><td>None</td><td><strong>None</strong>, <strong>On start</strong> (fire the next cue as soon as this one starts) or <strong>On end</strong> (when it finishes).</td></tr>
-            <tr><td>If fired again</td><td>Leave it running</td><td>What a second GO does while the cue runs: leave it, or restart it.</td></tr>
-            <tr><td>Armed</td><td>on</td><td>A disarmed cue is skipped by GO and ignores its triggers.</td></tr>
-            <tr><td>Triggers</td><td>none</td><td>OSC, MIDI or show-control messages, a key on this machine or a time of day that fire this cue. See <a href="./control.html#triggers">control</a>.</td></tr>
+            <tr><td>Number</td><td>next free</td><td>At the head of the cue panel. It is text and does not set the cue's place: <code>12.5</code> and <code>LX 12</code> are both valid, and inserting a cue renumbers nothing. A cue added part-way through the running order takes a number between its neighbours, <code>14.5</code> between 14 and 15. A duplicate is a new cue and takes the next free number, as does every cue inside a duplicated group.</td></tr>
+            <tr><td>Name</td><td>the type</td><td>Beside the number. What you read at speed.</td></tr>
+            <tr><td>Colour</td><td>none</td><td>The swatches at the foot of the cue panel: none, and seven colours. The colour is a tab beside the cue's number in the running order.</td></tr>
+            <tr><td>Note</td><td>empty</td><td>The box under the sentence, which reads <strong>Go when…</strong> until something is typed in it. Its first line shows under the name on the cue's press in the running order and, in the Rehearse and Show rooms, under the press that is next, unless that press is tied to a line of the script, which shows in its place.</td></tr>
+            <tr><td>Delay first</td><td>0 s</td><td><strong>A delay first</strong>, from the plus in the sentence, which then opens <strong>After 2s,</strong>. The cue waits this long after GO before it acts.</td></tr>
+            <tr><td>Wait after</td><td>0 s</td><td><strong>A wait after it</strong>: <strong>After it ends, wait 2s before the next one.</strong> The cue waits this long after it finishes before handing over. It is offered where something follows the cue's end: a cue that starts the next one when it ends, or a cue inside a group that is not a timeline.</td></tr>
+            <tr><td>What follows</td><td>wait for GO</td><td>The last words of the sentence: <strong>Then wait for GO</strong>, <strong>start the next one too</strong> (the next cue fires as soon as this one starts) or <strong>start the next one when this ends</strong>. A cue inside a group has <strong>Starting the next one</strong> in their place: <strong>Fired on its own, it does nothing more</strong>, or the same two choices.</td></tr>
+            <tr><td>Fired again</td><td>left running</td><td><strong>If it is fired again</strong>: what a second GO does while the cue runs. It <strong>is left running</strong> or <strong>starts again</strong>.</td></tr>
+            <tr><td>Skipped</td><td>in the show</td><td>The eye at the head of the cue panel: <strong>Skip this cue tonight</strong>, and then <strong>Put this cue back in the show</strong>. A skipped cue is passed over by GO and ignores its triggers.</td></tr>
+            <tr><td>Other ways to fire it</td><td>none</td><td><strong>A key to fire it</strong>, <strong>A time of day</strong> and <strong>A message from other gear</strong> (OSC, MIDI, show control or a timecode). Each adds a sentence that begins <strong>Also fires when</strong> or <strong>Also fires at</strong>. See <a href="./control.html#triggers">control</a>.</td></tr>
+            <tr><td>Last run</td><td>—</td><td>Once the cue has run, a line under its details says when, how long it took and, if it failed, why: <strong>Last played at 19:42:07, and took 1.2s.</strong></td></tr>
           </tbody>
         </table>
       </div>
+      <p>
+        The wait after, the second firing and the other ways to fire a cue are under
+        <strong>How else it is fired</strong>. A heading is offered none of them.
+      </p>
+    </section>
+
+    <section class="panel reveal delay-1" id="several">
+      <h2>Several cues at once</h2>
+      <p>
+        In the running order, <kbd>Shift</kbd> with a click or an arrow key holds every press
+        from the one stood on to the one reached, and <kbd>Ctrl</kbd>/<kbd>⌘</kbd> with a click
+        takes one more or lets one go. With more than one held, the cue panel is headed
+        <strong>3 cues</strong> and says one sentence about all of them. A word changed there is
+        written to every held cue that has that fact, and is one step to undo.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>In the panel</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td><strong>After each of them, do as each is set.</strong></td><td>What follows each cue. While the cues differ the words read <strong>do as each is set</strong>; choosing <strong>wait for GO</strong>, <strong>start the next one too</strong> or <strong>start the next one when this ends</strong> gives them all the same.</td></tr>
+            <tr><td><strong>They play at their own levels, fading in over their own times and out over their own times.</strong></td><td>There when sounds are among them, and written to the sounds only. A level or a time they all share is shown as that number.</td></tr>
+            <tr><td><strong>More they can do</strong></td><td><strong>A wait before each</strong> and <strong>A wait after each</strong> add <strong>Each waits 2s before it starts.</strong> and <strong>Each waits 2s after it is done.</strong> <strong>New numbers</strong> adds <strong>Numbered from 1 in steps of 1.</strong> and its button, <strong>Renumber</strong>, which numbers the held cues in running order. A number another cue already has is refused, and the line says which.</td></tr>
+            <tr><td><strong>Fade them out later</strong>, <strong>Stop them later</strong></td><td>Adds one Fade cue, or one Stop cue, aimed at every held cue that can be faded or stopped, after the last of them: one GO reaches them all.</td></tr>
+            <tr><td><strong>Hear them</strong></td><td>Plays the held sounds one after another on the listening output. Nothing in the show moves. As on one cue, the first time it asks <strong>Listen on</strong> and names the show's outputs, and a show with no named output has no <strong>Hear them</strong>.</td></tr>
+            <tr><td><strong>Match their loudness</strong></td><td>Measures each held sound and sets its trim for the show's target, as <strong>Match the show at −23 LUFS</strong> does for one. The Activity page's history says how many were matched, how many were held short of the target, and how many were left as they were.</td></tr>
+            <tr><td>The eye, the two sheets and the bin</td><td>At the head of the panel: <strong>Skip these tonight</strong> (then <strong>Put these back in the show</strong>), <strong>Duplicate them</strong> and <strong>Delete them</strong>.</td></tr>
+            <tr><td>The swatches</td><td>One colour for all of them.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Held cues are copied, cut and pasted with the usual keys. A paste lands after the cue
+        stood on, as one step to undo, and the copy is on the computer's clipboard too, so
+        another Cuerunner window can paste it and a note or a mail takes it as plain lines.
+      </p>
     </section>
 
     <section class="panel reveal delay-1" id="audio">
-      <h2>Audio</h2>
+      <h2>Sound</h2>
+      <p>
+        An audio file played through the engine: <strong>Play thunder.flac at 100%, once.</strong>
+        The show file calls the type <code>audio</code>.
+      </p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Field</th><th>Default</th><th>What it does</th></tr></thead>
+          <thead><tr><th>Part</th><th>Default</th><th>What it does</th></tr></thead>
           <tbody>
-            <tr><td>File</td><td>—</td><td>WAV, AIFF, FLAC, MP3, M4A, OGG. A file at another sample rate is resampled as it plays; pitch and tempo are unchanged.</td></tr>
-            <tr><td>Start time / End time</td><td>0 / end of file</td><td>The part of the file this cue plays. Draggable on the waveform.</td></tr>
-            <tr><td>Trim silence</td><td>off</td><td>Starts at the first sound in the file and ends at the last, where silence is anything below −60 dBFS. Never rewrites the region you set: turning it off plays the whole region again.</td></tr>
-            <tr><td>Fade in</td><td>0 s</td><td>Ramps up from silence over this long when the cue starts. <strong>Fade-in shape</strong>: the default straight line, a preset (linear, S-curve, logarithmic, exponential, equal power) or <strong>Custom</strong> — a curve drawn by dragging its two handles. The engine plays exactly the curve drawn.</td></tr>
-            <tr><td>Fade out</td><td>0 s</td><td>Ramps down to silence over this long so that the ramp ends where the cue does: the end of its region, or of its last loop. The engine times it from the cue's planned end, and a seek or a rate change moves it with the end. A cue that loops for ever has no end to land on; fade it with a fade or stop cue. STOP still cuts at once. <strong>Fade-out shape</strong>: the default S-curve, a preset or a drawn curve, as the fade in.</td></tr>
-            <tr><td>Volume</td><td>100%</td><td>The cue's own level, applied to every output.</td></tr>
-            <tr><td>Pan</td><td>centre</td><td>−1 to 1. Automatic routing spreads it across the pair.</td></tr>
-            <tr><td>Rate</td><td>1.00×</td><td>Playback speed, 0.25× to 4×.</td></tr>
-            <tr><td>Loop count</td><td>0</td><td><code>0</code> plays once, <code>n</code> repeats n more times, <code>-1</code> loops for ever — a vamp, released by a devamp cue.</td></tr>
-            <tr><td>Routing</td><td>Automatic</td><td><strong>Automatic</strong> (channels in order), <strong>Matrix</strong> (crosspoints with gains) or <strong>Silent</strong> (runs, sends nothing).</td></tr>
-            <tr><td>Output patch</td><td>Device channels</td><td>Plays through one of the show's <strong>output patches</strong> (Settings → Audio) instead of naming device outputs: the routing then addresses the patch's own channels, on the device the patch names, and the patch's fader and mute in the <strong>Mixer</strong> apply. A cue whose patch is deleted plays on the device's channels.</td></tr>
-            <tr><td>Loudness</td><td>not measured</td><td><strong>Normalize</strong> measures the file (EBU R128 integrated loudness and true peak) and sets the <strong>Trim</strong> so the cue plays at the show's target (−23 LUFS unless Settings → Audio says otherwise), its true peak held under the ceiling (−1 dBTP) and the trim inside its range. The reading stays on the cue. Select several cues and choose <strong>Normalize loudness</strong> from the right-click menu to do them all as one undo step.</td></tr>
-            <tr><td>Audition</td><td>—</td><td><strong>Audition cue</strong> plays the cue as the show would — region, loops, slices, level, fades — and <strong>Whole file</strong> plays the file from its start, both on the show's <strong>audition output</strong> only. Nothing in the show moves: no row lights and nothing advances. Press again to stop. The right-click menu auditions a selection, one cue after another. With no audition output chosen it says so and plays nothing.</td></tr>
-            <tr><td>Slices</td><td>none</td><td>Made on the <strong>waveform</strong>: markers cut the region into slices, up to 128, and each plays a number of times (up to 999), <strong>0</strong> to skip it, or is a <strong>vamp</strong> that loops until a devamp cue moves it on. A marker is a time in the file, kept to a thousandth of a millisecond; one outside the region is kept, drawn dimmed, and cuts nothing until the region reaches it again. A dragged marker snaps to a note within 32 px and 100 ms of the pointer, then to the nearest zero crossing within 4 ms; <kbd>Shift</kbd> drags free; markers stay at least 1 ms apart and never cross. Taking a marker out joins the slices either side with the earlier one's count. Playback follows the slices to the sample: a skipped slice is jumped over from the end of the slice before, and a skipped last slice ends the cue where it begins. With slices the loop count is not used; with none the cue is its region and its loop count, as it always was. The <strong>Slices</strong> tab counts them and lists the markers, and <strong>Show on waveform</strong> opens the waveform. Keys: <a href="keyboard.html#slices">slices on the waveform</a>.</td></tr>
+            <tr><td>File</td><td>—</td><td>The first word after <strong>Play</strong>; pressed, it asks for the file. Sound files dropped on the running order make a cue each. WAV, AIFF, FLAC, MP3, M4A, OGG. A file at another sample rate is resampled as it plays; pitch and tempo are unchanged.</td></tr>
+            <tr><td>Start and end</td><td>0 / end of file</td><td>The part of the file this cue plays: the two handles at the ends of the waveform, or <strong>Play only part of it</strong>, which writes it out as <strong>Starts 1:02.5 in and ends at 1:30.0.</strong></td></tr>
+            <tr><td>Silence at the ends</td><td>off</td><td><strong>Skip silence at its ends</strong>. The cue starts at the first sound in the file and ends at the last, where silence is anything below −60 dBFS. It never rewrites the region you set: with the sentence taken out, the whole region plays again.</td></tr>
+            <tr><td>Fade in</td><td>0 s</td><td><strong>A fade in</strong>, from the plus in the sentence: <strong>fading in over 2s</strong>. Ramps up from silence over this long when the cue starts. Pressing the time also gives the fade its shape: <strong>steady</strong> (linear, the usual one), <strong>gentle at both ends</strong> (S-curve), <strong>quick at first</strong> (logarithmic), <strong>slow at first</strong> (exponential), <strong>equal power</strong>, or <strong>a curve of your own</strong>, drawn by dragging its two handles. The engine plays exactly the curve drawn.</td></tr>
+            <tr><td>Fade out</td><td>0 s</td><td><strong>A fade out at its end</strong>: <strong>fading out over 3s</strong>. Ramps down to silence over this long so that the ramp ends where the cue does: the end of its region, or of its last loop. The engine times it from the cue's planned end, and a seek or a rate change moves it with the end. A cue that loops until it is stopped has no end to land on, and the window does not offer it this fade; fade it with a fade or stop cue, which <strong>Fade it out later</strong> and <strong>Stop it later</strong> under its details make ready aimed at it. <strong>Stop</strong> still cuts at once. Its shape is chosen as the fade in's is, and is usually <strong>gentle at both ends</strong>.</td></tr>
+            <tr><td>Volume</td><td>100%</td><td>The percentage in the sentence. The cue's own level, applied to every output.</td></tr>
+            <tr><td>Pan</td><td>centre</td><td><strong>Left or right</strong>: <strong>Sits in the middle</strong>, or a share of the way to the left or the right. In the show file it is −1 to 1. Automatic routing spreads it across the pair.</td></tr>
+            <tr><td>Rate</td><td>1.00×</td><td><strong>Speed</strong>: <strong>Plays at 1.25× speed, which makes it higher too.</strong> Playback speed, 0.25× to 4×.</td></tr>
+            <tr><td>Loops</td><td>once</td><td>The word after the level: <strong>once</strong>, <strong>a number of times</strong> or <strong>looping until stopped</strong> — a vamp, released by a Release loop cue. In the show file the loop count is <code>0</code> for once, <code>n</code> for n more times and <code>-1</code> for ever.</td></tr>
+            <tr><td>Routing</td><td>straight through</td><td><strong>Where it comes out</strong>: <strong>Goes to the main output straight through</strong> (automatic: channels in order), <strong>through the grid below</strong> (a matrix of crosspoints with gains, set on the grid <strong>Which channel goes to which output</strong>) or <strong>but is kept silent</strong> (runs, sends nothing).</td></tr>
+            <tr><td>Named output</td><td>the main output</td><td>The same sentence says where the cue goes: <strong>the main output</strong>, or one of the show's named outputs, made in the Sound sheet (Sound → Another output). The routing then addresses that output's own channels, on the device it names, and its fader and its switch in the Sound sheet apply. A cue whose output is deleted plays on the device's channels.</td></tr>
+            <tr><td>Loudness</td><td>not measured</td><td><strong>Loudness</strong>. Its button, <strong>Match the show at −23 LUFS</strong>, measures the file (EBU R128 integrated loudness and true peak) and sets how far the file is turned up or down, so that the cue plays at the show's target (−23 LUFS unless the Sound sheet says otherwise, under <strong>The loudness sounds are matched to</strong>), its true peak held under the ceiling (−1 dBTP) and the change inside its range, 0 to 200%. The reading stays on the cue: <strong>The file measures −19.4 LUFS, peaking at −2.1 dBTP.</strong></td></tr>
+            <tr><td>Hearing it alone</td><td>—</td><td>On the waveform, <strong>Hear it</strong> plays the cue as the show would — region, loops, slices, level, fades — and <strong>Hear the whole file</strong>, there when the cue plays part of its file or skips silence, plays the file from its start to its end, both on the show's listening output only. Nothing in the show moves: no press lights and nothing advances. <strong>Stop listening</strong> ends it. The listening output is one of the show's named outputs. The first time, the waveform asks <strong>Listen on</strong> and names them; the Sound sheet keeps the answer, in <strong>A cue heard on its own, away from the audience, plays through</strong>. A show with no named output has nowhere apart to listen, and its waveforms carry no <strong>Hear it</strong>.</td></tr>
+            <tr><td>Slices</td><td>none</td><td>Made on the waveform: <strong>Cut here</strong> at the cursor, a double-click, or <strong>Cut it into slices</strong> under the details. The cuts (markers, in the show file) divide the region into slices, up to 128, and each slice plays a number of times (up to 999), is <strong>skipped</strong> (a count of 0), or is <strong>held in a loop until it is released</strong>: a vamp that loops until a Release loop cue moves it on. Press the label on a slice to choose. A cut is a time in the file, kept to a thousandth of a millisecond; one outside the region is kept, drawn dimmed, and cuts nothing until the region reaches it again. A dragged cut snaps to a note within 32 px and 100 ms of the pointer, then to the nearest zero crossing within 4 ms; <kbd>Shift</kbd> drags free; cuts stay at least 1 ms apart and never cross. Taking a cut out joins the slices either side with the earlier one's count. Playback follows the slices to the sample: a skipped slice is jumped over from the end of the slice before, and a skipped last slice ends the cue where it begins. With slices the loop count is not used; with none the cue is its region and its loop count, as it always was. Once the cue is cut its sentence counts the slices (<strong>in 3 slices</strong>): press the count for the list of them and how each plays, where a slice finds its cut on the waveform and <strong>Make it one piece again</strong> takes every cut out. <strong>Make two cues here</strong> is a different thing: it divides the cue itself in two at the cursor. Keys: <a href="keyboard.html#slices">slices on the waveform</a>.</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
     <section class="panel reveal delay-2" id="timing">
-      <h2>Wait, Fade, Stop, Devamp and Control</h2>
+      <h2>Wait, Fade, Stop, Release loop and Control</h2>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Type</th><th>Fields</th></tr></thead>
+          <thead><tr><th>Type</th><th>What it carries</th></tr></thead>
           <tbody>
             <tr>
               <td><strong>Wait</strong></td>
-              <td><strong>Duration</strong>, in seconds to the hundredth. Holds for that long. Set Advance to On end to fire the next cue afterwards.</td>
+              <td><strong>Wait 2s.</strong> The time is in seconds to the hundredth, and the cue holds for that long. End its sentence <strong>start the next one when this ends</strong> to fire the next cue afterwards. Its <strong>+</strong> offers <strong>A delay first</strong>, as any cue's does; inside a timeline group that delay is where the wait starts.</td>
             </tr>
             <tr>
               <td><strong>Fade</strong></td>
-              <td><strong>Targets</strong> — any number of audio, video, image, text, camera, Light or group cues, all faded together on one time and curve; a group's fade reaches every cue inside it, however deep. <strong>Property</strong> (volume, pan, or volume and pan together — a <strong>Target pan</strong> beside the volume, both on the one time and curve; <strong>opacity</strong> or <strong>geometry only</strong> for a picture — a video has all of them, an image, text or camera only the picture's; a Light cue's is its intensity; a picture fade's <strong>Move the picture</strong> ticks the position, scale, rotation and crop it moves, each to its own target, from wherever each picture is when the fade starts), <strong>Target value</strong> (0 to 1 for a volume or an opacity, −1 left to 1 right for a pan), <strong>Duration</strong>, <strong>Curve</strong> (linear, S-curve, logarithmic), <strong>Shape</strong> (a preset or a drawn curve that plays in place of the curve — on every target and every route: a sound, a light, a picture's opacity and its geometry alike) and <strong>Stop when done</strong> — which makes it a fade-out. On a Light cue the target value is a share of the intensity the cue set: 0 is out, 1 is where the cue put it, and stopping it when done releases the cue. A show saved when a fade named one cue opens with that cue as its one target, and is saved as it was until its targets are edited.</td>
+              <td><strong>Fade House music to silence over 6s, then stop it.</strong> The first word is what it fades: any number of sound, live input, video, picture, text, camera, Lights or group cues, all faded together on one time and curve; a group's fade reaches every cue inside it, however deep. The second is where it takes them. A sound goes to <strong>silence</strong> or a percentage of its volume, and <strong>A move left or right</strong> adds a pan beside the volume, both on the one time and curve; <strong>Leave the level alone</strong> makes it a pan alone, which reads <strong>Move … to the left</strong>. A picture goes to <strong>invisible</strong>, <strong>fully visible</strong> or a percentage between (its opacity), and <strong>A slide</strong>, <strong>A change of size</strong>, <strong>A turn</strong> and <strong>A crop</strong> move it, each to its own target, from wherever each picture is when the fade starts; <strong>Leave how visible it is alone</strong> makes it a move alone. A video has all of these, and the fade says which it means (<strong>the sound of</strong>, <strong>the picture of</strong>); a picture, text or camera has only the picture's. A Lights cue goes to <strong>dark</strong> or a percentage of its brightness. In the show file a volume or an opacity is 0 to 1 and a pan −1 left to 1 right. Then the time, and <strong>A curve</strong>: <strong>The fade is steady</strong> (linear), <strong>gentle at both ends</strong> (S-curve) or <strong>quick at first</strong> (logarithmic) are the fade's own curves, and <strong>slow at first</strong>, <strong>equal power</strong> and <strong>a curve of your own</strong> are shapes that play in place of the curve — on every target and every route: a sound, a light, a picture's opacity and its geometry alike. The sentence ends <strong>then stop it</strong>, which makes it a fade-out, or <strong>leave it playing</strong>. On a Lights cue the level is a share of the intensity the cue set: nought is out, 100% is where the cue put it, and stopping it when done releases the cue. A show saved when a fade named one cue opens with that cue as its one target, and is saved as it was until its targets are edited.</td>
             </tr>
             <tr>
               <td><strong>Stop</strong></td>
-              <td><strong>Target</strong> — <strong>All cues</strong>, or <strong>These cues</strong>: any set of cues, a group stopped whole and before the rest — <strong>Fade out</strong> with a <strong>duration</strong>, and <strong>Wait for fade</strong>, which holds the show until the fade has finished instead of completing as soon as the target is told to stop. A Light cue stopped without a fade-out stays on where its fade had got to; with one, what it holds fades home over the fade-out.</td>
+              <td><strong>Stop everything at once.</strong> The first word is <strong>everything</strong>, or any set of cues, a group stopped whole and before the rest. The second is <strong>at once</strong>, or <strong>fading over</strong> a time. <strong>A wait for the fade to finish</strong> adds <strong>and wait for the fade to finish</strong>, which holds the show until the fade has finished; without it the cue completes as soon as the target is told to stop. A Lights cue stopped without a fade-out stays on where its fade had got to; with one, what it holds fades home over the fade-out.</td>
             </tr>
             <tr>
-              <td><strong>Devamp</strong></td>
-              <td><strong>Target</strong> — a looping audio or video cue. It lets go of the lap it is on and plays out to the end of its file; a video's picture with its sound. A sliced cue finishes the pass of the slice it is in and goes on into the next slice it plays, past any set to 0. <strong>Then</strong>: <strong>Play on into the next slice</strong>, or <strong>Stop at the end of the slice</strong> — which also ends a plain loop at the end of its lap.</td>
+              <td><strong>Release loop</strong></td>
+              <td><strong>Release House music from its loop and let it play on.</strong> The show file calls the type <code>devamp</code>. Its target is a looping cue, chosen in the window from the show's sound and video cues. The target lets go of the lap it is on and plays out to the end of its file. A looping video lets go of its picture and its sound together, and always plays on: its sentence ends <strong>let it play on</strong>, with no choice to press. A sliced cue finishes the pass of the slice it is in and goes on into the next slice it plays, past any that is skipped. The last words are <strong>let it play on</strong>, or <strong>stop it as that loop ends</strong>, which ends a sliced cue at the end of the slice it is in and a plain loop at the end of its lap. A sound that holds in a loop with nothing to release it has <strong>Release it later</strong> under its details, which makes this cue aimed at it.</td>
             </tr>
             <tr>
               <td><strong>Control</strong></td>
-              <td><strong>Action</strong> and <strong>Targets</strong>: <strong>Start</strong> (each target where it is, as its own GO would; a disarmed one, or one in a disarmed list, is not started and the log says so), <strong>Stop</strong> (at once, a group whole), <strong>Pause</strong> / <strong>Resume</strong> (each playing audio, video or MIDI file cue, and those inside a group), <strong>Load</strong> (readies each target to start <strong>Load to</strong> seconds into itself the next time it fires — its file decoded, a picture opened on its output — or moves a playing audio, video or MIDI file cue there now), <strong>Reset</strong> (stops it, forgets its load, puts a playlist back at its first child and a random group's draw afresh), <strong>Go to</strong> (the playhead of the first target's own list to it — that list's, whichever list is in front; nothing fires) and <strong>Arm</strong> / <strong>Disarm</strong> (an edit of the show, with an undo). Targets may be in any cue list. It completes at once, never acts on itself, and with no target does nothing and says so. QLab's Start, Pause, Load, Reset, GoTo, Arm and Disarm cues import as Control cues.</td>
+              <td>A verb, and the cues it is done to: <strong>Start</strong> (each target where it is, as its own GO would; a skipped one, or one in a list left out tonight, is not started and the Activity page says so), <strong>Stop</strong> (at once, a group whole), <strong>Pause</strong> / <strong>Resume</strong> (each playing sound, video or MIDI file cue, and those inside a group), <strong>Cue up</strong> (readies each target to start <strong>from its beginning</strong>, or a number of seconds into itself, the next time it fires — its file decoded, a picture opened on its screen — or moves a playing sound, video or MIDI file cue there now; the show file calls it <code>load</code>), <strong>Reset</strong> (stops it, forgets where it was cued up to, puts a group that runs one for each GO back at its first cue and a random group's draw afresh), <strong>Jump to</strong> (the target becomes what is next in its own list — that list's next, whichever list is in front; nothing fires, and it takes one target) and <strong>Bring back</strong> / <strong>Skip</strong> (the eye's two states, set by a cue: an edit of the show, with an undo). Targets may be in any cue list. It completes at once, never acts on itself, and with no target does nothing and says so. QLab's Start, Pause, Load, Reset, GoTo, Arm and Disarm cues import as Control cues.</td>
             </tr>
           </tbody>
         </table>
@@ -123,53 +173,56 @@
     </section>
 
     <section class="panel reveal delay-2" id="pictures">
-      <h2>Video, Image, Text and Camera</h2>
+      <h2>Video, Picture, Text and Camera</h2>
       <p>
-        The picture cues. Each shows on a video output (see <a href="./settings.html#outputs">Outputs</a>)
-        and carries the <strong>Picture</strong> fields; each has its own tab for what it shows,
-        and a video has a <strong>Sound</strong> tab. How they behave together is in the
+        The picture cues; the show file calls a Picture an <code>image</code>. Each shows on
+        one of the show's screens (see <a href="./settings.html#screens">Screens</a>) and
+        carries the parts in the first table. Under its sentence a picture cue draws the
+        screen with the picture on it, <strong>Where it sits on the screen</strong>, where the
+        picture is dragged, sized and turned by hand. A video's sound has sentences of its
+        own. How the picture cues behave together is in the
         <a href="../guides/video.html">video guide</a>.
       </p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Picture field</th><th>Default</th><th>What it does</th></tr></thead>
+          <thead><tr><th>Part of a picture</th><th>Default</th><th>What it does</th></tr></thead>
           <tbody>
-            <tr><td>Output</td><td>the first output</td><td>Which output the picture goes to. A cue naming an output the show no longer has fails and says so.</td></tr>
-            <tr><td>Layer</td><td>1</td><td>Stacking order, −1000 to 1000: higher is in front. On one layer the later firing is in front.</td></tr>
-            <tr><td>Opacity</td><td>100%</td><td>The level the picture rests at. Applies at once while it is up; a fade cue moves it over time.</td></tr>
-            <tr><td>Fade in</td><td>0 s</td><td>From the picture's first frame on screen to its opacity.</td></tr>
-            <tr><td>Fade out</td><td>0 s</td><td>Lands on the picture's own end: a video's last pass, an image's or text's display time. Nothing to land on — a video looping for ever, a picture held until stopped — and it does nothing.</td></tr>
-            <tr><td>Crossfade</td><td>off</td><td>Video and image. Dissolves in from what is on the output at or below this layer, over the fade in, as an exact mix of the two frames; what it replaced is taken down and its cue stopped when it lands. With nothing to dissolve from it fades up.</td></tr>
-            <tr><td>Size to</td><td>Fit</td><td><strong>Fit</strong> (all of it, letterboxed), <strong>Fill</strong> (the whole output, cropped), <strong>Stretch</strong> (to the output's shape) or <strong>Native</strong> (one pixel per pixel). Text is always native.</td></tr>
-            <tr><td>Position</td><td>0%, 0%</td><td>The picture's centre, right of and below the output's centre, as a share of its width and height.</td></tr>
-            <tr><td>Scale</td><td>100%</td><td>A multiple of the fitted size, 1% to 1000%.</td></tr>
-            <tr><td>Rotate</td><td>0°</td><td>Clockwise, about the picture's own centre.</td></tr>
-            <tr><td>Crop</td><td>0%</td><td>Video, image and camera: cut from the top, right, bottom and left before the picture is fitted.</td></tr>
-            <tr><td>Blend</td><td>Normal</td><td>How the picture is laid over what is behind it: Normal, Multiply, Screen, Overlay, Darken, Lighten, Colour dodge, Colour burn, Hard light, Soft light, Difference, Exclusion, Add or Subtract, at the picture's opacity. The same on the GPU and the 2D fallback. Applies at once while it is up.</td></tr>
-            <tr><td>Next GO</td><td>the show's default</td><td><strong>Takes it down</strong> — over its own fade out — on the next GO, whatever that GO fires; <strong>Leaves it up</strong>; or the show's default (the Outputs panel's <strong>Next GO</strong>, off unless set). A GO from a trigger or a desk counts, but only a GO in the picture's own cue list; a picture the GO's own crossfade is dissolving is left to the dissolve.</td></tr>
-            <tr><td>Keyframes</td><td>none</td><td>Up to 32 places the picture moves to over its own play: each a time from its first frame (pauses taken out), a position, scale, rotation and crop, and how it is reached — Linear, Ease in, Ease out, Ease in and out, or Jump. From the cue's own geometry at nought; it stays at the last.</td></tr>
+            <tr><td>Screen</td><td>the first screen</td><td>The word after <strong>on</strong>. Which screen the picture goes to. A cue naming a screen the show no longer has reads <strong>a screen that is gone</strong>; it fails and says so. In a show with no screen the word is <strong>a screen to add</strong>, and it opens the Screens page.</td></tr>
+            <tr><td>Layer</td><td>1</td><td><strong>A layer</strong>: <strong>It is on layer 1: higher layers are in front.</strong> Stacking order, −1000 to 1000. On one layer the later firing is in front.</td></tr>
+            <tr><td>Opacity</td><td>100%</td><td><strong>See-through</strong>: <strong>It is 50% solid, so what is behind it shows through.</strong> The level the picture rests at. Applies at once while it is up; a fade cue moves it over time.</td></tr>
+            <tr><td>Fade in</td><td>0 s</td><td><strong>A fade in</strong>, from the plus in the sentence: <strong>fading in over 2s</strong>. From the picture's first frame on screen to its opacity.</td></tr>
+            <tr><td>Fade out</td><td>0 s</td><td><strong>A fade out at its end</strong>. Lands on the picture's own end: a video's last pass, a picture's or text's time up. With nothing to land on — a video looping until stopped, a picture held until stopped — it does nothing.</td></tr>
+            <tr><td>Dissolve</td><td>off</td><td>Video, picture and camera: press <strong>fading in</strong> and choose <strong>dissolving in from what is up</strong>. Dissolves in from what is on the screen at or below this layer, over the fade in, as an exact mix of the two frames; what it replaced is taken down and its cue stopped when it lands. With nothing to dissolve from it fades up.</td></tr>
+            <tr><td>Fit</td><td>fits inside</td><td>The sentence under the drawn screen: <strong>It fits inside the screen</strong> (all of it, with bars), <strong>fills</strong> (no bars, the overspill cut off), <strong>is stretched over</strong> (to the screen's shape) or <strong>keeps its own size on</strong> (one pixel per pixel). Text always keeps its own size.</td></tr>
+            <tr><td>Place</td><td>0%, 0%</td><td><strong>A place</strong>, or drag the picture on the drawn screen. The picture's centre, right of and below the screen's centre, as a share of its width and height.</td></tr>
+            <tr><td>Size</td><td>100%</td><td><strong>A size</strong>, or the corner handles. A multiple of the fitted size, 1% to 1000%.</td></tr>
+            <tr><td>Turn</td><td>0°</td><td><strong>A turn</strong>, or the knob. Clockwise, about the picture's own centre.</td></tr>
+            <tr><td>Crop</td><td>0%</td><td><strong>A crop</strong>, or <strong>Crop</strong> on the drawn screen. Video, picture and camera: cut from the top, right, bottom and left before the picture is fitted.</td></tr>
+            <tr><td>Blend</td><td>none</td><td><strong>A blend</strong>: <strong>It is mixed with what is behind it by multiply.</strong> How the picture is laid over what is behind it: straight over it, or by multiply, screen, overlay, darken, lighten, colour dodge, colour burn, hard light, soft light, difference, exclusion, add or subtract, at the picture's opacity. The same on the GPU and the 2D fallback. Applies at once while it is up.</td></tr>
+            <tr><td>Next GO</td><td>the show's choice</td><td><strong>The next GO takes it down</strong> — over its own fade out, whatever that GO fires — or <strong>leaves it up</strong>. Without the sentence the cue follows the show, which says on the Screens page <strong>Pictures stay up until their own cue takes them down</strong> unless it is set to <strong>the next GO</strong>; the cue's own addition is named for the other of the two, <strong>Come down on the next GO</strong> or <strong>Stay up past the next GO</strong>. A GO from a trigger or a desk counts, but only a GO in the picture's own cue list; a picture the GO's own dissolve is taking away is left to the dissolve.</td></tr>
+            <tr><td>Moves</td><td>none</td><td><strong>A move</strong>, then <strong>Another move</strong>: up to 32 places the picture moves to over its own play (keyframes, in the show file). Each is a time from its first frame (pauses taken out), a place, size, turn and crop, and how it is reached: <strong>steadily</strong>, <strong>starting slowly</strong>, <strong>slowing to a stop</strong>, <strong>gently</strong> or <strong>in one jump</strong>. It starts from the cue's own placing at nought and stays at the last.</td></tr>
           </tbody>
         </table>
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Type</th><th>Fields</th></tr></thead>
+          <thead><tr><th>Type</th><th>What it carries</th></tr></thead>
           <tbody>
             <tr>
               <td><strong>Video</strong></td>
-              <td><strong>File</strong> (MP4, MOV, M4V, WebM, MKV, OGV — what Chromium decodes), <strong>Start time</strong> / <strong>End time</strong> (0 / end of file), <strong>Loop count</strong> (0 once, n more times, −1 until stopped or devamped), <strong>Hold last frame</strong> (off; on, the cue runs until it is stopped) and, while it plays, <strong>Pause</strong>/<strong>Resume</strong> and <strong>Position</strong>. On <strong>Sound</strong>: <strong>Volume</strong> (100%), <strong>Pan</strong> (centre) and <strong>Routing</strong> — the sound is an engine voice exactly as an audio cue's is. Its length is measured from the file, like an audio cue's.</td>
+              <td><strong>Play intro.mp4 on Main at 100% volume, once.</strong> The file (MP4, MOV, M4V, WebM, MKV, OGV — what Chromium decodes); its volume (100%); and <strong>once</strong>, a number of times through, or <strong>looping until stopped</strong> (in the show file a loop count of 0, n more times, or −1 until it is stopped or released). <strong>Only part of it</strong> gives <strong>It plays from 0:00.0 to its end</strong> (0 / end of file), and <strong>Hold its last frame</strong> gives <strong>Its last frame stays up until it is stopped</strong> (off; on, the cue runs until it is stopped). While it plays, <strong>Hold</strong> and <strong>Carry on</strong> pause and resume it, and a slider beside them moves it along its file. Its sound: <strong>Sound to one side</strong> (centre), <strong>How its sound fades</strong> and <strong>Where its sound goes</strong>, routed as a sound cue's is — the sound is an engine voice exactly as a sound cue's is. Its length is measured from the file, like a sound cue's.</td>
             </tr>
             <tr>
-              <td><strong>Image</strong></td>
-              <td><strong>File</strong> (PNG, JPEG, GIF, WebP, BMP, SVG, AVIF) and <strong>Shown for</strong> (empty holds it until it is stopped).</td>
+              <td><strong>Picture</strong></td>
+              <td><strong>Show curtain.png on Main.</strong> The file (PNG, JPEG, GIF, WebP, BMP, SVG, AVIF) and <strong>A time to stay up</strong>, which adds <strong>for 5s</strong>; without it the picture is held until it is stopped.</td>
             </tr>
             <tr>
               <td><strong>Text</strong></td>
-              <td><strong>Text</strong> (one block, new lines kept), <strong>Font</strong> (IBM Plex Sans; a font this computer does not have falls back), <strong>Size</strong> (96 px, in the output's own pixels), <strong>Colour</strong> (white), <strong>Bold</strong>, <strong>Italic</strong>, <strong>Position</strong> (one of nine; centre) and <strong>Shown for</strong>.</td>
+              <td><strong>Show the words … on Main.</strong> The words are typed in the sentence (one block, new lines kept). Under it, <strong>Set in IBM Plex Sans at size 96, white, regular, in the middle</strong>: the font (a font this computer does not have falls back), the size (in the screen's own pixels), the colour, <strong>regular</strong>, <strong>bold</strong>, <strong>italic</strong> or <strong>bold italic</strong>, and one of nine places on the screen. <strong>A time to stay up</strong> as a picture's.</td>
             </tr>
             <tr>
               <td><strong>Camera</strong></td>
-              <td><strong>Source</strong>: <strong>A camera on this machine</strong> (a capture device the outputs can see — webcam, USB, HDMI capture; the show keeps its name, this computer its exact device) or <strong>A network stream</strong> with an <strong>Address</strong> (HTTP video, HLS <code>.m3u8</code> or MJPEG; a login in the address is passed on; RTSP is refused). Fills its output (Size to <strong>Fill</strong>) and runs until it is stopped. A camera that is not connected is said across the output and on its card, and comes up when it is plugged in; with no camera chosen, or an RTSP address, the cue fails and says why.</td>
+              <td><strong>Show Stage camera on Main.</strong> The word after <strong>Show</strong> is a camera on this computer, by name (a capture device the screens can see — webcam, USB, HDMI capture; the show keeps its name, this computer its exact device), or <strong>a stream on the network</strong>, which reads <strong>the stream at</strong> and then its address (HTTP video, HLS <code>.m3u8</code> or MJPEG; a login in the address is passed on; RTSP is refused). The cameras are listed once a screen is open. It fills its screen and runs until it is stopped. A camera that is not connected is said across the screen and on the screen's card on the Screens page, and comes up when it is plugged in; with no camera chosen, or an RTSP address, the cue fails and says why.</td>
             </tr>
           </tbody>
         </table>
@@ -178,97 +231,112 @@
 
     <section class="panel reveal delay-2" id="group">
       <h2>Group</h2>
-      <p>Cues inside a cue. <strong>Mode</strong> decides what GO does with them:</p>
+      <p>
+        Cues inside a cue: <strong>Run the 3 things inside one after another.</strong> While a
+        group is chosen in the running order, what <strong>Add</strong> makes goes inside it.
+        The last words of its sentence decide what GO does with them:
+      </p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Mode</th><th>What happens</th></tr></thead>
+          <thead><tr><th>The sentence ends</th><th>In the show file</th><th>What happens</th></tr></thead>
           <tbody>
-            <tr><td>Sequence</td><td>Children in order, each after the one before.</td></tr>
-            <tr><td>All at once</td><td>Every child together.</td></tr>
-            <tr><td>Random</td><td>One child, drawn at random — every child once before any of them twice, and never the same one twice running across the seam between passes.</td></tr>
-            <tr><td>Timeline</td><td>Each child at its own offset, edited by dragging in the dock.</td></tr>
+            <tr><td><strong>one after another</strong></td><td><code>sequence</code></td><td>The cues inside in order, each after the one before. A new group starts this way.</td></tr>
+            <tr><td><strong>together, each at its own time</strong></td><td><code>timeline</code></td><td>Each cue inside starts after its own delay, counted from GO. The delay is the <strong>After 2s,</strong> that opens the cue's sentence, or its bar dragged sideways on the timeline the press opens in the running order when it is chosen.</td></tr>
+            <tr><td><strong>one for each GO</strong></td><td><code>playlist</code></td><td>Each GO runs the next cue inside. After the last it starts again from the first.</td></tr>
+            <tr><td><strong>one at random each time</strong></td><td><code>random</code></td><td>One cue inside, drawn at random — every one once before any of them twice, and never the same one twice running across the seam between passes.</td></tr>
           </tbody>
         </table>
       </div>
       <p>
-        A group's duration is worked out from its children. Stopping a group stops them
+        A group's duration is worked out from the cues inside it. Stopping a group stops them
         too.
       </p>
     </section>
 
     <section class="panel reveal delay-2" id="light">
-      <h2>Light</h2>
-      <p>A look for the lighting rig, faded in over sACN or Art-Net. The rig itself is set up in the <a href="../guides/lighting.html">Lighting view</a>.</p>
+      <h2>Lights</h2>
+      <p>
+        A look for the lighting rig, faded in over sACN or Art-Net: <strong>Fade the lights to
+        this look of 6 lights over 3s.</strong> The show file calls the type <code>light</code>.
+        The rig itself is set up on the Lights page; see the
+        <a href="../guides/lighting.html">lighting guide</a>.
+      </p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Field</th><th>Default</th><th>What it does</th></tr></thead>
+          <thead><tr><th>Part</th><th>Default</th><th>What it does</th></tr></thead>
           <tbody>
-            <tr><td>Fade</td><td>3 s</td><td>How long the look takes to arrive. It is the cue's duration: the run ends, and On end advances, when the fade does. Up to an hour.</td></tr>
-            <tr><td>Curve</td><td>Linear</td><td>Linear, S-curve or logarithmic — the shapes an audio fade takes.</td></tr>
-            <tr><td>Intensity</td><td>Latest takes precedence</td><td><strong>Latest takes precedence</strong>: the cue takes every parameter it sets from whichever cue had it. <strong>Highest takes precedence</strong>: its intensity sits beside every other such cue's, and the light is the brightest of them and of the tracked level. Colour and position are latest takes precedence either way.</td></tr>
-            <tr><td>Look</td><td>empty</td><td>Levels, 0–100%: a fixture's parameter, or a group's — reaching every member that has it. A later line for the same parameter wins. A fixture removed from the rig is shown as gone and sends nothing. What the look does not name tracks: it stays where earlier cues left it.</td></tr>
-            <tr><td>Effects</td><td>none</td><td>A parameter that keeps moving after the fade: sine, triangle, square or saw, between a low and a high, 0.01–25 cycles a second. On a group, <strong>spread</strong> shares a cycle out across the members — 100% is a chase. A later cue that sets the parameter ends it.</td></tr>
+            <tr><td>Fade</td><td>3 s</td><td>The time at the end of the sentence. How long the look takes to arrive. It is the cue's duration: the run ends, and a cue set to start the next one when it ends does so, when the fade does. Up to an hour.</td></tr>
+            <tr><td>Curve</td><td>steady</td><td><strong>A shape for the fade</strong>: <strong>The fade is steady</strong> (linear), <strong>gentle at both ends</strong> (S-curve) or <strong>quick at first</strong> (logarithmic) — the curves a fade cue takes.</td></tr>
+            <tr><td>Intensity</td><td>this cue's level takes over</td><td><strong>Keep brighter levels</strong>: <strong>Where another cue has a light brighter than this one does, the brighter level stays</strong>, or <strong>this cue's level takes over</strong>. Taking over is latest takes precedence: the cue takes every parameter it sets from whichever cue had it. The brighter level staying is highest takes precedence: the cue's intensity sits beside every other such cue's, and the light is the brightest of them and of the tracked level. Colour and position are latest takes precedence either way.</td></tr>
+            <tr><td>Look</td><td>empty</td><td>The word <strong>this look of 6 lights</strong> (<strong>a look to set</strong>, while it is empty) opens the look on the Lights page, where it is seen and changed on the rig itself, and <strong>Update cue 12</strong> puts it back in the cue. Levels, 0–100%: a fixture's parameter, or a group's — reaching every member that has it. A later line for the same parameter wins. A fixture removed from the rig is shown as <strong>a light that is gone</strong> and sends nothing. What the look does not name tracks: it stays where earlier cues left it.</td></tr>
+            <tr><td>Effects</td><td>none</td><td><strong>A light that keeps moving</strong>, then <strong>Another moving light</strong>. A parameter that keeps moving after the fade: it <strong>swells and dips</strong> (sine), <strong>ramps up and down</strong> (triangle), <strong>flashes</strong> (square) or <strong>builds and drops</strong> (saw), between a low and a high, 0.01–25 cycles a second. On a group the cycle is shared out across the members, from <strong>all together</strong> to <strong>one after another</strong>, which is a chase (a spread of 100%). A later cue that sets the parameter ends it.</td></tr>
           </tbody>
         </table>
       </div>
       <p>
-        STOP stops the fade where it is and leaves the light on; a Stop cue with a fade-out
-        releases it home; a panic does what the show's <strong>On panic</strong> says — hold,
-        release or black out. The <strong>Tracking</strong> tab lists every parameter with a
-        value at the cue: moved by it, set to what it already was, or tracking from an
-        earlier cue.
+        <strong>Stop</strong> stops the fade where it is and leaves the light on; a Stop cue
+        with a fade-out releases it home; a panic does what the show says on the Lights page,
+        in <strong>How the lights are reached</strong>: <strong>If the show is cut dead, the
+        lights stay as they are</strong>, <strong>fade out</strong> or <strong>black out</strong>.
+        Under the cue's sentence a line counts every parameter with a value at the cue:
+        <strong>This cue changes 4 levels, sets 2 again that were already there, and 6 carry on
+        from earlier cues.</strong> Press a number for the list behind it.
       </p>
     </section>
 
     <section class="panel reveal delay-3" id="messages">
-      <h2>MIDI, OSC, Network and Show Control</h2>
+      <h2>MIDI, OSC, Web request and Show control</h2>
+      <p>
+        With the other types the <strong>Add</strong> menu makes. Where the show file's name
+        for a type differs from the window's, the row gives it.
+      </p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Type</th><th>Fields</th></tr></thead>
+          <thead><tr><th>Type</th><th>What it carries</th></tr></thead>
           <tbody>
             <tr>
               <td><strong>MIDI</strong></td>
-              <td><strong>Port</strong> (or the show's default output) and a list of messages: note on, note off, control change, program change, or raw sysex bytes. <strong>Send now</strong> sends them from the inspector without running the cue.</td>
+              <td><strong>Send note 60 on channel 1 at 127 to the show's MIDI port.</strong> The last word is the port: one that is plugged in, one typed by name, or the show's own (Settings → MIDI); a port not plugged in on this computer is noted under the sentence. The first is the kind of message: <strong>Note on</strong>, <strong>Note off</strong>, <strong>Control change (CC)</strong>, <strong>Program change</strong>, or <strong>SysEx bytes</strong>, typed raw in hex. <strong>Another message</strong> adds to the list. <strong>Send it now</strong> sends them from the cue panel without running the cue.</td>
             </tr>
             <tr>
               <td><strong>OSC</strong></td>
-              <td>One message or several, sent in order on GO: each <strong>Send to</strong> one of the show's <a href="./settings.html#network">OSC patches</a> or its own <strong>Host</strong> and <strong>Port</strong>, an <strong>Address</strong>, and arguments typed as integer, float, string, true or false — the type goes out as written. A message whose patch was deleted is not sent and the run says which; the rest still go. <strong>Send now</strong> sends them from the inspector without running the cue — the check that the console is listening — and says whether they left.</td>
+              <td><strong>Send /cue/go with 1 to Sound desk.</strong> One message or several, sent in order on GO; <strong>Another message</strong> adds one, and its line begins <strong>Also</strong>. Each has an address, a place it goes — one of the show's <a href="./settings.html#remote">named places</a> (Settings → Remote control, under <strong>What the show sends</strong>) or an address of its own, typed as <code>192.168.1.20:8000</code> — and values, added by <strong>A value to send with it</strong> and typed as <strong>int</strong>, <strong>float</strong>, <strong>text</strong>, <strong>true</strong> or <strong>false</strong>: the type goes out as written. A message whose named place was deleted is not sent and the run says which; the rest still go. <strong>Send it now</strong> sends them from the cue panel without running the cue — the check that the console is listening — and says <strong>Sent</strong>, or <strong>Not sent</strong> and why.</td>
             </tr>
             <tr>
-              <td><strong>Network</strong></td>
-              <td><strong>Method</strong> (GET, POST, PUT), <strong>URL</strong>, <strong>Headers</strong>, <strong>Body</strong> and <strong>Timeout</strong> (5000 ms). The cue finishes when the server answers or the timeout runs out; the result is on its Last run.</td>
+              <td><strong>Web request</strong></td>
+              <td><strong>Send a GET to http://…, giving up after 5s.</strong> The show file calls the type <code>network</code>. The method (GET, POST or PUT), the web address, and how long it waits for an answer (5 s; <strong>How long to wait for an answer</strong> puts the time in the sentence). Under it, <strong>A header</strong> and <strong>A body</strong>; a GET carries no body. The cue finishes when the server answers or the time runs out. The result is on the cue's last-run line — <strong>with the answer 200 OK</strong> — and what the server sent is under it, in <strong>What came back</strong>.</td>
             </tr>
             <tr>
-              <td><strong>Show Control</strong></td>
-              <td>MSC. <strong>Send on</strong> the show's desk connection or a MIDI port, a <strong>command</strong> (Go, Stop, Resume, Load…), the equipment <strong>format</strong>, a <strong>device ID</strong> (127 reaches everything), and a <strong>cue</strong> and <strong>list</strong> where the command carries them.</td>
+              <td><strong>Show control</strong></td>
+              <td>MSC; <code>msc</code> in the show file. <strong>Tell the show's desk to GO its next cue.</strong> It is sent on the show's desk connection, the one the mics use (Mics → The desk), or on a MIDI port (noted under the sentence if not plugged in). Then the command (GO, STOP, RESUME, LOAD or RESET) and, where the command carries them, a cue number and <strong>A cue list on that desk</strong>. <strong>Address one desk</strong> gives the kind of gear the command is for (its format) and a device ID; 127 reaches everything. <strong>Send it now</strong> sends it without running the cue.</td>
             </tr>
             <tr>
-              <td><strong>MIDI File</strong></td>
-              <td>Plays a Standard MIDI File (<code>.mid</code>, <code>.midi</code>, <code>.smf</code>, <code>.kar</code>, or an <code>.rmi</code> wrapping one) to one <strong>MIDI Port</strong>, or the show's default output. Formats 0, 1 and 2; the file's tempo map is read whole, so a tempo change anywhere in it moves everything after it, and an SMPTE-timed file plays by its frames. <strong>Rate</strong> 0.25×–4×, <strong>Start time</strong> and <strong>End time</strong> (the region, in the file's own seconds), and <strong>Loop count</strong> (0 plays once, −1 loops until stopped). On the <strong>Channels</strong> tab: each of the file's sixteen channels sent as itself, as another channel, or not at all; and <strong>Transpose</strong> in semitones (±48), which leaves channel 10 — General MIDI's drums — alone unless <strong>Channel 10 too</strong> is ticked. The tab lists the file's tracks by name with their notes, events and channels. The cue completes when its file does, so Auto-follow works; looping until stopped holds the show until a Stop takes it. Started part-way — a timeline seek, a takeover — or at a start time, every channel is first put where the file had it there: program and bank, controllers, RPN and NRPN settings such as the pitch-bend range, pitch bend and pressure; notes already sounding are not struck again. Stopping releases every note the cue started and lifts the sustain pedal on every channel it played on; PANIC also sends All Notes Off on those channels. While it runs, <strong>Pause</strong> holds the file silent — its notes released, its pedal lifted — and <strong>Resume</strong> plays on from the same place with every channel put back; the show's PAUSE, the Active tab and a Control cue's Pause and Resume hold it the same way, and a Control cue's Load moves a playing file there now, chased. A release the file writes for a note the cue did not strike — one struck before a start part-way, or one a hold already let go — is not sent. A file that is not MIDI, or is damaged, says why in the tab and on the cue's Last run; so does a port that is not connected.</td>
+              <td><strong>MIDI file</strong></td>
+              <td><strong>Play overture.mid on the show's MIDI port, once.</strong> Plays a Standard MIDI File (<code>.mid</code>, <code>.midi</code>, <code>.smf</code>, <code>.kar</code>, or an <code>.rmi</code> wrapping one) to one MIDI port, or the show's own. Formats 0, 1 and 2; the file's tempo map is read whole, so a tempo change anywhere in it moves everything after it, and an SMPTE-timed file plays by its frames. It plays <strong>once</strong>, <strong>a number of times</strong> or <strong>looping until stopped</strong> (a loop count of 0 or −1 in the show file). Under the sentence: <strong>A different speed</strong>, 0.25×–4×; <strong>Only part of the file</strong>, a start and an end in the file's own seconds; <strong>Move or mute a channel</strong>, by which each of the file's sixteen channels <strong>goes out as written</strong>, on another channel, or <strong>is not sent</strong>; and <strong>Another key</strong>, a transposition in semitones (±48), which leaves channel 10 — General MIDI's drums — alone unless its last words are changed from <strong>stay where they are</strong> to <strong>move too</strong>. A line there says what the file is, and its count of tracks opens the list of them by name, with their message count, notes, SysEx and channels. The cue completes when its file does, so a cue that starts the next one when it ends works; looping until stopped holds the show until a Stop takes it. Started part-way — a timeline seek, a takeover — or at a start time, every channel is first put where the file had it there: program and bank, controllers, RPN and NRPN settings such as the pitch-bend range, pitch bend and pressure; notes already sounding are not struck again. Stopping releases every note the cue started and lifts the sustain pedal on every channel it played on; a panic also sends All Notes Off on those channels. While it runs, <strong>Pause it</strong> in the cue panel holds the file silent — its notes released, its pedal lifted — and <strong>Resume it</strong> plays on from the same place with every channel put back; the show's <strong>Pause</strong> and a Control cue's Pause and Resume hold it the same way, and a Control cue's <strong>Cue up</strong> moves a playing file there now, chased. A release the file writes for a note the cue did not strike — one struck before a start part-way, or one a hold already let go — is not sent. A file that is not MIDI, or is damaged, says why under the sentence (<strong>This file cannot be played:</strong> and the reason) and on the cue's last-run line; a port that is not plugged in is noted under the sentence and on the last-run line.</td>
             </tr>
             <tr>
               <td><strong>Script</strong></td>
-              <td><strong>Script</strong> and <strong>Timeout</strong> (60000 ms; 0 waits for ever). See the <a href="./script-api.html">script API</a>.</td>
+              <td><strong>Run this cue's JavaScript for up to 60s.</strong> The script is written under the sentence, in <strong>The script</strong>. The limit is 60 s for a new cue; <strong>for as long as it takes</strong> (0 in the show file) waits for ever. See the <a href="./script-api.html">script API</a>.</td>
             </tr>
             <tr>
-              <td><strong>Memo</strong></td>
-              <td>A note in the stack — "hold for the bow", "LX 40 is called by the SM". Its words are its <strong>Name</strong> and <strong>Notes</strong> on Basics, and the first line of the note is read on its row. GO completes it at once: an advance passes straight through it, so a memo between two cues never holds the show.</td>
+              <td><strong>Heading</strong></td>
+              <td>A note in the running order — "hold for the bow", "LX 40 is called by the SM"; <code>memo</code> in the show file. Its words are its name and its note in the cue panel, and it is a line across the running order that reads its name and the first line of the note. GO completes it at once: a cue set to start the next one passes straight through it, so a heading between two cues never holds the show.</td>
             </tr>
             <tr>
               <td><strong>Mic</strong></td>
-              <td><strong>Mic</strong> — the Sennheiser EW-DX channel to act on, chosen from the packs the show knows (named by the plot and who is wearing the pack, or by what the receiver calls it), and <strong>Do</strong>: <strong>Mute</strong> or <strong>Unmute</strong>. There is no toggle, because a toggle run twice leaves the mic as the first run found it, and a cue list that can be jumped around in cannot know which that was. The receiver is asked afterwards: a mute that did not happen is an error on the cue, in the log and on its row, never a mic left open in silence. With no mic chosen the cue does nothing and says so.</td>
+              <td><strong>Mute Pack 3 (Anna) at its receiver.</strong> The mic is the Sennheiser EW-DX channel to act on, chosen from the packs the show knows (named by the Packs page and who is wearing the pack, or by what the receiver calls it), and the first word is <strong>Mute</strong> or <strong>Unmute</strong>. There is no toggle, because a toggle run twice leaves the mic as the first run found it, and a cue list that can be jumped around in cannot know which that was. The receiver is asked afterwards: a mute that did not happen is an error on the cue, on the Activity page and on its press, so a mic is not left open unnoticed. With no mic chosen the cue does nothing and says so. In a show with no such mic the word is <strong>a mic to add</strong>, and it opens the Packs page.</td>
             </tr>
             <tr>
-              <td><strong>Live Input</strong></td>
-              <td>Plays a live input — a microphone, a line from the band — through the engine. <strong>Input</strong> (a capture device; the default input for a new cue), <strong>Channels</strong> (which of its inputs are the cue's channels), <strong>Volume</strong>, <strong>Pan</strong>, <strong>Fade in</strong> (50 ms, with a shape), <strong>Fade out</strong> (200 ms, used when the cue is stopped), <strong>Output patch</strong> and <strong>Routing</strong> as an audio cue's. It runs until stopped, or for its <strong>Duration</strong> when it has one. The input can be a different interface from the output: the engine resamples it to the output's clock and corrects the drift between the two, holding a small, steady buffer. <strong>Open input</strong> opens the device ahead of the cue so GO is instant and the meters read; the tab shows each channel's level, the time through the engine and the clock correction. Pause, show-wide pause, Fade cues, STOP and PANIC reach it. With no channel chosen it does nothing and says so. Not the <strong>Mic</strong> cue, which mutes a radio mic at its receiver.</td>
+              <td><strong>Live input</strong></td>
+              <td><strong>Open the usual input channels 1 and 2 at 100%.</strong> Plays a live input — a microphone, a line from the band — through the engine; <code>input</code> in the show file. The input (a capture device; <strong>the usual input</strong>, the computer's default, for a new cue), the channels (which of its inputs are the cue's channels), its volume, <strong>A fade in</strong> (50 ms, with a shape), <strong>A fade out when it is stopped</strong> (200 ms), and <strong>Left or right</strong> and <strong>Where it comes out</strong> as a sound cue's. It runs until stopped, or for <strong>A length</strong>, from the plus in the sentence (<strong>… at 100% for 30s.</strong>): when that is up it closes over its fade out, which then reads <strong>as it ends</strong>. Emptied to 0 s, it runs until stopped again. The input can be a different interface from the output: the engine resamples it to the output's clock and corrects the drift between the two, holding a small, steady buffer. <strong>Check its level</strong> opens the device ahead of the cue so GO is instant and the meters read; <strong>The level coming in</strong> shows each channel's level, the time through the engine and, on its tooltip, the clock correction. Pause, show-wide pause, Fade cues, Stop and a panic reach it. With no channel chosen it does nothing and says so. The <strong>Mic</strong> cue is a different thing: it mutes a radio mic at its receiver.</td>
             </tr>
             <tr>
               <td><strong>Timecode</strong></td>
-              <td>Runs a SMPTE clock. <strong>Rate</strong> — 24, 25, 29.97 drop-frame, 29.97 non-drop or 30 fps (25 for a new cue); <strong>Start from</strong> the <strong>Start</strong> time (01:00:00:00) or the incoming timecode (<strong>jam sync</strong>: the clock starts where the received one is, keeps to it, and carries on alone if it drops out); <strong>End</strong>, or empty to run until stopped — the cue's length is the difference. Outputs, in any mix, all one clock: <strong>MTC</strong> to a MIDI port (the show's output port if none is chosen) — a full-frame message on every start, locate and pause, then quarter frames; <strong>LTC</strong> written by the audio engine to an output channel (3 for a new cue) at a level in dBFS (−12) — give it a channel of its own; <strong>Art-Net</strong> ArtTimeCode once a frame to an address (255.255.255.255), or <code>host:port</code>. While it runs the tab shows where the clock is, with <strong>Pause</strong>/<strong>Resume</strong> and <strong>Locate</strong> to any frame. With no output ticked, or a start or end that is not a frame of the rate, the cue refuses and says why.</td>
+              <td><strong>Send 25 fps timecode from 01:00:00:00.</strong> Runs a SMPTE clock. The rate — 24, 25, 29.97 drop-frame, 29.97 non-drop or 30 fps (25 for a new cue); where it starts — a time (01:00:00:00) or <strong>the timecode coming in</strong> (jam sync: the clock starts where the received one is, keeps to it, and carries on alone if it drops out); and <strong>A time to stop at</strong>, without which it runs until stopped — the cue's length is the difference. Under the sentence, its outputs, in any mix, all one clock: <strong>MTC</strong> to a MIDI port (the show's own if none is chosen) — a full-frame message on every start, jump and pause, then quarter frames; <strong>LTC</strong> written by the audio engine to an output channel (3 for a new cue) at a level in dBFS (−12) — give it a channel of its own; <strong>Art-Net</strong> ArtTimeCode once a frame to an address (255.255.255.255), or <code>host:port</code>. While it runs, <strong>The running clock</strong> shows where the clock is, with <strong>Pause</strong>/<strong>Resume</strong> and <strong>Jump</strong> to any frame. With no output added (<strong>It is not sent anywhere yet</strong>), or a start or end that is not a frame of the rate, the cue refuses and says why.</td>
             </tr>
             <tr>
-              <td><strong>Scene</strong></td>
-              <td><strong>Scene</strong> — the one to recall. It answers for the whole show rather than for its placements: a channel the scene leaves off every fader is closed by the recall. Two facts go out, in this order — the <strong>membership</strong> (the channels the scene places on each fader, and the faders it takes them off) and then each mic's <strong>mute</strong> — and no message names a channel outside the show's own set. A mute carries the channel's own number, never a fader's. The membership goes over the route the desk takes it on — an SQ's own control service on TCP 51326, an Avantis's NRPN <code>40</code> on the desk link — and a desk with no such route reports the gap while the mutes go anyway. With no scene chosen the cue does nothing.</td>
+              <td><strong>Mic scene</strong></td>
+              <td><strong>Send the mic scene Act One to the desk.</strong> The scene is the one to recall, chosen from those on the Mics page; <code>scene</code> in the show file. Under the sentence the cue says which mics it turns on, and <strong>Send it now</strong> sends it without running the cue. It answers for the whole show rather than for its placements: a channel the scene leaves off every fader is closed by the recall. Two facts go out, in this order — the <strong>membership</strong> (the channels the scene places on each fader, and the faders it takes them off) and then each mic's <strong>mute</strong> — and no message names a channel outside the show's own set. A mute carries the channel's own number, never a fader's. The membership goes over the route the desk takes it on — an SQ's own control service on TCP 51326, an Avantis's NRPN <code>40</code> on the desk link — and a desk with no such route reports the gap while the mutes go anyway. With no scene chosen the cue does nothing.</td>
             </tr>
           </tbody>
         </table>

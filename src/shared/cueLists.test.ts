@@ -147,8 +147,8 @@ describe('naming and finding a list', () => {
   const lists = [...defaultCueLists(), { id: 'fx-1', name: 'Effects' }, { id: 'pre', name: 'Pre-show' }]
 
   it('names a new list after the count, past any name already taken', () => {
-    expect(newListName(defaultCueLists())).toBe('Cue List 2')
-    expect(newListName([...defaultCueLists(), { id: 'a', name: 'Cue List 2' }])).toBe('Cue List 3')
+    expect(newListName(defaultCueLists())).toBe('List 2')
+    expect(newListName([...defaultCueLists(), { id: 'a', name: 'List 2' }])).toBe('List 3')
     expect(newListName(defaultCueLists(), 'Cart')).toBe('Cart 2')
   })
 

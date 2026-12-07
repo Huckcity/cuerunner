@@ -142,14 +142,14 @@ export const APP_SHORTCUTS: ReadonlyArray<{ key: string; does: string }> = [
   { key: 'Escape', does: 'STOP' },
   { key: 'Shift+Escape', does: 'PANIC' },
   { key: 'P', does: 'pause and resume the show' },
-  { key: 'F5', does: 'show mode' },
-  { key: 'F6', does: 'the cart' },
+  { key: 'F5', does: 'the Show room' },
+  { key: 'F6', does: 'a wall of buttons' },
   { key: 'ArrowUp', does: 'move the selection up' },
   { key: 'ArrowDown', does: 'move the selection down' },
   { key: 'Delete', does: 'delete the selected cues' },
   { key: 'Mod+Backspace', does: 'delete the selected cues' },
   { key: 'Mod+D', does: 'duplicate' },
-  { key: 'Mod+Shift+A', does: 'arm and disarm' },
+  { key: 'Mod+Shift+A', does: 'skip a cue tonight and put it back' },
   { key: 'Mod+Z', does: 'undo' },
   { key: 'Mod+Shift+Z', does: 'redo' },
   { key: 'Mod+C', does: 'copy' },
@@ -170,7 +170,7 @@ export const APP_SHORTCUTS: ReadonlyArray<{ key: string; does: string }> = [
   { key: 'Mod+Shift+=', does: 'zoom in' },
   { key: 'Mod+-', does: 'zoom out' },
   // The cart's tiles answer the number row while the cart is up.
-  ...['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map(key => ({ key, does: 'a cart tile' }))
+  ...['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map(key => ({ key, does: 'a button on the wall' }))
 ]
 
 /**
@@ -240,7 +240,7 @@ export function hotkeyConflict(
   if (taken) return `${label} is the app’s key for ${taken.does}`
   const pressed = tileKeyOfCombo(key)
   const tile = pressed === null ? undefined : options.tileKeys?.find(entry => entry.key === pressed)
-  if (tile) return `${label} plays a tile in the cart “${tile.list}”`
+  if (tile) return `${label} plays a button on the wall “${tile.list}”`
   if (key === 'Tab' || key === 'Shift+Tab') return `${label} moves between controls`
   if (key === 'Enter') return 'Enter presses the button that has focus'
   return null

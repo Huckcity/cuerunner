@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { useStore, subscribeToParts } from './index'
 import type { AudioCue } from '../../../shared/cue'
 import { defaultShowSettings, startingChannels } from '../../../shared/show'
-import { rowChannels, setRowMember } from '../utils/scenes'
+import { setRowMember } from '../utils/scenes'
 import type {
   AlertEvent,
   AlertLevel,
@@ -45,7 +45,6 @@ function resetStore() {
     selectedId: null,
     selectedIds: [],
     selectionAnchorId: null,
-    collapsedGroupIds: new Set<string>(),
     running: new Map(),
     lastRuns: {},
     log: [],
@@ -561,7 +560,7 @@ describe('store — batch edits', () => {
     useStore.getState().addCue('wait')
     useStore.getState().addCue('wait')
     const ids = useStore.getState().cues.map(cue => cue.id)
-    useStore.getState().setSelection(ids, ids[0], ids[0])
+    useStore.setState({ selectedIds: ids, selectedId: ids[0], selectionAnchorId: ids[0] })
 
     useStore.getState().removeCues([ids[0]])
 
@@ -592,28 +591,18 @@ describe('store — batch edits', () => {
     expect(useStore.getState().selectedIds).toEqual([])
   })
 
-  it('passes over a removed group\'s own cues, and cues folded away, when it places the hand', () => {
+  it('passes over a removed group\'s own cues when it places the hand', () => {
     useStore.getState().addCue('group')
     const doomed = useStore.getState().cues[0].id
     useStore.getState().addCue('wait', doomed)
     useStore.getState().select(null)
-    useStore.getState().addCue('group')
-    const folded = useStore.getState().cues[2].id
-    useStore.getState().addCue('wait', folded)
-    useStore.getState().select(null)
     useStore.getState().addCue('wait')
-    const last = useStore.getState().cues[4].id
-    useStore.getState().toggleGroup(folded)
+    const next = useStore.getState().cues[2].id
 
     useStore.getState().select(doomed)
     useStore.getState().removeCues([doomed])
 
-    // Not the removed group's child, which went with it; the folded group's header is on
-    // screen and is next.
-    expect(useStore.getState().selectedId).toBe(folded)
-
-    useStore.getState().removeCues([folded])
-    expect(useStore.getState().selectedId).toBe(last)
+    expect(useStore.getState().selectedId).toBe(next)
   })
 
   it('leaves the selection alone when what was removed was not what was held', () => {
@@ -804,64 +793,6 @@ describe('store — audit 2026-09', () => {
     useStore.getState().saveSucceeded('/shows/hamlet.cuerunner', 'Hamlet', [])
     useStore.getState().redo()
     expect(useStore.getState().isDirty).toBe(true)
-  })
-})
-
-describe('store — collapsed groups', () => {
-  beforeEach(resetStore)
-
-  /** A group holding a group holding a wait, plus a wait of the outer group's own. */
-  function nestedGroups(): { outer: string; inner: string } {
-    useStore.getState().addCue('group')
-    const outer = useStore.getState().cues[0].id
-    useStore.getState().addCue('group', outer)
-    const inner = useStore.getState().cues[1].id
-    useStore.getState().addCue('wait', inner)
-    useStore.getState().addCue('wait', outer)
-    return { outer, inner }
-  }
-
-  it('toggles one group open and closed', () => {
-    const { inner } = nestedGroups()
-    useStore.getState().toggleGroup(inner)
-    expect(useStore.getState().collapsedGroupIds.has(inner)).toBe(true)
-
-    useStore.getState().toggleGroup(inner)
-    expect(useStore.getState().collapsedGroupIds.has(inner)).toBe(false)
-  })
-
-  it('expands the top level and leaves the nested groups as they were', () => {
-    const { outer, inner } = nestedGroups()
-    useStore.getState().toggleGroup(outer)
-    useStore.getState().toggleGroup(inner)
-
-    useStore.getState().expandTopLevel()
-
-    // The outer group opened; the one inside it is still folded away, because that was
-    // somebody's decision rather than an accident of the top level being closed.
-    const collapsed = useStore.getState().collapsedGroupIds
-    expect(collapsed.has(outer)).toBe(false)
-    expect(collapsed.has(inner)).toBe(true)
-  })
-
-  it('collapses everything — there is no partial reading of collapse', () => {
-    const { outer, inner } = nestedGroups()
-
-    useStore.getState().collapseAll()
-
-    const collapsed = useStore.getState().collapsedGroupIds
-    expect(collapsed.has(outer)).toBe(true)
-    expect(collapsed.has(inner)).toBe(true)
-  })
-
-  it('leaves no group collapsed in the next workspace', () => {
-    nestedGroups()
-    useStore.getState().collapseAll()
-    expect(useStore.getState().collapsedGroupIds.size).toBeGreaterThan(0)
-
-    useStore.getState().loadWorkspace([], 'Next show', null)
-
-    expect(useStore.getState().collapsedGroupIds.size).toBe(0)
   })
 })
 
@@ -1209,174 +1140,6 @@ describe('store — undo/redo', () => {
     expect(useStore.getState().showSettings.desk).toMatchObject({ host: '127.0.0.1', port: 8000 })
   })
 
-  it('makes a group out of strips nobody is standing on, because a group holds strips', () => {
-    // A rack of playback channels has no cast at all, and grouping it is the whole point of
-    // a group being a set of faders rather than a set of people.
-    const defaults = defaultShowSettings()
-    useStore.setState({
-      showSettings: {
-        ...defaults,
-        scenes: { ...defaults.scenes, list: [NUMBER] },
-        cast: { ...castWith(), performers: [] }
-      }
-    })
-
-    useStore.getState().saveEnsembleOnRow(NUMBER.id, 'dca-1', null, 'Playback', ['ch-1'])
-
-    const settings = useStore.getState().showSettings
-    expect(settings.cast.ensembles).toEqual([
-      { id: settings.cast.ensembles[0].id, name: 'Playback', channelIds: ['ch-1'] }
-    ])
-    expect(settings.scenes.list[0].dcas).toEqual([
-      { dcaId: 'dca-1', kind: 'ensemble', memberId: settings.cast.ensembles[0].id }
-    ])
-  })
-
-  it('makes no group out of nothing at all', () => {
-    // An empty group is a row holding a block that stands for nothing, so the press that
-    // would make one writes nothing rather than landing as a shell.
-    const defaults = defaultShowSettings()
-    useStore.setState({
-      showSettings: { ...defaults, scenes: { ...defaults.scenes, list: [NUMBER] }, cast: castWith() },
-      isDirty: false
-    })
-    const before = useStore.getState().showSettings
-    const past = useStore.getState().past.length
-
-    useStore.getState().saveEnsembleOnRow(NUMBER.id, 'dca-1', null, 'Chorus', [])
-
-    expect(useStore.getState().showSettings).toBe(before)
-    expect(useStore.getState().past).toHaveLength(past)
-    expect(useStore.getState().isDirty).toBe(false)
-  })
-
-  it('makes the group the builder was given, named as it was named, and puts it on the row', () => {
-    const defaults = defaultShowSettings()
-    useStore.setState({
-      showSettings: { ...defaults, scenes: { ...defaults.scenes, list: [NUMBER] }, cast: castWith() },
-      isDirty: false
-    })
-    const past = useStore.getState().past.length
-
-    useStore.getState().saveEnsembleOnRow(NUMBER.id, 'dca-1', null, 'Chorus', ['ch-1'])
-
-    const settings = useStore.getState().showSettings
-    expect(settings.cast.ensembles).toHaveLength(1)
-    expect(settings.cast.ensembles[0].name).toBe('Chorus')
-    // The group holds the strip the builder picked, and the row carries the group now rather
-    // than naming the strip by hand — the same strip rides, so a regrouping is not a
-    // re-routing.
-    expect(settings.cast.ensembles[0].channelIds).toEqual(['ch-1'])
-    expect(settings.scenes.list[0].dcas).toEqual([
-      { dcaId: 'dca-1', kind: 'ensemble', memberId: settings.cast.ensembles[0].id }
-    ])
-    expect(rowChannels(settings.cast, settings.scenes.list[0].dcas[0])).toEqual(['ch-1'])
-    // The grouping and the row it was opened from are one edit: one undo takes both back.
-    expect(useStore.getState().past).toHaveLength(past + 1)
-    expect(useStore.getState().isDirty).toBe(true)
-
-    useStore.getState().undo()
-    expect(useStore.getState().showSettings.cast.ensembles).toEqual([])
-    expect(useStore.getState().showSettings.scenes.list[0].dcas).toEqual(NUMBER.dcas)
-  })
-
-  it('names a group it was given no name for after the ones already there', () => {
-    const defaults = defaultShowSettings()
-    useStore.setState({
-      showSettings: { ...defaults, scenes: { ...defaults.scenes, list: [NUMBER] }, cast: castWith() }
-    })
-
-    useStore.getState().saveEnsembleOnRow(NUMBER.id, 'dca-1', null, '', ['ch-1'])
-
-    expect(useStore.getState().showSettings.cast.ensembles[0].name).toBe('Ensemble 1')
-  })
-
-  it('keeps a name it was not given, so saving a group never empties the block it draws', () => {
-    // The builder hands over every keystroke, so a cleared field is a blank name — and a
-    // block with no name draws nothing while the row still opens the group's mics. An edit
-    // keeps the name it had; a new group takes the cast's own default.
-    const leads: Ensemble = { id: 'ens-1', name: 'Leads', channelIds: ['ch-1'] }
-    const scene: MicScene = {
-      id: 's1',
-      name: 'Opening',
-      dcas: [{ dcaId: 'dca-1', kind: 'ensemble', memberId: 'ens-1' }],
-      notes: ''
-    }
-    const defaults = defaultShowSettings()
-    useStore.setState({
-      showSettings: {
-        ...defaults,
-        cast: castWith({ ensembles: [leads] }),
-        scenes: { ...defaults.scenes, list: [scene] }
-      }
-    })
-
-    useStore.getState().saveEnsembleOnRow(scene.id, 'dca-1', leads.id, '   ', ['ch-1'])
-
-    expect(useStore.getState().showSettings.cast.ensembles[0].name).toBe('Leads')
-  })
-
-  it('edits a group in place, so every row that holds it carries the new membership', () => {
-    // The group is the cast's, not the row's: a save from one scene's row renames and
-    // refills the group itself, and a row of another scene that holds it carries what the
-    // group now holds without being edited at all.
-    const leads: Ensemble = { id: 'ens-1', name: 'Leads', channelIds: ['ch-1'] }
-    const BEA = { id: 'ch-2', name: 'Bea' }
-    const BEA_PERFORMER: Performer = {
-      id: 'p2',
-      name: 'Bea',
-      role: 'chorus',
-      notes: '',
-      channelId: 'ch-2'
-    }
-    const opening: MicScene = { id: 's1', name: 'Opening', dcas: [], notes: '' }
-    const finale: MicScene = {
-      id: 's2',
-      name: 'Finale',
-      dcas: [{ dcaId: 'dca-1', kind: 'ensemble', memberId: 'ens-1' }],
-      notes: ''
-    }
-    const defaults = defaultShowSettings()
-    useStore.setState({
-      showSettings: {
-        ...defaults,
-        cast: castWith({
-          channels: [CHANNEL, BEA],
-          performers: [ROUTED_PERFORMER, BEA_PERFORMER],
-          ensembles: [leads]
-        }),
-        scenes: { ...defaults.scenes, list: [opening, finale] }
-      },
-      isDirty: false
-    })
-    const past = useStore.getState().past.length
-
-    useStore.getState().saveEnsembleOnRow(opening.id, 'dca-1', leads.id, 'Chorus', ['ch-2'])
-
-    const settings = useStore.getState().showSettings
-    expect(settings.cast.ensembles).toEqual([{ id: 'ens-1', name: 'Chorus', channelIds: ['ch-2'] }])
-    // The row the builder was opened from holds the group now…
-    expect(settings.scenes.list[0].dcas).toEqual([
-      { dcaId: 'dca-1', kind: 'ensemble', memberId: 'ens-1' }
-    ])
-    // …and the row that already held it is not rewritten — it reads the group's membership,
-    // which is the whole of what a row holding an ensemble says.
-    expect(settings.scenes.list[1].dcas).toEqual([
-      { dcaId: 'dca-1', kind: 'ensemble', memberId: 'ens-1' }
-    ])
-    expect(rowChannels(settings.cast, settings.scenes.list[0].dcas[0])).toEqual(['ch-2'])
-    expect(rowChannels(settings.cast, settings.scenes.list[1].dcas[0])).toEqual(['ch-2'])
-    expect(useStore.getState().past).toHaveLength(past + 1)
-    expect(useStore.getState().isDirty).toBe(true)
-
-    useStore.getState().undo()
-    expect(useStore.getState().showSettings.cast.ensembles).toEqual([leads])
-    expect(useStore.getState().showSettings.scenes.list[0].dcas).toEqual([])
-    expect(useStore.getState().showSettings.scenes.list[1].dcas).toEqual([
-      { dcaId: 'dca-1', kind: 'ensemble', memberId: 'ens-1' }
-    ])
-  })
-
   it('undo after deleting a scene restores it with its placements', () => {
     const defaults = defaultShowSettings()
     useStore.setState({
@@ -1515,27 +1278,12 @@ describe('store — undo/redo', () => {
     expect(useStore.getState().past).toHaveLength(before)
     expect(useStore.getState().isDirty).toBe(false)
 
-    useStore.getState().setDeskState({ mutes: { 'ch-1': false }, assignments: {} }, null)
+    useStore.getState().mergeDeskState({ mutes: { 'ch-1': false } }, null)
     useStore.getState().updateScenesSettings({ list: [] })
     useStore.getState().undo()
 
-    expect(useStore.getState().deskState).toEqual({ mutes: { 'ch-1': false }, assignments: {} })
+    expect(useStore.getState().deskState).toEqual({ mutes: { 'ch-1': false }, assignments: { 'ch-1': ['dca-1'] } })
     expect(useStore.getState().deskSceneId).toBeNull()
-  })
-
-  it('editing the Scenes view is a mode, not an edit, and opening a show ends it', () => {
-    useStore.setState({ showSettings: defaultShowSettings(), isDirty: false })
-    const before = useStore.getState().past.length
-
-    useStore.getState().setScenesEditing(true)
-
-    expect(useStore.getState().scenesEditing).toBe(true)
-    expect(useStore.getState().past).toHaveLength(before)
-    expect(useStore.getState().isDirty).toBe(false)
-
-    // A show that has just been opened is run from, not edited.
-    useStore.getState().loadWorkspace([], 'Next show', null)
-    expect(useStore.getState().scenesEditing).toBe(false)
   })
 
   it('loadWorkspace clears undo and redo stacks', () => {

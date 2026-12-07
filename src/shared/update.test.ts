@@ -78,7 +78,7 @@ describe('the lockout window', () => {
     const settings = { ...defaultUpdateSettings(), lockout: { enabled: true, from: '18:00', to: '23:30' } }
     const show = { busy: false, showMode: true, showOpen: true }
     expect(lockoutReason(settings, 19 * 60, show)).toBe('Update checks are locked out from 18:00 to 23:30.')
-    expect(lockoutReason(settings, 12 * 60, show)).toBe('Update checks are locked out while a show file is open in Show Mode.')
+    expect(lockoutReason(settings, 12 * 60, show)).toBe('Update checks are locked out while a show file is open in the Show room.')
     expect(lockoutReason(settings, 12 * 60, { ...show, showOpen: false })).toBeNull()
     expect(lockoutReason({ ...settings, lockout: { ...settings.lockout, enabled: false } }, 19 * 60, { ...show, showMode: false })).toBeNull()
   })

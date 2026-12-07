@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { useModal } from '../hooks/useModal'
 import { Ico } from './icons'
 import './page.css'
@@ -78,6 +78,8 @@ export function Blank({ children, title, icon }: { children?: ReactNode; title: 
  */
 export function Sheet({ children, title, onClose, icon, tone }: { children: ReactNode; title: ReactNode; onClose: () => void; icon?: ReactNode; tone?: 'ok' | 'warn' }) {
   useModal()
+  // The sheet is named by its own title, so it can be found and announced by it.
+  const titleId = useId()
   // Listened for once, from the moment the sheet is up, so it always hears Escape before a word
   // opened later does: whoever hands in a new `onClose` on every draw changes nothing here.
   const close = useRef(onClose)
@@ -91,12 +93,34 @@ export function Sheet({ children, title, onClose, icon, tone }: { children: Reac
     document.addEventListener('keydown', key, true)
     return () => document.removeEventListener('keydown', key, true)
   }, [])
+  // The keyboard comes into the sheet as it opens and goes back to what opened it as it closes.
+  // What had it is noted before anything in the sheet can take it.
+  const [opener] = useState(() => document.activeElement)
+  const self = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = self.current
+    if (el !== null && !el.contains(document.activeElement)) el.focus()
+    return () => {
+      const lost = document.activeElement === null || document.activeElement === document.body
+      if (lost && opener instanceof HTMLElement && opener.isConnected) opener.focus()
+    }
+  }, [opener])
+  // Tab goes round the sheet and never out onto the page under the veil.
+  const round = (e: ReactKeyboardEvent<HTMLDivElement>): void => {
+    if (e.key !== 'Tab') return
+    const stops = [...e.currentTarget.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+      .filter(el => !el.hasAttribute('disabled'))
+    const at = document.activeElement
+    if (stops.length === 0) e.preventDefault()
+    else if (e.shiftKey && (at === stops[0] || at === e.currentTarget)) { e.preventDefault(); stops[stops.length - 1].focus() }
+    else if (!e.shiftKey && at === stops[stops.length - 1]) { e.preventDefault(); stops[0].focus() }
+  }
   return (
     <div className="rd-veil" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="rd-sheet rd-bounds" role="dialog">
+      <div className="rd-sheet rd-bounds" role="dialog" aria-labelledby={titleId} tabIndex={-1} ref={self} onKeyDown={round}>
         <header data-tone={tone}>
           {icon}
-          <h2>{title}</h2>
+          <h2 id={titleId}>{title}</h2>
           <button className="rd-icon-btn" onClick={onClose} title="Close"><Ico name="x" /></button>
         </header>
         <div className="rd-sheet-body">{children}</div>
@@ -105,21 +129,19 @@ export function Sheet({ children, title, onClose, icon, tone }: { children: Reac
   )
 }
 
-// The services and the engine name places in the classic window. The same things live here:
+// The sound engine is a program of its own, and one of its sentences still names an older
+// place for the sound card. Every other service says where a thing is in this window's
+// own words, at its source.
 const PLACES: Array<[RegExp, string]> = [
-  [/\bin Settings\s*[›→>]\s*Wireless\b/g, 'on the Packs page'],
-  [/\ban audition output in Settings\s*[›→>]\s*Audio\b/g, 'where to listen, in Sound,'],
   [/\bin Settings\s*[›→>]\s*Audio\b/g, 'in Sound'],
-  [/\bin Settings\s*[›→>]\s*Updates\b/g, 'in Settings, under this copy’s version'],
-  [/\bSettings\s*[›→>]\s*Wireless\b/g, 'the Packs page'],
   [/\bSettings\s*[›→>]\s*Audio\b/g, 'Sound']
 ]
 
 /**
  * What a service says about itself, as a sentence. The services write for a log: a dash
  * between two thoughts, the system's code for the fault in brackets at the end, no capital.
- * On a page that is read as two short sentences, and the code is left for the log. A place
- * it names in the classic window is said as where that thing is in this one.
+ * On a page that is read as two short sentences, and the code is left for the log. The one
+ * older place the sound engine names is said as where that thing is in this window.
  */
 export function plainly(text: string | undefined): string {
   if (text === undefined) return ''

@@ -35,13 +35,13 @@ describe('the output registry', () => {
   it('sends a picture that names no output to the first, and refuses one with nowhere to go', () => {
     const registry = new OutputRegistry()
     expect(registry.route({ op: 'play', layer: spec('i1') })).toEqual({
-      kind: 'refused', error: 'the show has no video output — add one in the Outputs panel'
+      kind: 'refused', error: 'the show has no screen — add one on the Screens page'
     })
     registry.configure([createOutput('a', 'A'), createOutput('b', 'B')])
     const routed = registry.route({ op: 'play', layer: spec('i1') })
     expect(routed.kind === 'output' && routed.outputId).toBe('a')
     expect(registry.route({ op: 'play', layer: spec('i2', 'gone') })).toEqual({
-      kind: 'refused', error: 'the output this cue names is not in the show'
+      kind: 'refused', error: 'the screen this cue names is not in the show'
     })
   })
 

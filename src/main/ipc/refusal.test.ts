@@ -193,7 +193,7 @@ describe('a refusal is a value', () => {
 
     const result = await handler(WORKSPACE_CHANNELS.openPath)('event', file)
 
-    expect(result).toMatchObject({ ok: false, error: `that workspace file is larger than this app will open — ${file}` })
+    expect(result).toMatchObject({ ok: false, error: `that show file is larger than this app will open — ${file}` })
   })
 
   it('answers an oversize file chosen through the dialog with its refusal arm', async () => {
@@ -205,7 +205,7 @@ describe('a refusal is a value', () => {
 
     const result = await handler(WORKSPACE_CHANNELS.open)('event')
 
-    expect(result).toMatchObject({ ok: false, error: `that workspace file is larger than this app will open — ${file}` })
+    expect(result).toMatchObject({ ok: false, error: `that show file is larger than this app will open — ${file}` })
   })
 
   it('answers a save this build will not read back with its refusal arm, and writes nothing', async () => {

@@ -277,7 +277,7 @@ export class UpdateService {
   /** Check now, from Settings. Refused while locked out; otherwise the status it left behind. */
   async check(): Promise<UpdateStatus> {
     const locked = this.lockout()
-    if (locked !== null) throw new Refusal(`${locked} Change that in Settings → Updates.`)
+    if (locked !== null) throw new Refusal(`${locked} Change that in Settings, under this copy’s version.`)
     if (this.phase === 'downloading') throw new Refusal('An update is downloading already.')
     if (this.phase === 'downloaded') return this.status()
     if (this.phase !== 'checking') await this.runCheck(true)

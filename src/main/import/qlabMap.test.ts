@@ -71,7 +71,7 @@ describe('the Press Night workspace, mapped', () => {
   it('holds a cue type Cuerunner does not have as a disarmed placeholder that says what it was', () => {
     const video = byNumber<WaitCue>(cues, '14')
     expect(video).toMatchObject({ type: 'wait', isArmed: false, name: 'Intro film', duration: 0 })
-    expect(video.notes).toContain('[From QLab: Video cue. Cuerunner has no video cue, so it is disarmed here and does nothing.]')
+    expect(video.notes).toContain('[From QLab: Video cue. Cuerunner has no video cue, so it is skipped here and does nothing.]')
     expect(video.notes).toContain('File: video/intro.mov')
     expect(byNumber<WaitCue>(cues, '13').notes).toContain('tell application "QLab" to start')
     expect(byNumber<WaitCue>(cues, '15').notes).toContain('all = 0')
@@ -262,8 +262,8 @@ describe('fade, stop and devamp', () => {
     ]), ids)
     expect(notes.map(note => [note.number, note.detail])).toEqual([
       ['2', 'it targets a Wait cue, which a Cuerunner fade cue does not act on'],
-      ['3', 'its target, cue 99, is not in this show: pick one in the inspector'],
-      ['4', 'QLab gave it no target: pick one in the inspector']
+      ['3', 'its target, cue 99, is not in this show: choose the cue it acts on'],
+      ['4', 'QLab gave it no target: choose the cue it acts on']
     ])
   })
 
@@ -466,7 +466,7 @@ describe('control cues', () => {
   it('says when a control cue’s target is missing', () => {
     const { cues, notes } = mapQLabShow(show([rec('start', { number: '2', target: { uniqueID: 'nope', number: '99' } })]), ids)
     expect(byNumber<ControlCue>(cues, '2').targetCueIds).toEqual([])
-    expect(notes[0].detail).toBe('its target, cue 99, is not in this show: pick one in the inspector')
+    expect(notes[0].detail).toBe('its target, cue 99, is not in this show: choose the cue it acts on')
   })
 })
 

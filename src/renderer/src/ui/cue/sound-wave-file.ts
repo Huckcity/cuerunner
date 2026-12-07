@@ -10,8 +10,7 @@ import { roundMarkerMs, zeroCrossingNear, ZERO_CROSSING_REACH_MS } from '../../u
 
 /**
  * How much of the file is in view, as multiples of it: the whole file, then the steps closer
- * that a hand reaches for. The same ladder the classic view climbs, so a place found in one is
- * the same place in the other.
+ * that a hand reaches for.
  */
 export const ZOOM_LEVELS = [1, 2, 4, 8, 16, 32]
 
