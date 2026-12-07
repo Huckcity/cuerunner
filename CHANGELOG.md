@@ -1,3 +1,25 @@
+# [0.19.0](https://github.com/Huckcity/cuerunner/compare/v0.18.2...v0.19.0) (2026-12-07)
+
+
+### Bug Fixes
+
+* **build:** fetch the Electron headers with retries before packaging ([8a7577d](https://github.com/Huckcity/cuerunner/commit/8a7577d17a91c1fee48bdb6fd700cb481a191773)), closes [#41](https://github.com/Huckcity/cuerunner/issues/41) [#41](https://github.com/Huckcity/cuerunner/issues/41)
+* **ci:** the Linux package job checks the feed against the AppImage and the .deb ([4609afd](https://github.com/Huckcity/cuerunner/commit/4609afdb1ca5284c68a51ef7ebcc84764a0d1437))
+* **ci:** the sweep never matches itself or its own shell; one Node install at a time ([90d6290](https://github.com/Huckcity/cuerunner/commit/90d62900b20549cdbcc7908041f51b7dd9f47ba9))
+* **engine:** ask only about inherited handles, and never wait on one that does not answer ([05991bb](https://github.com/Huckcity/cuerunner/commit/05991bba3586785eb3d7189a78333072f7786e78))
+* **engine:** close every descriptor inherited from Electron's main at startup ([0758f8b](https://github.com/Huckcity/cuerunner/commit/0758f8b4a44fac90176f4ae2d533d76d7ea17511))
+* **engine:** close the Mojo pipe ends inherited on Windows, so a dead renderer is seen to die ([a65f6a9](https://github.com/Huckcity/cuerunner/commit/a65f6a90a85064c72b373a17416aca16b2b81644))
+* **engine:** send an event only once the state it describes is published ([#68](https://github.com/Huckcity/cuerunner/issues/68)) ([#69](https://github.com/Huckcity/cuerunner/issues/69)) ([dbcd902](https://github.com/Huckcity/cuerunner/commit/dbcd902f52adfc3a3dbd15f90d4d0e193f9234d7))
+* **output:** a mask configured again while its image loads no longer holds the output black for good ([16ce218](https://github.com/Huckcity/cuerunner/commit/16ce21831d748fe82c00c31884a1237ab40beb46)), closes [#59](https://github.com/Huckcity/cuerunner/issues/59)
+* **timecode:** a report that arrives late no longer fires a cue twice ([dda8c60](https://github.com/Huckcity/cuerunner/commit/dda8c60d55992d0aeac2c8db3cf4cad5a15338a4))
+* **workspace:** a save waits out a file someone briefly holds, instead of failing ([b7bbaf3](https://github.com/Huckcity/cuerunner/commit/b7bbaf3ed96f18d5e8628fbb7f300ec94cb905da)), closes [#63](https://github.com/Huckcity/cuerunner/issues/63)
+
+
+### Features
+
+* **lights:** ETC Eos Magic Sheets, first-party ETC Eos integration, and website refresh ([#73](https://github.com/Huckcity/cuerunner/issues/73)) ([4b6af4a](https://github.com/Huckcity/cuerunner/commit/4b6af4aa39e6da4554abffe27866090cc8a44479))
+* **ui:** redesigned two-room window where a cue is a sentence ([#72](https://github.com/Huckcity/cuerunner/issues/72)) ([408e109](https://github.com/Huckcity/cuerunner/commit/408e10995c708f472b537eff9d9208d51cb7260b))
+
 ## [0.18.2](https://github.com/Huckcity/cuerunner/compare/v0.18.1...v0.18.2) (2026-12-04)
 
 
