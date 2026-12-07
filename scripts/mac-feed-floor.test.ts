@@ -2,20 +2,18 @@
 // to. Electron 44 dropped macOS 12, and electron-updater only holds back an update the feed
 // marks with `minimumSystemVersion`, compared with `os.release()` (the Darwin version). Without
 // the mark, a Monterey Mac would download an app it cannot open and lose the one that worked.
-import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'fs'
+import { describe, expect, it, vi } from 'vitest'
+import { mkdtempSync, readFileSync, rmSync } from 'fs'
+import os from 'os'
 import path from 'path'
+import { AppUpdater } from 'electron-updater/out/AppUpdater'
+import { MacUpdater } from 'electron-updater/out/MacUpdater'
+import { UPDATE_FEED_URL } from '../src/shared/update'
 // @ts-ignore — mjs file, no type declarations
 import { checkFloor, darwinFloor, expectedFloor, readFloor, stampFloor } from './mac-feed-floor.mjs'
 
 const root = path.join(__dirname, '..')
 const read = (file: string): string => readFileSync(path.join(root, file), 'utf8')
-// semver.lt for plain x.y.z, which is all os.release() and the floor ever are.
-const lt = (a: string, b: string): boolean => {
-  const [x, y] = [a, b].map(v => v.split('.').map(Number))
-  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i]
-  return false
-}
 
 // The shape electron-builder writes, with the release date after the notes as it puts it.
 const FEED = [
@@ -45,13 +43,62 @@ describe('darwinFloor', () => {
     expect(() => darwinFloor('16.0')).toThrow('no Darwin version')
     expect(() => darwinFloor(undefined)).toThrow('no Darwin version')
   })
+})
 
-  it('holds back Monterey and offers the update to Ventura, as electron-updater compares them', () => {
-    // electron-updater's own comparison: no update while semver.lt(os.release(), floor).
-    // os.release() on the last Monterey and on the first Ventura.
-    const floor = darwinFloor('13.0')
-    expect(lt('21.6.0', floor)).toBe(true)
-    expect(lt('22.1.0', floor)).toBe(false)
+/**
+ * Whether electron-updater offers the update in `feed` to a Mac whose `os.release()` is `darwin`,
+ * running `installed`. The Mac's own updater class is asked through its public
+ * `checkForUpdates()`, for a feed served at the address the app reads. It is built by its parent's
+ * constructor, because its own only hooks up Squirrel's native updater, which needs Electron and
+ * plays no part in a check. So a library upgrade that moved the floor check, or read the feed
+ * another way, fails here, before a Monterey Mac downloads an app it cannot open.
+ */
+async function offered(feed: string, darwin: string, installed = '0.18.2'): Promise<boolean> {
+  const userData = mkdtempSync(path.join(os.tmpdir(), 'cuerunner-floor-'))
+  const release = vi.spyOn(os, 'release').mockReturnValue(darwin)
+  const asked: string[] = []
+  try {
+    const app = { version: installed, isPackaged: true, userDataPath: userData, whenReady: () => Promise.resolve() }
+    const updater = Reflect.construct(AppUpdater, [null, app], MacUpdater) as MacUpdater
+    updater.logger = null
+    updater.autoDownload = false
+    // What the updater fetches with and the platform it reads the feed for, as its own tests set
+    // them; both are read when the feed is named, so they come first.
+    Object.assign(updater, {
+      httpExecutor: {
+        request: async (options: { path?: string }) => {
+          asked.push((options.path ?? '').split('?')[0])
+          return feed
+        }
+      },
+      _testOnlyOptions: { platform: 'darwin' }
+    })
+    updater.setFeedURL({ provider: 'generic', url: UPDATE_FEED_URL })
+    const result = await updater.checkForUpdates()
+    expect(asked).toEqual(['/latest/latest-mac.yml'])
+    expect(release).toHaveBeenCalled()
+    return result?.isUpdateAvailable ?? false
+  } finally {
+    release.mockRestore()
+    rmSync(userData, { recursive: true, force: true })
+  }
+}
+
+describe('the floor, as electron-updater reads it from the feed the release stamps', () => {
+  // os.release() on the last Monterey and on the first Ventura.
+  const MONTEREY = '21.6.0'
+  const VENTURA = '22.1.0'
+
+  it('holds back Monterey, which keeps the version it has', async () => {
+    expect(await offered(stampFloor(FEED, expectedFloor()), MONTEREY)).toBe(false)
+  })
+
+  it('offers the update to Ventura', async () => {
+    expect(await offered(stampFloor(FEED, expectedFloor()), VENTURA)).toBe(true)
+  })
+
+  it('would offer it to Monterey without the floor, which is why the gate refuses such a feed', async () => {
+    expect(await offered(FEED, MONTEREY)).toBe(true)
   })
 })
 
