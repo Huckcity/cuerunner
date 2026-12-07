@@ -54,7 +54,7 @@ and is not published here.
   recording is entered through a seek table rather than decoded from its start. An SSD shortens
   show loading, not playback.
 - **Graphics**: none required. Software rendering works; a GPU is nicer to look at.
-- **OS**: Windows 10+, macOS 12+, or 64-bit Linux.
+- **OS**: Windows 10+, macOS 13+, or 64-bit Linux.
 
 If a machine cannot keep up, that shows up rather than hiding: the engine counts the audio it
 could not fill and warns about it, the show clock keeps wall time through a stall instead of
@@ -65,7 +65,7 @@ acceptance suite in `native/audio/tests/`.
 
 - Node 24 (what CI builds and tests on; Node 26 is exercised too)
 - npm or yarn
-- macOS 12+, Windows 10+, or Linux (for building)
+- macOS 13+, Windows 10+, or Linux (for building)
 
 ### Installation
 

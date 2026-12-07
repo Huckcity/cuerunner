@@ -18,7 +18,9 @@ jobs:
   - name: linux
     runs_on: [linux, x64, docker]
     container:
-      image: node:24-bookworm
+      # Debian 13: electron-builder rebuilds `midi` against Electron's V8 headers, and Electron 45's
+      # do not compile with bookworm's GCC 12 (see ci.yaml's electron-install).
+      image: node:24-trixie
     timeout: 45m
     cache:
       # Literal key, see ci.yaml and slipway-systems/slipway#375; follows FFMPEG_VERSION by hand.

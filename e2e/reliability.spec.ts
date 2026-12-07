@@ -85,7 +85,15 @@ test('recovers from a renderer crash with an explanation', async () => {
       if (!wc) return 'no window'
       return `crashed=${wc.isCrashed()} destroyed=${wc.isDestroyed()} loading=${wc.isLoading()} url=${wc.getURL()} pid=${wc.getOSProcessId()}`
     }).catch(e => `window state unavailable: ${String(e)}`)
-    throw new Error(`${String(error)}\nwindow: ${state}\nmain process said:\n${mainLog.join('')}`)
+    // Linux names what became of the killed process: gone, a zombie nobody reaped, or alive.
+    const killed = process.platform !== 'linux' ? '' : (() => {
+      try {
+        return fs.readFileSync(`/proc/${rendererPid}/status`, 'utf8').split('\n').filter(line => /^(State|PPid)/.test(line)).join(', ')
+      } catch {
+        return 'gone'
+      }
+    })()
+    throw new Error(`${String(error)}\nkilled renderer pid=${rendererPid} ${killed}\nwindow: ${state}\nmain process said:\n${mainLog.join('')}`)
   }
 
   // The banner is the reloaded renderer's own: it reads the crash from main as it boots.

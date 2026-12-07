@@ -22,6 +22,7 @@ import { isOutputWindow } from './output/OutputManager'
 import { STREAM_SCHEME_PRIVILEGES, installStreamProtocol } from './output/streamProtocol'
 import { fakeCameraSwitches, installCameraPermissions } from './output/cameraAccess'
 import { ASIO_NOTICE } from '../shared/trademarks'
+import { createDialogFolder, useDialogFolder } from './dialogs'
 
 // The schemes pictures are read through have to be privileged before the app is ready —
 // Electron's rule — so they are declared here, at load, and answered once the app is up: the
@@ -366,6 +367,9 @@ app.whenReady().then(() => {
   // on stage is a wait that takes twice as long as it says. keepAwake.ts carries the why.
   keepAwake()
   electronApp.setAppUserModelId('app.cuerunner')
+  // File dialogs open where the operator last was; Electron no longer leaves that to the OS
+  // (dialogs.ts carries the why).
+  useDialogFolder(createDialogFolder({ filePath: join(app.getPath('userData'), 'dialog-folder.json') }))
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
 
   // GPU and utility processes are Chromium's to restart, and they do not come through

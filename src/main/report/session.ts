@@ -3,7 +3,8 @@
 // Split from `report.ts` so the composer stays a pure function of its facts: everything that
 // touches Electron, the OS or the disk is here, and handlers.ts only registers it.
 
-import { app, clipboard, dialog, shell } from 'electron'
+import { app, clipboard, shell } from 'electron'
+import { showSaveDialog } from '../dialogs'
 import { writeFile } from 'node:fs/promises'
 import { homedir, release } from 'node:os'
 import { join } from 'node:path'
@@ -61,7 +62,7 @@ function stamp(now: Date): string {
 
 export async function saveReport(win: BrowserWindow, text: unknown): Promise<ReportSaveResult> {
   const body = checked(text)
-  const picked = await dialog.showSaveDialog(win, {
+  const picked = await showSaveDialog(win, {
     title: 'Save Problem Report',
     defaultPath: join(app.getPath('documents'), `cuerunner-report-${stamp(new Date())}.txt`),
     filters: [{ name: 'Text', extensions: ['txt'] }]
@@ -77,7 +78,7 @@ export async function saveReport(win: BrowserWindow, text: unknown): Promise<Rep
  */
 export async function emailReport(text: unknown): Promise<ReportEmailResult> {
   const body = checked(text)
-  clipboard.writeText(body)
+  await clipboard.writeText(body)
   const subject = `Cuerunner ${app.getVersion()} problem report`
   const message = 'The problem report is on your clipboard. Paste it here, and add anything the report does not say.'
   await shell.openExternal(

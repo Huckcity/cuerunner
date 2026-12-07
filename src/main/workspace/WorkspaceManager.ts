@@ -1,4 +1,5 @@
 import { app, dialog, BrowserWindow } from 'electron'
+import { showOpenDialog, showSaveDialog } from '../dialogs'
 import { createHash } from 'crypto'
 import { readFile, mkdir, stat, writeFile } from 'fs/promises'
 import { statSync } from 'fs'
@@ -1300,7 +1301,7 @@ export async function relinkWorkspaceMedia(
   const entry = current.missingMedia.find(media => media.cueId === cueId)
   if (!entry) return current
 
-  const result = await dialog.showOpenDialog(win, {
+  const result = await showOpenDialog(win, {
     title: 'Find Missing Media',
     defaultPath: entry.originalPath !== '' ? entry.originalPath : undefined,
     filters: AUDIO_FILTERS,
@@ -1370,7 +1371,7 @@ export async function openWorkspace(
   missingMedia: MissingMedia[]
   loadNotes: LoadNote[]
 } | null> {
-  const result = await dialog.showOpenDialog(win, {
+  const result = await showOpenDialog(win, {
     title: 'Open Workspace',
     filters: [{ name: 'Cuerunner Workspace', extensions: ['cuerunner'] }],
     properties: ['openFile']
@@ -1468,7 +1469,7 @@ export async function saveWorkspace(
   let named: string | undefined
 
   if (!filePath) {
-    const result = await dialog.showSaveDialog(win, {
+    const result = await showSaveDialog(win, {
       title: 'Save Workspace',
       defaultPath: `${workspace.name || UNTITLED_SHOW}.cuerunner`,
       filters: [{ name: 'Cuerunner Workspace', extensions: ['cuerunner'] }]
@@ -1572,7 +1573,7 @@ export async function compareWorkspace(
   win: BrowserWindow,
   workspace: Workspace
 ): Promise<WorkspaceComparison | null> {
-  const result = await dialog.showOpenDialog(win, {
+  const result = await showOpenDialog(win, {
     title: 'Compare With',
     filters: [{ name: 'Cuerunner Workspace', extensions: ['cuerunner'] }],
     properties: ['openFile']
@@ -1671,7 +1672,7 @@ export async function mergeIntoNewFile(
   const merged = { ...result.workspace, history: ours.history }
 
   const suggested = `${ours.name || 'Untitled'} (merged)`
-  const where = await dialog.showSaveDialog(win, {
+  const where = await showSaveDialog(win, {
     title: 'Save the Merged Show',
     defaultPath: oursPath === null
       ? `${suggested}.cuerunner`
@@ -1715,14 +1716,14 @@ export async function mergeShow(
 ): Promise<MergedShow | null> {
   let files = inputs
   if (!files) {
-    const theirs = await dialog.showOpenDialog(win, {
+    const theirs = await showOpenDialog(win, {
       title: 'Merge which show in?',
       message: 'The other person’s copy of the show',
       filters: [{ name: 'Cuerunner Workspace', extensions: ['cuerunner'] }],
       properties: ['openFile']
     })
     if (theirs.canceled || !theirs.filePaths[0]) return null
-    const ancestor = await dialog.showOpenDialog(win, {
+    const ancestor = await showOpenDialog(win, {
       title: 'Which version did the two of you start from?',
       message: 'The copy both of you saved before working apart',
       filters: [{ name: 'Cuerunner Workspace', extensions: ['cuerunner'] }],
