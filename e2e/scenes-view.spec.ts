@@ -196,11 +196,14 @@ test('the list of DCAs goes when the grid is scrolled from under it', async () =
   await expect(dcaList(page)).toBeVisible()
   await expect(dcaList(page)).toContainText('Ruth in Scene 2')
 
-  // It is drawn at the word it was opened from: under it, starting at its left edge.
+  // It is drawn at the word it was opened from: starting at its left edge, directly under
+  // it (or directly above it on a short display where opening down would run off the window).
   const list = (await dcaList(page).boundingBox())!
   const from = (await dca.boundingBox())!
   expect(Math.abs(list.x - from.x)).toBeLessThan(4)
-  expect(list.y).toBeGreaterThanOrEqual(from.y + from.height)
+  const below = list.y >= from.y + from.height
+  const above = list.y + list.height <= from.y
+  expect(below || above).toBe(true)
 
   // The operator scrolls the grid under it, and it goes rather than stay over another cell.
   await gridScroller().evaluate(el => { el.scrollLeft = 138 })
