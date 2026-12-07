@@ -102,6 +102,10 @@ jobs:
       # macOS gives a login process 256 descriptors; the suite's servers and engines need more.
       - name: Unit tests
         run: ulimit -n 10240 && npm test
+      # The native lane runs on Linux only. An event the engine sends has to be true already of the
+      # state it publishes on every platform (#68), and this machine is where macOS proves it.
+      - name: Events follow the state they describe
+        run: node native/audio/tests/event-order.mjs
       - name: Leave nothing running
         if: always()
         run: bash scripts/ci/sweep.sh
@@ -131,6 +135,11 @@ jobs:
       - name: Unit tests
         shell: pwsh
         run: npm test
+      # The native lane runs on Linux only. An event the engine sends has to be true already of the
+      # state it publishes on every platform (#68): the NUC is where this race was first seen.
+      - name: Events follow the state they describe
+        shell: pwsh
+        run: node native/audio/tests/event-order.mjs
       - name: Leave nothing running
         if: always()
         shell: pwsh
