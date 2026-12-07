@@ -460,6 +460,7 @@ export const TOPICS = [
             <tr><td>Group</td><td>Cues inside a cue: run them one after another, together on a timeline, one for each GO, or one at random.</td></tr>
             <tr><td>Heading</td><td>A line in the running order, with notes of its own. It fires nothing.</td></tr>
             <tr><td>Lights</td><td>Fade the lighting rig to a look, over sACN or Art-Net.</td></tr>
+            <tr><td>ETC Eos</td><td>Fire a cue, press GO or Back, run a macro, set a submaster or send a command line over the show's ETC Eos connection.</td></tr>
             <tr><td>Mic / Mic scene</td><td>Mute one radio mic at its receiver, or move the sound desk to a scene you built.</td></tr>
             <tr><td>Video / Picture / Text / Camera</td><td>Put something on a screen.</td></tr>
             <tr><td>Live input</td><td>Open a microphone or a line input through the engine.</td></tr>
@@ -2011,9 +2012,9 @@ export const TOPICS = [
       <h1>Lighting</h1>
       <p class="doc-note">The whole of it, for looking things up. The short walkthrough is <a href="../guides/lighting.html">Lighting from the cue list</a>.</p>
       <p class="doc-lede">
-        The lights in the same list as the sound, fired by the same GO: Cuerunner sends
-        DMX over the network itself, as sACN or Art-Net, to whatever node or dimmer rack
-        the rig is on.
+        The lights in the same list as the sound, fired by the same GO: a 2D ETC Eos Magic
+        Sheet driving sACN and Art-Net directly, or linked first-party to an ETC Eos console
+        over TCP SLIP, TCP OSC 1.0 or UDP.
       </p>
     </section>
 
@@ -2147,6 +2148,31 @@ export const TOPICS = [
         Art-Net documents and to a listener on this machine in the test suite; no hardware
         node has been part of a run yet.
       </div>
+    </section>
+
+    <section class="panel reveal delay-3">
+      <h2>6. Magic Sheets and first-party ETC Eos</h2>
+      <p>
+        The dark stage on the Lights page is a 2D Magic Sheet. Create multiple named sheets
+        with <strong>Sheet</strong>, zoom in or out, and switch between <strong>Live</strong>
+        (click to select, marquee-drag to select several, drag a light vertically to dim it,
+        and press control tiles) and <strong>Arrange</strong> (drag lights and tiles on a
+        20 px grid, hold Shift for free placement, auto-arrange by stage position or Eos
+        channel, and place Stage bars, Labels, Group tiles, Colour palettes, Submaster faders,
+        Cue buttons and Macro buttons).
+      </p>
+      <p>
+        Open <strong>How the lights are reached</strong> and press <strong>Connect to an ETC
+        Eos console</strong> to speak Eos OSC natively over TCP (OSC 1.1 SLIP on port 3032,
+        Eos's default, or OSC 1.0 length-prefixed) or UDP (8000 / 8001). Once linked:
+      </p>
+      <ul class="tight-list">
+        <li><strong>Sync Eos</strong> pulls live patch channels, groups, cue lists and cues, colour palettes, submasters and macros from the console. Press <strong>Import patched</strong> to create or update Magic Sheet lights with Eos channel numbers, gel labels, hanging positions and instrument symbols.</li>
+        <li><strong>Import ETC Eos patch CSV</strong> inside Add lights reads an Eos CSV export offline before you arrive at the venue.</li>
+        <li>Open a light's details under the stage to edit its Eos channel, stage position, gel or symbol, and press <strong>Send patch to Eos</strong> to push its DMX address and label back to the desk.</li>
+        <li>The live Eos bar displays Active and Pending cues, GO / Back / Sneak, <strong>Record on Eos</strong>, and an interactive Eos command line.</li>
+        <li>Add an <strong>ETC Eos</strong> cue to the running order to pick synced cues, macros or submasters directly, or add an <strong>ETC Eos</strong> trigger so any Cuerunner cue fires automatically when Eos runs a lighting cue.</li>
+      </ul>
     </section>
 `
   },

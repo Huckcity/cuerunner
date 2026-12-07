@@ -6,9 +6,12 @@ import {
   type FixtureParam, type LightingSettings, type LightLevel, type ParamKind, type PatchedFixture
 } from '../../../shared/dmx'
 import { DMX_SERVICE_ID, MONITOR_UNIVERSES_PER_REQUEST, type DmxMonitorUniverse, type DmxProgrammerValue } from '../../../shared/dmxWire'
+import { rgbToHs } from '../../../shared/eos'
 import { lightingCommand, releaseLight } from '../engine/lighting'
+import { eosSetChannels, eosSetColor } from '../engine/eos'
 import { addGroup, addOutput, paramsOf, recordLook, removeFixtures, removeGroup, updateGroup } from '../utils/lighting'
 import { useDmxMonitor } from '../hooks/useDmxMonitor'
+import { useEosState } from '../hooks/useEosState'
 import { Blank, Lead, Page, type Level } from './page'
 import { percent, Word } from './words'
 import { showCueInOrder, useNav } from './nav'
@@ -18,6 +21,8 @@ import { edit, Pop, roomFor, Typed } from './LightsKit'
 import { AddLights } from './LightsAdd'
 import { LightsAbout } from './LightsAbout'
 import { LightsReach, reachWords } from './LightsReach'
+import { LightsEosBar, LightsEosCmdLine } from './LightsEosBar'
+import { LightsSheet, type FixtureVisual } from './LightsSheet'
 import './lights.css'
 
 // The lights, as somebody who is not a lighting designer meets them: the rig drawn as the
@@ -280,6 +285,9 @@ export function Lights() {
     return [...new Set([...looked, ...rest])].slice(0, MONITOR_UNIVERSES_PER_REQUEST)
   }, [fixtures, selected, about])
   const monitor = useDmxMonitor(watched)
+  const { eos, refresh: refreshEos } = useEosState(true)
+  const eosOn = lighting.eos?.enabled === true
+  const eosSyncLevels = eosOn && lighting.eos?.syncLevels === true
   const blackout = monitor?.blackout ?? false
   const frames = useMemo(() => new Map<number, DmxMonitorUniverse>((monitor?.frames ?? []).map(frame => [frame.universe, frame])), [monitor])
 
@@ -387,13 +395,34 @@ export function Lights() {
   }
 
   const setBrightness = (b: number): void => {
+    const clamped = Math.max(0, Math.min(1, b))
     send(dimmable.flatMap(({ fixture, shape, intent }) => {
       // A colour light with no colour in it would stay dark however far it is raised: it
       // comes up in the colour it last had, or white.
       const mix = shape.colour && dark(intent.mix) ? lastMix.current.get(fixture.id) ?? WHITE : intent.mix
       if (shape.colour && !dark(mix)) lastMix.current.set(fixture.id, mix)
-      return valuesFor(fixture, shape, { b, mix })
+      return valuesFor(fixture, shape, { b: clamped, mix })
     }))
+    if (eosSyncLevels) {
+      const chans = chosen.map(f => f.eosChannel).filter((c): c is number => c !== undefined)
+      if (chans.length > 0) void eosSetChannels(chans, Math.round(clamped * 100))
+    }
+  }
+
+  const setFixtureBrightness = (fixtureId: string, b: number): void => {
+    const fixture = byId.get(fixtureId)
+    if (fixture === undefined) return
+    const shape = shapes.get(fixtureId)
+    if (shape === undefined) return
+    const intent = intentOf(shape, param => wanted(fixture, param))
+    if (intent === null) return
+    const clamped = Math.max(0, Math.min(1, b))
+    const mix = shape.colour && dark(intent.mix) ? lastMix.current.get(fixture.id) ?? WHITE : intent.mix
+    if (shape.colour && !dark(mix)) lastMix.current.set(fixture.id, mix)
+    send(valuesFor(fixture, shape, { b: clamped, mix }))
+    if (eosSyncLevels && fixture.eosChannel !== undefined) {
+      void eosSetChannels([fixture.eosChannel], Math.round(clamped * 100))
+    }
   }
 
   const setColour = (rgb: [number, number, number]): void => {
@@ -403,6 +432,13 @@ export function Lights() {
       // Picking a colour for a light that is out brings it up to show it.
       return valuesFor(fixture, shape, { b: intent.b > 0 ? intent.b : 1, mix })
     }))
+    if (eosSyncLevels) {
+      const chans = chosen.map(f => f.eosChannel).filter((c): c is number => c !== undefined)
+      if (chans.length > 0) {
+        const [h, s] = rgbToHs(rgb[0], rgb[1], rgb[2])
+        void eosSetColor(chans, h, s)
+      }
+    }
   }
 
   const setChannel = (channel: Channel, v: number): void => {
@@ -530,7 +566,10 @@ export function Lights() {
 
   // ── How things stand ──
   const sending = lighting.outputs.filter(entry => entry.enabled)
-  const loose = [...new Set(fixtures.map(fixture => fixture.universe))].filter(line => !sending.some(entry => entry.universe === line))
+  const hasReach = sending.length > 0 || eosOn
+  const loose = eosOn && sending.length === 0
+    ? []
+    : [...new Set(fixtures.map(fixture => fixture.universe))].filter(line => !sending.some(entry => entry.universe === line))
   const looseLights = fixtures.filter(fixture => loose.includes(fixture.universe)).length
   const failing = status !== undefined && (status.state === 'failed' || status.state === 'degraded')
   const trouble = failing ? status.error ?? status.detail : monitor?.error ?? null
@@ -550,8 +589,8 @@ export function Lights() {
   }
 
   const way = (
-    <Word className="rd-tok" empty={sending.length === 0} open={reach} title="How the lights are reached" onPress={() => setReach(true)}>
-      {sending.length === 0 ? 'not sent anywhere' : reachWords(lighting)}
+    <Word className="rd-tok" empty={!hasReach} open={reach} title="How the lights are reached" onPress={() => setReach(true)}>
+      {!hasReach ? 'not sent anywhere' : reachWords(lighting)}
     </Word>
   )
   const reachSheet = reach && <LightsReach onClose={closeReach} />
@@ -559,11 +598,21 @@ export function Lights() {
   if (fixtures.length === 0) {
     return (
       <Page name="lights">
+        {eos !== null && (
+          <div className="rd-lx-stage rd-lx-stage-empty">
+            <LightsEosBar
+              eos={eos}
+              onRefresh={refreshEos}
+              onImported={(ids, summary) => { setSelected(new Set(ids)); setNote({ text: summary }) }}
+              onOpenReach={() => setReach(true)}
+            />
+          </div>
+        )}
         <Blank title="No lights in this show yet" icon={<Ico name="light" />}>
           <AddLights onAdded={ids => setSelected(new Set(ids))} />
           <p>
             They are sent over the network to the box your lights plug into,{' '}
-            <Word className="rd-tok" open={reach} onPress={() => setReach(true)}>{sending.length === 0 ? 'as sACN to begin with' : `as ${reachWords(lighting)}`}</Word>.
+            <Word className="rd-tok" open={reach} onPress={() => setReach(true)}>{!hasReach ? 'as sACN to begin with' : `as ${reachWords(lighting)}`}</Word>.
           </p>
         </Blank>
         {reachSheet}
@@ -574,7 +623,7 @@ export function Lights() {
   const count = fixtures.length === 1 ? '1 light' : `${fixtures.length} lights`
   let lead: ReactNode
   let fix: ReactNode = null
-  if (sending.length === 0) {
+  if (!hasReach) {
     lead = <>{count}, {way} yet.</>
     fix = <button className="rd-btn rd-btn-main" onClick={connect}>Connect {fixtures.length === 1 ? 'it' : 'them'}</button>
   } else {
@@ -605,6 +654,28 @@ export function Lights() {
   const heldLights = inLook.size
   const groupOn = (ids: readonly string[]): boolean => ids.length > 0 && ids.length === selected.size && ids.every(id => selected.has(id))
   const lit = (id: string): boolean => (group !== undefined ? group.fixtureIds.includes(id) : selected.has(id))
+  const selectedEosChannels = chosen.map(f => f.eosChannel).filter((c): c is number => c !== undefined)
+
+  const visuals = new Map<string, FixtureVisual>()
+  for (const fixture of fixtures) {
+    const shape = shapes.get(fixture.id) as Shape
+    const dmxGlow = glowOf(shape, param => output(fixture, param))
+    const isHeld = paramsOf(lighting, fixture).some(param => held.has(key(fixture.id, param.key)))
+    // When linked to ETC Eos and DMX output is dark, show live Eos console channel level.
+    const eosPct = eos !== null && fixture.eosChannel !== undefined ? eos.channelLevels[fixture.eosChannel] : undefined
+    const glow: Glow = !blackout && dmxGlow.level <= 0.004 && eosPct !== undefined && eosPct > 0
+      ? { rgb: dmxGlow.rgb, level: eosPct / 100 }
+      : dmxGlow
+    const addrPart = `Address ${fixture.address}${fixture.universe === 1 ? '' : `, line ${fixture.universe}`}`
+    visuals.set(fixture.id, {
+      lens: lensStyle(glow),
+      level: glow.level,
+      isHeld,
+      isWarn: flagged.has(fixture.id),
+      isSelected: lit(fixture.id),
+      title: fixture.eosChannel !== undefined ? `Ch ${fixture.eosChannel} · ${addrPart}` : addrPart
+    })
+  }
 
   return (
     <Page name="lights">
@@ -633,6 +704,15 @@ export function Lights() {
       {adding && <AddLights onAdded={ids => { setSelected(new Set(ids)); setAdding(false) }} />}
 
       <div className="rd-lx-stage" data-blackout={blackout}>
+        {eos !== null && (
+          <LightsEosBar
+            eos={eos}
+            onRefresh={refreshEos}
+            onImported={(ids, summary) => { setSelected(new Set(ids)); setNote({ text: summary }) }}
+            onOpenReach={() => setReach(true)}
+          />
+        )}
+
         <div className="rd-lx-top">
           <button className="rd-lx-chip" data-on={selected.size === fixtures.length} onClick={() => setSelected(new Set(fixtures.map(fixture => fixture.id)))}>All</button>
           {lighting.groups.map(entry => {
@@ -668,23 +748,19 @@ export function Lights() {
 
         {blackout && <p className="rd-lx-dark">Blackout is on, so nothing reaches the stage.</p>}
 
-        <div className="rd-lx-rig">
-          {fixtures.map(fixture => {
-            const shape = shapes.get(fixture.id) as Shape
-            const glow = glowOf(shape, param => output(fixture, param))
-            const isHeld = paramsOf(lighting, fixture).some(param => held.has(key(fixture.id, param.key)))
-            return (
-              <button key={fixture.id} className="rd-lx-light" data-on={lit(fixture.id)} data-held={isHeld} data-warn={flagged.has(fixture.id)} aria-pressed={lit(fixture.id)}
-                title={`Address ${fixture.address}${fixture.universe === 1 ? '' : `, line ${fixture.universe}`}`}
-                onClick={() => press(fixture.id)}
-                onDoubleClick={() => { if (group === undefined) { setSelected(new Set([fixture.id])); setAbout(true) } }}>
-                <span className="rd-lx-lens" style={lensStyle(glow)} />
-                <span className="rd-lx-name">{fixture.name}</span>
-                <span className="rd-lx-level">{glow.level <= 0.004 ? 'off' : percent(glow.level)}</span>
-              </button>
-            )
-          })}
-        </div>
+        <LightsSheet
+          lighting={lighting}
+          eos={eos}
+          visuals={visuals}
+          selected={selected}
+          grouping={grouping}
+          onPressFixture={press}
+          onSelectMany={ids => { setGrouping(null); setSelected(new Set(ids)) }}
+          onDoubleClickFixture={id => { if (group === undefined) { setSelected(new Set([id])); setAbout(true) } }}
+          onDragDimFixture={setFixtureBrightness}
+          onSelectGroup={ids => { setGrouping(null); setSelected(new Set(ids)) }}
+          onApplyColourRgb={setColour}
+        />
 
         <div className="rd-lx-hand">
           {group !== undefined ? (
@@ -760,6 +836,17 @@ export function Lights() {
         </div>
 
         {about && group === undefined && chosen.length > 0 && <LightsAbout fixtures={chosen} frames={frames} blackout={blackout} flagged={flagged} />}
+
+        {eos !== null && (
+          <LightsEosCmdLine
+            eos={eos}
+            selectedChannels={selectedEosChannels}
+            onAdjustSelectedLevel={req => {
+              const target = req.mode === 'abs' ? req.value : Math.max(0, Math.min(1, brightness + req.value))
+              setBrightness(target)
+            }}
+          />
+        )}
       </div>
 
       {note !== null && heldLights === 0 && editing === undefined && (

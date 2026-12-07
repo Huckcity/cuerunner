@@ -255,14 +255,14 @@ function ClockSaid({ trigger, says, change }: { trigger: Of<'clock'>; says: Says
 
 /** The trigger an incoming event would be, whichever kind it is, or null when it is none. */
 function heardAs(event: ShowEvent): CueTrigger | null {
-  return triggerFromEvent('osc', event) ?? triggerFromEvent('msc', event) ?? triggerFromEvent('midi', event)
+  return triggerFromEvent('eos', event) ?? triggerFromEvent('osc', event) ?? triggerFromEvent('msc', event) ?? triggerFromEvent('midi', event)
 }
 
 /**
  * Waits for the next message from a desk or a controller and hands it over as a trigger.
  * Only what arrives after it began counts: the last thing already heard is where it starts.
  */
-function Listen({ onHeard, write }: { onHeard: (trigger: CueTrigger) => void; write: (what: 'osc' | 'midi' | 'msc' | 'timecode') => void }) {
+function Listen({ onHeard, write }: { onHeard: (trigger: CueTrigger) => void; write: (what: 'osc' | 'eos' | 'midi' | 'msc' | 'timecode') => void }) {
   const showEvents = useStore(s => s.showEvents)
   const oscIn = useStore(s => s.showSettings.oscIn)
   const midiIn = useStore(s => s.showSettings.midiIn)
@@ -302,6 +302,7 @@ function Listen({ onHeard, write }: { onHeard: (trigger: CueTrigger) => void; wr
       <span className="rd-common-or">
         or write it
         <button onClick={() => write('osc')}>OSC</button>
+        <button onClick={() => write('eos')}>ETC Eos</button>
         <button onClick={() => write('midi')}>MIDI</button>
         <button onClick={() => write('msc')}>Show control</button>
         <button onClick={() => write('timecode')}>Timecode</button>
@@ -317,6 +318,18 @@ function OscSaid({ trigger, says, change }: { trigger: Of<'osc'>; says: Says; ch
       Also fires when the OSC message {says.tok(`${trigger.id}:address`, trigger.address, (
         <Pop wide><Typed value={trigger.address} placeholder="/eos/cue/12/fire" onKeep={address => change({ ...trigger, address })} /></Pop>
       ))} arrives.
+    </>
+  )
+}
+
+function EosSaid({ trigger, says, change }: { trigger: Of<'eos'>; says: Says; change: (next: CueTrigger) => void }) {
+  return (
+    <>
+      Also fires when ETC Eos runs cue {says.tok(`${trigger.id}:cue`, trigger.cueNumber || 'a number', (
+        <Pop><Typed value={trigger.cueNumber} placeholder="12" onKeep={cueNumber => change({ ...trigger, cueNumber })} /></Pop>
+      ))} in list {says.tok(`${trigger.id}:list`, trigger.cueList || '1', (
+        <Pop><Typed blank value={trigger.cueList} placeholder="1" onKeep={cueList => change({ ...trigger, cueList: cueList || '1' })} /></Pop>
+      ))}.
     </>
   )
 }
@@ -472,6 +485,7 @@ export function TriggerSaid({ trigger, says, change }: { trigger: CueTrigger; sa
     case 'hotkey': return <KeySaid trigger={trigger} says={says} change={change} />
     case 'clock': return <ClockSaid trigger={trigger} says={says} change={change} />
     case 'osc': return <OscSaid trigger={trigger} says={says} change={change} />
+    case 'eos': return <EosSaid trigger={trigger} says={says} change={change} />
     case 'midi': return <MidiSaid trigger={trigger} says={says} change={change} />
     case 'msc': return <MscSaid trigger={trigger} says={says} change={change} />
     case 'timecode': return <TimecodeSaid trigger={trigger} says={says} change={change} />
@@ -484,6 +498,7 @@ export function triggerName(trigger: CueTrigger): string {
     case 'hotkey': return `the key ${formatShortcut(trigger.key)}`
     case 'clock': return `the time ${trigger.time}`
     case 'osc': return `the OSC message ${trigger.address}`
+    case 'eos': return `ETC Eos cue ${trigger.cueList || '1'}/${trigger.cueNumber}`
     case 'midi': return `the MIDI ${midiSaid(trigger.message)}`
     case 'msc': return `the show control command ${MSC_COMMAND_NAME[trigger.command]}`
     case 'timecode': return `the timecode ${trigger.timecode}`
@@ -523,8 +538,13 @@ export function NewTrigger({ draft, says, add }: { draft: Draft; says: Says; add
   }
   // A MIDI message or a show control command has too many parts to type into one field: it
   // is written with what a desk most often sends, and its words are there to be changed.
-  const write = (what: 'osc' | 'midi' | 'msc' | 'timecode'): void => {
+  const write = (what: 'osc' | 'eos' | 'midi' | 'msc' | 'timecode'): void => {
     if (what === 'osc' || what === 'timecode') { setOpen(draftId(what)); return }
+    if (what === 'eos') {
+      const trigger: CueTrigger = { id: fresh(), kind: 'eos', cueList: '1', cueNumber: '1' }
+      add(trigger, `${trigger.id}:cue`)
+      return
+    }
     const chosen = useStore.getState().showSettings.midiIn.portNames[0]
     window.cuerunner.midi.listInputPorts().catch(() => [] as string[]).then(ports => {
       const device = chosen ?? ports[0] ?? ''

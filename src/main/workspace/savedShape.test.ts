@@ -643,6 +643,17 @@ const CUE_OF_TYPE: { readonly [K in (typeof CUE_TYPES)[number]]: Extract<Cue, { 
     curve: 'sCurve',
     intensity: 'ltp'
   },
+  eos: {
+    ...cueBase('e1'),
+    type: 'eos',
+    action: 'fireCue',
+    cueList: '1',
+    cueNumber: '12',
+    macro: 1,
+    sub: 1,
+    subLevel: 1,
+    command: ''
+  },
   timecode: {
     ...cueBase('tc1'),
     type: 'timecode',

@@ -1,4 +1,5 @@
 import type { IntensityRule, LightEffect, LightLevel } from './dmx'
+import type { EosAction } from './eos'
 import type { TimecodeRate } from './timecode'
 import type { FadeShape } from './fadeShape'
 import type { CueSlices } from './slices'
@@ -16,7 +17,7 @@ export type CueColor = 'none' | 'red' | 'orange' | 'yellow' | 'green' | 'blue' |
 export const CUE_TYPES = [
   'audio', 'midi', 'osc', 'wait', 'fade', 'stop',
   'group', 'network', 'script', 'scene', 'devamp', 'msc', 'mic',
-  'memo', 'midiFile', 'light',
+  'memo', 'midiFile', 'light', 'eos',
   'timecode',
   'video', 'image', 'text',
   'camera',
@@ -50,6 +51,8 @@ export type TriggerMidiMessage =
 
 export type CueTrigger =
   | { id: string; kind: 'osc'; address: string }
+  /** An ETC Eos lighting cue fired by the console (`/eos/out/event/cue/<list>/<cue>/fire`). */
+  | { id: string; kind: 'eos'; cueList: string; cueNumber: string }
   /** `device` is the MIDI input port name, as the service reports it. */
   | { id: string; kind: 'midi'; device: string; message: TriggerMidiMessage }
   /**
@@ -630,6 +633,28 @@ export interface ControlCue extends CueBase {
   loadToMs: number
 }
 
+/**
+ * A first-party ETC Eos console cue: fires a cue, steps GO/Back, runs a macro, sets a
+ * submaster, or runs an Eos command line over the show's Eos connection (TCP SLIP, TCP 1.0
+ * or UDP) without writing raw OSC paths or retyping the console address on every cue.
+ */
+export interface EosCue extends CueBase {
+  type: 'eos'
+  action: EosAction
+  /** Cue list number (e.g. `"1"`). Used by `fireCue`, `go`, `back`, `stop`. */
+  cueList: string
+  /** Cue number on that list (e.g. `"12"`, `"5.5"`). Used by `fireCue`. */
+  cueNumber: string
+  /** Eos macro number (1–99999). Used by `macro`. */
+  macro: number
+  /** Eos submaster number (1–99999). Used by `sub`. */
+  sub: number
+  /** Submaster level, 0–1. Used by `sub`. */
+  subLevel: number
+  /** Eos command-line text (e.g. `"Chan 1 Thru 10 At 50"`). Used by `command`. */
+  command: string
+}
+
 export type Cue =
   | AudioCue
   | MidiCue
@@ -647,6 +672,7 @@ export type Cue =
   | MemoCue
   | MidiFileCue
   | LightCue
+  | EosCue
   | TimecodeCue
   | VideoCue
   | ImageCue

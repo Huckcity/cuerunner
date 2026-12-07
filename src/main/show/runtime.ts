@@ -13,6 +13,8 @@ import { PresenceService } from '../services/PresenceService'
 import { CompanionService } from '../services/CompanionService'
 import { RedundancyService } from '../services/RedundancyService'
 import { DmxService } from '../services/DmxService'
+import { EosService } from '../services/EosService'
+import { sharedEosClient, type EosClientOptions } from '../eos/EosClient'
 import { sharedLighting, type DmxLightingOptions } from '../dmx/lighting'
 import { TimecodeService } from '../services/TimecodeService'
 import type { TimecodeHub } from '../timecode/hub'
@@ -35,6 +37,8 @@ export interface ServiceOptions {
   batteryLog?: BatteryLog
   /** The lighting's machine half — its interface and its sACN identity — and its seams. */
   dmx?: DmxLightingOptions
+  /** ETC Eos client seams for testing. */
+  eos?: EosClientOptions
   /** The timecode hub, whose receiver the timecode service runs. */
   timecode?: () => TimecodeHub
   /** Where the OSC listener binds — this machine's chosen interface — and what `/version` says. */
@@ -55,6 +59,8 @@ export function defaultServices(options: ServiceOptions = {}): ShowService[] {
     new RedundancyService({ settings: options.redundancy }),
     // The show's lights: a stream the show keeps up on its own behalf.
     new DmxService(sharedLighting(options.dmx)),
+    // First-party ETC Eos lighting console integration (TCP SLIP / TCP 1.0 / UDP).
+    new EosService(sharedEosClient(options.eos)),
     new TimecodeService(options.timecode ?? noTimecodeHub)
   ]
 }

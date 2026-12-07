@@ -37,6 +37,9 @@ import { PresenceService, type PresenceSocket } from './PresenceService'
 import { CompanionService } from './CompanionService'
 import { RedundancyService } from './RedundancyService'
 import { DmxService } from './DmxService'
+import { EosService } from './EosService'
+import { EosClient, EOS_PING_MS, EOS_RECONNECT_MS, type EosTcpSocket } from '../eos/EosClient'
+import { defaultEosSettings } from '../../shared/eos'
 import { DmxLighting, DMX_FRAME_MS } from '../dmx/lighting'
 import { createMachineDmx } from '../dmx/machine'
 import type { DmxSocket } from '../dmx/network'
@@ -682,6 +685,38 @@ function dmxDriver(): Driver {
   }
 }
 
+function eosDriver(): Driver {
+  class FakeTcp extends EventEmitter {
+    write(): boolean { return true }
+    destroy(): void {}
+    setNoDelay(): void {}
+  }
+  const sockets: FakeTcp[] = []
+  return {
+    arms: [EOS_PING_MS, EOS_RECONNECT_MS],
+    names: 'ECONNREFUSED',
+    async start(h) {
+      const client = new EosClient({
+        createTcp: () => {
+          const sock = new FakeTcp()
+          sockets.push(sock)
+          queueMicrotask(() => sock.emit('connect'))
+          return sock as unknown as EosTcpSocket
+        }
+      })
+      const service = new EosService(client)
+      service.start(h.context, h.settings())
+      await service.command('configure', { ...defaultEosSettings(), enabled: true, host: '10.0.0.20', port: 3032 })
+      await turns(() => h.reported().some(report => report.startsWith('running')))
+      return service
+    },
+    crash() {
+      sockets[0].emit('error', Object.assign(new Error('connect ECONNREFUSED 10.0.0.20:3032'), { code: 'ECONNREFUSED' }))
+      sockets[0].emit('close')
+    }
+  }
+}
+
 const DRIVERS: Record<string, () => Driver> = {
   OscInputService: oscDriver,
   MidiInputService: midiInputDriver,
@@ -692,6 +727,7 @@ const DRIVERS: Record<string, () => Driver> = {
   CompanionService: companionDriver,
   RedundancyService: redundancyDriver,
   DmxService: dmxDriver,
+  EosService: eosDriver,
   TimecodeService: timecodeDriver
 }
 

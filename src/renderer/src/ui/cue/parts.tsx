@@ -81,7 +81,7 @@ export function Instrument({ children, label }: { children: ReactNode; label?: s
 
 const DID: Partial<Record<CueType, string>> = {
   audio: 'played', input: 'opened', midiFile: 'played', video: 'shown', image: 'shown', text: 'shown', camera: 'shown',
-  osc: 'sent', midi: 'sent', msc: 'sent', network: 'sent', scene: 'sent'
+  osc: 'sent', eos: 'sent', midi: 'sent', msc: 'sent', network: 'sent', scene: 'sent'
 }
 
 /**

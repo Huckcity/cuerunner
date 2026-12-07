@@ -1,4 +1,5 @@
 import { describeMsc, parseMsc } from '../utils/msc'
+import { cleanEosCueToken, parseEosCueFireEvent } from '../../../shared/eos'
 import type { Cue, CueTrigger } from '../../../shared/cue'
 import type { ShowEvent } from '../../../shared/show'
 
@@ -21,6 +22,14 @@ export function cueTriggers(cue: Cue): CueTrigger[] {
 export function matchesTrigger(trigger: CueTrigger, event: ShowEvent): boolean {
   if (trigger.kind === 'osc') {
     return event.kind === 'osc' && event.address === trigger.address
+  }
+  if (trigger.kind === 'eos') {
+    if (event.kind !== 'osc') return false
+    const parsed = parseEosCueFireEvent(event.address)
+    if (parsed === null) return false
+    const wantList = cleanEosCueToken(trigger.cueList) || '1'
+    const wantCue = cleanEosCueToken(trigger.cueNumber)
+    return wantCue !== '' && parsed.cueList === wantList && parsed.cueNumber === wantCue
   }
   // A timecode trigger answers the clock, not a message: the follower fires it
   // (engine/timecodeFollow.ts).

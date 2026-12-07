@@ -5,8 +5,15 @@ import {
   type DmxProtocol, type LightingPanic, type LightingSettings, type UniverseInput, type UniverseOutput
 } from '../../../shared/dmx'
 import type { ArtNetNode, DmxInterfaces } from '../../../shared/dmxWire'
+import {
+  defaultEosSettings,
+  defaultPortForEosTransport,
+  type EosSettings,
+  type EosTransport
+} from '../../../shared/eos'
 import { addInput, addOutput, removeInput, removeOutput, updateInput, updateOutput } from '../utils/lighting'
 import { lightingCommand } from '../engine/lighting'
+import { eosPing, eosSyncShow } from '../engine/eos'
 import { useDmxMonitor } from '../hooks/useDmxMonitor'
 import { Adder } from './cue/parts'
 import { Row, Rows, Sheet } from './page'
@@ -22,10 +29,20 @@ import { edit, KeptNum, PROTOCOLS, protocolName, Switch, Typed } from './LightsK
 export function reachWords(lighting: LightingSettings): string {
   const sending = lighting.outputs.filter(output => output.enabled)
   const protocols = [...new Set(sending.map(output => output.protocol))]
-  if (protocols.length === 0) return 'nothing'
-  if (protocols.length > 1) return 'sACN and Art-Net'
-  const one = sending.length === 1 && sending[0].transport === 'unicast' && sending[0].address !== '' ? ` to ${sending[0].address}` : ''
-  return `${protocolName(protocols[0])}${one}`
+  const eosOn = lighting.eos?.enabled === true
+  let dmxWords = ''
+  if (protocols.length > 1) {
+    dmxWords = 'sACN and Art-Net'
+  } else if (protocols.length === 1) {
+    const one = sending.length === 1 && sending[0].transport === 'unicast' && sending[0].address !== '' ? ` to ${sending[0].address}` : ''
+    dmxWords = `${protocolName(protocols[0])}${one}`
+  }
+  if (eosOn) {
+    const eosHost = lighting.eos?.host?.trim() ?? ''
+    const eosText = eosHost !== '' && dmxWords === '' ? `ETC Eos at ${eosHost}` : 'ETC Eos'
+    return dmxWords === '' ? eosText : `${dmxWords} and ${eosText}`
+  }
+  return dmxWords === '' ? 'nothing' : dmxWords
 }
 
 const portAddressText = (portAddress: number): string => {
@@ -163,6 +180,73 @@ function Desk({ input, watching, onWatch }: { input: UniverseInput; watching: bo
   )
 }
 
+const EOS_TRANSPORT_OPTIONS: Array<{ value: EosTransport; label: string; said: string }> = [
+  { value: 'tcp-slip', label: 'TCP (OSC 1.1 SLIP, port 3032)', said: 'TCP SLIP' },
+  { value: 'tcp-len', label: 'TCP (OSC 1.0, port 3032)', said: 'TCP OSC 1.0' },
+  { value: 'udp', label: 'UDP (ports 8000 / 8001)', said: 'UDP' }
+]
+
+/** First-party ETC Eos lighting console connection row inside How the lights are reached. */
+function EosConnectionRow({ eos }: { eos: EosSettings }) {
+  const { setOpen, tok } = useWords('eos')
+  const [testing, setTesting] = useState(false)
+  const [answer, setAnswer] = useState<{ ok: boolean; text: string } | null>(null)
+  const set = (patch: Partial<EosSettings>): void => {
+    edit(now => {
+      const current = now.eos ?? defaultEosSettings()
+      const next: EosSettings = { ...current, ...patch }
+      if (patch.transport !== undefined && patch.transport !== current.transport && patch.port === undefined) {
+        next.port = defaultPortForEosTransport(patch.transport)
+      }
+      return { ...now, eos: next }
+    })
+  }
+  const transportInfo = EOS_TRANSPORT_OPTIONS.find(entry => entry.value === eos.transport) ?? EOS_TRANSPORT_OPTIONS[0]
+
+  const testLink = (): void => {
+    setTesting(true)
+    setAnswer(null)
+    void eosPing().then(res => {
+      setTesting(false)
+      if (res.ok && res.result?.ok) {
+        setAnswer({ ok: true, text: res.result.version ? `Answered: Eos ${res.result.version}.` : 'Answered.' })
+      } else {
+        setAnswer({ ok: false, text: res.result?.error ?? res.error ?? 'No answer from ETC Eos.' })
+      }
+    })
+  }
+
+  return (
+    <Row level={eos.enabled ? 'ok' : 'off'} dim={!eos.enabled} actions={<>
+      <Switch on={eos.enabled} onChange={enabled => set({ enabled })} label="Connect to ETC Eos" />
+      <button className="rd-icon-btn" title="Remove ETC Eos connection" onClick={() => edit(now => ({ ...now, eos: undefined }))}><Ico name="trash" /></button>
+    </>}>
+      ETC Eos console at{' '}
+      {tok('host', eos.host || 'an address to fill in', <Typed value={eos.host} placeholder="10.101.90.101" onDone={host => set({ host })} />)}
+      {' '}over{' '}
+      {tok('transport', transportInfo.said, (
+        <Pick value={eos.transport} options={EOS_TRANSPORT_OPTIONS} onChange={transport => { set({ transport }); setOpen(null) }} />
+      ))}
+      {' '}port {tok('port', eos.port, <KeptNum value={eos.port} min={1} max={65535} onDone={port => set({ port })} />)}
+      {eos.transport === 'udp' && <>, receiving on {tok('rxPort', eos.rxPort, <KeptNum value={eos.rxPort} min={1} max={65535} onDone={rxPort => set({ rxPort })} />)}</>}
+      , user {tok('user', eos.user, <KeptNum value={eos.user} min={0} max={999} onDone={user => set({ user })} />)}.
+      <small className="rd-lx-eos-opts">
+        <label className="rd-lx-eos-check">
+          <input type="checkbox" checked={eos.syncLevels} onChange={e => set({ syncLevels: e.currentTarget.checked })} />
+          Drive Eos channels live from the Magic Sheet
+        </label>
+        {eos.enabled && (
+          <>
+            <button className="rd-link" disabled={testing} onClick={testLink}>{testing ? 'Checking…' : 'Test connection'}</button>
+            <button className="rd-link" onClick={() => { void eosSyncShow() }}>Sync patch and cues</button>
+          </>
+        )}
+        {answer !== null && <span className={answer.ok ? 'rd-lx-eos-ok' : 'rd-lx-eos-bad'} role="status">{answer.text}</span>}
+      </small>
+    </Row>
+  )
+}
+
 const PANICS: Array<{ value: LightingPanic; label: string; said: string }> = [
   { value: 'hold', label: 'Stay as they are', said: 'stay as they are' },
   { value: 'release', label: 'Fade out', said: 'fade out' },
@@ -214,7 +298,8 @@ export function LightsReach({ onClose }: { onClose: () => void }) {
         Each line of up to 512 addresses is sent over the network to the box the lights plug into.
       </p>
       <Rows>
-        {lighting.outputs.length === 0 && <Row dim>Nothing is being sent anywhere yet.</Row>}
+        {lighting.outputs.length === 0 && lighting.eos === undefined && <Row dim>Nothing is being sent anywhere yet.</Row>}
+        {lighting.eos !== undefined && <EosConnectionRow eos={lighting.eos} />}
         {lighting.outputs.map(output => <Line key={output.id} output={output} />)}
         {lighting.inputs.map(input => (
           <Desk key={input.id} input={input} watching={watching === input.id} onWatch={on => setWatching(on ? input.id : null)} />
@@ -233,6 +318,13 @@ export function LightsReach({ onClose }: { onClose: () => void }) {
         { id: 'desk', label: 'Listen to a lighting desk', present: lighting.inputs.length >= DMX_LIMITS.inputs, add: () => edit(now => addInput(now, 1, protocol)) },
         { id: 'step', label: 'Change every line at the same instant', present: stepSaid, add: () => { setStepAsked(true); edit(now => ({ ...now, sync: true })) } }
       ]} />
+      {lighting.eos === undefined && (
+        <div className="rd-lx-eos-add">
+          <button className="rd-btn" onClick={() => edit(now => ({ ...now, eos: { ...defaultEosSettings(), enabled: true } }))}>
+            <Ico name="plus" />Connect to an ETC Eos console
+          </button>
+        </div>
+      )}
       <Rows>
         <Row>
           If the show is cut dead, the lights {tok('panic', panic.said, (

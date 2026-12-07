@@ -18,6 +18,7 @@ import { useOutputs } from './hooks/useOutputs'
 import { useAudioRoutingSync } from './hooks/useAudioRoutingSync'
 import { useLogFile } from './hooks/useLogFile'
 import { useLightingBridge } from './hooks/useLightingBridge'
+import { useEosBridge } from './hooks/useEosBridge'
 import { useTileKeys } from './hooks/useTileKeys'
 import { useUpdates } from './hooks/useUpdates'
 import { useShowMode } from './hooks/useShowMode'
@@ -52,6 +53,8 @@ export function App() {
   useLogFile()
   // The lighting engine is told where the show's universes go whenever that changes.
   useLightingBridge()
+  // The ETC Eos console service follows lighting.eos whenever it changes.
+  useEosBridge()
   // The incoming SMPTE clock: its status for the window, and the cues it fires.
   useTimecodeFollow()
   // The video outputs: which the show declares, what they report, and the timers on them.

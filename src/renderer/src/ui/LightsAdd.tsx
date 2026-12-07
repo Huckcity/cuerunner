@@ -1,7 +1,9 @@
 import { useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { DMX_LIMITS, nextFreeAddress, type FixtureType, type ParamKind } from '../../../shared/dmx'
+import { EOS_LIMITS, parseEosCsvPatch } from '../../../shared/eos'
 import { addFixtures, addOutput, addType, patchableTypes, removeType, userType } from '../utils/lighting'
+import { mergeEosPatchIntoLighting } from '../utils/eosPatch'
 import { importOflFixture } from '../utils/oflImport'
 import { importGdtfFixture } from '../utils/gdtfImport'
 import { Num, Pick, useWords } from './words'
@@ -137,10 +139,12 @@ export function AddLights({ onAdded }: { onAdded: (ids: string[]) => void }) {
   const [name, setName] = useState('Par')
   const [line, setLine] = useState<number | null>(null)
   const [from, setFrom] = useState<number | null>(null)
+  const [eosChan, setEosChan] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [making, setMaking] = useState(false)
   // What a file had to say beyond opening: a channel this app drives more coarsely than it could.
   const [note, setNote] = useState<string | null>(null)
+  const csvRef = useRef<HTMLInputElement>(null)
   const { setOpen, tok } = useWords()
 
   const type = types.find(entry => entry.id === typeId) ?? types[0]
@@ -154,7 +158,7 @@ export function AddLights({ onAdded }: { onAdded: (ids: string[]) => void }) {
 
   const add = (): void => {
     if (type === undefined || mode === undefined) return
-    const result = addFixtures(lighting, { typeId: type.id, mode: mode.name, universe: onLine, address: from, count, name })
+    const result = addFixtures(lighting, { typeId: type.id, mode: mode.name, universe: onLine, address: from, count, name, eosChannel: eosChan })
     if ('error' in result) {
       const what = count === 1 ? 'it' : 'them'
       setError(lighting.fixtures.length + count > DMX_LIMITS.fixtures
@@ -172,7 +176,40 @@ export function AddLights({ onAdded }: { onAdded: (ids: string[]) => void }) {
     setError(null)
     setNote(null)
     setFrom(null)
+    setEosChan(null)
     onAdded(result.added)
+  }
+
+  const importCsv = async (file: File): Promise<void> => {
+    if (file.size > EOS_LIMITS.maxCsvBytes) {
+      setError(`${file.name} is too big to be an Eos patch CSV.`)
+      return
+    }
+    const parsed = parseEosCsvPatch(await file.text())
+    if (!parsed.ok) {
+      setError(`${file.name}: ${parsed.error}.`)
+      return
+    }
+    const merged = mergeEosPatchIntoLighting(lighting, parsed.channels)
+    let next = merged.lighting
+    const universes = [...new Set(parsed.channels.map(ch => ch.universe).filter(u => u >= 1))]
+    const protocol = next.outputs[0]?.protocol ?? 'sacn'
+    for (const u of universes) {
+      if (!next.outputs.some(o => o.universe === u) && next.outputs.length < DMX_LIMITS.outputs) {
+        next = addOutput(next, u, protocol)
+      }
+    }
+    setLighting(next)
+    setError(null)
+    const parts: string[] = []
+    if (merged.added > 0) parts.push(`${merged.added} added`)
+    if (merged.updated > 0) parts.push(`${merged.updated} updated`)
+    const summary = parts.length > 0 ? `Imported Eos patch (${parts.join(', ')}).` : 'Eos patch was already up to date.'
+    setNote(parsed.warnings.length > 0 ? `${summary} ${parsed.warnings[0]}` : summary)
+    const ids = next.fixtures
+      .filter(f => f.eosChannel !== undefined && parsed.channels.some(c => c.channel === f.eosChannel))
+      .map(f => f.id)
+    onAdded(ids)
   }
 
   if (type === undefined || mode === undefined) return null
@@ -211,9 +248,17 @@ export function AddLights({ onAdded }: { onAdded: (ids: string[]) => void }) {
         {' '}from address {tok('from', address, <KeptNum value={address} min={1} max={DMX_LIMITS.slots} onDone={setFrom} />)}
         {lineSaid
           ? <> on line {tok('line', onLine, <KeptNum value={onLine} min={1} max={DMX_LIMITS.maxUniverse} onDone={value => { setLine(value); setFrom(null) }} />)}</>
-          : <> {tok('line', <Ico name="plus" />, <KeptNum before="on line" value={onLine} min={1} max={DMX_LIMITS.maxUniverse} onDone={value => { setLine(value); setFrom(null) }} />, true)}</>}.
+          : <> {tok('line', <Ico name="plus" />, <KeptNum before="on line" value={onLine} min={1} max={DMX_LIMITS.maxUniverse} onDone={value => { setLine(value); setFrom(null) }} />, true)}</>}
+        {eosChan !== null
+          ? <>, Eos {count === 1 ? 'channel' : 'channels from'} {tok('eos', eosChan, <KeptNum value={eosChan} min={1} max={EOS_LIMITS.maxChannel} onDone={setEosChan} />)}</>
+          : lighting.eos?.enabled === true
+            ? <> {tok('eos', <Ico name="plus" />, <KeptNum before="Eos ch" value={1} min={1} max={EOS_LIMITS.maxChannel} onDone={setEosChan} />, true)}</>
+            : null}.
       </p>
       <button className="rd-btn rd-btn-main" onClick={add}><Ico name="plus" />Add</button>
+      <button className="rd-link rd-lx-csv-btn" onClick={() => csvRef.current?.click()}>Import ETC Eos patch CSV</button>
+      <input ref={csvRef} type="file" accept=".csv,text/csv" hidden aria-label="ETC Eos patch CSV file"
+        onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void importCsv(file) }} />
       {error !== null && <span className="rd-lx-err" role="alert">{error}</span>}
       {note !== null && !making && <span className="rd-lx-add-note" role="status">{note}</span>}
       {making && <NewKind onMade={(made, said) => { setTypeId(made.id); setModeName(null); setFrom(null); setNote(said); setMaking(false) }} onClose={() => setMaking(false)} />}

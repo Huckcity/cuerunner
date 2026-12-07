@@ -1,30 +1,111 @@
-/* The site wears the app's own palette and type: the same four readable text tones, the
-   same amber and blue, and IBM Plex, which the app bundles. A screenshot and the page it
-   sits on should look like one product. */
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+/* The site wears Cuerunner's two-room design system: the light Build room by default,
+   and the dark Show room when the reader's system prefers dark — the exact --rd-* palette
+   and Atkinson Hyperlegible Next / Mono typography the app ships with. A screenshot and
+   the page it sits on look like one product. */
 
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/fonts/atkinson-hyperlegible-next-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./assets/fonts/atkinson-hyperlegible-next-latin-600-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./assets/fonts/atkinson-hyperlegible-next-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/fonts/atkinson-hyperlegible-mono-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./assets/fonts/atkinson-hyperlegible-mono-latin-600-normal.woff2') format('woff2');
+}
+
+/* Light Build room (default): matches shell.css .rd-light */
 :root {
-  --bg-base: #14171b;
-  --bg-raised: #171a1f;
-  --bg-surface: #1a1d22;
-  --bg-card: #20242a;
-  --bg-input: #272c33;
-  --bg-hover: #30363e;
-  --border: #2b3038;
-  --border-input: #3b424c;
-  --fg-primary: #eef1f4;
-  --fg-secondary: #cdd3da;
-  --fg-muted: #a3adb8;
-  --fg-dim: #8e98a4;
-  --accent-amber: #f0b429;
-  --accent-blue: #5aa9ff;
-  --state-go: #1c7a3c;
-  --state-stop: #3b424c;
-  --state-panic: #8e2b28;
+  color-scheme: light dark;
+  --bg-base: #eceff4;
+  --bg-raised: #f4f6fa;
+  --bg-surface: #ffffff;
+  --bg-card: #f4f6fa;
+  --bg-input: #eef1f7;
+  --bg-hover: #e5e9f2;
+  --border: #dde2eb;
+  --border-input: #cbd3e2;
+  --fg-primary: #141a2b;
+  --fg-secondary: #384158;
+  --fg-muted: #4b5469;
+  --fg-dim: #606a81;
+  --accent-amber: #a35400;
+  --accent-amber-wash: #fff3df;
+  --accent-blue: #2740d8;
+  --accent-blue-wash: #e9edff;
+  --state-go: #13753f;
+  --state-go-ink: #13753f;
+  --state-stop: #4b5469;
+  --state-panic: #b3261e;
+  --header-bg: rgba(255, 255, 255, 0.9);
+  --shadow-band: rgba(20, 26, 43, 0.14);
+  --shadow-soft: 0 10px 30px rgba(20, 26, 43, 0.08);
+  --shadow-shot: 0 22px 54px rgba(20, 26, 43, 0.14), 0 0 0 1px rgba(20, 26, 43, 0.07);
+  --grid-dot: rgba(20, 26, 43, 0.045);
 
-  --font-ui: 'IBM Plex Sans', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-  --font-cond: 'IBM Plex Sans Condensed', 'IBM Plex Sans', 'Segoe UI', sans-serif;
-  --font-mono: 'IBM Plex Mono', 'Cascadia Mono', Consolas, 'SF Mono', monospace;
+  --font-ui: 'Atkinson Hyperlegible Next', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-cond: 'Atkinson Hyperlegible Next', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, 'Cascadia Mono', Consolas, 'SF Mono', monospace;
+}
+
+/* Dark Show room: matches shell.css .rd-dark */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-base: #05070e;
+    --bg-raised: #0c111f;
+    --bg-surface: #0e1424;
+    --bg-card: #141b30;
+    --bg-input: #1a233d;
+    --bg-hover: #212c4b;
+    --border: #1d2640;
+    --border-input: #2b3759;
+    --fg-primary: #eef1fa;
+    --fg-secondary: #c9d1e6;
+    --fg-muted: #a7b0c9;
+    --fg-dim: #878fa7;
+    --accent-amber: #ffb729;
+    --accent-amber-wash: rgba(255, 183, 41, 0.12);
+    --accent-blue: #86a2ff;
+    --accent-blue-wash: #131c3a;
+    --state-go: #158044;
+    --state-go-ink: #2bd46c;
+    --state-stop: #2b3759;
+    --state-panic: #c4362d;
+    --header-bg: rgba(5, 7, 14, 0.88);
+    --shadow-band: rgba(0, 0, 0, 0.6);
+    --shadow-soft: 0 14px 40px rgba(0, 0, 0, 0.55);
+    --shadow-shot: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    --grid-dot: rgba(238, 241, 250, 0.035);
+  }
 }
 
 * {
@@ -39,13 +120,15 @@ body {
 
 body {
   font-family: var(--font-ui);
-  font-size: 15px;
+  font-size: 15.5px;
   color: var(--fg-primary);
-  background: radial-gradient(1200px 600px at 85% -20%, rgba(90, 169, 255, 0.14), transparent),
-    radial-gradient(900px 500px at -20% 10%, rgba(240, 180, 41, 0.10), transparent),
+  background:
+    radial-gradient(1100px 540px at 84% -12%, color-mix(in srgb, var(--accent-blue) 9%, transparent), transparent),
+    radial-gradient(860px 460px at -12% 8%, color-mix(in srgb, var(--state-go) 7%, transparent), transparent),
     var(--bg-base);
-  line-height: 1.45;
+  line-height: 1.52;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
 .bg-grid {
@@ -53,41 +136,39 @@ body {
   inset: 0;
   pointer-events: none;
   z-index: -1;
-  opacity: 0.35;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-  background-size: 20px 20px;
-  mask-image: radial-gradient(circle at center, black 45%, transparent 90%);
+  background-image: radial-gradient(circle, var(--grid-dot) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(circle at 50% 25%, black 35%, transparent 90%);
 }
 
 .site-header {
   position: sticky;
   top: 0;
   z-index: 20;
-  backdrop-filter: blur(10px);
-  background: rgba(20, 23, 27, 0.92);
+  backdrop-filter: blur(12px);
+  background: var(--header-bg);
   border-bottom: 1px solid var(--border);
 }
 
 .header-inner {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 10px 18px;
+  padding: 11px 20px;
   display: grid;
   grid-template-columns: auto 1fr auto;
-  gap: 18px;
+  gap: 20px;
   align-items: center;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  color: var(--accent-amber);
+  gap: 9px;
+  color: var(--fg-primary);
   text-decoration: none;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   font-weight: 700;
+  font-size: 14.5px;
 }
 
 .brand-mark {
@@ -97,35 +178,36 @@ body {
 
 .top-nav {
   display: flex;
-  gap: 12px;
+  gap: 4px;
   flex-wrap: wrap;
 }
 
 .top-nav a {
-  color: var(--fg-secondary);
+  color: var(--fg-muted);
   text-decoration: none;
-  padding: 6px 10px;
+  font-size: 14.5px;
+  font-weight: 600;
+  padding: 6px 12px;
   border: 1px solid transparent;
   border-radius: 999px;
-  transition: 0.1s ease;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
 
 .top-nav a:hover {
   color: var(--fg-primary);
-  border-color: var(--border-input);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--bg-raised);
 }
 
 .header-cta {
   text-decoration: none;
-  color: #111;
-  background: var(--accent-amber);
-  border: 1px solid color-mix(in srgb, var(--accent-amber) 70%, #fff 30%);
+  color: #ffffff;
+  background: var(--state-go);
+  border: 1px solid transparent;
   font-weight: 700;
-  letter-spacing: 0.03em;
-  padding: 10px 14px;
-  border-radius: 4px;
-  transition: transform 0.08s ease, filter 0.08s ease;
+  font-size: 14px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  transition: transform 0.08s ease, filter 0.12s ease;
   white-space: nowrap;
 }
 
@@ -139,36 +221,37 @@ body {
 
 .layout {
   max-width: 1180px;
-  margin: 26px auto 36px;
-  padding: 0 18px;
+  margin: 28px auto 44px;
+  padding: 0 20px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: 18px;
 }
 
 .panel {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.015), rgba(255, 255, 255, 0)), var(--bg-surface);
+  background: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 18px;
+  border-radius: 14px;
+  padding: 22px 24px;
   min-width: 0;
+  box-shadow: var(--shadow-soft);
 }
 
-/* Content links inside panels — the site has no global `a` style, so without this
-   they render in the browser default blue. */
+/* Content links wear the app's pressable-word blue. */
 .layout a:not(.action) {
   color: var(--accent-blue);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
 }
 
 .layout a:not(.action):hover {
-  filter: brightness(1.2);
+  text-decoration-thickness: 2px;
 }
 
 .hero {
   grid-column: 1 / -1;
-  padding: 24px;
+  padding: 28px;
 }
 
 .hero-logo {
@@ -181,51 +264,40 @@ body {
 h1,
 h2,
 h3 {
-  margin: 0 0 8px;
-}
-
-h1,
-h2,
-h3 {
-  font-family: var(--font-cond);
+  margin: 0 0 10px;
+  font-family: var(--font-ui);
   color: var(--fg-primary);
+  letter-spacing: -0.02em;
 }
 
 h1 {
-  font-size: clamp(30px, 5vw, 46px);
+  font-size: clamp(32px, 5vw, 48px);
   font-weight: 700;
-  letter-spacing: 0;
-  line-height: 1.1;
+  line-height: 1.08;
 }
 
-/* Headings are read, not shouted: the uppercase tracking that made a section title look
-   like a label also made a sentence of it hard to scan. */
 h2 {
   font-size: 26px;
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: 1.2;
+  font-weight: 700;
+  line-height: 1.18;
   margin-bottom: 10px;
 }
 
 h3 {
   font-size: 18px;
-  font-weight: 600;
-  letter-spacing: 0;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
-/* Text fills the block it sits in. The measure used to be capped at 68ch here, which left
-   every paragraph short of its panel — the panel is the visible container, so the line is
-   its width, not a narrower column behind it. */
 p {
   margin: 0 0 12px;
   color: var(--fg-secondary);
 }
 
 .hero-actions {
-  margin-top: 14px;
+  margin-top: 16px;
   display: flex;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
@@ -234,33 +306,43 @@ p {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: 4px;
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 10px;
   border: 1px solid var(--border-input);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  font-size: 12px;
+  font-size: 14.5px;
+  transition: transform 0.08s ease, filter 0.12s ease, border-color 0.12s ease, background 0.12s ease;
 }
 
 .action-primary {
-  color: #111;
+  color: #ffffff;
   background: var(--accent-blue);
-  border-color: var(--accent-blue);
+  border-color: transparent;
 }
 
 .action-ghost {
   color: var(--fg-primary);
-  background: var(--bg-input);
+  background: var(--bg-surface);
+  border-color: var(--border-input);
+}
+
+.action-ghost:hover {
+  border-color: var(--accent-blue);
+  background: var(--accent-blue-wash);
 }
 
 .action:hover {
-  filter: brightness(1.07);
+  filter: brightness(1.06);
+}
+
+.action:active {
+  transform: translateY(1px);
 }
 
 .hero-note {
-  margin-top: 10px;
+  margin-top: 12px;
+  font-size: 14px;
   color: var(--fg-dim);
 }
 
@@ -297,7 +379,7 @@ p {
 
 .cards {
   display: grid;
-  gap: 10px;
+  gap: 14px;
 }
 
 .two-col {
@@ -310,40 +392,35 @@ p {
 
 .card {
   background: var(--bg-card);
-  border: 1px solid var(--border-input);
-  border-radius: 4px;
-  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
 }
 
 .state-go {
-  border-color: color-mix(in srgb, var(--state-go) 75%, #fff 25%);
+  border-color: color-mix(in srgb, var(--state-go) 65%, var(--border) 35%);
 }
 
 .state-stop {
-  border-color: color-mix(in srgb, var(--state-stop) 75%, #fff 25%);
+  border-color: color-mix(in srgb, var(--state-stop) 65%, var(--border) 35%);
 }
 
 .state-panic {
-  border-color: color-mix(in srgb, var(--state-panic) 75%, #fff 25%);
+  border-color: color-mix(in srgb, var(--state-panic) 65%, var(--border) 35%);
 }
 
-/* A table wider than its wrapper scrolls, and nothing says so: at a phone's width the buy cell
-   sits past the right edge and a reader has to find it by swiping. The wrapper carries the mark
-   that the table continues — a cover that scrolls with the content (`local`) over a shadow pinned
-   to the wrapper (`scroll`), so a shadow shows exactly while there is content beyond that edge and
-   none once the table fits. Both are plain bands rather than radial blobs, so the mark reads the
-   same down a long table; the header row's own cells paint over it, so what a reader sees is the
-   band down the table's body, where the rows are what continues. CSS only: no listener, no markup
-   change, and every wrapped table on the site gets it. */
+/* A table wider than its wrapper carries a CSS-only four-layer scroll-edge mark:
+   covers pinned to content (`local`) painted in the panel's `--bg-surface`, over shadows
+   pinned to the wrapper (`scroll`). */
 .table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--border-input);
-  border-radius: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
   background:
     linear-gradient(to right, var(--bg-surface) 55%, transparent) left center,
     linear-gradient(to left, var(--bg-surface) 55%, transparent) right center,
-    linear-gradient(to right, color-mix(in srgb, var(--bg-base) 55%, #000), transparent) left center,
-    linear-gradient(to left, color-mix(in srgb, var(--bg-base) 55%, #000), transparent) right center;
+    linear-gradient(to right, var(--shadow-band), transparent) left center,
+    linear-gradient(to left, var(--shadow-band), transparent) right center;
   background-repeat: no-repeat;
   background-size: 48px 100%, 48px 100%, 18px 100%, 18px 100%;
   background-attachment: local, local, scroll, scroll;
@@ -357,19 +434,19 @@ table {
 
 thead th {
   background: var(--bg-raised);
-  font-family: var(--font-cond);
+  font-family: var(--font-ui);
   color: var(--fg-muted);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   text-align: left;
   border-bottom: 1px solid var(--border);
 }
 
 th,
 td {
-  padding: 10px 12px;
+  padding: 10px 13px;
 }
 
 tbody tr {
@@ -381,7 +458,7 @@ tbody tr:last-child {
 }
 
 tbody tr:hover {
-  background: rgba(74, 158, 255, 0.08);
+  background: color-mix(in srgb, var(--accent-blue) 6%, transparent);
 }
 
 .kbd-grid {
@@ -401,22 +478,25 @@ kbd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 28px;
+  min-width: 26px;
   height: 24px;
-  border-radius: 4px;
-  border: 1px solid var(--border-input);
-  background: var(--bg-input);
+  padding: 0 7px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
   color: var(--fg-primary);
-  font-size: 11px;
-  font-weight: 700;
-  padding: 0 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-input);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  white-space: nowrap;
 }
 
 .tight-list {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 20px;
   display: grid;
-  gap: 6px;
+  gap: 7px;
 }
 
 .faq-list {
@@ -425,10 +505,10 @@ kbd {
 }
 
 .cheat-sheet {
-  background: linear-gradient(180deg, rgba(224, 160, 32, 0.08), rgba(224, 160, 32, 0.02));
-  border: 1px solid color-mix(in srgb, var(--accent-amber) 50%, var(--border) 50%);
-  border-radius: 4px;
-  padding: 12px;
+  background: var(--accent-amber-wash);
+  border: 1px solid color-mix(in srgb, var(--accent-amber) 35%, var(--border) 65%);
+  border-radius: 12px;
+  padding: 16px;
   display: grid;
   gap: 10px;
 }
@@ -443,8 +523,11 @@ kbd {
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  padding: 24px 12px;
+  padding: 26px 18px;
   text-align: center;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 12px;
 }
 
 .download-card h3 {
@@ -456,8 +539,8 @@ kbd {
 }
 
 .platform-icon {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   color: var(--fg-muted);
   display: flex;
   align-items: center;
@@ -477,15 +560,14 @@ kbd {
 .site-footer {
   border-top: 1px solid var(--border);
   color: var(--fg-dim);
-  padding: 14px 18px 24px;
+  padding: 20px 20px 30px;
   text-align: center;
+  font-size: 14px;
 }
 
-/* Who provides this: the company's own record, in the muted tone rather than the
-   dim one, because it is a fact a reader may need to read rather than a line of navigation. */
 .site-footer .seller {
   margin-top: 8px;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--fg-muted);
 }
 
@@ -511,7 +593,7 @@ kbd {
   position: sticky;
   top: 76px;
   height: fit-content;
-  padding: 14px;
+  padding: 16px;
 }
 
 .guide-layout .toc ol {
@@ -534,43 +616,35 @@ kbd {
   margin-top: 6px;
   padding-left: 14px;
   gap: 4px;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 figure.figure {
   margin: 14px 0;
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
 .figure img,
-/* The clip is held to the column the figures are: a video carries its own width attribute,
-   and without this one it overflows the page it is meant to illustrate. */
 .figure video {
   display: block;
   width: 100%;
   max-width: 100%;
   height: auto;
-  border: 1px solid var(--border-input);
-  border-radius: 4px;
-  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-surface);
 }
 
-/* The window shot on the home page sits on the layout grid itself, so the figure's own
-   margin would be added to the grid's gap. */
 .window-shot {
   margin: 0;
 }
 
-/* Promotion shots live in a card grid: same reason, and they are pictures rather than
-   reading matter, so the caption is the only text. */
 .figure.promo {
   margin: 0;
   align-content: start;
 }
 
-/* A figure that opens the full-size screenshot: the picture is the link, so it carries no
-   underline of its own. */
 .figure a {
   text-decoration: none;
   display: block;
@@ -578,16 +652,13 @@ figure.figure {
 
 .figure figcaption {
   color: var(--fg-muted);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 
 .figure.shot-narrow {
   max-width: 380px;
 }
 
-/* A picture narrower than the column, shown at the size the app draws it: these are
-   screenshots of a panel or a dialog, and stretching one to the column's width makes the
-   text in it soft for nothing. */
 .figure.shot-native img,
 .figure.shot-native video {
   width: auto;
@@ -596,53 +667,47 @@ figure.figure {
 
 .note {
   margin: 12px 0 0;
-  padding: 10px 12px;
-  border: 1px solid var(--border-input);
+  padding: 12px 14px;
+  border: 1px solid var(--border);
   border-left: 3px solid var(--accent-blue);
-  border-radius: 4px;
-  background: rgba(74, 158, 255, 0.06);
+  border-radius: 10px;
+  background: var(--accent-blue-wash);
   color: var(--fg-secondary);
 }
 
 .note.warn {
   border-left-color: var(--accent-amber);
-  background: rgba(224, 160, 32, 0.07);
+  background: var(--accent-amber-wash);
 }
 
-/* The site's other scroll container. A sample is written in lines, and lines are what a reader
-   reads it in, so the box keeps them (`pre`); a line wider than the box then runs past the right
-   edge, which is the same edge `.table-wrap` marks — the box carries the same band, in the colour
-   its own text sits on (`--bg-raised`) where the table's wrapper sits on the panel's surface. */
+/* The site's other scroll container: four-layer scroll-edge mark painted in `--bg-raised`. */
 .code {
   margin: 10px 0 0;
-  padding: 10px 12px;
+  padding: 12px 14px;
   overflow-x: auto;
   white-space: pre;
-  /* The surface on its own, first: the shadows below are mixed with `color-mix()`, and a browser
-     that cannot parse one of those layers drops the whole shorthand — the box would then paint
-     nothing at all rather than a plain surface, which is what this declaration is here for. */
   background-color: var(--bg-raised);
   background:
     linear-gradient(to right, var(--bg-raised) 55%, transparent) left center,
     linear-gradient(to left, var(--bg-raised) 55%, transparent) right center,
-    linear-gradient(to right, color-mix(in srgb, var(--bg-base) 55%, #000), transparent) left center,
-    linear-gradient(to left, color-mix(in srgb, var(--bg-base) 55%, #000), transparent) right center,
+    linear-gradient(to right, var(--shadow-band), transparent) left center,
+    linear-gradient(to left, var(--shadow-band), transparent) right center,
     var(--bg-raised);
   background-repeat: no-repeat;
   background-size: 48px 100%, 48px 100%, 18px 100%, 18px 100%;
   background-attachment: local, local, scroll, scroll;
-  border: 1px solid var(--border-input);
-  border-radius: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
 }
 
 code,
 .code {
-  font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 13px;
 }
 
 code {
-  color: var(--accent-amber);
+  color: var(--accent-blue);
 }
 
 .code code {
@@ -655,28 +720,26 @@ code {
   margin: 0;
   font-size: 20px;
   font-weight: 700;
-  letter-spacing: 0.02em;
 }
 
 .run-state.pass {
-  color: color-mix(in srgb, var(--state-go) 60%, #fff 40%);
+  color: var(--state-go-ink);
 }
 
 .run-state.fail {
-  color: color-mix(in srgb, var(--state-panic) 60%, #fff 40%);
+  color: var(--state-panic);
 }
 
 .metric-value {
   margin: 0;
   font-size: 20px;
   font-weight: 700;
-  letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
 }
 
 .metric-note {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--fg-muted);
 }
 
@@ -699,13 +762,13 @@ code {
 .reveal {
   opacity: 0;
   transform: translateY(8px);
-  animation: reveal 0.45s ease forwards;
+  animation: reveal 0.42s ease forwards;
 }
 
-.delay-1 { animation-delay: 0.07s; }
-.delay-2 { animation-delay: 0.14s; }
-.delay-3 { animation-delay: 0.21s; }
-.delay-4 { animation-delay: 0.28s; }
+.delay-1 { animation-delay: 0.06s; }
+.delay-2 { animation-delay: 0.12s; }
+.delay-3 { animation-delay: 0.18s; }
+.delay-4 { animation-delay: 0.24s; }
 
 @keyframes reveal {
   to {
@@ -714,10 +777,23 @@ code {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+}
+
 @media (max-width: 980px) {
   .header-inner {
     grid-template-columns: 1fr;
     gap: 10px;
+  }
+
+  .header-cta {
+    justify-self: start;
+    text-align: center;
   }
 
   .layout {
@@ -775,16 +851,13 @@ code {
   .card {
     background: #ffffff;
     border-color: #000000;
+    box-shadow: none;
   }
 
-  /* The scroll mark is about a wrapper that can be swiped, which a printed page cannot: the
-     covers and shadows would print as grey bands down a white page. */
   .table-wrap {
     background: none;
   }
 
-  /* Nor can the table be wider than the column it is printed in: the width the screen's tables
-     ask for (`min-width: 560px`) is what a printed one would be clipped by, so it goes. */
   table {
     min-width: 0;
   }
@@ -815,9 +888,6 @@ code {
     border-color: #000000;
   }
 
-  /* A printed page cannot be swiped either, so a sample prints whole: its lines wrap rather
-     than run past the edge (`pre-wrap`), and a word too long for the column breaks rather than
-     being clipped (`anywhere`), on white with no band painted over it. */
   .code {
     background: #ffffff;
     white-space: pre-wrap;
@@ -841,15 +911,6 @@ code {
   }
 }
 
-/* The widest table the site prints is `website/reliability.html`'s eight-column one, which needs
-   566 px of column for its own words — its min-content, measured in Chromium, 2026-09-22 — and
-   dropping the fixed width is not enough below that. A print query matches the page box: not the
-   viewport the page was read at, and not the column either — the column is the page box less the
-   40 px the panel's padding and the two borders spend — so the query answers for the page box that
-   column needs, 606 px. (At 566 px, the column figure, a page box of 570–600 px still laid the
-   table out at 566 px and clipped a cell.) A cell that breaks `anywhere` lowers the width its
-   table is laid out at, which `break-word` does not, so a narrow page prints whole; paper is
-   wider than this and prints a table as it always did. */
 @media print and (max-width: 606px) {
   th,
   td {
@@ -857,10 +918,8 @@ code {
   }
 }
 
+/* ─── Documentation pages ────────────────────────────────────────────────── */
 
-/* ─── Documentation pages ──────────────────────────────────────────────────────
-   Guides are read once, top to bottom; reference pages are scanned. Both are one
-   column of readable width rather than the marketing grid the home page uses. */
 .doc-layout {
   max-width: 880px;
 }
@@ -869,7 +928,7 @@ code {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--fg-muted);
 }
 
@@ -878,25 +937,31 @@ code {
   text-decoration: none;
 }
 
-.crumbs a:hover { color: var(--fg-primary); }
+.crumbs a:hover {
+  color: var(--fg-primary);
+}
 
 .doc-lede {
-  font-size: 17px;
+  font-size: 17.5px;
   color: var(--fg-secondary);
 }
 
-/* A card that is a link to another page, rather than a box of text. */
-.doc-cards { gap: 14px; }
+.doc-cards {
+  gap: 14px;
+}
 
 .doc-card {
   display: block;
   text-decoration: none;
-  transition: border-color 0.12s ease, background 0.12s ease;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
 }
 
 .doc-card:hover {
   border-color: var(--accent-blue);
-  background: var(--bg-input);
+  background: var(--accent-blue-wash);
 }
 
 .doc-card h3 {
@@ -907,54 +972,42 @@ code {
 .doc-card p {
   margin: 0;
   color: var(--fg-muted);
-  font-size: 14px;
+  font-size: 14.5px;
 }
 
 .doc-card-meta {
   display: inline-block;
   margin-top: 10px;
-  font-family: var(--font-cond);
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--fg-muted);
 }
 
-/* Keys, as keys. */
-kbd {
-  display: inline-block;
-  padding: 1px 6px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--fg-primary);
-  background: var(--bg-input);
-  border: 1px solid var(--border-input);
-  border-bottom-width: 2px;
-  border-radius: 4px;
-  white-space: nowrap;
-}
-
 .top-nav a[aria-current="page"] {
-  color: var(--fg-primary);
-  border-color: var(--border-input);
+  color: var(--accent-blue);
+  background: var(--accent-blue-wash);
+  border-color: transparent;
 }
 
 .doc-layout code {
   font-family: var(--font-mono);
   font-size: 13px;
   color: var(--fg-primary);
-  background: var(--bg-card);
-  padding: 1px 5px;
-  border-radius: 4px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  padding: 1px 6px;
+  border-radius: 6px;
 }
 
 .doc-layout .code code {
   background: none;
+  border: 0;
   padding: 0;
 }
 
-/* A card that is a link is a card, not a line of underlined text. */
 .layout a.doc-card,
 .layout a.doc-card:hover {
   text-decoration: none;
@@ -965,9 +1018,10 @@ kbd {
   text-decoration: none;
 }
 
-.site-footer a:hover { color: var(--fg-primary); }
+.site-footer a:hover {
+  color: var(--fg-primary);
+}
 
-/* Steinberg's logo, as supplied: its size is the only thing changed here. */
 .asio-mark {
   display: flex;
   align-items: center;
@@ -979,13 +1033,12 @@ kbd {
   width: auto;
 }
 
-.site-footer .asio-mark { justify-content: center; }
+.site-footer .asio-mark {
+  justify-content: center;
+}
 
 /* ─── Pictures that enlarge in place ─────────────────────────────────────── */
 
-/* A screenshot is a button that opens the full-size picture in a popover over the page
-   (website/docs/zoom.mjs). The popover is the browser's own: a press outside it, a second press
-   on the picture, or Escape puts it away, and the reader is still where they were. */
 .zoom {
   display: block;
   width: 100%;
@@ -994,7 +1047,8 @@ kbd {
   border: 0;
   background: none;
   cursor: zoom-in;
-  border-radius: 4px;
+  border-radius: 12px;
+  position: relative;
 }
 
 .figure.shot-native .zoom,
@@ -1011,26 +1065,21 @@ kbd {
   border-color: var(--accent-blue);
 }
 
-/* A badge on the picture under the pointer, so it is plain that a press enlarges it. */
-.zoom {
-  position: relative;
-}
-
 .zoom::after {
   content: 'Enlarge';
   position: absolute;
-  right: 10px;
-  bottom: 10px;
-  padding: 4px 10px 4px 26px;
+  right: 12px;
+  bottom: 12px;
+  padding: 5px 11px 5px 28px;
   border-radius: 999px;
   font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 600;
-  color: var(--fg-primary);
-  background: rgba(20, 23, 27, 0.88)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23eef1f4' stroke-width='1.6'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='M10.4 10.4 14 14M7 5v4M5 7h4'/%3E%3C/svg%3E")
-    no-repeat 9px center / 12px 12px;
-  border: 1px solid var(--border-input);
+  color: #eef1fa;
+  background: rgba(5, 7, 14, 0.88)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23eef1fa' stroke-width='1.6'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='M10.4 10.4 14 14M7 5v4M5 7h4'/%3E%3C/svg%3E")
+    no-repeat 10px center / 12px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
   opacity: 0;
   transform: translateY(4px);
   transition: opacity 0.12s ease, transform 0.12s ease;
@@ -1043,7 +1092,6 @@ kbd {
   transform: none;
 }
 
-/* Small pictures (a menu, a narrow panel) are too small to carry the badge. */
 .figure.shot-native .zoom::after,
 .figure.shot-narrow .zoom::after {
   content: none;
@@ -1079,8 +1127,8 @@ kbd {
 }
 
 .lightbox::backdrop {
-  background: rgba(8, 10, 12, 0.86);
-  backdrop-filter: blur(3px);
+  background: rgba(5, 7, 14, 0.84);
+  backdrop-filter: blur(4px);
 }
 
 .lightbox-close {
@@ -1091,9 +1139,6 @@ kbd {
   cursor: zoom-out;
 }
 
-/* The enlarged picture fills the screen: as wide as the screen allows, or as tall, whichever
-   runs out first — but no wider than its file can be drawn sharply (`--max`, set per picture by
-   website/docs/zoom.mjs from the file itself). */
 .lightbox-close img {
   display: block;
   width: min(96vw, var(--max, 100%), calc(94vh * var(--ratio, 1.6)));
@@ -1101,7 +1146,7 @@ kbd {
   max-width: 96vw;
   max-height: 94vh;
   border: 1px solid var(--border-input);
-  border-radius: 6px;
+  border-radius: 12px;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
   background: var(--bg-base);
 }
@@ -1109,100 +1154,104 @@ kbd {
 /* ─── Home page ──────────────────────────────────────────────────────────── */
 
 .home-layout {
-  gap: 28px;
+  gap: 36px;
 }
 
 .home-hero {
-  padding: 34px 0 4px;
+  padding: 36px 0 4px;
   text-align: center;
   display: grid;
   justify-items: center;
 }
 
 .eyebrow {
-  margin: 0 0 14px;
+  margin: 0 0 16px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--accent-blue-wash);
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.12em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--accent-amber);
+  color: var(--accent-blue);
 }
 
 .home-hero h1 {
-  font-size: clamp(36px, 6.4vw, 66px);
-  line-height: 1.04;
+  font-size: clamp(36px, 6vw, 62px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
   margin-bottom: 18px;
 }
 
 .go-word {
-  color: #4cc274;
+  color: var(--state-go-ink);
   white-space: nowrap;
 }
 
 .lede {
-  font-size: clamp(16px, 1.9vw, 19px);
-  line-height: 1.55;
+  font-size: clamp(16.5px, 1.9vw, 19.5px);
+  line-height: 1.56;
   color: var(--fg-secondary);
-  max-width: 820px;
+  max-width: 780px;
 }
 
 .home-hero .hero-actions {
   justify-content: center;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 .home-hero .action {
-  min-height: 46px;
-  padding: 0 22px;
-  font-size: 13px;
+  min-height: 48px;
+  padding: 0 24px;
+  font-size: 15px;
+  border-radius: 12px;
 }
 
 .action-go {
-  color: #fff;
+  color: #ffffff;
   background: var(--state-go);
-  border-color: color-mix(in srgb, var(--state-go) 70%, #fff 30%);
-  box-shadow: 0 0 0 0 rgba(76, 194, 116, 0), 0 6px 18px rgba(28, 122, 60, 0.35);
+  border-color: transparent;
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--state-go) 30%, transparent);
 }
 
 .action-go:hover {
-  filter: brightness(1.15);
+  filter: brightness(1.1);
 }
 
 .home-hero .hero-note {
   margin-top: 14px;
 }
 
-/* The window, annotated: numbered markers over the screenshot and the legend under it, so
-   someone who has never seen a cue list knows what they are looking at. */
 .annotated {
   margin: 0;
-  gap: 14px;
+  gap: 16px;
 }
 
 .annotated-frame {
   position: relative;
-  border-radius: 8px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  border-radius: 14px;
+  box-shadow: var(--shadow-shot);
 }
 
 .annotated-frame img {
-  border-radius: 8px;
+  border-radius: 14px;
 }
 
 .marker {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: clamp(20px, 2.4vw, 30px);
-  height: clamp(20px, 2.4vw, 30px);
+  width: clamp(22px, 2.4vw, 30px);
+  height: clamp(22px, 2.4vw, 30px);
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--accent-amber);
-  color: #111;
-  font-family: var(--font-cond);
+  background: var(--accent-blue);
+  color: #ffffff;
+  font-family: var(--font-ui);
   font-weight: 700;
-  font-size: clamp(11px, 1.3vw, 15px);
-  box-shadow: 0 0 0 4px rgba(240, 180, 41, 0.25), 0 4px 10px rgba(0, 0, 0, 0.5);
+  font-size: clamp(11px, 1.3vw, 14px);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-blue) 26%, transparent), 0 4px 12px rgba(20, 26, 43, 0.35);
   pointer-events: none;
 }
 
@@ -1213,7 +1262,7 @@ kbd {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 
 .legend li {
@@ -1228,15 +1277,15 @@ kbd {
   content: counter(legend);
   position: absolute;
   left: 0;
-  top: -1px;
+  top: 0;
   width: 24px;
   height: 24px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--accent-amber);
-  color: #111;
-  font-family: var(--font-cond);
+  background: var(--accent-blue-wash);
+  color: var(--accent-blue);
+  font-family: var(--font-ui);
   font-weight: 700;
   font-size: 13px;
 }
@@ -1261,34 +1310,35 @@ kbd {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 
 .big-steps li {
   counter-increment: step;
   background: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 20px 20px 8px;
+  border-radius: 14px;
+  padding: 22px 22px 12px;
+  box-shadow: var(--shadow-soft);
 }
 
 .big-steps li::before {
   content: counter(step);
   display: block;
-  font-family: var(--font-cond);
-  font-weight: 700;
-  font-size: 44px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 36px;
   line-height: 1;
-  color: var(--accent-amber);
-  margin-bottom: 10px;
+  color: var(--accent-blue);
+  margin-bottom: 12px;
 }
 
 .big-steps li:last-child::before {
-  color: #4cc274;
+  color: var(--state-go-ink);
 }
 
 .for-who {
-  margin: 20px 0 0;
+  margin: 22px 0 0;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -1298,21 +1348,21 @@ kbd {
 }
 
 .chip {
-  padding: 5px 12px;
+  padding: 5px 13px;
   border-radius: 999px;
-  border: 1px solid var(--border-input);
-  background: var(--bg-card);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
   color: var(--fg-secondary);
+  font-weight: 600;
+  font-size: 13.5px;
 }
 
-/* A feature: the words on one side and the pictures on the other, the sides swapping from one
-   feature to the next so the page reads down rather than across a wall of cards. */
 .feature {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 32px;
+  gap: 36px;
   align-items: center;
-  padding: 26px 0;
+  padding: 32px 0;
   border-top: 1px solid var(--border);
 }
 
@@ -1321,28 +1371,43 @@ kbd {
 }
 
 .kicker {
-  margin: 0 0 8px;
+  display: inline-block;
+  margin: 0 0 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.12em;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-.kicker-amber { color: var(--accent-amber); }
-.kicker-blue { color: var(--accent-blue); }
-.kicker-green { color: #4cc274; }
+.kicker-amber {
+  color: var(--accent-amber);
+  background: var(--accent-amber-wash);
+}
+
+.kicker-blue {
+  color: var(--accent-blue);
+  background: var(--accent-blue-wash);
+}
+
+.kicker-green {
+  color: var(--state-go-ink);
+  background: color-mix(in srgb, var(--state-go) 12%, transparent);
+}
 
 .feature-text > p {
   font-size: 16px;
-  line-height: 1.55;
+  line-height: 1.56;
 }
 
 .ticks {
   list-style: none;
-  margin: 4px 0 14px;
+  margin: 6px 0 16px;
   padding: 0;
   display: grid;
-  gap: 8px;
+  gap: 9px;
 }
 
 .ticks li {
@@ -1355,18 +1420,18 @@ kbd {
   content: '';
   position: absolute;
   left: 2px;
-  top: 6px;
+  top: 7px;
   width: 10px;
   height: 6px;
-  border-left: 2px solid #4cc274;
-  border-bottom: 2px solid #4cc274;
+  border-left: 2px solid var(--state-go-ink);
+  border-bottom: 2px solid var(--state-go-ink);
   transform: rotate(-45deg);
 }
 
 .feature-media {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: 14px;
 }
 
 .feature-media .figure {
@@ -1374,12 +1439,11 @@ kbd {
 }
 
 .feature-media .shot-main img {
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-shot);
 }
 
-/* The second picture of a feature is smaller and sits under the first, to one side. */
 .feature-media .shot-thumb {
-  width: 56%;
+  width: 58%;
   justify-self: end;
 }
 
@@ -1388,7 +1452,9 @@ kbd {
 }
 
 .more-grid .card {
-  padding: 16px;
+  background: var(--bg-surface);
+  padding: 20px;
+  box-shadow: var(--shadow-soft);
 }
 
 .more-grid .card p {
@@ -1397,39 +1463,39 @@ kbd {
 
 .faq {
   display: grid;
-  gap: 8px;
-  margin-top: 12px;
+  gap: 10px;
+  margin-top: 14px;
 }
 
 .faq details {
   background: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 0 16px;
+  border-radius: 12px;
+  padding: 0 18px;
 }
 
 .faq summary {
   cursor: pointer;
-  padding: 14px 0;
-  font-family: var(--font-cond);
-  font-size: 18px;
-  font-weight: 600;
+  padding: 15px 0;
+  font-family: var(--font-ui);
+  font-size: 17px;
+  font-weight: 700;
   color: var(--fg-primary);
 }
 
 .faq details p {
-  margin: 0 0 14px;
+  margin: 0 0 16px;
 }
 
 .home-download {
-  padding: 26px;
-  border-color: color-mix(in srgb, var(--state-go) 45%, var(--border) 55%);
+  padding: 30px;
+  border-color: color-mix(in srgb, var(--state-go) 35%, var(--border) 65%);
 }
 
 .download-floor {
   margin: 0;
   color: var(--fg-muted);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 
 @media (max-width: 980px) {
@@ -1440,7 +1506,7 @@ kbd {
 
   .feature {
     grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
+    gap: 20px;
   }
 
   .feature-flip .feature-text {
@@ -1467,15 +1533,12 @@ kbd {
 
 /* ─── Guides ─────────────────────────────────────────────────────────────── */
 
-/* A guide is a few numbered steps, each a card with a big number, a heading, a sentence or
-   two and, where there is one, a picture. The detail lives on the topic page in the reference,
-   which every guide links to at its foot. */
 .guide-hero {
   padding: 18px 0 4px;
 }
 
 .guide-hero h1 {
-  font-size: clamp(32px, 4.6vw, 48px);
+  font-size: clamp(32px, 4.6vw, 46px);
 }
 
 .guide-hero .doc-lede {
@@ -1487,15 +1550,16 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin: 2px 0 0;
-  padding: 4px 12px;
-  border: 1px solid var(--border-input);
+  margin: 4px 0 0;
+  padding: 5px 13px;
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background: var(--bg-card);
+  background: var(--bg-surface);
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.06em;
-  color: var(--accent-amber);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--accent-blue);
 }
 
 .guide-time::before {
@@ -1513,31 +1577,31 @@ kbd {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 
 .howto > li {
   counter-increment: howto;
   position: relative;
-  padding: 22px 24px 18px 84px;
+  padding: 24px 26px 20px 84px;
 }
 
 .howto > li::before {
   content: counter(howto);
   position: absolute;
   left: 24px;
-  top: 18px;
+  top: 20px;
   width: 42px;
   height: 42px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, var(--accent-amber) 16%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent-amber) 55%, transparent);
-  color: var(--accent-amber);
-  font-family: var(--font-cond);
-  font-weight: 700;
-  font-size: 22px;
+  background: var(--accent-blue-wash);
+  border: 1px solid color-mix(in srgb, var(--accent-blue) 35%, transparent);
+  color: var(--accent-blue);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 20px;
 }
 
 .howto > li h2 {
@@ -1547,7 +1611,7 @@ kbd {
 
 .howto > li p {
   font-size: 16px;
-  line-height: 1.55;
+  line-height: 1.56;
 }
 
 .howto > li > :last-child {
@@ -1565,7 +1629,7 @@ kbd {
 }
 
 .howto-actions .action {
-  min-height: 40px;
+  min-height: 42px;
   padding: 0 20px;
 }
 
@@ -1574,11 +1638,10 @@ kbd {
   color: var(--fg-muted);
 }
 
-/* The three transport keys, side by side, in the colours the app gives them. */
 .key-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
   margin: 4px 0 14px;
 }
 
@@ -1586,16 +1649,16 @@ kbd {
   display: grid;
   gap: 6px;
   justify-items: start;
-  padding: 14px;
-  border-radius: 6px;
-  border: 1px solid var(--border-input);
-  background: var(--bg-card);
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
 }
 
 .key-card strong {
-  font-family: var(--font-cond);
+  font-family: var(--font-ui);
   font-size: 20px;
-  letter-spacing: 0.04em;
+  font-weight: 700;
 }
 
 .key-card span:last-child {
@@ -1603,10 +1666,21 @@ kbd {
   font-size: 14px;
 }
 
-.key-go { border-color: color-mix(in srgb, var(--state-go) 80%, #fff 20%); }
-.key-go strong { color: #4cc274; }
-.key-panic { border-color: color-mix(in srgb, var(--state-panic) 80%, #fff 20%); }
-.key-panic strong { color: #f0857f; }
+.key-go {
+  border-color: color-mix(in srgb, var(--state-go) 55%, var(--border) 45%);
+}
+
+.key-go strong {
+  color: var(--state-go-ink);
+}
+
+.key-panic {
+  border-color: color-mix(in srgb, var(--state-panic) 55%, var(--border) 45%);
+}
+
+.key-panic strong {
+  color: var(--state-panic);
+}
 
 .guide-more {
   display: grid;
@@ -1623,29 +1697,28 @@ kbd {
 }
 
 .guide-more .doc-card:first-child {
-  border-color: color-mix(in srgb, var(--accent-blue) 45%, var(--border-input) 55%);
+  border-color: color-mix(in srgb, var(--accent-blue) 45%, var(--border) 55%);
 }
 
-/* At the top of a topic page: this is the full reference, and where the short version is. */
 .doc-note {
   display: inline-block;
-  margin: 0 0 10px;
-  padding: 6px 12px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--accent-blue) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent-blue) 35%, transparent);
+  margin: 0 0 12px;
+  padding: 7px 13px;
+  border-radius: 10px;
+  background: var(--accent-blue-wash);
+  border: 1px solid color-mix(in srgb, var(--accent-blue) 30%, transparent);
   font-size: 14px;
   color: var(--fg-secondary);
 }
 
 @media (max-width: 700px) {
   .howto > li {
-    padding: 70px 18px 16px;
+    padding: 72px 18px 18px;
   }
 
   .howto > li::before {
     left: 18px;
-    top: 16px;
+    top: 18px;
   }
 
   .key-row,

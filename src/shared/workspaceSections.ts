@@ -744,6 +744,17 @@ export const CUE_FIELD_SHAPE = {
     intensity: 'string',
     shape: { absent: true, of: { nothing: true, of: 'object' } }
   },
+  eos: {
+    ...CUE_BASE_SHAPE,
+    type: 'string',
+    action: 'string',
+    cueList: 'string',
+    cueNumber: 'string',
+    macro: { bounded: [1, 99999] },
+    sub: { bounded: [1, 99999] },
+    subLevel: { bounded: [0, 1] },
+    command: 'string'
+  },
   timecode: {
     ...CUE_BASE_SHAPE,
     type: 'string',

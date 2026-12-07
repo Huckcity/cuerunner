@@ -12,6 +12,15 @@
 // moves a 16-bit pan and one that moves an 8-bit dimmer say the same kind of number.
 
 import type { FadeCurve } from './cue'
+import {
+  eosRefusal,
+  FIXTURE_SYMBOLS,
+  isDefaultEos,
+  sheetsRefusal,
+  type EosSettings,
+  type FixtureSymbol,
+  type MagicSheet
+} from './eos'
 
 /**
  * The bounds every lighting read path is held to. Each is a refusal: a patch, a payload or an
@@ -151,6 +160,14 @@ export interface PatchedFixture {
   universe: number
   /** DMX start address, 1–512. */
   address: number
+  /** ETC Eos channel number when linked or imported from an Eos show (1–99999). */
+  eosChannel?: number
+  /** Gel or colour filter label (e.g. `L201`, `R02`), from Eos patch or entered by hand. */
+  gel?: string
+  /** Stage hanging position (e.g. `FOH 1`, `LX 2`, `Stage Left`), from Eos Text 1 or entered by hand. */
+  position?: string
+  /** Magic Sheet instrument symbol. Absent derives one from the fixture type. */
+  symbol?: FixtureSymbol
 }
 
 /** Fixtures driven together: one value in a cue reaches every member that has the parameter. */
@@ -224,6 +241,10 @@ export interface LightingSettings {
   /** The sACN universe the synchronisation packets go to, 1–63999. */
   syncUniverse: number
   panic: LightingPanic
+  /** First-party ETC Eos console link. Absent on shows that do not use Eos. */
+  eos?: EosSettings
+  /** Named 2D Magic Sheet layouts. Absent on shows using the automatic plot layout. */
+  sheets?: MagicSheet[]
 }
 
 export function defaultLightingSettings(): LightingSettings {
@@ -253,7 +274,9 @@ export function isEmptyLighting(lighting: LightingSettings): boolean {
     lighting.inputs.length === 0 &&
     lighting.sync === empty.sync &&
     lighting.syncUniverse === empty.syncUniverse &&
-    lighting.panic === empty.panic
+    lighting.panic === empty.panic &&
+    isDefaultEos(lighting.eos) &&
+    (lighting.sheets === undefined || lighting.sheets.length === 0)
   )
 }
 
@@ -738,6 +761,15 @@ export function lightingRefusal(lighting: LightingSettings): string | null {
   }
   const panics: readonly string[] = ['hold', 'release', 'blackout']
   if (!panics.includes(lighting.panic)) return `a panic that does “${lighting.panic}”`
+  for (const fixture of lighting.fixtures) {
+    if (fixture.symbol !== undefined && !FIXTURE_SYMBOLS.includes(fixture.symbol)) {
+      return `a fixture symbol of “${fixture.symbol}”`
+    }
+  }
+  const eosProblem = eosRefusal(lighting.eos)
+  if (eosProblem !== null) return eosProblem
+  const sheetsProblem = sheetsRefusal(lighting.sheets)
+  if (sheetsProblem !== null) return sheetsProblem
   const universes = new Set<number>([
     ...lighting.fixtures.map(fixture => fixture.universe),
     ...lighting.outputs.map(output => output.universe),

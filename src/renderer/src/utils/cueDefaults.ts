@@ -1,6 +1,6 @@
 import type {
   AudioCue, MidiCue, OscCue, WaitCue, FadeCue, StopCue, GroupCue, NetworkCue, ScriptCue, SceneCue, DevampCue, MicCue,
-  MscCue, Cue, CueType, AudioCrosspoint, MemoCue, LightCue, TimecodeCue, VideoCue, ImageCue, TextCue, CameraCue, ControlCue,
+  MscCue, Cue, CueType, AudioCrosspoint, MemoCue, LightCue, EosCue, TimecodeCue, VideoCue, ImageCue, TextCue, CameraCue, ControlCue,
   InputCue
 } from '../../../shared/cue'
 import { CAMERA_DEFAULTS } from '../../../shared/camera'
@@ -165,6 +165,16 @@ export const LIGHT_DEFAULTS = {
   duration: 3000,
   curve: 'linear' as const,
   intensity: 'ltp' as const
+}
+
+export const EOS_DEFAULTS = {
+  action: 'fireCue' as const,
+  cueList: '1',
+  cueNumber: '',
+  macro: 1,
+  sub: 1,
+  subLevel: 1,
+  command: ''
 }
 
 /**
@@ -332,6 +342,12 @@ export function createCue(type: CueType, number = '1'): Cue {
         effects: [],
         ...LIGHT_DEFAULTS
       } satisfies LightCue
+    case 'eos':
+      return {
+        ...base('ETC Eos', number),
+        type: 'eos',
+        ...EOS_DEFAULTS
+      } satisfies EosCue
     case 'timecode':
       return {
         ...base('Timecode', number),
