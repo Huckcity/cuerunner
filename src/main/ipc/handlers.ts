@@ -391,6 +391,18 @@ export function registerIpcHandlers(): void {
     return result.canceled ? null : result.filePaths[0]
   })
 
+  ipcMain.handle(AUDIO_CHANNELS.pickFiles, async (event) => {
+    const result = await dialog.showOpenDialog(getWin(event), {
+      title: 'Choose sound files',
+      filters: [
+        { name: 'Sound files', extensions: [...AUDIO_FILE_EXTENSIONS] },
+        { name: 'All files', extensions: ['*'] }
+      ],
+      properties: ['openFile', 'multiSelections']
+    })
+    return result.canceled ? [] : result.filePaths
+  })
+
   // The audio engine's verbs. Every one of them is a command on the sample clock, so
   // the window can schedule ahead and read back where the sound actually is; no media
   // ever crosses this boundary. The engine lives in this process, which is what lets

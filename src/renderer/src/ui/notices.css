@@ -64,6 +64,21 @@
 .rd-nt-rel li b { font-weight: 700; color: var(--rd-soft); }
 .rd-nt-rel-raw { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--rd-wash); font-family: var(--rd-ui); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 
+/* Review sheet for suggested track renames (NoticesImportRename.tsx). */
+.rd-rn-list { display: flex; flex-direction: column; border-top: 1px solid var(--rd-rule); }
+.rd-rn-row { display: flex; flex-direction: column; gap: 5px; padding: 10px 2px; border-bottom: 1px solid var(--rd-rule); }
+.rd-rn-from { font-size: 12.5px; color: var(--rd-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-rn-edit { display: flex; align-items: center; gap: 10px; }
+.rd-rn-in {
+  flex: 1; min-width: 0; height: 34px; padding: 0 10px;
+  border: 1px solid var(--rd-rule); border-radius: 8px;
+  background: var(--rd-page); color: var(--rd-ink); font-family: var(--rd-ui); font-size: 14px; font-weight: 600;
+}
+.rd-rn-in:focus { outline: none; border-color: var(--rd-blue); }
+.rd-rn-row[data-kept='true'] .rd-rn-in { color: var(--rd-soft); font-weight: 500; }
+.rd .rd-rn-act { flex: none; font-size: 13px; }
+.rd-rn-foot { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+
 /* What the sound engine says, on the transport. It gives way before any key does, so GO
    stays in the middle however much it has to say. */
 .rd-nt-play { position: relative; display: flex; min-width: 0; flex: 0 100 auto; }

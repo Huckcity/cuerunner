@@ -786,6 +786,11 @@ export class AudioEngineClient {
   pickFile(): Promise<string | null> {
     return bridge().pickFile()
   }
+
+  /** File dialog for adding one or more sound files to the show. */
+  pickFiles(): Promise<string[]> {
+    return bridge().pickFiles()
+  }
 }
 
 export const audioEngine = new AudioEngineClient()

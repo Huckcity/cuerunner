@@ -66,6 +66,7 @@ function fakeBridge(overrides: Partial<AudioEngineBridge> = {}): Fake {
       return () => {}
     }),
     pickFile: vi.fn(async () => null),
+    pickFiles: vi.fn(async () => []),
     ...overrides
   } as unknown as AudioEngineBridge
 

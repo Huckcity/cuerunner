@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState, type JSX } from 'react'
 import { Ico } from './icons'
 import { RANKS, type Note } from './NoticesKit'
 import { useCrash, useRecovery } from './NoticesRecovery'
+import { useImportRename } from './NoticesImportRename'
 import { useFailure, useFallback, useGrouping } from './NoticesShow'
 import { useUpdate, useWhatsNew } from './NoticesUpdate'
 import './notices.css'
@@ -68,7 +69,7 @@ function Card({ note, waiting, onNext, onFold }: { note: Note; waiting: number; 
 /** Mounted once by the shell, always, in every room. Everything the app has to say unasked. */
 export function Notices({ showMode }: { showMode: boolean }): JSX.Element | null {
   // Each kind of note decides when it is said. The order here is the order within a rank.
-  const sources = [useRecovery(), useCrash(), useFailure(), useFallback(), useGrouping(), useWhatsNew(), useUpdate(showMode)]
+  const sources = [useRecovery(), useCrash(), useFailure(), useFallback(), useGrouping(), useImportRename(), useWhatsNew(), useUpdate(showMode)]
   const notes = sources
     .map(source => source.note)
     .filter((note): note is Note => note !== null)

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { CueIcon } from '../utils/cueIcons'
 import { CUE_COLORS, CUE_COLOR_SWATCH } from '../utils/cueColors'
@@ -6,8 +6,10 @@ import { batchPatches, canTarget, renumbered, targetingBlock, type BatchEdit, ty
 import { nextCueNumber } from '../utils/cueDefaults'
 import { audition, auditionItemOf } from '../engine/audition'
 import { normalizable, normalizeSummary, planNormalize } from '../utils/normalize'
+import { suggestImportRenames } from '../utils/importNames'
 import type { AudioCue, Cue } from '../../../shared/cue'
 import { Ico, StopGlyph } from './icons'
+import { RenameTracksSheet } from './NoticesImportRename'
 import { plainly } from './page'
 import { Num, Pick, percent, seconds, useWords } from './words'
 import { Adder, Line, Lines, Warn, type Offer } from './cue/parts'
@@ -113,6 +115,8 @@ export function CueSeveral({ ids }: { ids: string[] }) {
   const listening = useListening()
   const audible = listening.offered ? picked.filter(cue => auditionItemOf(cue) !== null) : []
   const loud = picked.filter(normalizable)
+  const renamePlan = useMemo(() => suggestImportRenames(picked), [picked])
+  const [renaming, setRenaming] = useState(false)
   const match = (): void => {
     void planNormalize(loud, useStore.getState().audioSettings).then(({ patches, outcomes }) => {
       if (Object.keys(patches).length > 0) useStore.getState().patchCues(patches)
@@ -175,12 +179,13 @@ export function CueSeveral({ ids }: { ids: string[] }) {
 
         <Adder offers={offers} label="More they can do" />
 
-        {(fadeable > 0 || stoppable > 0 || audible.length > 0 || loud.length > 0) && (
+        {(fadeable > 0 || stoppable > 0 || audible.length > 0 || loud.length > 0 || renamePlan !== null) && (
           <div className="rd-csd-later">
             {fadeable > 0 && <button className="rd-btn" onClick={() => later('fade')}><CueIcon type="fade" />Fade them out later</button>}
             {stoppable > 0 && <button className="rd-btn" onClick={() => later('stop')}><CueIcon type="stop" />Stop them later</button>}
             {audible.length > 0 && <Hear cues={audible} listening={listening} />}
             {loud.length > 0 && <button className="rd-btn" onClick={match}><CueIcon type="audio" />Match their loudness</button>}
+            {renamePlan !== null && <button className="rd-btn" onClick={() => setRenaming(true)}><Ico name="list" />Tidy their names</button>}
           </div>
         )}
 
@@ -191,6 +196,7 @@ export function CueSeveral({ ids }: { ids: string[] }) {
           ))}
         </div>
       </div>
+      {renaming && renamePlan !== null && <RenameTracksSheet plan={renamePlan} onClose={() => setRenaming(false)} />}
     </aside>
   )
 }

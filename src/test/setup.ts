@@ -214,7 +214,8 @@ Object.defineProperty(window, 'cuerunner', {
       outputClose: vi.fn(() => Promise.resolve({ closed: false })),
       outputStatus: vi.fn(() => Promise.resolve([])),
       onEvents: vi.fn(() => () => {}),
-      pickFile: vi.fn(() => Promise.resolve(null))
+      pickFile: vi.fn(() => Promise.resolve(null)),
+      pickFiles: vi.fn(() => Promise.resolve([]))
     },
     midi: {
       listPorts: vi.fn(() => Promise.resolve([])),

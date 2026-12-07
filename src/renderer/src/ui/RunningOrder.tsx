@@ -87,10 +87,10 @@ export function addCueAfterSelection(type: CueType): void {
 }
 
 export async function addSoundFromPicker(): Promise<void> {
-  const filePath = await audioEngine.pickFile()
-  if (!filePath) return
+  const filePaths = await audioEngine.pickFiles()
+  if (filePaths.length === 0) return
   const { addAudioCuesFromFiles, selectedId } = useStore.getState()
-  addAudioCuesFromFiles([{ filePath, name: cueNameFromFile(filePath) }], selectedId ?? undefined)
+  addAudioCuesFromFiles(filePaths.map(filePath => ({ filePath, name: cueNameFromFile(filePath) })), selectedId ?? undefined)
 }
 
 function addDroppedFiles(files: File[]): void {

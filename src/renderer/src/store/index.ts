@@ -453,6 +453,13 @@ interface CueListState {
   loadNotes: LoadNote[]
   setLoadNotes: (notes: LoadNote[]) => void
   /**
+   * Cue ids from the most recent multi-file import, held so the window can suggest tidying
+   * redundant prefixes, suffixes or track numbers on them. Session state only.
+   */
+  importRenameIds: string[]
+  noteImportedCues: (ids: string[]) => void
+  clearImportRename: () => void
+  /**
    * Applies the cue paths a relink resolved. One pick can put several cues back at
    * once, and that is one edit: it dirties the session once and undoes once.
    */
@@ -916,6 +923,7 @@ export const useStore = create<CueListState>()(withCueLists<CueListState>((set, 
   notice: null,
   missingMedia: [],
   loadNotes: [],
+  importRenameIds: [],
   mediaLengths: {},
   silenceFailures: {},
   past: [],
@@ -992,7 +1000,12 @@ export const useStore = create<CueListState>()(withCueLists<CueListState>((set, 
     }))
     cues.splice(insertIdx, 0, ...newCues)
     const lastAdded = newCues[newCues.length - 1]
-    return { cues, ...selectionFor(lastAdded.id), isDirty: true, past: pushPast(s.past, snapshotOf(s)), future: [] }
+    const addedIds = newCues.map(cue => cue.id)
+    return {
+      cues, ...selectionFor(lastAdded.id), isDirty: true,
+      past: pushPast(s.past, snapshotOf(s)), future: [],
+      ...(addedIds.length >= 2 ? { importRenameIds: addedIds } : {})
+    }
   }),
 
   removeCues: (ids) => set(s => {
@@ -1663,6 +1676,10 @@ export const useStore = create<CueListState>()(withCueLists<CueListState>((set, 
 
   setLoadNotes: (loadNotes) => set({ loadNotes }),
 
+  noteImportedCues: (importRenameIds) => set({ importRenameIds }),
+
+  clearImportRename: () => set({ importRenameIds: [] }),
+
   applyRelinkedMedia: (paths) => set(s => {
     const resolved = new Map(Object.entries(paths))
     if (resolved.size === 0) return s
@@ -1749,6 +1766,7 @@ export const useStore = create<CueListState>()(withCueLists<CueListState>((set, 
       missingMedia: [],
       // The same for what the last one's grouping needed repaired.
       loadNotes: [],
+      importRenameIds: [],
       // What the last show's files answered says nothing about this one's either.
       mediaLengths: {},
       silenceFailures: {},

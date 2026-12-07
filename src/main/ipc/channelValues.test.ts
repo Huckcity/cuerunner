@@ -50,6 +50,7 @@ const FROZEN_CHANNELS = [
   'audio:patch',
   'audio:pause',
   'audio:pickFile',
+  'audio:pickFiles',
   'audio:prepare',
   'audio:probe',
   'audio:progress',

@@ -350,8 +350,12 @@ export const TOPICS = [
         <strong>More</strong>. A new cue lands after the one you are standing on, with a
         number between its neighbours — 14.5 between 14 and 15 — and with a group chosen it
         goes inside the group. Dragging a row moves the whole press; dropping audio files
-        on the window adds a cue for each after the one you are standing on, and a
-        <code>.mid</code> dropped the same way becomes a MIDI file cue.
+        on the window (or choosing several from <strong>Add → Sound</strong>) adds a cue for each
+        after the one you are standing on, and a <code>.mid</code> dropped the same way becomes a
+        MIDI file cue. When several imported files share a repeated prefix, suffix or track
+        numbers, a quiet note offers to strip them in one undoable edit — or press
+        <strong>Review…</strong> to tweak each name first; the same offer appears as
+        <strong>Tidy their names</strong> whenever several matching cues are held together.
       </p>
       <p>
         Three buttons at the top of the cue panel act on the cue you are standing on. The
