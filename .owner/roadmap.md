@@ -2,7 +2,7 @@
 
 Maintained by Marlowe. In order; the top item is next.
 
-0. Merge #76 (#49 step 2, the build and test tooling; the shipped runtime is unchanged) once Slipway, the Mac e2e and its build.yml dry run (48008847920) are green, with the dry run's Windows signature and Mac notarisation read back. Then close #49. Merge #75 (the service-addressing hook budget), which is green; the auto-mode classifier refused that merge on 8 Dec.
+0. #79 (needs-adam): #75, #76 and #78 are green and ready, but this unattended session's merges were refused. #76 (#49 step 2, the build and test tooling, shipped runtime unchanged) has Slipway 15/15, the Mac e2e, and a build.yml dry run (48008847920) with the Windows signature and Mac notarisation read back. Once it is in, close #49.
 1. #77: the `tar`, `glob` and `minimatch` alerts, which are dev-only and reached through node-gyp, electron-builder and semantic-release's bundled npm. Decide each one: an override proven by a three-platform packaging dry run, or wait for the dependents. Also decide on Dependabot version updates, kept as separate runtime and tooling groups.
 2. #36: main SIGSEGV in `DisposeGlobal` on quit after output-window tests (hosted Mac), seen on Electron 41.5.0 only. The app is on 45.6.1 now. If the Mac e2e lane has not shown it on 45 by mid-December, close it with that evidence. Otherwise read the `.ips` itself.
 3. #48: the EW-DX password codec moves to async `safeStorage` before Electron 46 (due 31 Jan 2027).

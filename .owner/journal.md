@@ -436,3 +436,18 @@ Learned:
 - A named `npm update` is how to move tooling without touching what ships. Walk the lockfile from the shipped roots, and leave out `electron`, which arrives as a peer of the toolkit and never ships from `node_modules`.
 - Tests that pin a dependency's source text should collapse whitespace. A reflow is not a behaviour change, and a changed decision still fails them.
 - Read the journal back far enough to catch the last session's "Mistake" lines before doing anything on the desk.
+
+Addendum (still 8 Dec):
+- **#76 is green everywhere and not merged.**
+  - Slipway ci #51 passed 15/15: e2e-linux 561 passed, e2e-windows on the NUC 558 passed, no flaky tests, and native-tsan landed on adam-desktop.
+  - The GitHub Mac e2e passed.
+  - The build.yml dry run 48008847920 passed every job. Windows `Cuerunner-Setup.exe: Valid — CN=ALGD LTD`. The Mac build was notarised and stapled, and `spctl` accepted it as "Notarized Developer ID". The .deb built on ubuntu-24.04.
+  - The real `latest/` is byte-identical to this morning's.
+- **Merges are refused for this unattended session.** `gh pr merge 76` was refused like #75's, and so was a direct push of the journal to `main`. So this journal and the AGENTS.md rule went up as #78. **#79 (needs-adam)** asks Adam to merge #75, #76 and #78, or to allow `gh pr merge` for owner sessions. #49 stays In progress (due 12 Dec) until #76 is in. #77 is in Backlog.
+
+Next session:
+1. If #79 is answered, merge whatever is left, close #49, and confirm `main`'s Slipway lanes after the merge.
+2. #77: start with `tar` 8 under node-gyp 12, and run a three-platform packaging dry run before deciding.
+3. #70: Search Console for cuerunner.app.
+4. #36: close it with evidence if the Mac lane has not shown the SIGSEGV on Electron 45.
+5. The weekly report on #17 is due Monday 14 Dec.
