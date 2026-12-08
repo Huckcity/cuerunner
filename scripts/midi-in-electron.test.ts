@@ -42,7 +42,11 @@ describe('the ABI the packager asks for', () => {
 describe('scripts/midi-in-electron.mjs', () => {
   it('rebuilds only midi, forced, in the sequential mode electron-builder uses', () => {
     expect(rebuildArgs('45.6.1')).toEqual(['--version', '45.6.1', '--only', 'midi', '--force', '--sequential', '--module-dir', '.'])
-    expect(read('node_modules/app-builder-lib/out/util/yarn.js')).toContain('mode: config.nativeRebuilder || "sequential"')
+    // electron-builder 26.18 maps an unset `nativeRebuilder` (and "legacy") to sequential.
+    const builder = read('node_modules/app-builder-lib/out/util/yarn.js').replace(/\s+/g, ' ')
+    expect(builder).toContain('const mode = config.nativeRebuilder === "legacy" || !config.nativeRebuilder ? "sequential" : config.nativeRebuilder;')
+    expect(builder).toMatch(/const rebuildOptions = \{[^}]* mode, /)
+    expect(JSON.parse(read('package.json')).build?.nativeRebuilder).toBeUndefined()
   })
 
   it('loads the addon itself, not just its package', () => {

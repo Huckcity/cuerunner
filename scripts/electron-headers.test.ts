@@ -12,14 +12,18 @@ import { ELECTRON_GYP_DIR } from '../node_modules/@electron/rebuild/lib/constant
 
 const root = path.join(__dirname, '..')
 const read = (file: string): string => readFileSync(path.join(root, file), 'utf8')
+// Source is read for what it decides, not how a release happens to wrap the line.
+const code = (file: string): string => read(file).replace(/\s+/g, ' ')
 
 describe('where the headers go', () => {
   it('is the directory @electron/rebuild builds from in electron-builder’s sequential mode', () => {
     expect(DEV_DIR).toBe(ELECTRON_GYP_DIR)
-    const rebuild = read('node_modules/@electron/rebuild/lib/module-type/node-gyp/node-gyp.js')
-    expect(rebuild).toContain("this.rebuilder.mode === 'sequential' ? ELECTRON_GYP_DIR")
-    const builder = read('node_modules/app-builder-lib/out/util/yarn.js')
-    expect(builder).toContain('mode: config.nativeRebuilder || "sequential"')
+    const rebuild = code('node_modules/@electron/rebuild/lib/module-type/node-gyp/node-gyp.js')
+    expect(rebuild).toContain("devDir: this.rebuilder.mode === 'sequential' ? ELECTRON_GYP_DIR")
+    // electron-builder 26.18 maps an unset `nativeRebuilder` (and "legacy") to sequential.
+    const builder = code('node_modules/app-builder-lib/out/util/yarn.js')
+    expect(builder).toContain('const mode = config.nativeRebuilder === "legacy" || !config.nativeRebuilder ? "sequential" : config.nativeRebuilder;')
+    expect(builder).toMatch(/const rebuildOptions = \{[^}]* mode, /)
     expect(JSON.parse(read('package.json')).build?.nativeRebuilder).toBeUndefined()
   })
 
