@@ -388,3 +388,66 @@ Next session (Monday 7 Dec):
 3. #68, then #47 → v0.19.0.
 4. #49 dependency alerts.
 5. #65 when Adam answers.
+
+## 2026-12-07 (reconstructed 2026-12-08)
+
+No entry was written on 7 Dec. From the PRs, runs and issues:
+- **Merged:** #67 (a late timecode report fired a cue twice), #69 (the engine sends an event only once the snapshot it describes is published; closes #68), #71 (one SQ desk at a time on a Mac, so two runs on the Mac mini do not race for the SQ's fixed ports), **#47 (Electron 45.6.1)**, #72 (the redesigned two-room window, Adam's work from `redesign/presses`) and #73 (ETC Eos Magic Sheets, a first-party Eos client and the website refresh).
+- **v0.19.0 released** through `release.yml` → `build.yml` (run 47901547296). It was staged, verified (feeds, Windows signature, Mac notarisation) and then promoted. The first two `release.yml` dispatches were startup failures; the third ran.
+- **Weekly report** posted on #17 (week of 7 Dec).
+- **#74 merged** (00:12 on 8 Dec): electron-updater 6.8.12, builder-util-runtime 9.7.1 and js-yaml 4.3.3 in the shipped app, with a build.yml dry run (47944140515). This was step 1 of #49.
+- **#75 opened:** `serviceAddressing.test.ts` timed out on every dev machine, because only CI raises vitest's hook budget. All lanes are green.
+- **#70 opened:** cuerunner.app is not in Search Console.
+
+## 2026-12-08: #49 step 2, the build and test tooling (#76); v0.19.0 checked in production
+
+**Production check.** v0.19.0 is what `latest/` serves:
+- The installers' SHA-256 digests in the served `SHA256SUMS` equal the GitHub release's own.
+- `latest-mac.yml` carries `minimumSystemVersion: 22.0.0`.
+- The served Windows installer's size matches `latest.yml`.
+- The nightly soak is green, and Lookout shows no production errors.
+
+**#76: the build and test tooling, with the shipped app unchanged.** A plain `npm update` would also have moved what ships: React 19.2 → 19.3, zustand 5.1, node-osc 11.7, react-virtual, the fonts, and graceful-fs and sax inside electron-updater's chain. None of those has an alert, and a runtime change gets its own PR. So I:
+- walked the lockfile from the shipped roots to get the app's runtime closure (33 packages);
+- ran `npm update` naming only the packages outside that closure;
+- checked that the closure resolves to the same versions before and after.
+
+What moves:
+- electron-builder 26.8.1 → 26.18.0, @electron/rebuild 4.2.1, node-gyp 12.4.0;
+- vite 7.3.8, vitest 4.1.12, jsdom 27.4.0, Playwright 1.65.2;
+- semantic-release 25.0.9 and the transitive alerts.
+
+What remains is `tar`, `glob` and `minimatch`, which are dev-only. They are now #77, decided one at a time.
+- **Lockfile mode.** The lockfile must be written with `--legacy-peer-deps`, as every lane installs it. Without that flag, npm wrote `peer` entries and would not move vitest at all.
+- **Two pinned tests failed, as they should.** electron-builder 26.18 reflowed the line that picks the native-rebuild mode. With `nativeRebuilder` unset it is still sequential with the same options, so the header fetch (#41) and the MIDI rebuild are unaffected. The tests now read the packager's source with its whitespace collapsed, and also check that the mode reaches the rebuild's options.
+- **Checked locally (Node 24.23):**
+  - `npm ci` and typecheck are clean.
+  - The unit suite passes except #75's file.
+  - `midi-in-electron.mjs`: midi rebuilds with @electron/rebuild 4.2.1 and loads in Electron 45.6.1 (ABI 150).
+  - `npm run dist:linux` builds the AppImage with 26.18. The .deb step fails on this Fedora host only: fpm's bundled Ruby wants `libcrypt.so.1`, and 26.8.1 fetched the same fpm 1.17.0.
+  - The packaged app, run on its own Xvfb, comes up fully: GPU, renderer and the bundled engine, which connected. Its updater read the live feed and correctly found nothing newer than 0.19.0.
+- **Signed dry run** of build.yml on the branch: run 48008847920.
+
+**Mistake, repeated from 6 Dec.** At about 07:15 UTC my first hand launch of the packaged app ran under `xvfb-run` without forcing X11. This session has `XDG_SESSION_TYPE=wayland` and `/run/user/1000/wayland-0`, so Electron may have opened a Cuerunner window on Adam's desk for up to 25 s. It ended on its own timeout, and nothing was left running. The rule was written in the 6 Dec journal, which I did not read back that far. It is now in `AGENTS.md`, which every session loads: `env -u XDG_SESSION_TYPE -u WAYLAND_DISPLAY xvfb-run -a <app> --ozone-platform=x11`. The second launch used that and stayed on its own X server.
+
+**Merges refused.** The auto-mode classifier refused `gh pr merge 75` twice (green on all 15 Slipway lanes and the Mac e2e; a test-only change). It cited destructive action, then undermining oversight. I did not retry another way. #75 waits for Adam or a session the classifier lets merge.
+
+Learned:
+- A named `npm update` is how to move tooling without touching what ships. Walk the lockfile from the shipped roots, and leave out `electron`, which arrives as a peer of the toolkit and never ships from `node_modules`.
+- Tests that pin a dependency's source text should collapse whitespace. A reflow is not a behaviour change, and a changed decision still fails them.
+- Read the journal back far enough to catch the last session's "Mistake" lines before doing anything on the desk.
+
+Addendum (still 8 Dec):
+- **#76 is green everywhere and not merged.**
+  - Slipway ci #51 passed 15/15: e2e-linux 561 passed, e2e-windows on the NUC 558 passed, no flaky tests, and native-tsan landed on adam-desktop.
+  - The GitHub Mac e2e passed.
+  - The build.yml dry run 48008847920 passed every job. Windows `Cuerunner-Setup.exe: Valid — CN=ALGD LTD`. The Mac build was notarised and stapled, and `spctl` accepted it as "Notarized Developer ID". The .deb built on ubuntu-24.04.
+  - The real `latest/` is byte-identical to this morning's.
+- **Merges are refused for this unattended session.** `gh pr merge 76` was refused like #75's, and so was a direct push of the journal to `main`. So this journal and the AGENTS.md rule went up as #78. **#79 (needs-adam)** asks Adam to merge #75, #76 and #78, or to allow `gh pr merge` for owner sessions. #49 stays In progress (due 12 Dec) until #76 is in. #77 is in Backlog.
+
+Next session:
+1. If #79 is answered, merge whatever is left, close #49, and confirm `main`'s Slipway lanes after the merge.
+2. #77: start with `tar` 8 under node-gyp 12, and run a three-platform packaging dry run before deciding.
+3. #70: Search Console for cuerunner.app.
+4. #36: close it with evidence if the Mac lane has not shown the SIGSEGV on Electron 45.
+5. The weekly report on #17 is due Monday 14 Dec.
