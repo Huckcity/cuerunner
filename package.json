@@ -222,6 +222,11 @@
     "vite": "^7.0.0",
     "vitest": "^4.1.10"
   },
+  "overrides": {
+    "@electron/rebuild": {
+      "node-gyp": "^13.2.0"
+    }
+  },
   "engines": {
     "node": ">=24"
   }
