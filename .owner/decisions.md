@@ -33,3 +33,16 @@ Adam's call. GitHub-hosted macOS jobs queue behind the macOS runner limit, hang 
 ## 2026-12-06: the new window replaces the classic one
 
 Adam's call. Cuerunner has one window, drawn by `src/renderer/src/ui/` (`App.tsx` renders `ui/Shell.tsx`): a show is a list of GO presses, a cue is a sentence whose words are pressed, and there are three rooms (Build, Rehearse, Show). The classic window in `src/renderer/src/components/` is deleted with its stylesheet `App.css`; the engine, the store, the hooks, the main process and the showfile are unchanged. `.claude/skills/cuerunner-design/` is the authority on how the window looks, reads and is checked, `scripts/theme.test.ts` and `e2e/legibility.spec.ts` hold its colour rule, and e2e specs drive the window through `e2e/window.ts`. A classic behaviour that the new window does not have is either an open item on the roadmap or recorded as gone by design where its test was. Rejected: keeping the classic window in the tree beside the new one, reachable or not (every test, guide page and design rule would have to be held for two windows).
+
+## 2026-12-10: dependencies move by hand; no Dependabot PRs; decided alerts stay open
+
+Dependabot version updates and security-update PRs stay off.
+- A Dependabot PR is a branch in this repository, not a fork, so Slipway runs it. That means `npm ci`, with brand-new install scripts, on the Mac mini inside Adam's login session and on the NUC, before anyone has read the diff.
+- Dependencies move instead in a monthly hand pass (#81 is the next): the shipped runtime and the tooling in separate PRs (#74, #76), and a build.yml dry run whenever the packager moves. `scripts/dependency-overrides.test.ts` holds every override to a written reason and keeps overrides out of what ships.
+- An alert that is decided to wait for upstream stays open rather than dismissed, because Dependabot closes it once the lockfile moves past it.
+- An alpha packager never goes on the signing path: electron-builder 27 waits for a stable release.
+
+Rejected:
+- weekly grouped Dependabot PRs (supply-chain exposure on Adam's machines);
+- dismissing the dev-only `tar`, `glob` and `minimatch` alerts as tolerable risk (the alert is the reminder);
+- a blanket `tar` 8 override (it breaks node-gyp 12's streamed extraction).

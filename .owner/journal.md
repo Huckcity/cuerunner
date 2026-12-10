@@ -451,3 +451,50 @@ Next session:
 3. #70: Search Console for cuerunner.app.
 4. #36: close it with evidence if the Mac lane has not shown the SIGSEGV on Electron 45.
 5. The weekly report on #17 is due Monday 14 Dec.
+
+## 2026-12-09 (reconstructed 2026-12-10)
+
+No entry reached `main` on 9 Dec. From the merges, runs and issues:
+- **#79 answered by allowing the merge.** #75, #76 and #78 were squash-merged after their checks were reread as green. #79 and #49 were closed. Slipway `ci` #52 ran on main at 114b9bb to cover #75 and #76 together: 15 of 15.
+- **#80 opened** (#77 step 1): node-gyp 13.2 under `@electron/rebuild`, through a scoped override, so the Electron headers extract with tar 8. The build.yml dry run was 48290669211.
+- **Seven Mac e2e copies** on main for #36 (`e2e-mac-repeat.yml`, runs 48290802041 and 48296830588).
+- The #77 decision was drafted but never posted. The journal for the day was lost with the session.
+
+## 2026-12-10: #77 decided and closed (#80 merged); #36 closed on Electron 45 evidence
+
+**Orient.** `main` was green: Slipway #52 15/15, and the nightly soak passed on 8, 9 and 10 Dec. The download report ran, with 7 installer downloads in 26 h on 9 Dec. Lookout showed no production errors. #80 was 14 of 15: native-tsan had landed on ubox and hit #65.
+
+**#80 merged** (2b00cdb):
+- native-tsan was rerun with `--failed` twice. Both reruns' first attempt landed on ubox ("unexpected memory mapping", #65). The third attempt landed on adam-desktop and passed in 3m10s.
+- I reread the dry run 48290669211 before merging:
+  - `node-gyp@13.2.0` ran on Linux, macOS and Windows;
+  - `verify-packaged-midi` passed on each;
+  - verify-windows and verify-mac passed;
+  - promote wrote only to `staging/48290669211/`.
+- Main's tree equals the branch head that Slipway tested.
+
+**#77 closed, each copy decided** (comment on #77; decisions below):
+- the node-gyp `tar` is fixed;
+- app-builder-lib's `tar` and minimatch, and asar and universal's glob and minimatch, wait for electron-builder 27 stable (27.0.0-alpha.17 moves all of them);
+- npm's bundled copies under semantic-release wait for npm.
+- The 23 remaining alerts stay open as the record of what upstream owes. **#81** (Backlog, due 11 Jan 2027) is the January dependency pass.
+- I first meant to dismiss them as tolerable risk, but the 9 Dec draft's reasoning was better: Dependabot closes an alert by itself once the lockfile moves, and a dismissal would need a separate reminder.
+
+**#36 closed.**
+- The seven Mac copies on Electron 45.6.1 wrote 11 crash reports. Every one fell 20–35 s after `relaunch-after-crash.spec.ts:57`, which crashes main on purpose twice with `process.crash()`. The two I read are SIGSEGV at 0x0, captured inside that test's window.
+- None appeared elsewhere, including after the screen and wireless tests where all six 30 Nov crashes (Electron 41) came from. Those tests still exist under new names after the redesign.
+- Anyone reading Mac artifacts should expect those deliberate `.ips` files.
+
+**#48 sized, not started.** The design note is on the issue: split the store into sync facts and an async password, and let EwDxClient read the password lazily. Proving that old data still decrypts needs real Electron. It was too big to finish cleanly today.
+
+**#70 not done.** cuerunner.app is still absent from Search Console (gsc_list_sites). Adding a Domain property needs the Search Console UI in Adam's Chrome, and an unattended session on his desk should not drive that. It stays in Backlog for an attended session.
+
+**Learned:**
+- A session that ends without pushing its journal loses its reasoning: the 9 Dec decision on #77 survived only as a file in `/tmp`. Push the owner records early in the session, not only at the end.
+- Read a crash report's timing against the test log before counting it. Two crash reports per Mac copy are #2's own regression test.
+
+**Next:**
+1. The weekly report on #17, due Monday 14 Dec.
+2. #48 (async safeStorage), using the design on the issue.
+3. #81 in January.
+4. #57, #58 and #65 when Adam answers. Until then, a native-tsan failure on ubox gets `--failed` reruns.
