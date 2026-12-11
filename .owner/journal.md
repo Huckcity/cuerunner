@@ -498,3 +498,30 @@ No entry reached `main` on 9 Dec. From the merges, runs and issues:
 2. #48 (async safeStorage), using the design on the issue.
 3. #81 in January.
 4. #57, #58 and #65 when Adam answers. Until then, a native-tsan failure on ubox gets `--failed` reruns.
+
+## 2026-12-11: #48, EW-DX passwords on async safeStorage (PR open)
+
+**Orient.** `main` is green: Slipway ci #52 15/15, and the nightly soak passed on 11 Dec. No open PRs. Lookout shows no production errors. None of #57, #58 or #65 has been answered. Nothing on the board was due. Roadmap item 1 is #48, so that is today's outcome.
+
+**#48: the credential store on async `safeStorage`** (branch `fix/ewdx-async-safestorage`). This is design 1 from the issue:
+- `facts(id)` stays sync: pin, serial and move. `password(id)` is async, and `encrypted()` is async.
+- `EwDxClient` asks for the password each time it sends it. It refuses by name ("no password this computer can read…") when there is none, and it sends nothing for a session stopped while the keychain was being asked. With that check removed, the unit test fails.
+- A password reported `shouldReEncrypt` is resealed, best effort, and never over a password set in the meantime.
+- The status channel is async.
+- A gate in `credentials.test.ts` fails if any main-process file calls the sync API. With a sync call put back in `handlers.ts`, it fails as it should.
+
+**What the probe found (Electron 45.6.1, Linux, `basic_text`, own Xvfb, desktop-session variables removed so it could not reach Adam's keyring):**
+- The sync `isEncryptionAvailable()` is **false**, so 0.19.0 keeps passwords as typed on a Linux machine with no keyring.
+- The async `isAsyncEncryptionAvailable()` is **true**, and it encrypts with `v10`, Chromium's well-known key.
+- Taken at its word, the async half would have the window call a password "encrypted" when anyone can read it. So `available()` is false on Linux under `basic_text`, as before. The e2e case asserts that this build's `encrypted` equals 0.19.0's `isEncryptionAvailable()` on each lane.
+
+**Behaviour change, on purpose.** A password entry this computer cannot unlock (a file copied from another machine) used to look like "no password set": a quiet, unfinished source. Now the source is refused and its lamp goes red with "It needs its password.", because the window maps any "no password…" reason to that sentence. A receiver someone gave a password to, and which is not being watched, should not be silent. The guide's EW-DX section says so (docs rebuilt).
+
+**Proof:**
+- Two new e2e cases in `ew-dx.spec.ts`.
+  - The first writes the password the way 0.19.0 wrote it on that machine (sync `encryptString`, or as typed where it was unavailable), relaunches, and needs the fake receiver to let the app in. It also reads this build's entry with 0.19.0's sync `decryptString`, so restore-latest stays a way back. With a wrong stored password the case fails ("broken"), so it bites.
+  - The second takes an entry locked elsewhere through to a red lamp, and back to ok once the password is entered again.
+- Locally (Linux, `basic_text`): the EW-DX spec passed 17/17, the unit suite 5229 passed, and typecheck is clean.
+- The Mac (GitHub) and Windows (NUC) lanes are where the keychain is real. Their annotations say which backend ran.
+- **Not proven anywhere:** a Linux desktop with a real keyring (libsecret `v11`). No secret service is installed on adam-desktop, and I will not install one or touch Adam's own. Electron's docs promise the sync-to-async read. If it ever fails, the operator sees "It needs its password." and types it again; nothing is lost silently.
+
