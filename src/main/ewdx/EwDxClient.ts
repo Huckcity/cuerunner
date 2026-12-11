@@ -21,7 +21,12 @@ export interface EwDxOptions {
   origin: string
   /** The API user. Third-party access has to be enabled in WSM before a receiver has one. */
   username?: string
-  password: string
+  /**
+   * The password, asked for each time it is about to be sent: it is the keychain's to give, and
+   * held in plain text for no longer than one request. Undefined when this computer has none it
+   * can read, which the client refuses on before anything is sent.
+   */
+  password: () => Promise<string | undefined>
   /** SHA-256 fingerprint of the certificate this receiver is trusted to present. */
   pinnedFingerprint?: string
   /** Called once with the fingerprint of a receiver nobody has pinned yet. */
@@ -46,6 +51,12 @@ const MAX_CHANNELS = 4
 const MAX_BODY = 1024 * 1024
 
 class RefusedError extends Error {}
+
+/**
+ * What a source says when this computer holds no password it can read for the receiver. It begins
+ * "no password", which the window says as "It needs its password." (`plainReason`, PacksReceivers.tsx).
+ */
+export const NO_PASSWORD = 'no password this computer can read — enter it again on the Packs page'
 
 /** A different receiver is at the address: not a fault of the link, and not the one that was asked for. */
 class WrongReceiverError extends RefusedError {}
@@ -389,7 +400,7 @@ export class EwDxClient {
 
   // ── Requests ──────────────────────────────────────────────────────────────
 
-  private send(
+  private async send(
     method: string,
     path: string,
     options: { authorised?: boolean; body?: string; signal: AbortSignal | undefined }
@@ -398,9 +409,16 @@ export class EwDxClient {
     const secure = url.protocol === 'https:'
     const headers: Record<string, string> = { accept: 'application/json' }
     if (options.authorised) {
+      const password = await this.options.password()
+      // A password the keychain cannot give is one this computer was never given: a refusal, said
+      // beside the source and retried at the slow pace, as a wrong one is.
+      if (password === undefined) throw new RefusedError(NO_PASSWORD)
       const user = this.options.username ?? 'api'
-      headers.authorization = `Basic ${Buffer.from(`${user}:${this.options.password}`).toString('base64')}`
+      headers.authorization = `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}`
     }
+    // The keychain is asked between the caller's check and the request: a session stopped in that
+    // gap has nobody listening for its abort, so it is not sent at all.
+    if (options.signal?.aborted) throw options.signal.reason
     if (options.body !== undefined) {
       headers['content-type'] = 'application/json'
       headers['content-length'] = String(Buffer.byteLength(options.body))

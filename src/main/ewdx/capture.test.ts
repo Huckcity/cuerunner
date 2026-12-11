@@ -92,7 +92,7 @@ describe('the EM 4 capture', () => {
 
     it('gives the same two packs when a client subscribes to a receiver that says what this one said', async () => {
       receiver = await startFakeReceiver({ password: 'p', state: capture.snapshot })
-      const client = new EwDxClient({ origin: receiver.origin, password: 'p', requestTimeoutMs: 500 })
+      const client = new EwDxClient({ origin: receiver.origin, password: async () => 'p', requestTimeoutMs: 500 })
       client.start()
       try {
         const channels = await client.snapshot(3000)

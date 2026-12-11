@@ -2,7 +2,7 @@
 // what it reports once connected, what it says when the receiver refuses or goes away, and
 // that it does not hold more of the receiver's sessions than it needs.
 import { afterEach, describe, it, expect } from 'vitest'
-import { EwDxClient, EwDxError, describeNetworkError } from './EwDxClient'
+import { EwDxClient, EwDxError, NO_PASSWORD, describeNetworkError } from './EwDxClient'
 import type { EwDxOptions } from './EwDxClient'
 import { startFakeReceiver } from './fakeReceiver'
 import type { FakeReceiver } from './fakeReceiver'
@@ -18,7 +18,7 @@ async function connect(options: Partial<EwDxOptions> = {}, receiverOptions = {})
   receiver = await startFakeReceiver({ password: PASSWORD, ...receiverOptions })
   client = new EwDxClient({
     origin: receiver.origin,
-    password: PASSWORD,
+    password: async () => PASSWORD,
     retryMs: [20, 40],
     heartbeatMs: 50,
     requestTimeoutMs: 300,
@@ -85,7 +85,7 @@ describe('EwDxClient', () => {
   })
 
   it('refuses a wrong password by name and does not report anything', async () => {
-    const live = await connect({ password: 'wrong' })
+    const live = await connect({ password: async () => 'wrong' })
     await expect(live.snapshot(2000)).rejects.toThrow('password rejected')
   })
 
@@ -129,7 +129,7 @@ describe('EwDxClient', () => {
     const live = await connect({ requestTimeoutMs: 5000 }, {})
     receiver?.stall(true)
     live.stop()
-    const slow = new EwDxClient({ origin: receiver!.origin, password: PASSWORD, requestTimeoutMs: 5000 })
+    const slow = new EwDxClient({ origin: receiver!.origin, password: async () => PASSWORD, requestTimeoutMs: 5000 })
     slow.start()
     await expect(slow.snapshot(150)).rejects.toThrow('did not answer in time')
     slow.stop()
@@ -249,18 +249,53 @@ describe('EwDxClient serial', () => {
   })
 
   it('tells a receiver that has gone from one that refused, because only the first is worth looking for', async () => {
-    const refused = await connect({ password: 'wrong' })
+    const refused = await connect({ password: async () => 'wrong' })
     expect((await failureOf(refused)).kind).toBe('refused')
     refused.stop()
     await receiver?.close()
 
     // Nothing is listening where the receiver was.
-    const gone = new EwDxClient({ origin: receiver!.origin, password: PASSWORD, retryMs: [20, 40], requestTimeoutMs: 300 })
+    const gone = new EwDxClient({ origin: receiver!.origin, password: async () => PASSWORD, retryMs: [20, 40], requestTimeoutMs: 300 })
     client = gone
     gone.start()
     const error = await failureOf(gone)
     expect(error.kind).toBe('unreachable')
     expect(error.message).toBe('connection refused')
+  })
+
+  it('refuses by name when this computer has no password it can read, and sends the receiver none', async () => {
+    const live = await connect({ password: async () => undefined })
+
+    const error = await failureOf(live)
+    expect(error.message).toBe(NO_PASSWORD)
+    // Moving does not give this computer a password: it is not a receiver worth looking for.
+    expect(error.kind).toBe('refused')
+    expect(receiver?.sawCredentials()).toBe(false)
+  })
+
+  it('asks the keychain each time it sends the password, and holds no copy of it', async () => {
+    let asked = 0
+    const live = await connect({ password: async () => { asked += 1; return PASSWORD } })
+    await live.snapshot(2000)
+    const opening = asked
+    expect(opening).toBeGreaterThan(0)
+
+    await live.setMute(0, true)
+    // The write and its read-back each carry the password, and each asked for it.
+    expect(asked).toBe(opening + 2)
+  })
+
+  it('sends nothing for a session stopped while the keychain was being asked', async () => {
+    let answer: ((password: string) => void) | undefined
+    const live = await connect({ password: () => new Promise(resolve => { answer = resolve }) })
+    await until(() => answer !== undefined, 'the keychain to be asked')
+    const before = receiver!.requests.length
+
+    live.stop()
+    answer!(PASSWORD)
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(receiver!.requests.length).toBe(before)
+    expect(receiver?.sawCredentials()).toBe(false)
   })
 })
 
