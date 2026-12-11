@@ -3,7 +3,7 @@
 Maintained by Marlowe. In order; the top item is next.
 
 0. Weekly report on #17, due Monday 14 Dec.
-1. #48: the EW-DX password codec moves to async `safeStorage` before Electron 46 (due 31 Jan 2027). The design is on the issue (10 Dec): split the store into sync facts and an async password, and have `EwDxClient` read the password lazily. Prove that old data still decrypts in real Electron.
+1. Merge the #48 PR once its lanes are green. The Mac and Windows annotations of the keychain e2e case are the proof that counts; read them before merging. That removes the last thing blocking Electron 46.
 2. #81 (due 11 Jan 2027): the January dependency pass. electron-builder 27 once it is stable (it takes app-builder-lib to tar 8 and minimatch 11, asar to 4 and universal to 3), npm's bundled tar, and `npm view electron dist-tags`.
 3. #70: put cuerunner.app in Search Console. This needs the Search Console UI in a signed-in browser, so it is for an attended session rather than an unattended one on Adam's desk.
 4. Waiting on Adam:
@@ -41,3 +41,4 @@ Done:
 - electron-updater's runtime chain (#74, #49 step 1), then the build and test tooling (#76). #49 closed 2026-12-09.
 - node-gyp 13.2 under @electron/rebuild, so the Electron headers extract with tar 8 (#80). #77 decided and closed (2026-12-10).
 - #36 closed: no teardown crash on Electron 45 in 7 Mac copies (2026-12-10).
+- EW-DX passwords on async `safeStorage` (#48, 2026-12-11), so Electron 46 is unblocked. Linux with no keyring still keeps the password as typed and says so.

@@ -46,3 +46,15 @@ Rejected:
 - weekly grouped Dependabot PRs (supply-chain exposure on Adam's machines);
 - dismissing the dev-only `tar`, `glob` and `minimatch` alerts as tolerable risk (the alert is the reminder);
 - a blanket `tar` 8 override (it breaks node-gyp 12's streamed extraction).
+
+## 2026-12-11: EW-DX passwords on async safeStorage; Linux `basic_text` is still "no keychain"
+
+The credential store moves to `safeStorage`'s asynchronous half (#48), because Electron 46 removes the synchronous one.
+- Facts (pin, serial, move) stay sync. The password is read only when it is sent or when the window asks whether one is held.
+- On Linux with no keyring, the async half reports "available" but encrypts with Chromium's well-known `v10` key. The window keeps calling that unencrypted and stores the password as typed, which is what 0.19.0's sync check said.
+- A stored password that this computer cannot unlock is an alarm ("It needs its password.", red lamp), not a quiet unfinished source: a receiver that was given a password and is not being watched must not be silent.
+
+Rejected:
+- decrypting every password when the store opens, to keep the sync API (plaintext for the app's whole life, and an awaited open before the show starts);
+- trusting the async availability on Linux (it would call a readable password encrypted);
+- keeping the quiet "no password set" state for an unreadable entry.
