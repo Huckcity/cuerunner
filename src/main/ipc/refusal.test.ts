@@ -513,9 +513,10 @@ describe('the EW-DX credential channels', () => {
     const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
     Object.defineProperty(process, 'platform', { ...platform, value: 'linux' })
     keychain.backend = 'basic_text'
+    const source = 'rack-no-keyring'
     try {
-      expect(await setPassword('rack-no-keyring', PASSWORD)).toMatchObject({ ok: true, hasPassword: true, encrypted: false })
-      const entry = JSON.parse(readFileSync(join(ends.userData.path, 'ew-dx.json'), 'utf-8')).sources['rack-no-keyring']
+      expect(await setPassword(source, PASSWORD)).toMatchObject({ ok: true, hasPassword: true, encrypted: false })
+      const entry = JSON.parse(readFileSync(join(ends.userData.path, 'ew-dx.json'), 'utf-8')).sources[source]
       expect(entry.encrypted).toBe(false)
       expect(entry.password).toBe(PASSWORD)
     } finally {
