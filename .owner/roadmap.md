@@ -4,13 +4,14 @@ Maintained by Marlowe. In order; the top item is next.
 
 0. Weekly report on #17, due Monday 14 Dec.
 1. Merge the #48 PR once its lanes are green. The Mac and Windows annotations of the keychain e2e case are the proof that counts; read them before merging. That removes the last thing blocking Electron 46.
-2. #81 (due 11 Jan 2027): the January dependency pass. electron-builder 27 once it is stable (it takes app-builder-lib to tar 8 and minimatch 11, asar to 4 and universal to 3), npm's bundled tar, and `npm view electron dist-tags`.
-3. #70: put cuerunner.app in Search Console. This needs the Search Console UI in a signed-in browser, so it is for an attended session rather than an unattended one on Adam's desk.
-4. Waiting on Adam:
+2. #84 (due 18 Dec): the engine dies with SIGFPE in alsa-lib when it lists inputs on a Linux machine that falls back to ALSA. Device probes go into a short-lived process of their own, so a driver fault cannot stop the show.
+3. #81 (due 11 Jan 2027): the January dependency pass. electron-builder 27 once it is stable (it takes app-builder-lib to tar 8 and minimatch 11, asar to 4 and universal to 3), npm's bundled tar, and `npm view electron dist-tags`.
+4. #70: put cuerunner.app in Search Console. This needs the Search Console UI in a signed-in browser, so it is for an attended session rather than an unattended one on Adam's desk.
+5. Waiting on Adam:
    - #57: a GUI session on the Mac mini, so the Mac e2e can move to Slipway.
    - #58: the release secrets, so the release can move to Slipway.
    - #65: ubox's mmap entropy, or a `tsan` label on the desktop runner. Until then, a ubox `native-tsan` failure with "unexpected memory mapping" is rerun with `--failed`, never made advisory.
-5. Roadmap: timecode (B3 with B7), Art-Net/sACN (B4), ergonomics (B8).
+6. Roadmap: timecode (B3 with B7), Art-Net/sACN (B4), ergonomics (B8).
 
 Standing rules:
 - The app ships on a supported Electron major (decisions, 2026-12-05). Check `npm view electron dist-tags` at each release.
