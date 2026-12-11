@@ -525,7 +525,12 @@ No entry reached `main` on 9 Dec. From the merges, runs and issues:
 - The Mac (GitHub) and Windows (NUC) lanes are where the keychain is real. Their annotations say which backend ran.
 - **Not proven anywhere:** a Linux desktop with a real keyring (libsecret `v11`). No secret service is installed on adam-desktop, and I will not install one or touch Adam's own. Electron's docs promise the sync-to-async read. If it ever fails, the operator sees "It needs its password." and types it again; nothing is lost silently.
 
-**PR #83** is open. GitGuardian flagged `password: PASSWORD` in `refusal.test.ts` as a "Generic Password". The value is the test constant `'Hunter2!-not-a-real-receiver'`, so this is a false positive with nothing to rotate. I reworded the assertion and amended the commit on my own branch (9a036d2), because the check scans every commit in the PR. Slipway cancelled the superseded run (#54) by itself, and #55 runs on 9a036d2.
+**PR #83** is open. GitGuardian flagged a "Generic Password" in `refusal.test.ts`. It is a false positive with nothing to rotate.
+- I first read the flag as `password: PASSWORD`, reworded that assertion, and amended the commit (9a036d2). The flag stayed, on the same incident (43054894).
+- The detector had read `setPassword('rack-no-keyring', PASSWORD)` as a password being set to the source id.
+- A second amend-and-force-push was refused by the auto-mode classifier. I did not retry it another way. 778fc3e names the id in a follow-up commit, and the head is clean.
+- The check stays red because it scans 9a036d2 too. `main` has no branch protection, and the squash merge carries the final tree only. The explanation is on the PR.
+- Slipway cancels a superseded run by itself.
 
 **#84, found by the full local e2e run.** 561 passed, and 2 `live-input.spec.ts` cases failed. They fail the same way on `main`'s build.
 - The cause is an engine crash, not test noise. Spawned on its own (silent backend, nothing played) and asked `inputs`, the engine died with **SIGFPE** inside alsa-lib (`snd1_pcm_direct_hw_refine`, called from miniaudio's `ma_context_get_device_info__alsa`, called from `InputFeeds::list`).
@@ -536,4 +541,4 @@ No entry reached `main` on 9 Dec. From the merges, runs and issues:
 **Learned:**
 - The async `safeStorage` does not answer "is this protected?" the way the sync one did. Read what an API does on the machine that has no keyring before trusting its yes.
 - A full local e2e run on the desk is not a formality. The desk differs from CI (sound cards, ALSA), and today that difference found a crash CI could never see.
-- A secret scanner reads `password: X` as a credential whatever X is. In tests, assert on the field rather than spelling out an object with a `password` key and a value.
+- Read which line a scanner flags before fixing it. GitGuardian reads `setPassword('<literal>', …)` as a password. Pass test ids through a named constant.
