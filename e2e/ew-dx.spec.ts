@@ -446,7 +446,14 @@ test('a password kept by the release before still lets the receiver in, and one 
       legacy: available ? safeStorage.encryptString(password).toString('base64') : null
     }
   }, { entry: written, password: PASSWORD })
-  test.info().annotations.push({ type: 'keychain', description: `${old.backend}, encrypted: ${written.encrypted}` })
+  // Which path this lane took, in its log: the case is only as good as the keychain it ran on.
+  const verdict = `${old.backend}, encrypted: ${written.encrypted}`
+  test.info().annotations.push({ type: 'keychain', description: verdict })
+  console.log(`keychain: ${verdict}`)
+  // A Mac has its Keychain and Windows its DPAPI as soon as the app is ready, so these lanes must
+  // have taken the encrypted path both ways; were they ever to keep it as typed, this case would
+  // have proved nothing where it counts, and it fails rather than passing quietly.
+  if (process.platform === 'darwin' || process.platform === 'win32') expect(old.available).toBe(true)
 
   // This build calls the machine what 0.19.0 called it: protected where it was, and kept as typed,
   // and said so, where it was not.
