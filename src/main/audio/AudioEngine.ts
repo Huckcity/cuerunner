@@ -54,8 +54,12 @@ import type {
 } from '../../shared/audio'
 import { admitsWireKind, AUDIO_PROTOCOL_VERSION, declaredEventFields } from '../../shared/audio'
 import { reportMainError } from '../errors'
+import { takeDeviceList, type DeviceListKind, type RunProbe, runProbe } from './deviceProbe'
 
 const REQUEST_TIMEOUT_MS = 15_000
+
+/** The backends the engine reports by name that a list can be taken on (engine.cpp, backendNameOf). */
+const LISTED_BACKENDS = new Set(['wasapi', 'coreaudio', 'alsa', 'pulseaudio', 'jack', 'asio', 'silent'])
 const SLOW_REQUEST_TIMEOUT_MS = 60_000
 const SPAWN_TIMEOUT_MS = 8_000
 const SHUTDOWN_GRACE_MS = 1_000
@@ -85,7 +89,6 @@ const SLOW_VERBS: Partial<Record<AudioWireVerb, number>> = {
   // A loudness scan is the same whole-file pass, through a four-times oversampler.
   loudness: SLOW_REQUEST_TIMEOUT_MS,
   // Opening a capture device is the device's own business and can take as long as a configure.
-  inputs: SLOW_REQUEST_TIMEOUT_MS,
   inputOpen: SLOW_REQUEST_TIMEOUT_MS,
   startInput: SLOW_REQUEST_TIMEOUT_MS,
   configure: SLOW_REQUEST_TIMEOUT_MS,
@@ -93,7 +96,6 @@ const SLOW_VERBS: Partial<Record<AudioWireVerb, number>> = {
   // An extra output device is opened by the patch that first names it, and by its reconnect:
   // the device's own business, as long as a configure.
   patch: SLOW_REQUEST_TIMEOUT_MS,
-  outputs: SLOW_REQUEST_TIMEOUT_MS,
   outputOpen: SLOW_REQUEST_TIMEOUT_MS
 }
 
@@ -233,7 +235,13 @@ export type SpawnAudioEngine = (
 ) => ChildProcessByStdio<null, Readable, Readable>
 
 export class NativeAudioEngine {
-  constructor(private readonly spawnEngine: SpawnAudioEngine = spawn) {}
+  constructor(
+    private readonly spawnEngine: SpawnAudioEngine = spawn,
+    private readonly runDeviceProbe: RunProbe = runProbe
+  ) {}
+
+  /** The lists being taken now, by their arguments, so a second ask waits on the first. */
+  private deviceLists = new Map<string, Promise<unknown>>()
 
   private child: ChildProcess | null = null
   private socket: Socket | null = null
@@ -435,8 +443,18 @@ export class NativeAudioEngine {
     return result
   }
 
+  /**
+   * The devices the show can play through. Taken in a process of its own (deviceProbe.ts),
+   * except on ASIO: a driver of that kind takes one client, and a second process loading it
+   * while the engine streams through it could disturb the stream, so ASIO is asked in place.
+   */
   async devices(): Promise<AudioDeviceInfo[]> {
-    const result = (await this.request('devices', {}, SLOW_VERBS.devices)) as { devices: AudioDeviceInfo[] }
+    const backend = this.listBackend()
+    if (backend === 'asio') {
+      const result = (await this.request('devices', {}, SLOW_VERBS.devices)) as { devices: AudioDeviceInfo[] }
+      return result.devices
+    }
+    const result = (await this.deviceList('devices', ['--backend', backend])) as { devices: AudioDeviceInfo[] }
     return result.devices
   }
 
@@ -471,9 +489,9 @@ export class NativeAudioEngine {
     return this.request('loudness', { filePath }, SLOW_VERBS.loudness) as Promise<AudioLoudness>
   }
 
+  /** The inputs a live cue can take, each list taken in a process of its own (deviceProbe.ts). */
   async inputs(): Promise<AudioInputDevice[]> {
-    const result = (await this.request('inputs', {}, SLOW_VERBS.inputs)) as { inputs: AudioInputDevice[] }
-    return result.inputs
+    return this.listWithTestSources('inputs', 'CUERUNNER_TEST_INPUTS') as Promise<AudioInputDevice[]>
   }
 
   inputOpen(options: AudioInputOpenOptions): Promise<AudioInputStatus> {
@@ -504,9 +522,70 @@ export class NativeAudioEngine {
     return this.request('patch', { slot, outputs, gain, device }, SLOW_VERBS.patch) as Promise<AudioPatchResult>
   }
 
+  /** The extra output devices a patch can name, taken as the inputs are. */
   async outputs(): Promise<AudioOutputDevice[]> {
-    const result = (await this.request('outputs', {}, SLOW_VERBS.outputs)) as { outputs: AudioOutputDevice[] }
-    return result.outputs
+    return this.listWithTestSources('outputs', 'CUERUNNER_TEST_OUTPUTS') as Promise<AudioOutputDevice[]>
+  }
+
+  /**
+   * The backend a list is taken on: the one the engine last said it runs on, which follows
+   * every configure, or the one it was started with when it has not said.
+   */
+  private listBackend(): string {
+    const reported = this.lastInfo?.backend
+    if (reported !== undefined && LISTED_BACKENDS.has(reported)) return reported
+    return readEnv('CUERUNNER_AUDIO_BACKEND') ?? 'auto'
+  }
+
+  /**
+   * One list, taken by the engine executable in a process of its own. A fault or a hang
+   * there is a refusal that says so; the running engine is never asked.
+   */
+  private deviceList(kind: DeviceListKind, args: string[], faultable = true): Promise<unknown> {
+    const binaryPath = resolveBinaryPath()
+    if (binaryPath === null) {
+      return Promise.reject(new AudioEngineError('engine', 'audio engine executable is missing (build it with: npm run build:native)'))
+    }
+    const all = [...args]
+    // A test of a driver that faults or hangs while it is asked (e2e and the engine tests).
+    const fault = readEnv('CUERUNNER_TEST_PROBE_FAULT')
+    if (faultable && fault !== undefined && !appIsPackaged()) all.push('--test-probe-fault', fault)
+    const key = [kind, ...all].join('\u0000')
+    const taking = this.deviceLists.get(key)
+    if (taking !== undefined) return taking
+    const taken = takeDeviceList(binaryPath, kind, all, this.runDeviceProbe).then((outcome) => {
+      if (outcome.ok) return outcome.result
+      // A process that did not answer is worth a line in the log; the engine's own refusal
+      // (the silent backend has no devices) is the ordinary answer it always was.
+      if (outcome.detail !== null) process.stderr.write(`[cuerunner-audio] device list not taken: ${outcome.message} (${outcome.detail})\n`)
+      throw new AudioEngineError(outcome.code, outcome.message)
+    }).finally(() => this.deviceLists.delete(key))
+    this.deviceLists.set(key, taken)
+    return taken
+  }
+
+  /**
+   * A list of the computer's devices with the engine's synthetic sources in front, as the
+   * engine itself lists them. The synthetic ones are not the computer's: they come from a
+   * process on the offline backend, which asks no driver, so a driver that fails while it is
+   * asked does not take them away. A test run on a desk whose ALSA faults still has its tone.
+   * An operator never has them (a packaged app ignores the variable), so for an operator a
+   * failed list is always the refusal.
+   */
+  private async listWithTestSources(kind: 'inputs' | 'outputs', testVariable: string): Promise<unknown[]> {
+    const backend = this.listBackend()
+    const offline = backend === 'offline'
+    const ownSources = offline || (readEnv(testVariable) === '1' && !appIsPackaged())
+    const own = ownSources
+      ? this.deviceList(kind, ['--backend', 'offline'], false).then((result) => (result as Record<string, unknown[]>)[kind])
+      : Promise.resolve([])
+    const system = offline
+      ? Promise.resolve([])
+      : this.deviceList(kind, ['--backend', backend]).then((result) => (result as Record<string, unknown[]>)[kind])
+    const [synthetic, computer] = await Promise.all([own, system.then((list) => ({ list }), (error: unknown) => ({ error }))])
+    if ('list' in computer) return [...synthetic, ...computer.list]
+    if (synthetic.length > 0) return synthetic
+    throw computer.error
   }
 
   outputOpen(options: AudioOutputOpenOptions): Promise<AudioOutputStatus> {
@@ -1022,6 +1101,9 @@ export class NativeAudioEngine {
    * only the door to the socket, so the LTC block of the wire has one caller.
    */
   ltc(verb: Extract<AudioWireVerb, `ltc${string}`>, params: Record<string, unknown> = {}): Promise<unknown> {
+    // The capture devices LTC can be read from are a device list like the others, and are
+    // taken the same way: never by the engine that is playing (deviceProbe.ts).
+    if (verb === 'ltcInputs') return this.deviceList('ltcInputs', ['--backend', this.listBackend()])
     return this.request(verb, params)
   }
 

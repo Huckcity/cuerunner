@@ -27,7 +27,11 @@
 
 #ifndef _WIN32
 #include <dirent.h>
+#include <signal.h>
 #include <unistd.h>
+#if defined(__linux__)
+#include <sys/prctl.h>
+#endif
 #else
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -53,13 +57,31 @@ void onSignal(int) {
   if (g_server != nullptr) g_server->requestStop();
 }
 
+// `--test-probe-fault crash`: the list process dies as a driver fault killed it (#84), and
+// leaves nothing behind on the machine that ran the test. On Linux it is SIGFPE, as alsa-lib
+// raised, with the process marked non-dumpable first so systemd-coredump keeps no core of it
+// on every run. On a Mac a fault signal would write a crash report into the home of whoever
+// runs the tests (the Mac mini runs CI as its owner), so there it ends with SIGKILL, which
+// writes none. On Windows the runtime ends a raised SIGFPE with exit code 3, and no report.
+[[noreturn]] void raiseProbeFault() {
+#if defined(__linux__)
+  prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
+  std::raise(SIGFPE);
+#elif defined(__APPLE__)
+  kill(getpid(), SIGKILL);
+#else
+  std::raise(SIGFPE);
+#endif
+  std::_Exit(3);
+}
+
 void usage() {
   std::fprintf(stderr,
                "cuerunner-audio %s\n"
                "usage:\n"
                "  cuerunner-audio --socket <path> [options]\n"
                "  cuerunner-audio --offline-render <script.json> --out <out.wav> [--events <events.jsonl>] [options]\n"
-               "  cuerunner-audio --list-devices [options]\n"
+               "  cuerunner-audio --list-devices [--kind <devices|inputs|outputs|ltcInputs>] [options]\n"
                "options:\n"
                "  --backend <auto|wasapi|coreaudio|alsa|pulseaudio|jack|asio|silent|offline>\n"
                "  --device <id>              device id from --list-devices\n"
@@ -82,6 +104,8 @@ void usage() {
                "  --test-outputs             offer the test output devices (test:out-a, test:out-b); with\n"
                "                             --capture, each tees what it plays beside the capture\n"
                "  --test-read-delay-us <n>   tests: pause before every streaming read (a slow disk)\n"
+               "  --test-probe-fault <crash|hang>\n"
+               "                             tests: --list-devices --kind faults the way a driver can\n"
                "  --protocol                 print the wire declaration: the protocol, every verb, every event and the shared bounds\n"
                "  --version\n",
                ws::kEngineVersion);
@@ -94,8 +118,8 @@ bool nextValue(int argc, char** argv, int& index, std::string& out) {
 }
 
 bool parseArgs(int argc, char** argv, ws::EngineOptions& engine, std::string& socketPath, std::string& scriptPath,
-               std::string& outPath, std::string& eventsPath, bool& listDevices, bool& version, bool& protocol,
-               int64_t& frames) {
+               std::string& outPath, std::string& eventsPath, bool& listDevices, std::string& listKind,
+               std::string& probeFault, bool& version, bool& protocol, int64_t& frames) {
   for (int i = 1; i < argc; i++) {
     const std::string arg = argv[i];
     std::string value;
@@ -158,6 +182,10 @@ bool parseArgs(int argc, char** argv, ws::EngineOptions& engine, std::string& so
       engine.testReadDelayUs = std::atoll(value.c_str());
     } else if (arg == "--list-devices") {
       listDevices = true;
+    } else if (arg == "--kind") {
+      if (!nextValue(argc, argv, i, listKind)) return false;
+    } else if (arg == "--test-probe-fault") {
+      if (!nextValue(argc, argv, i, probeFault)) return false;
     } else if (arg == "--protocol") {
       protocol = true;
     } else if (arg == "--version") {
@@ -324,12 +352,14 @@ int main(int argc, char** argv) {
   std::string outPath;
   std::string eventsPath;
   bool listDevices = false;
+  std::string listKind;
+  std::string probeFault;
   bool version = false;
   bool protocol = false;
   int64_t frames = -1;
 
-  if (!parseArgs(argc, argv, engineOptions, socketPath, scriptPath, outPath, eventsPath, listDevices, version,
-                 protocol, frames)) {
+  if (!parseArgs(argc, argv, engineOptions, socketPath, scriptPath, outPath, eventsPath, listDevices, listKind,
+                 probeFault, version, protocol, frames)) {
     usage();
     return 2;
   }
@@ -353,6 +383,30 @@ int main(int argc, char** argv) {
     options.eventsPath = eventsPath;
     options.maxFrames = frames;
     return ws::runOfflineRender(engineOptions, options);
+  }
+  if (listDevices && !listKind.empty()) {
+    // A device list taken for the app, in a process of its own (src/main/audio/deviceProbe.ts).
+    // Asking a driver what it has is the riskiest call the engine makes: alsa-lib 1.2.16 raises
+    // SIGFPE inside its own direct-plugin probe on a machine that falls back to ALSA (#84), and
+    // a driver can hang. Asked inside the engine that plays the show, either one stopped the
+    // sound because somebody opened a menu. Here it takes down only this process, and the app
+    // says the list could not be taken. The answer is the socket verb's own reply, from the
+    // same handler, so the list cannot drift from what the engine would have said.
+    if (listKind != "devices" && listKind != "inputs" && listKind != "outputs" && listKind != "ltcInputs") {
+      std::fprintf(stderr, "unknown --kind '%s'\n", listKind.c_str());
+      return 2;
+    }
+    if (probeFault == "crash") raiseProbeFault();
+    if (probeFault == "hang") {
+      for (;;) std::this_thread::sleep_for(std::chrono::seconds(60));
+    }
+    auto engine = std::make_unique<ws::Engine>(engineOptions);
+    engine->configureForListing();
+    bool shutdown = false;
+    const std::string reply = ws::handleRequestLine(*engine, "{\"id\":1,\"verb\":\"" + listKind + "\"}", shutdown);
+    std::printf("%s\n", reply.c_str());
+    std::fflush(stdout);
+    return 0;
   }
   if (listDevices) {
     // The engine is several MiB of embedded queues, and Windows gives a thread one MiB of

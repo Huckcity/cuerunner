@@ -238,6 +238,12 @@ class Engine {
  public:
   Engine();
   /**
+   * Readies the device lists without starting anything, for `--list-devices --kind`: the live
+   * inputs and the extra outputs learn the backend and the test sources from the options the
+   * engine was constructed with, as start() would tell them.
+   */
+  void configureForListing();
+  /**
    * Constructed with the options it is about to be asked about. `--list-devices` opens
    * nothing and never calls start() — which is the only other place options are taken in
    * — so without this a listing would always be of the default backend's devices, and
