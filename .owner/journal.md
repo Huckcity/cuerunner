@@ -575,7 +575,7 @@ No entry reached `main` on 9 Dec. From the merges, runs and issues:
 - A test fault that crashes a process writes to the machine that runs it: cores on Linux, crash reports on a Mac. Make the injected fault leave nothing behind, and check (`coredumpctl list --since`) rather than assume.
 - A design note written before a desk reproduction can be wrong about what the tests need. The synthetic sources had to survive a failed system list, or the e2e cases on the desk where the fault is real could never pass.
 
-Addendum (07:55):
+Addendum (07:47):
 - **#86 merged** (4dfbf9a), so **#48 is done** and Electron 46 is unblocked. Before merging I read both real keychains' verdicts: the Mac e2e (GitHub, 562 passed) printed `keychain: darwin, encrypted: true`, and the NUC's e2e-windows printed `keychain: win32, encrypted: true`. 18 of 18 checks passed, GitGuardian included.
 - **#89 merged**: the 11 Dec entry and today's are on `main`.
 - **#87 (#84)** got two more commits after review:
@@ -590,3 +590,8 @@ Next session:
 2. #88: merge once green.
 3. The weekly report on #17, due Monday 14 Dec. Shipped this week: v0.19.0 checked in production, #74, #75, #76, #80 and #86 merged; #36, #48, #49 and #77 closed; #84 and #85 in PRs.
 4. #90, then the roadmap.
+
+At 08:05, neither PR could merge in this session:
+- **#88:** every check had passed, the Mac e2e included, except the NUC's `unit-test-windows (24)` and `e2e-windows`, which were queued.
+- **#87:** the same NUC lanes and the Mac e2e were pending, and `native-tsan` was red with #65. Neither is merged.
+- **Learned:** the NUC runs one Windows job at a time, and each PR has three. Three PRs opened within ten minutes queued behind each other for about an hour. Open code PRs early in the session, and records PRs (which skip the NUC) any time.
