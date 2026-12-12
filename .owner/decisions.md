@@ -58,3 +58,19 @@ Rejected:
 - decrypting every password when the store opens, to keep the sync API (plaintext for the app's whole life, and an awaited open before the show starts);
 - trusting the async availability on Linux (it would call a readable password encrypted);
 - keeping the quiet "no password set" state for an unreadable entry.
+
+## 2026-12-12: the computer is asked for its devices only by a process of its own
+
+Every device list (output devices, inputs, extra outputs, LTC inputs) is taken by the engine executable run once as `--list-devices --kind <verb>`, never by the engine that is playing (#84). Asking a driver what it has is the riskiest call the engine makes: alsa-lib 1.2.16 raised SIGFPE there, and a driver can hang.
+- The list process answers with the socket verb's own reply from the same handler, so the two cannot drift.
+- A fault, a hang (20 s) or an oversized answer (1 MiB) is a `device` refusal that says the show was not touched.
+- The engine's synthetic test sources come from a list process on the offline backend, so a failed system list does not take them away. Packaged apps never have them.
+
+Exceptions:
+- ASIO's output list stays in the engine, because a single-client driver must not be loaded by a second process.
+- Opening a device stays in the engine, because the stream lives there.
+
+Rejected:
+- the engine spawning its own child (cross-platform process code in C++, and the socket would still wait on it);
+- catching the signal in the engine (alsa-lib's state after a fault is undefined, and miniaudio holds a lock across the call);
+- per-device isolation (one process per device, for a fault seen on one machine).

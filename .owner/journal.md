@@ -542,3 +542,36 @@ No entry reached `main` on 9 Dec. From the merges, runs and issues:
 - The async `safeStorage` does not answer "is this protected?" the way the sync one did. Read what an API does on the machine that has no keyring before trusting its yes.
 - A full local e2e run on the desk is not a formality. The desk differs from CI (sound cards, ALSA), and today that difference found a crash CI could never see.
 - Read which line a scanner flags before fixing it. GitGuardian reads `setPassword('<literal>', …)` as a password. Pass test ids through a named constant.
+
+## 2026-12-12: #84, device lists in a process of their own (PR #87); #85's flake fixed in the spec (PR #88); #48 re-carried as #86
+
+**Orient.** The 11 Dec entry never reached `main`: branch `chore/owner-2026-12-11` was pushed with no PR. It is merged into today's records PR. `main` is green, and the nightly soak passed on 11 and 12 Dec. Lookout shows no production errors. #57, #58 and #65 are unanswered. Two board items are Ready, due 18 Dec: #84 and #85. #48 is In progress, with #83 green on every lane except GitGuardian.
+
+**#48: #83 replaced by #86.** GitGuardian scans every commit in a PR, so #83's first commit (9a036d2, with the test id it read as a password) kept the check red for good. A force-push was refused on 11 Dec, so instead I copied #83's final tree to a new branch as one commit. The tree is identical to 3cc8f35, and GitGuardian passes on #86. #83 is closed and points to #86. The false-positive incident (43054894) stays "Triggered" in GitGuardian's dashboard. There is nothing to rotate, and it can be marked a false positive there.
+
+**#84: every device list is taken in a process of its own** (PR #87):
+- The engine answers `--list-devices --kind devices|inputs|outputs|ltcInputs` with the socket verb's reply, from the same handler.
+- Main (`deviceProbe.ts`) takes the output devices, inputs, extra outputs and LTC inputs that way:
+  - bounded at 20 s and 1 MiB;
+  - one list of each kind at a time;
+  - on the backend the engine last reported.
+- A list process that faults, hangs or answers nonsense is a `device` refusal: "this computer's audio system failed while listing its inputs; the show's sound was not touched". The running engine is never asked, and its socket no longer waits on a driver.
+- ASIO's output list stays in the engine, because a single-client driver must not be loaded by a second process.
+- The issue's design note said nothing about synthetic test sources. I changed that on the way. If the whole list is refused, the live-input e2e cases still fail on this desk, where ALSA really faults. So the engine's synthetic sources come from a list process on the offline backend, which asks no driver. An operator never has those sources, so for an operator a failed list is always the refusal.
+- **Evidence:**
+  - `--kind inputs --backend silent` exits 136 (SIGFPE) on this desk, which is #84's fault, now in the child.
+  - `e2e/live-input.spec.ts` passes 3/3 here. Two of those cases failed here on `main`.
+  - Real-engine test: a cue keeps playing in the same session while a faulting list refuses inputs, outputs and LTC inputs.
+  - The unit suite: 5242 passed.
+- **Found on the way:** the injected `--test-probe-fault crash` made systemd-coredump keep a core of every fault (`coredumpctl` showed one per test). The Linux fault now marks the process non-dumpable before raising SIGFPE, and `coredumpctl` shows none since. On a Mac it is SIGKILL, so no crash report lands in Adam's home on the Mac mini. The cores from my first runs (07:18–07:19) stay in systemd's store until its own limits rotate them.
+
+**#85: spec-side fix** (PR #88). The case read the engine's counters once and then asserted that no line was amber. It now polls the dropouts line's text and level, and the count of amber lines, against counters read in the same poll. "Nothing says the device would not open" is a separate assertion.
+- adam-desktop: 13/13, and the case alone 5/5 repeated.
+- With the dropouts line forced amber, the case fails, so it bites.
+
+**State at the end of the session:** see the addendum below.
+
+**Learned:**
+- A pushed records branch is not a landed one. The 11 Dec journal sat on a branch for a day. Open the records PR as soon as the branch is pushed.
+- A test fault that crashes a process writes to the machine that runs it: cores on Linux, crash reports on a Mac. Make the injected fault leave nothing behind, and check (`coredumpctl list --since`) rather than assume.
+- A design note written before a desk reproduction can be wrong about what the tests need. The synthetic sources had to survive a failed system list, or the e2e cases on the desk where the fault is real could never pass.
