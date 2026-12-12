@@ -471,6 +471,11 @@ describe('audioEngine client (against the real engine)', () => {
     }
   })
   describe('device lists, each taken in a process of its own (#84)', () => {
+    // Each case starts list processes of the engine executable beside the running engine. On a
+    // runner busy with other jobs a start can take a second or more, which vitest's default
+    // five seconds does not allow for; every wait inside is still bounded by its own condition.
+    const PROCESS_BUDGET_MS = 20_000
+
     const withEnv = async (vars: Record<string, string | undefined>, run: () => Promise<void>): Promise<void> => {
       const previous = Object.fromEntries(Object.keys(vars).map((name) => [name, process.env[name]]))
       for (const [name, value] of Object.entries(vars)) {
@@ -496,12 +501,14 @@ describe('audioEngine client (against the real engine)', () => {
       const start = await audioEngine.start('probe-show', (await audioEngine.clock()).clockMs + 10, loopOptions())
       try {
         await withEnv({ CUERUNNER_TEST_PROBE_FAULT: 'crash', CUERUNNER_TEST_INPUTS: undefined }, async () => {
-          await expect(audioEngine.inputs()).rejects.toMatchObject({
-            code: 'device',
-            message: expect.stringMatching(/audio system failed while listing its inputs; the show's sound was not touched/)
-          })
-          await expect(audioEngine.outputs()).rejects.toMatchObject({ code: 'device' })
-          await expect(audioEngine.ltc('ltcInputs')).rejects.toMatchObject({ code: 'device' })
+          await Promise.all([
+            expect(audioEngine.inputs()).rejects.toMatchObject({
+              code: 'device',
+              message: expect.stringMatching(/audio system failed while listing its inputs; the show's sound was not touched/)
+            }),
+            expect(audioEngine.outputs()).rejects.toMatchObject({ code: 'device' }),
+            expect(audioEngine.ltc('ltcInputs')).rejects.toMatchObject({ code: 'device' })
+          ])
         })
         // The same engine, still playing the same run, its clock still moving.
         const after = await audioEngine.info()
@@ -515,7 +522,7 @@ describe('audioEngine client (against the real engine)', () => {
       } finally {
         await audioEngine.stop('probe-show', 0)
       }
-    })
+    }, PROCESS_BUDGET_MS)
 
     it('says so when the driver hangs, without the engine waiting on it', async () => {
       // A hang is killed at the deadline. The app's deadline is twenty seconds, so this case
@@ -528,7 +535,7 @@ describe('audioEngine client (against the real engine)', () => {
       expect(Date.now() - begun).toBeLessThan(5000)
       // And the show's engine answered all along.
       await expect(audioEngine.clock()).resolves.toMatchObject({ sessionId: (await audioEngine.info()).sessionId })
-    })
+    }, PROCESS_BUDGET_MS)
 
     it("offers the engine's synthetic sources even when the computer's list fails", async () => {
       // A test run on a desk whose driver faults still has its tone; the computer's devices
@@ -540,7 +547,7 @@ describe('audioEngine client (against the real engine)', () => {
         const outputs = await audioEngine.outputs()
         expect(outputs.map((output) => output.id)).toEqual(['test:out-a', 'test:out-b'])
       })
-    })
+    }, PROCESS_BUDGET_MS)
 
     it("answers the silent backend's device list with the engine's own refusal", async () => {
       // The list comes from the verb's own handler, so a refusal reads as it always did.
@@ -548,6 +555,6 @@ describe('audioEngine client (against the real engine)', () => {
         code: 'device',
         message: 'device enumeration is unavailable with the silent backend'
       })
-    })
+    }, PROCESS_BUDGET_MS)
   })
 })
