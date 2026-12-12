@@ -64,7 +64,7 @@ describe('the EM 4 mute capture', () => {
 
   it('has the client send exactly the writes that were captured, to the channel it names, and read it back', async () => {
     receiver = await startFakeReceiver({ password: PASSWORD })
-    const client = new EwDxClient({ origin: receiver.origin, password: PASSWORD, requestTimeoutMs: 500 })
+    const client = new EwDxClient({ origin: receiver.origin, password: async () => PASSWORD, requestTimeoutMs: 500 })
     client.start()
     try {
       await client.snapshot(3000)
