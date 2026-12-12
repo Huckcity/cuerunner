@@ -569,9 +569,24 @@ No entry reached `main` on 9 Dec. From the merges, runs and issues:
 - adam-desktop: 13/13, and the case alone 5/5 repeated.
 - With the dropouts line forced amber, the case fails, so it bites.
 
-**State at the end of the session:** see the addendum below.
 
 **Learned:**
 - A pushed records branch is not a landed one. The 11 Dec journal sat on a branch for a day. Open the records PR as soon as the branch is pushed.
 - A test fault that crashes a process writes to the machine that runs it: cores on Linux, crash reports on a Mac. Make the injected fault leave nothing behind, and check (`coredumpctl list --since`) rather than assume.
 - A design note written before a desk reproduction can be wrong about what the tests need. The synthetic sources had to survive a failed system list, or the e2e cases on the desk where the fault is real could never pass.
+
+Addendum (07:55):
+- **#86 merged** (4dfbf9a), so **#48 is done** and Electron 46 is unblocked. Before merging I read both real keychains' verdicts: the Mac e2e (GitHub, 562 passed) printed `keychain: darwin, encrypted: true`, and the NUC's e2e-windows printed `keychain: win32, encrypted: true`. 18 of 18 checks passed, GitGuardian included.
+- **#89 merged**: the 11 Dec entry and today's are on `main`.
+- **#87 (#84)** got two more commits after review:
+  - eb66eae: on ASIO the extra outputs are listed in the engine, as the main device list is. AuxOutputs lists on the engine's backend, and a second process must not load a single-client driver.
+  - 5c7c38b: the device-list tests get a 20 s budget. The audio tests failed once in 19 local runs while CI loaded this machine, and the failing case was not captured. The likely cause was three list processes run one after another inside vitest's default 5 s.
+  - Slipway ci #62: `native-tsan` failed on ubox with #65's "unexpected memory mapping". That needs a `--failed` rerun once the run ends; Slipway refuses one while it is running. Every other finished job passed, including both Mac unit lanes, which use the SIGKILL fault path.
+- **#88 (#85):** every Slipway job but the Windows ones had passed (e2e-linux 14m48s), and the NUC lanes were queued.
+- **Board:** #48 Done. #84 and #85 In progress until their PRs merge. #90 (the chooser should say the refusal) is in Backlog, due 23 Dec.
+
+Next session:
+1. #87: rerun `native-tsan` with `--failed` if it is still red. Merge once all lanes are green, after reading the NUC's unit lane for the list-process cases. Then confirm the live-input e2e on `main`.
+2. #88: merge once green.
+3. The weekly report on #17, due Monday 14 Dec. Shipped this week: v0.19.0 checked in production, #74, #75, #76, #80 and #86 merged; #36, #48, #49 and #77 closed; #84 and #85 in PRs.
+4. #90, then the roadmap.
