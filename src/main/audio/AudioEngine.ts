@@ -96,6 +96,8 @@ const SLOW_VERBS: Partial<Record<AudioWireVerb, number>> = {
   // An extra output device is opened by the patch that first names it, and by its reconnect:
   // the device's own business, as long as a configure.
   patch: SLOW_REQUEST_TIMEOUT_MS,
+  // The extra outputs' list on ASIO, which is asked in place (outputs()).
+  outputs: SLOW_REQUEST_TIMEOUT_MS,
   outputOpen: SLOW_REQUEST_TIMEOUT_MS
 }
 
@@ -522,8 +524,15 @@ export class NativeAudioEngine {
     return this.request('patch', { slot, outputs, gain, device }, SLOW_VERBS.patch) as Promise<AudioPatchResult>
   }
 
-  /** The extra output devices a patch can name, taken as the inputs are. */
+  /**
+   * The extra output devices a patch can name, taken as the inputs are. On ASIO they are
+   * listed on ASIO, so they are asked in place for the reason `devices` is.
+   */
   async outputs(): Promise<AudioOutputDevice[]> {
+    if (this.listBackend() === 'asio') {
+      const result = (await this.request('outputs', {}, SLOW_VERBS.outputs)) as { outputs: AudioOutputDevice[] }
+      return result.outputs
+    }
     return this.listWithTestSources('outputs', 'CUERUNNER_TEST_OUTPUTS') as Promise<AudioOutputDevice[]>
   }
 
