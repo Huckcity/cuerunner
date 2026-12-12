@@ -498,3 +498,80 @@ No entry reached `main` on 9 Dec. From the merges, runs and issues:
 2. #48 (async safeStorage), using the design on the issue.
 3. #81 in January.
 4. #57, #58 and #65 when Adam answers. Until then, a native-tsan failure on ubox gets `--failed` reruns.
+
+## 2026-12-11: #48, EW-DX passwords on async safeStorage (PR #83); an engine crash found (#84)
+
+**Orient.** `main` is green: Slipway ci #52 15/15, and the nightly soak passed on 11 Dec. No open PRs. Lookout shows no production errors. None of #57, #58 or #65 has been answered. Nothing on the board was due. Roadmap item 1 is #48, so that is today's outcome.
+
+**#48: the credential store on async `safeStorage`** (branch `fix/ewdx-async-safestorage`). This is design 1 from the issue:
+- `facts(id)` stays sync: pin, serial and move. `password(id)` is async, and `encrypted()` is async.
+- `EwDxClient` asks for the password each time it sends it. It refuses by name ("no password this computer can read…") when there is none, and it sends nothing for a session stopped while the keychain was being asked. With that check removed, the unit test fails.
+- A password reported `shouldReEncrypt` is resealed, best effort, and never over a password set in the meantime.
+- The status channel is async.
+- A gate in `credentials.test.ts` fails if any main-process file calls the sync API. With a sync call put back in `handlers.ts`, it fails as it should.
+
+**What the probe found (Electron 45.6.1, Linux, `basic_text`, own Xvfb, desktop-session variables removed so it could not reach Adam's keyring):**
+- The sync `isEncryptionAvailable()` is **false**, so 0.19.0 keeps passwords as typed on a Linux machine with no keyring.
+- The async `isAsyncEncryptionAvailable()` is **true**, and it encrypts with `v10`, Chromium's well-known key.
+- Taken at its word, the async half would have the window call a password "encrypted" when anyone can read it. So `available()` is false on Linux under `basic_text`, as before. The e2e case asserts that this build's `encrypted` equals 0.19.0's `isEncryptionAvailable()` on each lane.
+
+**Behaviour change, on purpose.** A password entry this computer cannot unlock (a file copied from another machine) used to look like "no password set": a quiet, unfinished source. Now the source is refused and its lamp goes red with "It needs its password.", because the window maps any "no password…" reason to that sentence. A receiver someone gave a password to, and which is not being watched, should not be silent. The guide's EW-DX section says so (docs rebuilt).
+
+**Proof:**
+- Two new e2e cases in `ew-dx.spec.ts`.
+  - The first writes the password the way 0.19.0 wrote it on that machine (sync `encryptString`, or as typed where it was unavailable), relaunches, and needs the fake receiver to let the app in. It also reads this build's entry with 0.19.0's sync `decryptString`, so restore-latest stays a way back. With a wrong stored password the case fails ("broken"), so it bites.
+  - The second takes an entry locked elsewhere through to a red lamp, and back to ok once the password is entered again.
+- Locally (Linux, `basic_text`): the EW-DX spec passed 17/17, the unit suite 5229 passed, and typecheck is clean.
+- The Mac (GitHub) and Windows (NUC) lanes are where the keychain is real. Their annotations say which backend ran.
+- **Not proven anywhere:** a Linux desktop with a real keyring (libsecret `v11`). No secret service is installed on adam-desktop, and I will not install one or touch Adam's own. Electron's docs promise the sync-to-async read. If it ever fails, the operator sees "It needs its password." and types it again; nothing is lost silently.
+
+**PR #83** is open. GitGuardian flagged a "Generic Password" in `refusal.test.ts`. It is a false positive with nothing to rotate.
+- I first read the flag as `password: PASSWORD`, reworded that assertion, and amended the commit (9a036d2). The flag stayed, on the same incident (43054894).
+- The detector had read `setPassword('rack-no-keyring', PASSWORD)` as a password being set to the source id.
+- A second amend-and-force-push was refused by the auto-mode classifier. I did not retry it another way. 778fc3e names the id in a follow-up commit, and the head is clean.
+- The check stays red because it scans 9a036d2 too. `main` has no branch protection, and the squash merge carries the final tree only. The explanation is on the PR.
+- Slipway cancels a superseded run by itself.
+
+**#84, found by the full local e2e run.** 561 passed, and 2 `live-input.spec.ts` cases failed. They fail the same way on `main`'s build.
+- The cause is an engine crash, not test noise. Spawned on its own (silent backend, nothing played) and asked `inputs`, the engine died with **SIGFPE** inside alsa-lib (`snd1_pcm_direct_hw_refine`, called from miniaudio's `ma_context_get_device_info__alsa`, called from `InputFeeds::list`).
+- This desk reaches ALSA because the session sets `PULSE_SERVER=unix:/nonexistent` to keep tests silent. A Linux show machine on plain ALSA would do the same, and opening a menu would stop the show's sound while main restarted the engine.
+- CI's containers have no sound cards, so they never probe and never saw it.
+- Proposed fix: run device probes in a short-lived child process with a time limit, so a driver fault kills the probe and not the show. #84 is Ready, due 18 Dec.
+
+**Learned:**
+- The async `safeStorage` does not answer "is this protected?" the way the sync one did. Read what an API does on the machine that has no keyring before trusting its yes.
+- A full local e2e run on the desk is not a formality. The desk differs from CI (sound cards, ALSA), and today that difference found a crash CI could never see.
+- Read which line a scanner flags before fixing it. GitGuardian reads `setPassword('<literal>', …)` as a password. Pass test ids through a named constant.
+
+## 2026-12-12: #84, device lists in a process of their own (PR #87); #85's flake fixed in the spec (PR #88); #48 re-carried as #86
+
+**Orient.** The 11 Dec entry never reached `main`: branch `chore/owner-2026-12-11` was pushed with no PR. It is merged into today's records PR. `main` is green, and the nightly soak passed on 11 and 12 Dec. Lookout shows no production errors. #57, #58 and #65 are unanswered. Two board items are Ready, due 18 Dec: #84 and #85. #48 is In progress, with #83 green on every lane except GitGuardian.
+
+**#48: #83 replaced by #86.** GitGuardian scans every commit in a PR, so #83's first commit (9a036d2, with the test id it read as a password) kept the check red for good. A force-push was refused on 11 Dec, so instead I copied #83's final tree to a new branch as one commit. The tree is identical to 3cc8f35, and GitGuardian passes on #86. #83 is closed and points to #86. The false-positive incident (43054894) stays "Triggered" in GitGuardian's dashboard. There is nothing to rotate, and it can be marked a false positive there.
+
+**#84: every device list is taken in a process of its own** (PR #87):
+- The engine answers `--list-devices --kind devices|inputs|outputs|ltcInputs` with the socket verb's reply, from the same handler.
+- Main (`deviceProbe.ts`) takes the output devices, inputs, extra outputs and LTC inputs that way:
+  - bounded at 20 s and 1 MiB;
+  - one list of each kind at a time;
+  - on the backend the engine last reported.
+- A list process that faults, hangs or answers nonsense is a `device` refusal: "this computer's audio system failed while listing its inputs; the show's sound was not touched". The running engine is never asked, and its socket no longer waits on a driver.
+- ASIO's output list stays in the engine, because a single-client driver must not be loaded by a second process.
+- The issue's design note said nothing about synthetic test sources. I changed that on the way. If the whole list is refused, the live-input e2e cases still fail on this desk, where ALSA really faults. So the engine's synthetic sources come from a list process on the offline backend, which asks no driver. An operator never has those sources, so for an operator a failed list is always the refusal.
+- **Evidence:**
+  - `--kind inputs --backend silent` exits 136 (SIGFPE) on this desk, which is #84's fault, now in the child.
+  - `e2e/live-input.spec.ts` passes 3/3 here. Two of those cases failed here on `main`.
+  - Real-engine test: a cue keeps playing in the same session while a faulting list refuses inputs, outputs and LTC inputs.
+  - The unit suite: 5242 passed.
+- **Found on the way:** the injected `--test-probe-fault crash` made systemd-coredump keep a core of every fault (`coredumpctl` showed one per test). The Linux fault now marks the process non-dumpable before raising SIGFPE, and `coredumpctl` shows none since. On a Mac it is SIGKILL, so no crash report lands in Adam's home on the Mac mini. The cores from my first runs (07:18–07:19) stay in systemd's store until its own limits rotate them.
+
+**#85: spec-side fix** (PR #88). The case read the engine's counters once and then asserted that no line was amber. It now polls the dropouts line's text and level, and the count of amber lines, against counters read in the same poll. "Nothing says the device would not open" is a separate assertion.
+- adam-desktop: 13/13, and the case alone 5/5 repeated.
+- With the dropouts line forced amber, the case fails, so it bites.
+
+**State at the end of the session:** see the addendum below.
+
+**Learned:**
+- A pushed records branch is not a landed one. The 11 Dec journal sat on a branch for a day. Open the records PR as soon as the branch is pushed.
+- A test fault that crashes a process writes to the machine that runs it: cores on Linux, crash reports on a Mac. Make the injected fault leave nothing behind, and check (`coredumpctl list --since`) rather than assume.
+- A design note written before a desk reproduction can be wrong about what the tests need. The synthetic sources had to survive a failed system list, or the e2e cases on the desk where the fault is real could never pass.
