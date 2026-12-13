@@ -265,16 +265,33 @@ test('the engine’s readings are exactly what the engine says it is running', a
         + (info.latencySource === 'measured' ? 'by the device\'s own measure.' : 'by an estimate from the buffer.')
   )
 
-  await expect(lines.nth(2)).toHaveText(
-    info.media.xruns === 0 && info.media.decodeUnderruns === 0 && info.media.droppedFileChunks === 0
-      ? 'Nothing has dropped out since the engine started.'
-      : new RegExp(`^Since the engine started, the computer missed its turn ${times(info.media.xruns)} and a sound waited for its file ${times(info.media.decodeUnderruns)}`)
-  )
+  // The dropouts line, against counters read beside it. The counters are the one reading that
+  // moves on its own: a loaded runner can make even the silent backend miss a turn at any
+  // moment (#85), and the line then honestly turns amber. So the line and the engine are read
+  // together until they agree, and they must; "the machine never missed a turn" is not the
+  // claim. Whether anything dropped out only ever goes from no to yes, so a missed turn
+  // settles at the window's next reading.
+  //
+  // The silent backend also refuses every device request, including the one the window sends
+  // when it opens, and that is not a fault anyone can act on, so it is not shown as one:
+  // nothing says the device would not open, and no line is amber but the dropouts line, and
+  // that one only when the engine's own counters say something dropped out.
   await expect(lines.nth(3)).toHaveText('Nothing is playing now.')
-
-  // The silent backend refuses every device request, including the one the window sends when
-  // it opens, and that is not a fault anyone can act on, so it is not shown as one.
-  await expect(engine.locator('.rd-so-line[data-level="warn"]')).toHaveCount(0)
+  await expect(engine).not.toContainText('The device would not open.')
+  const dropouts = engine.locator('.rd-so-line').nth(2)
+  await expect.poll(async () => {
+    const media = (await engineInfo()).media
+    const anything = media.xruns > 0 || media.decodeUnderruns > 0 || media.droppedFileChunks > 0
+    const text = (await lines.nth(2).textContent()) ?? ''
+    return {
+      said: anything
+        ? text.startsWith(`Since the engine started, the computer missed its turn ${times(media.xruns)} and a sound waited for its file ${times(media.decodeUnderruns)}`)
+        : text === 'Nothing has dropped out since the engine started.',
+      level: await dropouts.getAttribute('data-level') === (anything ? 'warn' : 'plain'),
+      amberLines: await engine.locator('.rd-so-line[data-level="warn"]').count() === (anything ? 1 : 0)
+    }
+  }, { message: 'the dropouts line and the only amber line agree with the engine\'s own counters' })
+    .toEqual({ said: true, level: true, amberLines: true })
   await closeSheet(sound)
 })
 
