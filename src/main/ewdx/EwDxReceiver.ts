@@ -71,7 +71,7 @@ export class EwDxReceiver implements ReceiverClient {
 
   start(): void {
     this.stopped = false
-    const held = this.options.credentials.get(this.options.sourceId)
+    const held = this.options.credentials.facts(this.options.sourceId)
     // A move is remembered against the address the show named when it was found. If the operator
     // has since typed another, they have said where the receiver is, and that is what stands.
     const moved = held?.moved?.from === this.options.target ? held.moved.to : undefined
@@ -97,7 +97,7 @@ export class EwDxReceiver implements ReceiverClient {
 
   /** The serial of the receiver this machine has met at this source, once it has. */
   serial(): string | undefined {
-    return this.options.credentials.get(this.options.sourceId)?.serial
+    return this.options.credentials.facts(this.options.sourceId)?.serial
   }
 
   /** Mutes or unmutes a channel on whichever address the receiver is at now. */

@@ -7,13 +7,14 @@
 // app's side is the real thing: the Electron main process, the pinned connection, the machine's
 // own credentials file, and the window.
 import { test, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
-import { existsSync, mkdtempSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { closeApp, launchApp } from './helpers'
 import {
-  addCue, chooseWord, closeSheet, expectRunning, go, goToPage, logLine, logProblems, nameCue, openActivity, openPack, packAlarms,
-  packCard, packCards, packsPage, press, pressAt, receiverRow, selectPress, sentence, setGuardWindow, sheet, typeWord, word
+  addCue, answerSaveDialog, chooseWord, closeSheet, expectRunning, fileMenu, go, goToPage, logLine, logProblems, nameCue, openActivity,
+  openFromRecent, openPack, packAlarms, packCard, packCards, packsPage, press, pressAt, receiverRow, selectPress, sentence, setGuardWindow,
+  sheet, typeWord, word
 } from './window'
 import { startFakeReceiver, type FakeReceiver } from '../src/main/ewdx/fakeReceiver'
 import { makeTestCertificate, type TestCertificate } from '../src/main/ewdx/testCertificate'
@@ -383,6 +384,118 @@ test('a wrong password is refused by name, and nothing is shown as a pack', asyn
   await expect(lampOf(row)).toHaveAttribute('data-level', 'broken')
   await expect(packCards(page)).toHaveCount(0)
   await expect(packsPage(page).locator('.rd-lead p')).toHaveText('No pack has been heard from yet.')
+})
+
+/** One receiver's entry in the machine's credentials file, as it is written to disk. */
+interface StoredEntry {
+  password: string
+  encrypted: boolean
+  fingerprint?: string
+  serial?: string
+}
+
+/**
+ * A receiver let in and the show saved with it, so a relaunch can open the same show: what the
+ * machine wrote for it, and where. The source's id is the one key of the file.
+ */
+async function savedShowWithReceiver(): Promise<{ showPath: string; stored: string; sourceId: string; written: StoredEntry }> {
+  await receiverWithItsPack()
+  const showPath = join(mkdtempSync(join(tmpdir(), 'cuerunner-e2e-keychain-')), 'Keychain.cuerunner')
+  await answerSaveDialog(app, showPath)
+  await fileMenu(page, 'save')
+  await expect.poll(() => existsSync(showPath) && readFileSync(showPath, 'utf-8').includes(address())).toBe(true)
+  const stored = join(userDataDir, 'ew-dx.json')
+  const sources = (JSON.parse(readFileSync(stored, 'utf-8')) as { sources: Record<string, StoredEntry> }).sources
+  const [sourceId] = Object.keys(sources)
+  return { showPath, stored, sourceId, written: sources[sourceId] }
+}
+
+/** Quits, puts this entry in the credentials file as another release or machine left it, and opens the show again. */
+async function relaunchWith(saved: { showPath: string; stored: string; sourceId: string }, entry: StoredEntry): Promise<void> {
+  await closeApp(app)
+  writeFileSync(saved.stored, JSON.stringify({ version: 1, sources: { [saved.sourceId]: entry } }, null, 2))
+  ;({ app, page, userDataDir } = await launchApp({
+    userDataDir,
+    env: { CUERUNNER_TEST_EWDX_ANNOUNCED: JSON.stringify([address()]) }
+  }))
+  await openFromRecent(page, userDataDir, saved.showPath)
+  await goToPage(page, 'Packs')
+}
+
+test('a password kept by the release before still lets the receiver in, and one kept now reads in that release', async () => {
+  // Up to 0.19.0 the password went through safeStorage's synchronous half, which Electron 46
+  // removes; this build uses the asynchronous one. What 0.19.0 wrote has to read back here, or every
+  // receiver would ask for its password again after the update. What this build writes has to read
+  // in 0.19.0 too, so going back to it (restore-latest) is still a way back. Both are the
+  // platform's own keychain, so this is a real-Electron check: on a Linux runner with no keyring
+  // both releases keep the password as typed, and the Mac and Windows lanes carry the weight.
+  // When Electron 46 arrives the synchronous calls below go, and so does the second half of this.
+  test.setTimeout(60_000)
+  const saved = await savedShowWithReceiver()
+  const { written } = saved
+  expect(written.password).not.toBe('')
+
+  const old = await app.evaluate(({ safeStorage }, { entry, password }) => {
+    const available = safeStorage.isEncryptionAvailable()
+    return {
+      backend: process.platform === 'linux' ? safeStorage.getSelectedStorageBackend() : process.platform,
+      available,
+      // How 0.19.0 reads what this build wrote.
+      reads: entry.encrypted ? safeStorage.decryptString(Buffer.from(entry.password, 'base64')) : entry.password,
+      // What 0.19.0 would have written for the same password on this machine.
+      legacy: available ? safeStorage.encryptString(password).toString('base64') : null
+    }
+  }, { entry: written, password: PASSWORD })
+  // Which path this lane took, in its log: the case is only as good as the keychain it ran on.
+  const verdict = `${old.backend}, encrypted: ${written.encrypted}`
+  test.info().annotations.push({ type: 'keychain', description: verdict })
+  console.log(`keychain: ${verdict}`)
+  // A Mac has its Keychain and Windows its DPAPI as soon as the app is ready, so these lanes must
+  // have taken the encrypted path both ways; were they ever to keep it as typed, this case would
+  // have proved nothing where it counts, and it fails rather than passing quietly.
+  if (process.platform === 'darwin' || process.platform === 'win32') expect(old.available).toBe(true)
+
+  // This build calls the machine what 0.19.0 called it: protected where it was, and kept as typed,
+  // and said so, where it was not.
+  expect(written.encrypted).toBe(old.available)
+  expect(old.reads).toBe(PASSWORD)
+
+  // The machine as 0.19.0 left it, then this build started on it.
+  await relaunchWith(saved, { ...written, password: old.legacy ?? PASSWORD, encrypted: old.legacy !== null })
+
+  // The receiver refuses a wrong password by name, so a receiver that answers is one that was
+  // sent the password 0.19.0 kept.
+  const row = receiverRow(page, BY_HAND)
+  await expect(lampOf(row)).toHaveAttribute('data-level', 'ok', { timeout: 20_000 })
+  await expect(packCard(page, '37').locator('.rd-pk-batt')).toHaveText('76%')
+  await row.click()
+  const opened = sheet(page, BY_HAND)
+  await expect(opened.locator('.rd-pk-held')).toContainText('This computer holds its password.')
+  await expect(opened.locator('.rd-pk-verdict')).toHaveCount(0)
+})
+
+test('a password this computer cannot unlock is no password, said on its lamp, and the sheet asks for it again', async () => {
+  // A credentials file carried from another computer, or another user's: the entry is there and
+  // locked with a keychain that is not this one.
+  test.setTimeout(60_000)
+  const saved = await savedShowWithReceiver()
+  await relaunchWith(saved, { ...saved.written, password: Buffer.from('locked elsewhere').toString('base64'), encrypted: true })
+
+  // Not a receiver still being set up, which waits quietly: one given a password that is no use
+  // here is not being watched, and the lamp says so.
+  const row = receiverRow(page, BY_HAND)
+  await expect(lampOf(row)).toHaveAttribute('data-level', 'broken', { timeout: 20_000 })
+  await expect(row).toContainText('It needs its password.')
+  await expect(packCards(page)).toHaveCount(0)
+
+  // Entering it again is the way back: the receiver lets it in, and nothing else needs doing.
+  await row.click()
+  const opened = sheet(page, BY_HAND)
+  await expect(opened.locator('.rd-pk-verdict')).toHaveText('It needs its password.')
+  await enterPassword(opened)
+  await closeSheet(opened)
+  await expect(lampOf(row)).toHaveAttribute('data-level', 'ok', { timeout: 20_000 })
+  await expect(packCard(page, '37').locator('.rd-pk-batt')).toHaveText('76%')
 })
 
 test('a receiver that goes away is reported, and comes back by itself', async () => {

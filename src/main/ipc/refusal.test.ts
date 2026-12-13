@@ -52,7 +52,11 @@ const ends = vi.hoisted(() => {
 })
 
 /** The one password the mocked keychain refuses to keep, so a test can lock it on demand. */
-const keychain = vi.hoisted(() => ({ refuse: '' }))
+const keychain = vi.hoisted(() => ({
+  refuse: '',
+  /** What Linux says it found to keep keys in: `basic_text` is no keyring at all. */
+  backend: 'gnome_libsecret' as string
+}))
 
 // The factory is hoisted above this file's imports, so it cannot use them: node's own
 // modules are pulled in here rather than imported statically, which is the only way the
@@ -94,13 +98,15 @@ vi.mock('electron', async () => {
     net: { fetch: () => Promise.resolve(undefined) },
     // The OS keychain, as a reversible scramble: enough that a test can tell the file holds
     // what the cipher made of the password and not the password as typed.
+    // Its asynchronous half only: the synchronous one is gone in Electron 46.
     safeStorage: {
-      isEncryptionAvailable: () => true,
-      encryptString: (text: string) => {
+      isAsyncEncryptionAvailable: async () => true,
+      getSelectedStorageBackend: () => keychain.backend,
+      encryptStringAsync: async (text: string) => {
         if (text === keychain.refuse) throw new Error('the keychain is locked')
         return Buffer.from(`sealed:${text}`)
       },
-      decryptString: (bytes: Buffer) => bytes.toString().replace(/^sealed:/, '')
+      decryptStringAsync: async (bytes: Buffer) => ({ result: bytes.toString().replace(/^sealed:/, ''), shouldReEncrypt: false })
     },
     BrowserWindow: { getAllWindows: () => [], fromWebContents: () => null }
   }
@@ -499,6 +505,24 @@ describe('the EW-DX credential channels', () => {
     const onDisk = readFileSync(join(ends.userData.path, 'ew-dx.json'), 'utf-8')
     expect(onDisk).not.toContain(PASSWORD)
     expect(onDisk).toContain('rack-held')
+  })
+
+  it('calls a Linux machine with no keyring what it is, though Electron offers to encrypt there', async () => {
+    // With no keyring, Electron encrypts with the key every copy of Chromium carries. That protects
+    // nothing, so the password is kept as typed and the window says so.
+    const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+    Object.defineProperty(process, 'platform', { ...platform, value: 'linux' })
+    keychain.backend = 'basic_text'
+    const source = 'rack-no-keyring'
+    try {
+      expect(await setPassword(source, PASSWORD)).toMatchObject({ ok: true, hasPassword: true, encrypted: false })
+      const entry = JSON.parse(readFileSync(join(ends.userData.path, 'ew-dx.json'), 'utf-8')).sources[source]
+      expect(entry.encrypted).toBe(false)
+      expect(entry.password).toBe(PASSWORD)
+    } finally {
+      keychain.backend = 'gnome_libsecret'
+      Object.defineProperty(process, 'platform', platform)
+    }
   })
 
   it('answers a locked keychain with a sentence, and keeps nothing', async () => {

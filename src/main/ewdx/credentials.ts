@@ -32,11 +32,19 @@ export interface SourceCredentials {
   moved?: { from: string; to: string }
 }
 
-/** Turns a password into what is written to disk and back. Electron's `safeStorage` in the app. */
+/**
+ * Turns a password into what is written to disk and back. Electron's `safeStorage` in the app,
+ * through its asynchronous half: the synchronous one is deprecated in Electron 45 and gone in 46.
+ */
 export interface Cipher {
-  available(): boolean
-  encrypt(text: string): string
-  decrypt(text: string): string
+  /** Whether a password written now is protected by this computer's keychain. */
+  available(): Promise<boolean>
+  encrypt(text: string): Promise<string>
+  /**
+   * `stale` when the keychain would now write it differently (its key was rotated, or a better one
+   * became available), so what is on disk should be written again.
+   */
+  decrypt(text: string): Promise<{ text: string; stale: boolean }>
 }
 
 /**
@@ -52,8 +60,24 @@ export class KeychainRefusedError extends Error {
   }
 }
 
+/**
+ * What this machine knows about a receiver that is not a secret: which certificate it trusts, which
+ * receiver it is and where it was found. Answered at once, because the show asks it as it starts.
+ */
+export type SourceFacts = Omit<SourceCredentials, 'password'>
+
 export interface EwDxCredentials {
-  get(sourceId: string): SourceCredentials | undefined
+  /**
+   * What is known about a receiver this machine has been given a password for, or undefined if it
+   * has been given none. Never the password, which is read from the keychain only when it is needed.
+   */
+  facts(sourceId: string): SourceFacts | undefined
+  /**
+   * The password, read from the keychain when asked. Undefined when none is held, and when the one
+   * that is cannot be read here — written by another user or another machine's keychain — which is
+   * the same as nobody having set it on this one.
+   */
+  password(sourceId: string): Promise<string | undefined>
   setPassword(sourceId: string, password: string): Promise<void>
   /** Trust this certificate for this receiver, replacing whichever was trusted before. */
   pin(sourceId: string, fingerprint: string): Promise<void>
@@ -66,7 +90,7 @@ export interface EwDxCredentials {
   unpin(sourceId: string): Promise<void>
   forget(sourceId: string): Promise<void>
   /** False when the platform has nowhere safe to put a password and it is on disk as written. */
-  encrypted(): boolean
+  encrypted(): Promise<boolean>
 }
 
 export interface EwDxCredentialsOptions {
@@ -135,34 +159,53 @@ export function createEwDxCredentials(options: EwDxCredentialsOptions): EwDxCred
     return next
   }
 
+  // A password the keychain would now write differently is written again, the way it would be
+  // written today. Best effort, like a pin: the old form still reads, so a write that fails is
+  // the next read's to try again. An entry that changed while the keychain was asked is left be.
+  const reseal = async (sourceId: string, read: StoredEntry, password: string): Promise<void> => {
+    try {
+      const sealed = await options.cipher.encrypt(password)
+      if (sources.get(sourceId) !== read) return
+      sources.set(sourceId, { ...read, password: sealed, encrypted: true })
+      await persist()
+    } catch {
+      // Nothing is lost: what is on disk still decrypts.
+    }
+  }
+
   return {
-    get(sourceId) {
+    facts(sourceId) {
       const entry = sources.get(sourceId)
       if (!entry) return undefined
-      let password = entry.password
-      if (entry.encrypted) {
-        try {
-          password = options.cipher.decrypt(entry.password)
-        } catch {
-          // Written by another user or another machine's keychain: it is not readable
-          // here, and a password that cannot be read is a password nobody has set.
-          return undefined
-        }
-      }
       return {
-        password,
         ...(entry.fingerprint === undefined ? {} : { fingerprint: entry.fingerprint }),
         ...(entry.serial === undefined ? {} : { serial: entry.serial }),
         ...(entry.moved === undefined ? {} : { moved: entry.moved })
       }
     },
 
+    async password(sourceId) {
+      const entry = sources.get(sourceId)
+      if (!entry) return undefined
+      if (!entry.encrypted) return entry.password
+      let read: { text: string; stale: boolean }
+      try {
+        read = await options.cipher.decrypt(entry.password)
+      } catch {
+        // Written by another user or another machine's keychain: it is not readable
+        // here, and a password that cannot be read is a password nobody has set.
+        return undefined
+      }
+      if (read.stale) void reseal(sourceId, entry, read.text)
+      return read.text
+    },
+
     async setPassword(sourceId, password) {
-      const encrypted = options.cipher.available()
+      const encrypted = await options.cipher.available()
       let stored = password
       if (encrypted) {
         try {
-          stored = options.cipher.encrypt(password)
+          stored = await options.cipher.encrypt(password)
         } catch (error) {
           // Nothing has been changed yet: the old password, if there was one, still stands.
           throw new KeychainRefusedError(error instanceof Error ? error.message : String(error))

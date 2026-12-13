@@ -109,7 +109,9 @@ export function telemetryPorts(
     ewDx: source => {
       const address = ewDxOrigin(source.target)
       if ('error' in address) return unavailable(address.error, true)
-      const stored = credentials?.get(source.id)
+      // Whether a password was given is known at once; the password itself is the keychain's,
+      // read by the client each time it is about to send it.
+      const stored = credentials?.facts(source.id)
       if (!stored) return unavailable('no password set — add it on the Packs page', true)
       const store = credentials!
       return new EwDxReceiver({
@@ -121,10 +123,10 @@ export function telemetryPorts(
         // Made afresh for each address the receiver is followed to, and read from the store each
         // time: what is trusted about it is the machine's, and it changes as it is learned.
         makeClient: parts => {
-          const held = store.get(source.id) ?? stored
+          const held = store.facts(source.id) ?? stored
           return new EwDxClient({
             origin: parts.origin,
-            password: held.password,
+            password: () => store.password(source.id),
             pinnedFingerprint: held.fingerprint,
             // The first certificate a receiver shows is the one trusted from then on.
             // The pin is kept in memory first; a write that fails is retried by the next change.

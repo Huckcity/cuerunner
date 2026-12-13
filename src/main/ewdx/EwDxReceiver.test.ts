@@ -81,7 +81,7 @@ beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'ewdx-receiver-'))
   credentials = createEwDxCredentials({
     filePath: join(dir, 'ew-dx.json'),
-    cipher: { available: () => false, encrypt: t => t, decrypt: t => t }
+    cipher: { available: async () => false, encrypt: async t => t, decrypt: async t => ({ text: t, stale: false }) }
   })
   await credentials.setPassword('rack-a', 'pw')
   clients = []
@@ -155,7 +155,7 @@ describe('EwDxReceiver', () => {
     expect(clients[0].stopped).toBe(true)
     expect(clients[1].parts.origin).toBe('https://192.168.0.210')
     expect(clients[1].parts.expectedSerial).toBe(SERIAL)
-    expect(credentials.get('rack-a')?.moved).toEqual({ from: TARGET, to: '192.168.0.210' })
+    expect(credentials.facts('rack-a')?.moved).toEqual({ from: TARGET, to: '192.168.0.210' })
     await expect(live.snapshot(0)).resolves.toEqual([PACK])
   })
 
@@ -169,7 +169,7 @@ describe('EwDxReceiver', () => {
     await expect(live.snapshot(0)).rejects.toThrow()
     await followed()
 
-    expect(credentials.get('rack-a')?.moved).toEqual({ from: TARGET, to: '10.0.0.7:8443' })
+    expect(credentials.facts('rack-a')?.moved).toEqual({ from: TARGET, to: '10.0.0.7:8443' })
     expect(addressOf({ address: '10.0.0.7', port: 8443 })).toBe('10.0.0.7:8443')
   })
 
@@ -243,7 +243,7 @@ describe('EwDxReceiver', () => {
     await expect(live.snapshot(0)).rejects.toThrow()
     await new Promise(resolve => setTimeout(resolve, 20))
     expect(clients).toHaveLength(1)
-    expect(credentials.get('rack-a')?.moved).toBeUndefined()
+    expect(credentials.facts('rack-a')?.moved).toBeUndefined()
   })
 
   it('carries on failing as it was when the network cannot be asked', async () => {
@@ -285,7 +285,7 @@ describe('EwDxReceiver', () => {
     await expect(live.snapshot(0)).rejects.toThrow()
     await followed()
 
-    expect(credentials.get('rack-a')?.moved).toBeUndefined()
+    expect(credentials.facts('rack-a')?.moved).toBeUndefined()
     expect(clients[1].parts.origin).toBe(ORIGIN)
   })
 
@@ -314,6 +314,6 @@ describe('EwDxReceiver', () => {
     await new Promise(resolve => setTimeout(resolve, 20))
 
     expect(clients).toHaveLength(1)
-    expect(credentials.get('rack-a')?.moved).toBeUndefined()
+    expect(credentials.facts('rack-a')?.moved).toBeUndefined()
   })
 })

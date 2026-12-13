@@ -195,13 +195,24 @@ const machineRedundancy = createMachineRedundancy({
 
 // The receivers' passwords and the certificates they were first seen with. In the user-data folder for the same reason as the pair's settings, and for a plainer one too: the
 // showfile is emailed and copied between machines, and a password has no business in it.
-// `safeStorage` is the OS's own keychain, so a copied file is not a copied password.
+// `safeStorage` is the OS's own keychain, so a copied file is not a copied password. Its
+// asynchronous half: the synchronous one is deprecated in Electron 45 and removed in 46, and what
+// it wrote reads back through this one (e2e/ew-dx.spec.ts holds that on each platform).
 const ewDxCredentials = createEwDxCredentials({
   filePath: path.join(app.getPath('userData'), 'ew-dx.json'),
   cipher: {
-    available: () => safeStorage.isEncryptionAvailable(),
-    encrypt: text => safeStorage.encryptString(text).toString('base64'),
-    decrypt: text => safeStorage.decryptString(Buffer.from(text, 'base64'))
+    // On Linux with no keyring to ask, the asynchronous half still says yes, and encrypts with
+    // the key every copy of Chromium carries (`basic_text`). That protects nothing, and the
+    // synchronous half said no there, so it is still no: the password is kept as typed and the
+    // window says so, rather than calling it encrypted.
+    available: async () =>
+      (await safeStorage.isAsyncEncryptionAvailable()) &&
+      !(process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text'),
+    encrypt: async text => (await safeStorage.encryptStringAsync(text)).toString('base64'),
+    decrypt: async text => {
+      const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(Buffer.from(text, 'base64'))
+      return { text: result, stale: shouldReEncrypt }
+    }
   }
 })
 
@@ -620,11 +631,13 @@ export function registerIpcHandlers(): void {
   // window saves; and what comes back is never the password — only whether there is one.
   // Reading is open, like the redundancy settings: a locked app can say what it holds,
   // and the gate is on the change.
-  const ewDxStatus = (sourceId: string): EwDxCredentialStatus => {
-    const held = ewDxCredentials.get(sourceId)
+  // A password that cannot be read on this computer is one it does not have: the window asks for
+  // it again, and what is known of the receiver stays, because it is still true.
+  const ewDxStatus = async (sourceId: string): Promise<EwDxCredentialStatus> => {
+    const held = ewDxCredentials.facts(sourceId)
     return {
-      hasPassword: held !== undefined,
-      encrypted: ewDxCredentials.encrypted(),
+      hasPassword: (await ewDxCredentials.password(sourceId)) !== undefined,
+      encrypted: await ewDxCredentials.encrypted(),
       fingerprint: held?.fingerprint ?? null,
       serial: held?.serial ?? null,
       moved: held?.moved ?? null
@@ -645,7 +658,7 @@ export function registerIpcHandlers(): void {
     return value
   }
 
-  ipcMain.handle(SHOW_CHANNELS.ewDxCredentials, (_, sourceId: string): EwDxCredentialStatus =>
+  ipcMain.handle(SHOW_CHANNELS.ewDxCredentials, (_, sourceId: string): Promise<EwDxCredentialStatus> =>
     ewDxStatus(ewDxSourceId(sourceId)))
 
   ipcMain.handle(SHOW_CHANNELS.ewDxSetPassword, (_, payload: EwDxSetPasswordPayload): Promise<EwDxCredentialResult> =>
@@ -668,7 +681,7 @@ export function registerIpcHandlers(): void {
         throw error
       }
       await ewDxApplied()
-      return { ok: true as const, ...ewDxStatus(sourceId) }
+      return { ok: true as const, ...(await ewDxStatus(sourceId)) }
     }))
 
   ipcMain.handle(SHOW_CHANNELS.ewDxTrustAgain, (_, sourceId: string): Promise<EwDxCredentialResult> =>
@@ -676,7 +689,7 @@ export function registerIpcHandlers(): void {
       const id = ewDxSourceId(sourceId)
       await ewDxCredentials.unpin(id)
       await ewDxApplied()
-      return { ok: true as const, ...ewDxStatus(id) }
+      return { ok: true as const, ...(await ewDxStatus(id)) }
     }))
 
   // A look at the network, made when the settings window asks and not before: a show that

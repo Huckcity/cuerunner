@@ -1105,7 +1105,7 @@ describe('WirelessService with a source that is not finished', () => {
   it('does not alarm for an EW-DX source that has no password yet, and the status says so', async () => {
     const credentials = createEwDxCredentials({
       filePath: '/nonexistent/ew-dx.json',
-      cipher: { available: () => false, encrypt: t => t, decrypt: t => t },
+      cipher: { available: async () => false, encrypt: async t => t, decrypt: async t => ({ text: t, stale: false }) },
       readFile: () => {
         throw new Error('missing')
       }
@@ -1358,7 +1358,7 @@ describe('telemetryPorts for EW-DX', () => {
   it('says the password is missing when this machine has none for the source', async () => {
     const credentials = createEwDxCredentials({
       filePath: '/nonexistent/ew-dx.json',
-      cipher: { available: () => false, encrypt: t => t, decrypt: t => t },
+      cipher: { available: async () => false, encrypt: async t => t, decrypt: async t => ({ text: t, stale: false }) },
       readFile: () => {
         throw new Error('missing')
       }
