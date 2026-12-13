@@ -318,6 +318,11 @@ Engine::Engine(const EngineOptions& options) : Engine() {
 
 Engine::~Engine() { stop(); }
 
+void Engine::configureForListing() {
+  inputs_.configure(options_.backend == "offline", options_.testInputs);
+  auxOutputs_.configure(options_.backend == "offline", options_.testOutputs, options_.backend, std::string());
+}
+
 void Engine::setEventCallback(std::function<void(const Event&)> callback) { eventCallback_ = callback; }
 
 void Engine::handleSimulatedNotification(int type) {

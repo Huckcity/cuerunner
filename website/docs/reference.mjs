@@ -1775,6 +1775,10 @@ await rig.blackout()</code></div>
               <td>The show names an output device this machine does not have. The engine refuses it and stays on the device it already had open, and the <strong>Check</strong> lamp says <em>The sound card refused</em> with the engine's reason. Press <strong>Open Sound</strong> beside that line, or the meter beside <strong>Stop</strong>, and choose this machine's device in the Sound sheet; <strong>Use the usual output</strong> there goes back to the computer's own. Where one of the show's named outputs is on a device that is absent, a note at the top of the window says it <em>is playing through</em> the main one <em>instead</em>, with the same <strong>Open Sound</strong>.</td>
             </tr>
             <tr>
+              <td>A list of inputs or output devices comes up empty, or says <em>this computer's audio system failed while listing</em> them</td>
+              <td>The computer's sound driver faulted or hung while it was asked what it has. Cuerunner asks in a process of its own, never in the engine that plays the show, so the show keeps playing and nothing restarts: only the list is missing. It has been seen on Linux machines without PipeWire or PulseAudio, where alsa-lib's own device probe can crash. A list that hangs is given up after 20 seconds.</td>
+            </tr>
+            <tr>
               <td>No audio cue plays, and the <strong>Check</strong> lamp says <em>The sound engine is not answering</em></td>
               <td>The engine process did not start, or has stopped. Waits and the cues that do not make sound still run. The Sound sheet — press the meter beside <strong>Stop</strong> — says the same, and <strong>Try again</strong> there starts it again; the history on the Activity page has the engine's own reason.</td>
             </tr>
