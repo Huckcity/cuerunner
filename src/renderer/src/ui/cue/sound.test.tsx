@@ -496,6 +496,31 @@ describe('a sound cue', () => {
       expect(said()).toBe('Open the usual input channel 1 at 100% for 8s, fading out over 1s as it ends. Then wait for GO.')
     })
 
+    it('says why its chooser has no inputs when the computer refused to list them, and keeps the usual input', async () => {
+      // As the window's engine client hands on a refusal: an Error carrying the engine's code (#84, #90).
+      engine.inputs.mockRejectedValue(Object.assign(
+        new Error("this computer's audio system failed while listing its inputs; the show's sound was not touched"),
+        { name: 'AudioEngineError', code: 'device' }
+      ))
+      useStore.setState({ cues: [input({ device: 'hw:1' })], selectedId: 'i1', selectedIds: ['i1'] })
+      await on.show(<Panel />)
+      await press(word(on.container, 'hw:1, which is not plugged in'))
+
+      const chooser = on.container.querySelector('.rd-tok-pop .rd-csd-pick')!
+      expect(plain(chooser.querySelector('.rd-csd-refused')!))
+        .toBe("This computer's audio system failed while listing its inputs; the show's sound was not touched")
+      await press(button(chooser, 'the usual input'))
+      expect(kept().device).toBe('')
+    })
+
+    it('says nothing in its chooser when the list came, even an empty one', async () => {
+      useStore.setState({ cues: [input()], selectedId: 'i1', selectedIds: ['i1'] })
+      await on.show(<Panel />)
+      await press(word(on.container, 'the usual input'))
+      expect(on.container.querySelector('.rd-tok-pop .rd-csd-pick')).not.toBeNull()
+      expect(on.container.querySelector('.rd-csd-refused')).toBeNull()
+    })
+
     it('says a length it already has, and runs on again once the length is emptied to nothing', async () => {
       useStore.setState({ cues: [input({ duration: 12_000 })], selectedId: 'i1', selectedIds: ['i1'] })
       await on.show(<Panel />)

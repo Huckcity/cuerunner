@@ -12,15 +12,36 @@ import { Instrument } from './parts'
 /** How often an open input's level is read. */
 const LEVEL_MS = 100
 
-/** The inputs this computer has, as the engine lists them. */
-export function useInputs(): AudioInputDevice[] {
-  const [devices, setDevices] = useState<AudioInputDevice[]>([])
+export interface InputList {
+  /** The inputs this computer has, as the engine lists them. */
+  devices: AudioInputDevice[]
+  /**
+   * Why there is no list, in the engine's words, as a sentence: a sound driver that faulted
+   * or hung while it was asked (#84) is refused by name, and the chooser says so rather than
+   * showing an empty menu. Null while the list is coming and once it has come.
+   */
+  refused: string | null
+}
+
+/** The inputs this computer has, as the engine lists them, or why it could not list them. */
+export function useInputs(): InputList {
+  const [list, setList] = useState<InputList>({ devices: [], refused: null })
   useEffect(() => {
     let current = true
-    audioEngine.inputs().then(list => { if (current) setDevices(list) }).catch(() => { /* no engine: no list */ })
+    audioEngine.inputs().then(
+      devices => { if (current) setList({ devices, refused: null }) },
+      (error: unknown) => { if (current) setList({ devices: [], refused: asSentence(error) }) }
+    )
     return () => { current = false }
   }, [])
-  return devices
+  return list
+}
+
+/** What was thrown, as a sentence the window can say: the engine's words, capitalised. */
+function asSentence(error: unknown): string {
+  const words = (error instanceof Error ? error.message : String(error)).trim()
+  if (words === '') return 'This computer did not say which inputs it has'
+  return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 export interface InputLevelReading {

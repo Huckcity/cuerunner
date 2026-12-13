@@ -96,6 +96,28 @@ test('a live input plays through the engine, shows its level, pauses with the sh
   await expect.poll(() => Math.max(...capturedChannelPeaks(capturePath, 200)), { timeout: 5000 }).toBe(0)
 })
 
+test('a live input whose computer cannot list its inputs says why in its chooser, and keeps the usual input', async ({}, testInfo) => {
+  test.setTimeout(60_000)
+  // The list process dies as a faulting driver killed it (#84): SIGFPE on Linux, SIGKILL on a
+  // Mac, exit code 3 on Windows. With no test sources to fall back on, the chooser says so (#90).
+  ;({ app, page, root } = await openShow(testInfo, 'Refused', {
+    cues: [{
+      ...cueBase('in1', '1', 'Lectern'), type: 'input', device: 'Desk mic', inputChannels: [0], volume: 1, pan: 0,
+      fadeInDuration: 0, fadeOutDuration: 0, outputs: null
+    }]
+  }, { CUERUNNER_TEST_PROBE_FAULT: 'crash' }))
+  await selectPress(press(page, 'Lectern'))
+  await expect(sentence(page)).toHaveText(/^Open Desk mic, which is not plugged in channel 1 at 100%/)
+
+  const inputs = await openWord(word(sentence(page), 'Desk mic, which is not plugged in'))
+  await expect(inputs.getByRole('status')).toHaveText(
+    "This computer's audio system failed while listing its inputs; the show's sound was not touched"
+  )
+  await inputs.getByRole('button', { name: 'the usual input', exact: true }).click()
+  await expect(inputs).toHaveCount(0)
+  await expect(sentence(page)).toHaveText(/^Open the usual input channel 1 at 100%/)
+})
+
 test('a live input is added from the Add menu, and with no channel chosen says so rather than playing', async ({}, testInfo) => {
   test.setTimeout(60_000)
   ;({ app, page, root } = await openShow(testInfo, 'Empty', { cues: [] }, { CUERUNNER_TEST_INPUTS: '1' }))

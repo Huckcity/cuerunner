@@ -319,7 +319,7 @@ const UNKNOWN_CHANNELS = 8
 function InputSentence({ cue, kit }: SentenceProps<InputCue>) {
   const { set, tok, open, setOpen, wait, lead, then, more, delayClause, className } = kit
   const input = cue as InputCue
-  const devices = useInputs()
+  const { devices, refused } = useInputs()
   const device = devices.find(entry => entry.id === input.device)
   const known = input.device === '' ? devices.find(entry => entry.isDefault) : device
   const count = Math.max(known !== undefined && known.channels > 0 ? known.channels : UNKNOWN_CHANNELS, ...input.inputChannels.map(channel => channel + 1))
@@ -343,6 +343,7 @@ function InputSentence({ cue, kit }: SentenceProps<InputCue>) {
               {entry.name}{entry.channels > 0 && <> <small>{entry.channels} {entry.channels === 1 ? 'channel' : 'channels'}</small></>}
             </button>
           ))}
+          {refused !== null && <em className="rd-csd-refused" role="status"><Ico name="warn" />{refused}</em>}
         </span>
       ))}
       {' '}{input.inputChannels.length === 1 ? 'channel' : 'channels'} {tok('channels', input.inputChannels.length === 0 ? 'to choose' : listed(input.inputChannels.map(channel => channel + 1)), (
