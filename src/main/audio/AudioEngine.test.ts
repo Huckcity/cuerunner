@@ -448,6 +448,22 @@ describe('audioEngine client (against the real engine)', () => {
     expect(instance.snapshot()).toBeNull()
     process.env.CUERUNNER_AUDIO_BIN = previous
   })
+  it('says why the connection closed when the socket reported a cause first (#96)', async () => {
+    // A connection that closes on an error this process saw (a write it could not make, a
+    // reset) must not read the same as an engine that hung up: the refusal carries the cause.
+    const instance = new NativeAudioEngine()
+    try {
+      await instance.ensureStarted()
+      const pending = instance.info()
+      const socket = (instance as unknown as { socket: import('node:net').Socket }).socket
+      socket.destroy(Object.assign(new Error('write EPIPE'), { code: 'EPIPE' }))
+      await expect(pending).rejects.toThrow('audio engine connection closed (write EPIPE)')
+      expect(instance.status().lastError).toBe('audio engine connection closed (write EPIPE)')
+    } finally {
+      await instance.shutdown()
+    }
+  })
+
   it('revives a dead engine from configure, and still refuses honestly when it cannot', async () => {
     // A restart budget spent at boot (or after three crashes) leaves no engine to talk
     // to; configure is the operator's lever, so it must be the one verb that re-enters

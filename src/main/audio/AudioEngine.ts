@@ -247,6 +247,13 @@ export class NativeAudioEngine {
 
   private child: ChildProcess | null = null
   private socket: Socket | null = null
+  /**
+   * What the current socket reported before it closed, if anything. A close alone says the
+   * connection is gone; this says which end let go and why (#96), so the reason a pending
+   * request is refused with is not the same sentence for an engine that hung up and for a
+   * write this process could not make.
+   */
+  private socketError: string | null = null
   private startPromise: Promise<void> | null = null
   private buffer = ''
   private nextRequestId = 1
@@ -721,6 +728,7 @@ export class NativeAudioEngine {
         })
         socket.once('connect', () => {
           this.socket = socket
+          this.socketError = null
           socket.setNoDelay(true)
           socket.on('data', (chunk: Buffer) => this.handleStdout(chunk, socket))
           socket.on('error', (error) => this.handleSocketError(error))
@@ -969,6 +977,7 @@ export class NativeAudioEngine {
 
   private handleSocketError(error: Error): void {
     this.lastStatus.lastError = describeError(error)
+    this.socketError = describeError(error)
   }
 
   /**
@@ -980,11 +989,14 @@ export class NativeAudioEngine {
   private handleSocketClose(socket: Socket): void {
     if (socket !== this.socket) return
     this.socket = null
-    this.failPending(new AudioEngineError('engine', 'audio engine connection closed'))
-    this.failGreeting(new AudioEngineError('engine', 'audio engine connection closed'))
+    const cause = this.socketError
+    this.socketError = null
+    const reason = cause === null ? 'audio engine connection closed' : `audio engine connection closed (${cause})`
+    this.failPending(new AudioEngineError('engine', reason))
+    this.failGreeting(new AudioEngineError('engine', reason))
     if (this.shuttingDown) return
     if (this.child === null) return  // the exit handler owns that case
-    this.scheduleRestart('audio engine connection closed')
+    this.scheduleRestart(reason)
   }
 
   /**
