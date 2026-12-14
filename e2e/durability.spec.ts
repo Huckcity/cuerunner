@@ -103,9 +103,11 @@ test('unsaved work is asked about before another show replaces it: Cancel keeps 
   expect(namesOnDisk()).toEqual(['Kept', 'Wait'])
   expect(await promptsAsked(app)).toHaveLength(1)
 
-  // A show with nothing unsaved is replaced without a question.
+  // A show with nothing unsaved is replaced without a question. The menu closes before the
+  // show has loaded, so its presses are read once its name is up, and polled.
   await openFromRecent(page, userDataDir, file)
-  expect(await pressNames(page)).toEqual(['Kept', 'Wait'])
+  await expect(showName(page)).toHaveText('Asked Show')
+  await expect.poll(() => pressNames(page)).toEqual(['Kept', 'Wait'])
   await fileMenu(page, 'new')
   await expect(presses(page)).toHaveCount(0)
   expect(await promptsAsked(app)).toHaveLength(1)

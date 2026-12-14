@@ -53,14 +53,21 @@ function audioCue(id: string, number: string, name: string, filePath: string): u
   }
 }
 
-/** A saved show with its media beside it, then the whole folder moved like a copied one. */
+/**
+ * A saved show with its media beside it, as it arrives after the whole folder was copied to
+ * another machine: the show still names every file where it was on the old one. The folder is
+ * written where it lands rather than renamed there, because on Windows a folder of files just
+ * written can be held by the indexer or Defender, and the rename then fails with EPERM.
+ */
 function movedShow(): MovedShow {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cuerunner-missing-media-'))
   tempDirs.push(root)
+  // Where the show was made, which never exists on this machine, and where it is now.
   const before = path.join(root, 'old-machine')
-  fs.mkdirSync(path.join(before, 'media'), { recursive: true })
-  fs.copyFileSync(DEMO_AUDIO, path.join(before, 'media', 'walk-in.wav'))
-  fs.copyFileSync(DEMO_AUDIO, path.join(before, 'media', 'sting.wav'))
+  const after = path.join(root, 'new-machine')
+  fs.mkdirSync(path.join(after, 'media'), { recursive: true })
+  fs.copyFileSync(DEMO_AUDIO, path.join(after, 'media', 'walk-in.wav'))
+  fs.copyFileSync(DEMO_AUDIO, path.join(after, 'media', 'sting.wav'))
 
   const workspace = {
     version: 1,
@@ -74,12 +81,8 @@ function movedShow(): MovedShow {
       audioCue('a2', '2', 'Sting', path.join(before, 'media', 'sting.wav'))
     ]
   }
-  fs.writeFileSync(path.join(before, 'Tour Show.cuerunner'), JSON.stringify(workspace, null, 2))
-
-  // The copy that arrives on the other machine: no mount point from the old one, and the
-  // files the workspace names are simply not there any more.
-  const after = path.join(root, 'new-machine')
-  fs.renameSync(before, after)
+  // No mount point from the old machine: the files the workspace names are simply not there.
+  fs.writeFileSync(path.join(after, 'Tour Show.cuerunner'), JSON.stringify(workspace, null, 2))
   return {
     root,
     cuerunner: path.join(after, 'Tour Show.cuerunner'),
