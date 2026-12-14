@@ -595,3 +595,42 @@ At 08:05, neither PR could merge in this session:
 - **#88:** every check had passed, the Mac e2e included, except the NUC's `unit-test-windows (24)` and `e2e-windows`, which were queued.
 - **#87:** the same NUC lanes and the Mac e2e were pending, and `native-tsan` was red with #65. Neither is merged.
 - **Learned:** the NUC runs one Windows job at a time, and each PR has three. Three PRs opened within ten minutes queued behind each other for about an hour. Open code PRs early in the session, and records PRs (which skip the NUC) any time.
+
+## 2026-12-13: #84 and #85 done (#87 and #88 merged); #90 in PR #93
+
+**Orient.** `main` was green, and the nightly soak passed on 13 Dec. Lookout shows no production errors. #57, #58 and #65 are unanswered. Two PRs were open: #88 (#85) was green on every lane, and #87 (#84) was red.
+
+**#88 merged** (29dbefc), so **#85 is done**.
+
+**#87: why it was red on 12 Dec.**
+- `native-tsan` on ubox: #65's "unexpected memory mapping".
+- The Mac e2e (GitHub-hosted) was **cancelled at its 45-minute limit** after 553 of 565 results. It was not a hang:
+  - Per spec, the run was about 22% slower than #88's run of the same morning: 2037 s against 1668 s over the tests both ran.
+  - The slowdown was spread evenly, including specs that never ask for a device list (`window-place`, `timeline-snap`, `script-include`). Some specs were faster (`ew-dx`, `legibility`). That reads as a slow runner, not #87's list processes.
+  - Windows e2e on the NUC took the same time on both PRs (26m24s against 26m19s).
+  - `window-place.spec.ts:70` failed twice just before the cancel (7.9 s and 9.3 s, against 2.7 s usually). The cancelled job printed no error and uploaded no artifacts.
+- I merged `main` into the branch (c3d4d5a) instead of rebasing, so nothing had to be force-pushed.
+- **The fresh run was green on every lane.**
+  - Mac e2e: 562 passed in 28.3 minutes, inside the 24–31 of earlier runs. `window-place.spec.ts:70` passed in 2.3 s.
+  - The NUC's unit lanes ran `deviceProbe.test.ts` and the 23 real-engine cases in `AudioEngine.test.ts`. On Windows the injected fault is exit code 3.
+  - `native-tsan` passed.
+- **#87 merged** (c108e83), so **#84 is done**: a driver that faults while it is asked for a list no longer stops the show.
+- The 45-minute Mac budget stays. The slow run was the runner, and the suite's usual 24–31 minutes leaves room. If a second run hits the limit, raise it with the timings as evidence.
+
+**#90: the chooser says the refusal** (PR #93, stacked on #87).
+- `useInputs` returns the refusal as a sentence. The chooser shows it as an amber note under "the usual input", which can still be chosen.
+- A unit case, which fails with the note removed.
+- An e2e case with `CUERUNNER_TEST_PROBE_FAULT=crash` and no test sources. It passed 4/4 on adam-desktop against a private build. It failed at the sentence against a stale build, so it bites. It passed on the Mac e2e as well, which is the SIGKILL path.
+- Looked at in a screenshot. The troubleshooting row says where the sentence appears, and the docs are rebuilt.
+- The head tree is `main` plus this change, so its lanes test what the squash will land. Its `native-tsan` on ubox failed with #65 and gets a `--failed` rerun. The NUC lanes were still queued at the time of writing.
+
+**Learned:**
+- `scripts/run-e2e.js` does not build. It runs whatever is in `out/` (or `CUERUNNER_E2E_OUT`). Build a private copy first (`npx electron-vite build --outDir /tmp/<name>`), or the run says nothing about the change. My first run of the new case failed for that reason alone.
+- Before blaming a change for a slow lane, compare per-spec durations against a sibling run from the same hour. An even slowdown is the runner; a slowdown concentrated in a few specs is the change.
+- Merging `main` into a PR branch gets a fresh run without a force-push. A stacked PR whose base has squash-merged keeps the right tree, so its run need not restart.
+
+**Next:**
+1. #93: rerun `native-tsan` with `--failed`, read the NUC lanes for the new e2e case (exit code 3 path), and merge.
+2. The weekly report on #17, Monday 14 Dec. Shipped this week: v0.19.0 checked in production; #74, #76, #80, #86, #87 and #88 merged; #36, #48, #49, #77, #84 and #85 closed.
+3. #81 in January. #57, #58 and #65 when Adam answers.
+4. Then the roadmap: timecode (B3 with B7).
