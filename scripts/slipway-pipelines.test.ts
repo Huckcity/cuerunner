@@ -138,3 +138,30 @@ describe('.slipway/package.yaml', () => {
     expect(code(pack)).not.toMatch(/pub\.cuerunner\.app|secrets\.|R2_|CSC_|AZURE_|APPLE_|schedule:/)
   })
 })
+
+describe('.slipway/repeat.yaml', () => {
+  const repeat = read('.slipway/repeat.yaml')
+
+  it('counts every failure: no retries, on either pool', () => {
+    for (const name of ['repeat-windows', 'repeat-linux']) {
+      expect(job(repeat, name)).toMatch(/node scripts\/run-e2e\.js "?\$(env:)?SPEC"? "--repeat-each=\$(env:)?TIMES" --retries=0/)
+    }
+  })
+
+  it('checks its inputs before anything else, and reads them from the environment', () => {
+    for (const name of ['repeat-windows', 'repeat-linux']) {
+      const steps = job(repeat, name).split('\n').filter((line) => /^\s+run: /.test(line))
+      expect(steps[0], name).toContain('node scripts/ci/repeat-args.mjs')
+      expect(code(job(repeat, name)), name).not.toMatch(/run: .*\$\{\{\s*inputs\./)
+    }
+  })
+
+  it('stays off the Mac mini, and leaves nothing running on the NUC', () => {
+    expect(code(repeat)).not.toMatch(/mac-mini|macos/)
+    expect(job(repeat, 'repeat-windows')).toMatch(/- name: Leave nothing running\n\s+if: always\(\)\n\s+shell: pwsh\n\s+run: pwsh -NoProfile -File scripts\/ci\/sweep\.ps1/)
+  })
+
+  it('is started by hand only', () => {
+    expect(code(repeat)).not.toMatch(/schedule:|pull_request:|push:/)
+  })
+})

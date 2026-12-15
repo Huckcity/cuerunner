@@ -1,0 +1,100 @@
+# One e2e case, repeated, to chase a failure the suite showed once (#96: a pipe that closed mid-test on
+# the NUC, 1 result in 569). Dispatched by hand, never scheduled: it is a question asked of one machine.
+#
+# A repeat runs with no retries, so every failure counts rather than being passed on the second try,
+# and on Windows the harness tees the app's and the engine's output into the log (e2e/helpers.ts), so
+# each attempt's engine stderr is in the job's log beside the attempt that printed it.
+#
+# The pools are ci.yaml's: the NUC (windows) and the Linux docker pool. The Mac mini is not offered:
+# its runner shares Adam's own login session, and an e2e run opens windows there (#57).
+# The NUC is Adam's own machine: the job plays nothing (CUERUNNER_AUDIO_BACKEND
+# silent), writes no crash dumps, and leaves nothing running (scripts/ci/sweep.ps1, always last).
+version: 1
+name: repeat
+description: Repeat one e2e case N times with no retries, on the NUC or on Linux, to chase a rare failure
+on:
+  manual:
+    inputs:
+      spec: { type: string, required: true, description: "The case, as Playwright takes it: e2e/<file>.spec.ts or e2e/<file>.spec.ts:<line>" }
+      times: { type: string, default: "50", description: "How many times to run it (1-200)" }
+      pool: { type: choice, options: [windows, linux], default: windows, description: Which machine answers the question }
+jobs:
+  - name: repeat-windows
+    if: ${{ inputs.pool == 'windows' }}
+    runs_on: [windows, x64, win-ci]
+    timeout: 90m
+    env:
+      CUERUNNER_AUDIO_BACKEND: silent
+      # As in ci.yaml's e2e-windows: the service session has no GPU, so Chromium goes straight to
+      # SwiftShader rather than racing its fallback.
+      CUERUNNER_E2E_GL: swiftshader
+      SPEC: ${{ inputs.spec }}
+      TIMES: ${{ inputs.times }}
+    steps:
+      - uses: slipway/checkout@v1
+      - name: The case and the count are what this pipeline takes
+        shell: pwsh
+        run: node scripts/ci/repeat-args.mjs
+      - name: Node 24 in the runner's cache
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/ci/setup-node.ps1 -Major 24
+      - name: MSVC and the ASIO SDK
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/ci/msvc-env.ps1
+      - name: Install dependencies
+        shell: pwsh
+        run: npm ci --legacy-peer-deps
+      - name: Make sure Electron's binary arrived
+        shell: pwsh
+        run: node scripts/ci/ensure-electron-binary.cjs
+      - name: Build
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          node scripts/ensure-native.mjs
+          npx electron-vite build
+      - name: Repeat the case
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          node scripts/run-e2e.js $env:SPEC "--repeat-each=$env:TIMES" --retries=0
+      - name: Leave nothing running
+        if: always()
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/ci/sweep.ps1
+    artifacts:
+      - { name: repeat-results-windows, path: test-results/**, when: failure, retention: 7d }
+
+  - name: repeat-linux
+    if: ${{ inputs.pool == 'linux' }}
+    runs_on: [linux, x64, docker]
+    container:
+      image: node:24-bookworm
+    timeout: 90m
+    cache:
+      # Literal key, as in ci.yaml (slipway-systems/slipway#375); follows FFMPEG_VERSION by hand.
+      - key: ffmpeg-decoder-8.1.2
+        paths: [native/audio/build/decoders]
+    env:
+      SPEC: ${{ inputs.spec }}
+      TIMES: ${{ inputs.times }}
+    steps:
+      - uses: slipway/checkout@v1
+      - name: The case and the count are what this pipeline takes
+        run: node scripts/ci/repeat-args.mjs
+      - name: System packages
+        run: apt-get update -qq && apt-get install -y -qq libasound2-dev build-essential xvfb
+      - name: Chromium runtime libraries
+        run: npx --yes playwright install-deps
+      - name: Hand the workspace to the node user
+        run: chown -R node:node .
+      - name: Install dependencies
+        run: runuser -u node -- npm ci --legacy-peer-deps
+      - name: Build the engine and the decoder
+        run: runuser -u node -- node scripts/ensure-native.mjs --with-decoders
+      - name: Build
+        run: runuser -u node -- npx electron-vite build
+      - name: Repeat the case
+        run: runuser -u node -- node scripts/run-e2e.js "$SPEC" "--repeat-each=$TIMES" --retries=0
+    artifacts:
+      - { name: repeat-results-linux, path: test-results/**, when: failure, retention: 7d }
