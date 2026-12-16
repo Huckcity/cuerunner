@@ -1,3 +1,16 @@
+## [0.19.1](https://github.com/Huckcity/cuerunner/compare/v0.19.0...v0.19.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **deps:** Electron 45.7.0, with the Chromium and V8 fixes backported to 45 ([#97](https://github.com/Huckcity/cuerunner/issues/97)) ([71299bd](https://github.com/Huckcity/cuerunner/commit/71299bd0fcff61d99bc5e220bd2d68de18d3618f))
+* **deps:** electron-updater 6.8.12 and js-yaml 4.3.3 in the shipped app ([#74](https://github.com/Huckcity/cuerunner/issues/74)) ([17f0f17](https://github.com/Huckcity/cuerunner/commit/17f0f17d0cc5d2e707a752145eb5dc7b9921b9b1)), closes [#49](https://github.com/Huckcity/cuerunner/issues/49)
+* **engine:** a closed connection says the cause its socket reported first ([#98](https://github.com/Huckcity/cuerunner/issues/98)) ([e811720](https://github.com/Huckcity/cuerunner/commit/e8117203f82d0776c3c636347826424f40f5b758)), closes [#96](https://github.com/Huckcity/cuerunner/issues/96)
+* **engine:** take every device list in a process of its own, so a driver fault cannot stop the show ([#87](https://github.com/Huckcity/cuerunner/issues/87)) ([c108e83](https://github.com/Huckcity/cuerunner/commit/c108e834b5c94debcecb31edf42fc8b09b97fcc7)), closes [#84](https://github.com/Huckcity/cuerunner/issues/84) [#84](https://github.com/Huckcity/cuerunner/issues/84)
+* **ewdx:** read receiver passwords through async safeStorage, ahead of Electron 46 ([#86](https://github.com/Huckcity/cuerunner/issues/86)) ([4dfbf9a](https://github.com/Huckcity/cuerunner/commit/4dfbf9a50bfe6e366f04cbdd16093942911d28e4)), closes [#48](https://github.com/Huckcity/cuerunner/issues/48)
+* **release:** read a breaking note only from a real footer, and cut no major nobody asked for ([#100](https://github.com/Huckcity/cuerunner/issues/100)) ([518f263](https://github.com/Huckcity/cuerunner/commit/518f263e9595e73a886ef92aa5b76c2f23e441f5)), closes [#80](https://github.com/Huckcity/cuerunner/issues/80)
+* **window:** the live input's chooser says why when the computer's inputs could not be listed ([#93](https://github.com/Huckcity/cuerunner/issues/93)) ([fcee323](https://github.com/Huckcity/cuerunner/commit/fcee3235d8563c1690fa673ad95b665403380fd9)), closes [#84](https://github.com/Huckcity/cuerunner/issues/84) [#84](https://github.com/Huckcity/cuerunner/issues/84) [#84](https://github.com/Huckcity/cuerunner/issues/84) [#87](https://github.com/Huckcity/cuerunner/issues/87) [#90](https://github.com/Huckcity/cuerunner/issues/90)
+
 # [0.19.0](https://github.com/Huckcity/cuerunner/compare/v0.18.2...v0.19.0) (2026-12-07)
 
 
