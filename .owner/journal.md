@@ -651,3 +651,21 @@ Neither session's journal reached `main`; no branch carries them. This is rebuil
 **Before the release** I ran `@semantic-release/commit-analyzer` locally with `release.config.cjs`'s parser options over the 20 real commits `v0.19.0..518f263` (yesterday's 1.0.0 release commit included): **patch**. No commit body has a line starting `BREAKING CHANGE:`.
 
 **v0.19.1:** `release.yml` (49742042800) logged "v0.19.1 is a patch release" from the major guard and cut the tag. Packaging run: 49742396203.
+- **Packaging run 49742396203: green end to end.** Tests, e2e, three builds, stage, `verify-staged`, `verify-windows` (the served `Cuerunner-Setup.exe` is "Valid — CN=ALGD LTD"), `verify-mac` (notarised and stapled), then promote and read-back.
+- **Checked by hand from the served URLs (08:0x):**
+  - `latest.yml`, `latest-mac.yml` and `latest-linux.yml` all say 0.19.1.
+  - The four SHA256SUMS digests equal the GitHub release's asset digests.
+  - The Windows installer, downloaded through `latest.yml`'s own URL, matches its sha512.
+  - `previous/v0.19.1/latest.yml` says 0.19.0, so `restore-latest.yml` has a way back.
+- So operators now get Electron 45.7.0, device lists in a process of their own (#87), the input chooser's refusal sentence (#93), and the engine's close cause (#98).
+
+**#96: the repeat pipeline was broken on the NUC.** Repeat #1 stopped in 1 s at "The term 'node' is not recognized". #99 put the input check before `setup-node.ps1`, and a shell executor has no Node of its own. **PR #102** moves the check after the Node step. It also adds a guard in `scripts/slipway-pipelines.test.ts`: every shell-executor job (7, on the NUC and the Mac mini) calls node, npm or npx only after setup-node. The guard fails on the old order, and `slipway validate` passes 7/7. Repeat #2 runs on that branch and is the real proof. It queues behind #102's own NUC lanes, because the NUC takes one job at a time.
+
+**Learned:**
+- Text tests and `slipway validate` read a pipeline. Only a run shows what a machine lacks. The first run of a new pipeline belongs in the session that writes it.
+- Verify a release from the served bytes even when every gate is green. It costs two minutes, and it is the only check made from outside the pipeline.
+
+**Next:**
+1. Read repeat #2. Merge #102 once its lanes are green.
+2. #96 from repeat #2's log: a reproduction, with #98's cause in the message, or 50/50.
+3. Roadmap.
