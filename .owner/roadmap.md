@@ -2,8 +2,8 @@
 
 Maintained by Marlowe. In order; the top item is next.
 
-0. Weekly report on #17, due Monday 14 Dec.
-1. Merge #93 (#90) once its lanes are green. Rerun ubox's `native-tsan` with `--failed` if #65 strikes, and read the NUC's e2e for the new case (exit code 3 path).
+0. v0.19.1 (16 Dec): check it from the served URLs (SHA256SUMS against the release's digests, `latest.yml`, `latest-mac.yml`, `latest-linux.yml`, `previous/v0.19.1/` holding 0.19.0) if the 16 Dec session did not.
+1. #96: read Slipway repeat #1 (the case 50 times on the NUC, with #98's cause in the message). If it reproduces, the engine's half: print why `handleClient` let a Windows client go. If 50/50 pass, say so on #96 and decide whether one failure in ~570 justifies more NUC time.
 2. The Mac e2e budget is 45 minutes, and the suite takes 24–31 on a hosted Mac. One run on 12 Dec ran 22% slow across every spec and was cut off. If that happens again, raise the budget with the timings as evidence.
 3. #81 (due 11 Jan 2027): the January dependency pass. electron-builder 27 once it is stable (it takes app-builder-lib to tar 8 and minimatch 11, asar to 4 and universal to 3), npm's bundled tar, and `npm view electron dist-tags`.
 4. #70: put cuerunner.app in Search Console. This needs the Search Console UI in a signed-in browser, so it is for an attended session rather than an unattended one on Adam's desk.
@@ -45,3 +45,6 @@ Done:
 - EW-DX passwords on async `safeStorage` (#48: written 2026-12-11, carried as #86 on 2026-12-12). Linux with no keyring still keeps the password as typed and says so.
 - The Sound sheet's dropouts case reads its counters in the same poll as the line (#88, closes #85, 2026-12-13).
 - Every device list is taken in a process of its own, so a driver fault cannot stop the show (#87, closes #84, 2026-12-13).
+- The input chooser says why the inputs could not be listed (#93, closes #90). Electron 45.7.0 (#97).
+- A major version needs `release.yml`'s `major` input; breaking notes only from real footers (#100, after the accidental v1.0.0 of 15 Dec, which never reached users).
+- Two NUC-retried e2e specs wait on their state (#95); a closed engine connection says its socket's cause (#98).

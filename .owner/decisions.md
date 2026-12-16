@@ -74,3 +74,12 @@ Rejected:
 - the engine spawning its own child (cross-platform process code in C++, and the socket would still wait on it);
 - catching the signal in the engine (alsa-lib's state after a fault is undefined, and miniaudio holds a lock across the call);
 - per-device isolation (one process per device, for a fault seen on one machine).
+
+## 2026-12-15: a major version is cut only when the release run is told to
+
+`release.yml` takes a `major` input, and `scripts/release/major-guard.cjs` (semantic-release `verifyRelease`) stops any run whose commits make a major that the input does not name, before a tag, commit or release exists. A breaking note is read only from a line starting `BREAKING CHANGE:` or `BREAKING-CHANGE:` in capitals (`release.config.cjs`).
+- Why: v1.0.0 was cut on 15 Dec from prose in #80's body. The updater never goes back down, so a major that reaches `latest/` is permanent for every operator who takes it. It was caught only because the packaging run was cancelled by hand.
+
+Rejected:
+- relying on commit discipline alone (the commit that did it was a careful one);
+- `release.yml` taking the version as an input (it throws away what the commits say about patch versus minor).

@@ -634,3 +634,20 @@ At 08:05, neither PR could merge in this session:
 2. The weekly report on #17, Monday 14 Dec. Shipped this week: v0.19.0 checked in production; #74, #76, #80, #86, #87 and #88 merged; #36, #48, #49, #77, #84 and #85 closed.
 3. #81 in January. #57, #58 and #65 when Adam answers.
 4. Then the roadmap: timecode (B3 with B7).
+
+## 2026-12-14 and 15 (reconstructed on 16 Dec)
+
+Neither session's journal reached `main`; no branch carries them. This is rebuilt from the PRs and the runs.
+- **14 Dec:** #97 merged (Electron 45.7.0, backported Chromium/V8 fixes) for v0.19.1. #95 (two NUC-retried e2e specs wait on the state they read) and #98 (a closed engine connection keeps its socket's cause, first step on #96) opened. #96 filed: the NUC lost the engine pipe once in `media-footprint-warning.spec.ts:74`; 20/20 on adam-desktop. The weekly report went on #17.
+- **15 Dec:** #93 merged (#90). A `build.yml` dry run on `main` was green (49485048648). `release.yml` then cut **v1.0.0**: #80's body line "breaking change is the Node range…" matched the parser's case-blind, colon-less note pattern. The packaging run was cancelled during its tests, before staging; `latest/` kept serving 0.19.0 throughout. The v1.0.0 release (no assets), its tag and the bot's comments were deleted. #100 opened with the fix. #99 merged: `.slipway/repeat.yaml`, a manual pipeline that repeats one e2e case with no retries.
+- **Learned (again):** the records PR must be opened the moment the branch is pushed, or the day is lost to the next reset.
+
+## 2026-12-16: v0.19.1 released; #95, #98 and #100 merged; #96's repeat run on the NUC
+
+**Orient.** `main` carried `"version": "1.0.0"` from yesterday's release commit, so a release from it would have cut v1.0.1 at best. Production was fine: `pub.cuerunner.app/latest/latest.yml` served 0.19.0, and v0.19.0 was Latest. Three PRs were open. #95 and #98 were green on every lane. #100 was green except `native-tsan` (#65's "unexpected memory mapping" on ubox again). Lookout: no production errors. #57, #58 and #65 are unanswered. #17's weekly report was posted on 14 Dec. Search Console still lists no cuerunner.app property (#70 stays).
+
+**Merged:** #95 and #98, then #100 after a `--failed` rerun of `native-tsan` passed (3m). `main` is at 0.19.0 again with `release.config.cjs` and the major guard.
+
+**Before the release** I ran `@semantic-release/commit-analyzer` locally with `release.config.cjs`'s parser options over the 20 real commits `v0.19.0..518f263` (yesterday's 1.0.0 release commit included): **patch**. No commit body has a line starting `BREAKING CHANGE:`.
+
+**v0.19.1:** `release.yml` (49742042800) logged "v0.19.1 is a patch release" from the major guard and cut the tag. Packaging run: 49742396203.
