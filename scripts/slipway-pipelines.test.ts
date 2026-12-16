@@ -150,7 +150,11 @@ describe('.slipway/repeat.yaml', () => {
 
   it('checks its inputs before anything else, and reads them from the environment', () => {
     for (const name of ['repeat-windows', 'repeat-linux']) {
-      const steps = job(repeat, name).split('\n').filter((line) => /^\s+run: /.test(line))
+      // The NUC's first step must bring Node (see the shell-executor case below); the check comes
+      // straight after it, before anything is installed or built.
+      const steps = job(repeat, name)
+        .split('\n')
+        .filter((line) => /^\s+run: /.test(line) && !line.includes('scripts/ci/setup-node'))
       expect(steps[0], name).toContain('node scripts/ci/repeat-args.mjs')
       expect(code(job(repeat, name)), name).not.toMatch(/run: .*\$\{\{\s*inputs\./)
     }
@@ -163,5 +167,35 @@ describe('.slipway/repeat.yaml', () => {
 
   it('is started by hand only', () => {
     expect(code(repeat)).not.toMatch(/schedule:|pull_request:|push:/)
+  })
+})
+
+// The Mac mini and the NUC run jobs on a shell executor: no container brings Node, and nothing is
+// installed system-wide, so `node`, `npm` or `npx` resolves only after scripts/ci/setup-node.* has
+// put the runner's cached toolchain on PATH. repeat.yaml's first run on the NUC (16 Dec 2026) checked
+// its inputs with `node` before that step and stopped at "The term 'node' is not recognized".
+describe('shell-executor jobs', () => {
+  const files = ['ci', 'soak', 'package', 'repeat', 'records', 'integration-vendor', 'integration-hardware']
+  const jobs = files.flatMap((file) => {
+    const text = read(`.slipway/${file}.yaml`)
+    return text
+      .split(/\n(?= {2}- name: )/)
+      .filter((block) => /^ {4}runs_on: \[(windows|macos)\b/m.test(block))
+      .map((block) => ({ id: `${file}: ${/- name: (\S+)/.exec(block)?.[1]}`, block }))
+  })
+
+  it('finds the jobs it holds', () => {
+    expect(jobs.map((j) => j.id)).toEqual(expect.arrayContaining(['repeat: repeat-windows', 'ci: e2e-windows']))
+  })
+
+  it.each(jobs.map((j) => [j.id, j.block]))('%s brings Node before it calls node, npm or npx', (_id, block) => {
+    const lines = code(block)
+      .split('\n')
+      .filter((line) => !/^\s*(-\s*)?(name|description|if|shell):/.test(line))
+    const setup = lines.findIndex((line) => line.includes('scripts/ci/setup-node'))
+    const first = lines.findIndex((line) => !line.includes('scripts/ci/setup-node') && /(^|[\s;&|(:])(node|npm|npx)\s/.test(line))
+    if (first === -1) return
+    expect(setup, 'a setup-node step').toBeGreaterThan(-1)
+    expect(first, lines[first]).toBeGreaterThan(setup)
   })
 })
