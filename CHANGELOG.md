@@ -1,33 +1,3 @@
-# [1.0.0](https://github.com/Huckcity/cuerunner/compare/v0.19.0...v1.0.0) (2026-12-15)
-
-
-### Bug Fixes
-
-* **deps:** Electron 45.7.0, with the Chromium and V8 fixes backported to 45 ([#97](https://github.com/Huckcity/cuerunner/issues/97)) ([71299bd](https://github.com/Huckcity/cuerunner/commit/71299bd0fcff61d99bc5e220bd2d68de18d3618f))
-* **deps:** electron-updater 6.8.12 and js-yaml 4.3.3 in the shipped app ([#74](https://github.com/Huckcity/cuerunner/issues/74)) ([17f0f17](https://github.com/Huckcity/cuerunner/commit/17f0f17d0cc5d2e707a752145eb5dc7b9921b9b1)), closes [#49](https://github.com/Huckcity/cuerunner/issues/49)
-* **engine:** take every device list in a process of its own, so a driver fault cannot stop the show ([#87](https://github.com/Huckcity/cuerunner/issues/87)) ([c108e83](https://github.com/Huckcity/cuerunner/commit/c108e834b5c94debcecb31edf42fc8b09b97fcc7)), closes [#84](https://github.com/Huckcity/cuerunner/issues/84) [#84](https://github.com/Huckcity/cuerunner/issues/84)
-* **ewdx:** read receiver passwords through async safeStorage, ahead of Electron 46 ([#86](https://github.com/Huckcity/cuerunner/issues/86)) ([4dfbf9a](https://github.com/Huckcity/cuerunner/commit/4dfbf9a50bfe6e366f04cbdd16093942911d28e4)), closes [#48](https://github.com/Huckcity/cuerunner/issues/48)
-* **window:** the live input's chooser says why when the computer's inputs could not be listed ([#93](https://github.com/Huckcity/cuerunner/issues/93)) ([fcee323](https://github.com/Huckcity/cuerunner/commit/fcee3235d8563c1690fa673ad95b665403380fd9)), closes [#84](https://github.com/Huckcity/cuerunner/issues/84) [#84](https://github.com/Huckcity/cuerunner/issues/84) [#84](https://github.com/Huckcity/cuerunner/issues/84) [#87](https://github.com/Huckcity/cuerunner/issues/87) [#90](https://github.com/Huckcity/cuerunner/issues/90)
-
-
-### Build System
-
-* **deps:** node-gyp 13.2 under @electron/rebuild, so the Electron headers extract with tar 8 ([#80](https://github.com/Huckcity/cuerunner/issues/80)) ([2b00cdb](https://github.com/Huckcity/cuerunner/commit/2b00cdb7151f95cf58088a6fd138ae2134a1683b)), closes [#77](https://github.com/Huckcity/cuerunner/issues/77)
-
-
-### BREAKING CHANGES
-
-* **deps:** is the Node range (^24.15.0 on 24), which every lane meets. @electron/rebuild
-4.2.1 still asks for ^12.2.0, so a scoped override moves it.
-
-Checked locally (Node 24.23): the same Electron 45.6.1 header tarball extracted by node-gyp
-13.2 (tar 8.1.5) and node-gyp 12.4 (tar 7) gives byte-identical trees (125 files, checksum
-validated); midi rebuilds through @electron/rebuild and loads in Electron 45.6.1 (ABI 150).
-The shipped runtime closure (31 lockfile entries) is unchanged.
-
-scripts/dependency-overrides.test.ts holds every override to a written reason, to staying
-out of what ships, and this one to still being needed and still doing what it says.
-
 # [0.19.0](https://github.com/Huckcity/cuerunner/compare/v0.18.2...v0.19.0) (2026-12-07)
 
 

@@ -12,6 +12,12 @@ name: Release
 # fails semantic-release's own branch check rather than publishing. 
 on:
   workflow_dispatch:
+    inputs:
+      major:
+        description: "Only to cut a new major version: its number (for example 1). Left blank, a run that would cut a major stops before tagging (scripts/release/major-guard.cjs)."
+        type: string
+        required: false
+        default: ""
 
 
 permissions:
@@ -59,6 +65,7 @@ jobs:
           GIT_AUTHOR_EMAIL: github-actions[bot]@users.noreply.github.com
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: github-actions[bot]@users.noreply.github.com
+          CUERUNNER_RELEASE_MAJOR: ${{ inputs.major }}
         run: npx semantic-release
 
       # The packaging run, started for the tag semantic-release just cut. Nothing else starts
