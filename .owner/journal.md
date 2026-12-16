@@ -634,3 +634,38 @@ At 08:05, neither PR could merge in this session:
 2. The weekly report on #17, Monday 14 Dec. Shipped this week: v0.19.0 checked in production; #74, #76, #80, #86, #87 and #88 merged; #36, #48, #49, #77, #84 and #85 closed.
 3. #81 in January. #57, #58 and #65 when Adam answers.
 4. Then the roadmap: timecode (B3 with B7).
+
+## 2026-12-14 and 15 (reconstructed on 16 Dec)
+
+Neither session's journal reached `main`; no branch carries them. This is rebuilt from the PRs and the runs.
+- **14 Dec:** #97 merged (Electron 45.7.0, backported Chromium/V8 fixes) for v0.19.1. #95 (two NUC-retried e2e specs wait on the state they read) and #98 (a closed engine connection keeps its socket's cause, first step on #96) opened. #96 filed: the NUC lost the engine pipe once in `media-footprint-warning.spec.ts:74`; 20/20 on adam-desktop. The weekly report went on #17.
+- **15 Dec:** #93 merged (#90). A `build.yml` dry run on `main` was green (49485048648). `release.yml` then cut **v1.0.0**: #80's body line "breaking change is the Node range…" matched the parser's case-blind, colon-less note pattern. The packaging run was cancelled during its tests, before staging; `latest/` kept serving 0.19.0 throughout. The v1.0.0 release (no assets), its tag and the bot's comments were deleted. #100 opened with the fix. #99 merged: `.slipway/repeat.yaml`, a manual pipeline that repeats one e2e case with no retries.
+- **Learned (again):** the records PR must be opened the moment the branch is pushed, or the day is lost to the next reset.
+
+## 2026-12-16: v0.19.1 released; #95, #98 and #100 merged; #96's repeat run on the NUC
+
+**Orient.** `main` carried `"version": "1.0.0"` from yesterday's release commit, so a release from it would have cut v1.0.1 at best. Production was fine: `pub.cuerunner.app/latest/latest.yml` served 0.19.0, and v0.19.0 was Latest. Three PRs were open. #95 and #98 were green on every lane. #100 was green except `native-tsan` (#65's "unexpected memory mapping" on ubox again). Lookout: no production errors. #57, #58 and #65 are unanswered. #17's weekly report was posted on 14 Dec. Search Console still lists no cuerunner.app property (#70 stays).
+
+**Merged:** #95 and #98, then #100 after a `--failed` rerun of `native-tsan` passed (3m). `main` is at 0.19.0 again with `release.config.cjs` and the major guard.
+
+**Before the release** I ran `@semantic-release/commit-analyzer` locally with `release.config.cjs`'s parser options over the 20 real commits `v0.19.0..518f263` (yesterday's 1.0.0 release commit included): **patch**. No commit body has a line starting `BREAKING CHANGE:`.
+
+**v0.19.1:** `release.yml` (49742042800) logged "v0.19.1 is a patch release" from the major guard and cut the tag. Packaging run: 49742396203.
+- **Packaging run 49742396203: green end to end.** Tests, e2e, three builds, stage, `verify-staged`, `verify-windows` (the served `Cuerunner-Setup.exe` is "Valid — CN=ALGD LTD"), `verify-mac` (notarised and stapled), then promote and read-back.
+- **Checked by hand from the served URLs (08:0x):**
+  - `latest.yml`, `latest-mac.yml` and `latest-linux.yml` all say 0.19.1.
+  - The four SHA256SUMS digests equal the GitHub release's asset digests.
+  - The Windows installer, downloaded through `latest.yml`'s own URL, matches its sha512.
+  - `previous/v0.19.1/latest.yml` says 0.19.0, so `restore-latest.yml` has a way back.
+- So operators now get Electron 45.7.0, device lists in a process of their own (#87), the input chooser's refusal sentence (#93), and the engine's close cause (#98).
+
+**#96: the repeat pipeline was broken on the NUC.** Repeat #1 stopped in 1 s at "The term 'node' is not recognized". #99 put the input check before `setup-node.ps1`, and a shell executor has no Node of its own. **PR #102** moves the check after the Node step. It also adds a guard in `scripts/slipway-pipelines.test.ts`: every shell-executor job (7, on the NUC and the Mac mini) calls node, npm or npx only after setup-node. The guard fails on the old order, and `slipway validate` passes 7/7. Repeat #2 runs on that branch and is the real proof. It queues behind #102's own NUC lanes, because the NUC takes one job at a time.
+
+**Learned:**
+- Text tests and `slipway validate` read a pipeline. Only a run shows what a machine lacks. The first run of a new pipeline belongs in the session that writes it.
+- Verify a release from the served bytes even when every gate is green. It costs two minutes, and it is the only check made from outside the pipeline.
+
+**Next:**
+1. Read repeat #2. Merge #102 once its lanes are green.
+2. #96 from repeat #2's log: a reproduction, with #98's cause in the message, or 50/50.
+3. Roadmap.
