@@ -32,12 +32,14 @@ jobs:
       TIMES: ${{ inputs.times }}
     steps:
       - uses: slipway/checkout@v1
-      - name: The case and the count are what this pipeline takes
-        shell: pwsh
-        run: node scripts/ci/repeat-args.mjs
+      # The NUC has no Node of its own (a shell executor; toolchains live in the runner's cache), so
+      # the inputs are checked straight after Node arrives, still before anything is installed or built.
       - name: Node 24 in the runner's cache
         shell: pwsh
         run: pwsh -NoProfile -File scripts/ci/setup-node.ps1 -Major 24
+      - name: The case and the count are what this pipeline takes
+        shell: pwsh
+        run: node scripts/ci/repeat-args.mjs
       - name: MSVC and the ASIO SDK
         shell: pwsh
         run: pwsh -NoProfile -File scripts/ci/msvc-env.ps1
