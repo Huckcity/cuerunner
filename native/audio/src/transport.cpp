@@ -4,6 +4,7 @@
 #include "util.h"
 
 #include <algorithm>
+#include <cerrno>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -306,14 +307,24 @@ void SocketServer::handleClient(Client* client) {
     ResetEvent(overlapped.hEvent);
     if (!ReadFile(static_cast<HANDLE>(client->handle), chunk.data(), static_cast<DWORD>(chunk.size()), &read,
                   &overlapped)) {
-      const DWORD error = GetLastError();
-      if (error != ERROR_IO_PENDING) break;
-      if (!GetOverlappedResult(static_cast<HANDLE>(client->handle), &overlapped, &read, TRUE)) break;
+      DWORD error = GetLastError();
+      if (error == ERROR_IO_PENDING) {
+        error = GetOverlappedResult(static_cast<HANDLE>(client->handle), &overlapped, &read, TRUE) ? ERROR_SUCCESS
+                                                                                                    : GetLastError();
+      }
+      if (error != ERROR_SUCCESS) {
+        noteReadFailure(connection_end::Platform::Windows, error);
+        break;
+      }
     }
     if (read == 0) break;
 #else
     const ssize_t read = ::recv(client->fd, chunk.data(), chunk.size(), 0);
-    if (read <= 0) break;
+    if (read < 0) {
+      noteReadFailure(connection_end::Platform::Posix, static_cast<unsigned long>(errno));
+      break;
+    }
+    if (read == 0) break;
 #endif
     buffer.append(chunk.data(), static_cast<size_t>(read));
     if (buffer.size() > kMaxLineBytes) {
@@ -352,6 +363,15 @@ void SocketServer::handleClient(Client* client) {
   }
   client->alive = false;
   removeClient(client);
+}
+
+// A read that failed for any reason but the client hanging up, or the engine closing the
+// handle itself, is said on stderr with its error code: main re-emits the engine's stderr, so
+// a connection lost mid-show can be told apart from one the client closed (#96).
+void SocketServer::noteReadFailure(connection_end::Platform platform, unsigned long error) {
+  const std::string note =
+      connection_end::readFailureNote(platform, error, stopping_.load(std::memory_order_acquire));
+  if (!note.empty()) std::fprintf(stderr, "%s\n", note.c_str());
 }
 
 void SocketServer::removeClient(Client* client) {

@@ -3,6 +3,7 @@
 // own thread so a slow writer cannot stall the engine.
 #pragma once
 
+#include "connection_end.h"
 #include "engine.h"
 
 #include <atomic>
@@ -63,6 +64,7 @@ class SocketServer {
   void acceptLoop();
   void handleClient(Client* client);
   void removeClient(Client* client);
+  void noteReadFailure(connection_end::Platform platform, unsigned long error);
   void noteClientCount();
   /**
    * Ends every connection and waits for the threads that served them. Those threads run
