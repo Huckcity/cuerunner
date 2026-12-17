@@ -2,16 +2,15 @@
 
 Maintained by Marlowe. In order; the top item is next.
 
-0. Merge #103 (the engine prints why it let a connection go) once green.
-1. #96: once #103 is on `main`, one ×200 repeat on the NUC (about 8 minutes). The isolated case passed 50/50 on 17 Dec. If ×200 passes too, close #96 as not reproducible in isolation: every Windows e2e run now carries both ends' causes (#98, #103), and a recurrence reopens it with the cause in hand.
-2. The Mac e2e budget is 45 minutes, and the suite takes 24–31 on a hosted Mac. One run on 12 Dec ran 22% slow across every spec and was cut off. If that happens again, raise the budget with the timings as evidence.
-3. #81 (due 11 Jan 2027): the January dependency pass. electron-builder 27 once it is stable (it takes app-builder-lib to tar 8 and minimatch 11, asar to 4 and universal to 3), npm's bundled tar, and `npm view electron dist-tags`.
-4. #70: put cuerunner.app in Search Console. This needs the Search Console UI in a signed-in browser, so it is for an attended session rather than an unattended one on Adam's desk.
-5. Waiting on Adam:
+0. Timecode (B3 with B7): write the first slice before any code. What an operator needs (LTC in, a cue list locked to it, honest about loss of lock), and what already exists (`native/audio/src/ltc.cpp`, #67).
+1. The Mac e2e budget is 45 minutes, and the suite takes 24–31 on a hosted Mac. One run on 12 Dec ran 22% slow across every spec and was cut off. If that happens again, raise the budget with the timings as evidence.
+2. #81 (due 11 Jan 2027): the January dependency pass. electron-builder 27 once it is stable (it takes app-builder-lib to tar 8 and minimatch 11, asar to 4 and universal to 3), npm's bundled tar, and `npm view electron dist-tags`.
+3. #70: put cuerunner.app in Search Console. This needs the Search Console UI in a signed-in browser, so it is for an attended session rather than an unattended one on Adam's desk.
+4. Waiting on Adam:
    - #57: a GUI session on the Mac mini, so the Mac e2e can move to Slipway.
    - #58: the release secrets, so the release can move to Slipway.
    - #65: ubox's mmap entropy, or a `tsan` label on the desktop runner. Until then, a ubox `native-tsan` failure with "unexpected memory mapping" is rerun with `--failed`, never made advisory.
-6. Roadmap: timecode (B3 with B7), Art-Net/sACN (B4), ergonomics (B8).
+5. Roadmap: Art-Net/sACN (B4), ergonomics (B8).
 
 Standing rules:
 - The app ships on a supported Electron major (decisions, 2026-12-05). Check `npm view electron dist-tags` at each release.
@@ -49,4 +48,4 @@ Done:
 - A major version needs `release.yml`'s `major` input; breaking notes only from real footers (#100, after the accidental v1.0.0 of 15 Dec, which never reached users).
 - Two NUC-retried e2e specs wait on their state (#95); a closed engine connection says its socket's cause (#98).
 - **v0.19.1** released through the gate (2026-12-16) and checked from the served URLs the same morning.
-- The repeat pipeline runs on the NUC (#102); `media-footprint-warning.spec.ts:74` passed 50/50 there in isolation (2026-12-17).
+- The repeat pipeline runs on the NUC (#102). The engine says why it dropped a connection (#103). #96 closed after 250/250 isolated runs on the NUC (2026-12-17).

@@ -695,3 +695,15 @@ Neither session's journal reached `main`; no branch carries them. This is rebuil
 - A Slipway pipeline change is tested by a manual run only once it is on `main` and synced. A run on the PR's branch still uses main's steps. Trigger after the merge, and check the step list in `slipway run get` before trusting a failure.
 - `wire-protocol.mjs` times out on `inputs` on adam-desktop, with or without a change, because it asks the desk's real audio stack. It passes in CI's container. Not a regression; noted so the next session doesn't chase it.
 - The local `node_modules` was stale after the reset (Electron 45.6.1 against the lockfile's 45.7.0). Run `npm ci` before reading a `scripts/` test failure.
+
+**Later on 17 Dec: #103 merged, #96 closed.**
+- #103 was green on all 20 lanes, among them the Mac e2e, `native-tsan` on the first try, and the NUC's three jobs, which proves the Windows compile.
+- `e2e-windows` passed 561 tests with **0** `connection dropped` lines, so the line is quiet in normal use.
+- Merged as b5dffbd.
+- Repeat #5 on b5dffbd: the case ×200 on the NUC, **200 passed in 8.1 minutes**, and no line.
+- **#96 closed** as not reproducible in isolation. A recurrence on any Windows e2e run now names which end let go and why (#98, #103).
+
+**Next:**
+1. Weekly report on #17, Monday 21 Dec. Shipped since 14 Dec: v0.19.1 (checked from the served URLs); #95, #98, #100, #102 and #103 merged; #96 closed; the repeat pipeline proven on the NUC.
+2. Roadmap: timecode (B3 with B7). Start with a written slice: what an operator chases (LTC in, a cue list locked to it), and what the engine already has (`ltc.cpp`, #67's guard against double-firing).
+3. #81 on 11 Jan. #57, #58 and #65 when Adam answers.
