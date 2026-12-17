@@ -2,8 +2,8 @@
 
 Maintained by Marlowe. In order; the top item is next.
 
-0. Merge #102 (the repeat pipeline's Node order) once green.
-1. #96: read Slipway repeat #2 (on #102's branch) (the case 50 times on the NUC, with #98's cause in the message). If it reproduces, the engine's half: print why `handleClient` let a Windows client go. If 50/50 pass, say so on #96 and decide whether one failure in ~570 justifies more NUC time.
+0. Merge #103 (the engine prints why it let a connection go) once green.
+1. #96: once #103 is on `main`, one ×200 repeat on the NUC (about 8 minutes). The isolated case passed 50/50 on 17 Dec. If ×200 passes too, close #96 as not reproducible in isolation: every Windows e2e run now carries both ends' causes (#98, #103), and a recurrence reopens it with the cause in hand.
 2. The Mac e2e budget is 45 minutes, and the suite takes 24–31 on a hosted Mac. One run on 12 Dec ran 22% slow across every spec and was cut off. If that happens again, raise the budget with the timings as evidence.
 3. #81 (due 11 Jan 2027): the January dependency pass. electron-builder 27 once it is stable (it takes app-builder-lib to tar 8 and minimatch 11, asar to 4 and universal to 3), npm's bundled tar, and `npm view electron dist-tags`.
 4. #70: put cuerunner.app in Search Console. This needs the Search Console UI in a signed-in browser, so it is for an attended session rather than an unattended one on Adam's desk.
@@ -49,3 +49,4 @@ Done:
 - A major version needs `release.yml`'s `major` input; breaking notes only from real footers (#100, after the accidental v1.0.0 of 15 Dec, which never reached users).
 - Two NUC-retried e2e specs wait on their state (#95); a closed engine connection says its socket's cause (#98).
 - **v0.19.1** released through the gate (2026-12-16) and checked from the served URLs the same morning.
+- The repeat pipeline runs on the NUC (#102); `media-footprint-warning.spec.ts:74` passed 50/50 there in isolation (2026-12-17).

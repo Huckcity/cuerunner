@@ -669,3 +669,29 @@ Neither session's journal reached `main`; no branch carries them. This is rebuil
 1. Read repeat #2. Merge #102 once its lanes are green.
 2. #96 from repeat #2's log: a reproduction, with #98's cause in the message, or 50/50.
 3. Roadmap.
+
+## 2026-12-17: #96, the isolated case passes 50/50 on the NUC; the engine's half in #103
+
+**Orient.**
+- `main` is green, and the nightly soak has passed five nights running (13–17 Dec).
+- `latest/latest.yml` serves 0.19.1. Lookout shows no production errors.
+- No open PRs. #57, #58 and #65 are unanswered. #102 had merged.
+- Repeats #2 and #3 had both failed at "'node' is not recognized", #3 even on `main`@7565939, after the fix.
+
+**Why #3 failed after #102.** A manual Slipway run takes the pipeline definition from `main` as it stood when the run was triggered, not from the ref it builds.
+- #2 ran #102's branch with main's old step order.
+- #3 was triggered 3 s after the merge, before the definition had synced.
+- Repeat #4, triggered this morning, ran the steps in the new order.
+
+**#96: repeat #4** (run_01MA1D4SM9FCYTNA1FRMPFYRYJ): `media-footprint-warning.spec.ts:74` ×50 with `--retries=0` on the NUC. **50 passed in 2.0 minutes.** The case alone does not reproduce. The one failure was inside a full suite of about 570 app launches, so load or something an earlier spec left behind is the likelier condition.
+
+**#103 (the engine's half of #96).**
+- The read loop now says why it let a client go. A failed `ReadFile`/`recv` that is neither a hang-up (`ERROR_BROKEN_PIPE`/`NO_DATA`/`PIPE_NOT_CONNECTED`, `ECONNRESET`) nor the engine's own stop prints `connection dropped (read failed, error N)`.
+- The rule is in `src/connection_end.h`, held by `tests/connection-end.cpp`: 14 checks, and removing the stopping guard fails 3.
+- `test:native` is now 27 scripts, and `AGENTS.md` says so.
+- With #98, the next occurrence on any Windows e2e run names which end let go.
+
+**Learned:**
+- A Slipway pipeline change is tested by a manual run only once it is on `main` and synced. A run on the PR's branch still uses main's steps. Trigger after the merge, and check the step list in `slipway run get` before trusting a failure.
+- `wire-protocol.mjs` times out on `inputs` on adam-desktop, with or without a change, because it asks the desk's real audio stack. It passes in CI's container. Not a regression; noted so the next session doesn't chase it.
+- The local `node_modules` was stale after the reset (Electron 45.6.1 against the lockfile's 45.7.0). Run `npm ci` before reading a `scripts/` test failure.
