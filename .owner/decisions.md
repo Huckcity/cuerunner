@@ -83,3 +83,17 @@ Rejected:
 Rejected:
 - relying on commit discipline alone (the commit that did it was a careful one);
 - `release.yml` taking the version as an input (it throws away what the commits say about patch versus minor).
+
+## 2026-12-18: chase holds the sound to the clock, by at most 0.1% of speed
+
+With the cue list following the clock, each one-shot audio cue the clock started is read against it twice a second while the clock is locked. Its speed is nudged, by at most 0.1% (1.7 cents), to pull the gap out over 15 s. A gap of more than two frames, twice running, is closed with a seek, and the run log says so (`timecodeHold.ts`, B3's first slice).
+- Why: a chase placed the sound and then let it run on the sound card's crystal. Two crystals are tens of ppm apart, so 100 ppm is 0.54 s across a 90-minute film, and "anything cueing to a film" is B3's reason to exist.
+- Only drift is held. The gap is measured from where the sound stood against the clock over its first four readings, so a pre-wait, a trim or a list offset needs no arithmetic. Placement stays the chase's job.
+- Anything else that moves the sound (a seek from the waveform, a pause, a new speed) re-measures instead of pulling back. A reading whose round trip is over 20 ms is discarded.
+- No setting: it is part of "Follows the clock". Loops, slices, video and freewheel are not held.
+
+Rejected:
+- relocating on every gap (a seek is audible; a 0.1% nudge is not);
+- a nudge without a bound (a misconfigured clock would audibly bend pitch);
+- doing it in the engine first (MTC and Art-Net arrive in main; LTC in the engine is a later slice, where it can be sample-accurate);
+- an on/off setting (one more thing to get wrong at 7:25pm, and nobody wants sound that drifts off a clock they chose to follow).

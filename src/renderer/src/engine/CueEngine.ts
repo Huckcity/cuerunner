@@ -2723,6 +2723,21 @@ export class CueEngine {
   }
 
   /**
+   * Holds a running audio cue to an incoming clock (`timecodeHold.ts`): plays it at its own
+   * speed times `factor`, a nudge of at most a tenth of a percent. A fade-out already under
+   * way is left alone, because re-timing it would put the level back up mid-fade; it is the
+   * cue's last seconds and the nudge has nothing left to win there.
+   */
+  holdToClock(cueId: string, factor: number): void {
+    const run = this.runs.get(cueId)
+    if (!run || run.cancelled || run.phase !== 'running' || run.fadeOutSent || this.isPaused(cueId)) return
+    const cue = this.deps!.getCues().find(c => c.id === cueId)
+    if (!cue || cue.type !== 'audio') return
+    const own = (cue as AudioCue).playbackRate
+    this.setLiveParameter(cueId, 'rate', (own > 0 ? own : 1) * factor)
+  }
+
+  /**
    * A routing change on a cue that is already playing. The engine replaces a running
    * voice's matrix where it stands, so the routing the store now holds reaches the sound
    * without the cue moving: no restart, no re-seek, and nothing about the run's timing
@@ -2773,7 +2788,10 @@ export class CueEngine {
           ...startOptions(audioCue, 0, this.trimApplies(audioCue)),
           // The operator pointed at a place in the file; that is where it plays from,
           // even if the trim would have started the cue later.
-          startTime: positionMs
+          startTime: positionMs,
+          // A seek keeps the speed the voice plays at, which a live change or a hold to the
+          // clock may have moved from the cue's own: the end is planned at that speed.
+          rate: run.rate > 0 ? run.rate : audioCue.playbackRate
         }
         const planned = audioCue.loopCount === 0 && audioCue.duration > 0
           ? plannedPlaybackMs(options, audioCue.duration)

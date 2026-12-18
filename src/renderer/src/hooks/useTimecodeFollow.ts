@@ -1,11 +1,16 @@
 import { useEffect } from 'react'
 import { cueEngine } from '../engine/CueEngine'
 import { TimecodeChase } from '../engine/timecodeChase'
+import { ClockHold, HOLD_EVERY_MS } from '../engine/timecodeHold'
 import { setTimecodeSettings, setTimecodeStatus, timecodeStatus } from '../engine/timecodeStatus'
 import { useStore } from '../store'
-import { formatFrames } from '../../../shared/timecode'
+import { formatFrames, framesToMs, positionAt } from '../../../shared/timecode'
 import { listMembership, MAIN_CUE_LIST_ID } from '../../../shared/cueLists'
-import type { Cue } from '../../../shared/cue'
+import type { AudioCue, Cue } from '../../../shared/cue'
+import { slicesInUse } from '../../../shared/slices'
+
+/** The longest a reading of a held cue may take to come back and still be used, ms. */
+const HOLD_MAX_ROUND_TRIP_MS = 20
 
 /** How often the cue list looks at the clock between pushes, ms: well inside a frame. */
 const LOOK_MS = 10
@@ -77,10 +82,65 @@ export function useTimecodeFollow(): void {
       if (receiver.state === 'locked' || receiver.state === 'freewheel') chase.update(receiver, Date.now())
     }, LOOK_MS)
 
+    // Sound the clock started is held to it while it is locked (`timecodeHold.ts`): each one
+    // is read against the clock every half second, its speed nudged, and put back if a nudge
+    // cannot close the gap. A one-shot audio cue only: a loop or slices move the playhead
+    // by design, and only a list that follows the clock has handed its sound to it.
+    const hold = new ClockHold()
+    let reading = false
+    const holdOnce = async (): Promise<void> => {
+      const state = useStore.getState()
+      const held = state.timecode.chase ? chase.clockCues() : []
+      hold.keepOnly(held)
+      for (const cueId of held) {
+        const cue = useStore.getState().cues.find(candidate => candidate.id === cueId)
+        if (cue?.type !== 'audio' || !useStore.getState().running.has(cueId)) continue
+        const audio = cue as AudioCue
+        if (audio.loopCount !== 0 || slicesInUse(audio.slices)) continue
+        const asked = Date.now()
+        const progress = await window.cuerunner.audio.progress(cueId).catch(() => null)
+        const answered = Date.now()
+        if (!live || progress === null) continue
+        // The reading is somewhere inside the round trip: one that took longer than a frame
+        // or so cannot say when the sound was where it says, and is not used. A busy machine
+        // is held less often, never held to a wrong reading.
+        if (answered - asked > HOLD_MAX_ROUND_TRIP_MS) continue
+        const wallMs = (asked + answered) / 2
+        const receiver = timecodeStatus().receiver
+        const frames = receiver.state === 'locked' && receiver.direction === 1 ? positionAt(receiver, wallMs) : null
+        const action = hold.read(cueId, {
+          runId: progress.runId,
+          playing: progress.state === 'playing',
+          elapsedMs: progress.elapsedMs,
+          clockMs: frames === null ? null : framesToMs(frames, receiver.rate),
+          wallMs,
+          rate: audio.playbackRate,
+          frameMs: framesToMs(1, receiver.rate)
+        })
+        if (action.kind === 'rate') cueEngine.holdToClock(cueId, action.factor)
+        if (action.kind === 'relocate') {
+          const apart = Math.abs(action.gapMs) / framesToMs(1, receiver.rate)
+          useStore.getState().appendLog([{
+            level: 'info',
+            label: `${cue.number} · ${cue.name}`,
+            message: `Put back on the clock: it was ${Math.round(Math.abs(action.gapMs))} ms (${apart.toFixed(1)} frames) ${action.gapMs > 0 ? 'ahead of' : 'behind'} it`
+          }])
+          cueEngine.seekCue(cueId, action.positionMs)
+        }
+      }
+    }
+    const holdTick = setInterval(() => {
+      // A read the engine is slow to answer is not stacked on by the next one.
+      if (reading) return
+      reading = true
+      void holdOnce().finally(() => { reading = false })
+    }, HOLD_EVERY_MS)
+
     return () => {
       live = false
       off()
       clearInterval(look)
+      clearInterval(holdTick)
     }
   }, [])
 

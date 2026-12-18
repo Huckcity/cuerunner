@@ -217,6 +217,100 @@ test('with the cue list following the clock, a cue the clock starts inside of is
   await expect(logLine(page, /Chased timecode to 5\.\d s in/)).toHaveCount(1, { timeout: 10_000 })
 })
 
+/** Seconds of a quiet tone, mono 48 kHz, for a cue long enough to hold to a clock. */
+function writeTone(filePath: string, seconds: number): void {
+  const frames = 48_000 * seconds
+  const buffer = Buffer.alloc(44 + frames * 2)
+  buffer.write('RIFF', 0); buffer.writeUInt32LE(36 + frames * 2, 4); buffer.write('WAVE', 8); buffer.write('fmt ', 12)
+  buffer.writeUInt32LE(16, 16); buffer.writeUInt16LE(1, 20); buffer.writeUInt16LE(1, 22)
+  buffer.writeUInt32LE(48_000, 24); buffer.writeUInt32LE(96_000, 28)
+  buffer.writeUInt16LE(2, 32); buffer.writeUInt16LE(16, 34); buffer.write('data', 36); buffer.writeUInt32LE(frames * 2, 40)
+  for (let i = 0; i < frames; i++) buffer.writeInt16LE(Math.round(Math.sin(i / 20) * 2000), 44 + i * 2)
+  writeFileSync(filePath, buffer)
+}
+
+/**
+ * A 25 fps clock from 01:00:00:00 that keeps to this machine's clock: the frame is read from
+ * the time elapsed, not counted per timer tick, so a late tick never slows it. `speed` makes it
+ * run that much faster from then on, as a source on a crystal far from this one's would.
+ */
+function sendTrueClock(port: number): { speed: (factor: number) => void } {
+  const socket = createSocket('udp4')
+  sockets.push(socket)
+  let baseAt = performance.now()
+  let baseFrames = 0
+  let factor = 1
+  let last = -1
+  const frameNow = (): number => baseFrames + ((performance.now() - baseAt) * factor) / 40
+  timers.push(setInterval(() => {
+    const frame = Math.floor(frameNow())
+    if (frame === last) return
+    last = frame
+    const total = 90_000 + frame
+    socket.send(artTimecode(Math.floor(total / 90_000), Math.floor(total / 1500) % 60, Math.floor(total / 25) % 60, total % 25), port, '127.0.0.1')
+  }, 5))
+  return {
+    speed: next => {
+      baseFrames = frameNow()
+      baseAt = performance.now()
+      factor = next
+    }
+  }
+}
+
+test('sound the clock started is held to it, and a clock the nudge cannot keep up with puts it back and says so', async () => {
+  test.setTimeout(90_000)
+  const root = mkdtempSync(path.join(tmpdir(), 'cuerunner-timecode-hold-'))
+  try {
+    const media = path.join(root, 'tone.wav')
+    writeTone(media, 40)
+    const showPath = path.join(root, 'Held Show.cuerunner')
+    writeFileSync(showPath, JSON.stringify({
+      version: 1,
+      id: 'w-timecode-hold',
+      name: 'Held Show',
+      createdAt: '2026-12-18T00:00:00.000Z',
+      audioSettings: { outputDeviceId: 'default' },
+      midiSettings: { outputPortName: '' },
+      timecode: { rate: '25', holdMs: 1000, chase: true, offsetFrames: 0, onStop: 'hold', toleranceFrames: 10 },
+      cues: [{
+        id: 'a1', number: '1', name: 'Film', type: 'audio',
+        colorLabel: 'none', parentId: null, preWait: 0, postWait: 0, timelineOffset: 0,
+        duration: 0, advance: 'none', isArmed: true, notes: '',
+        triggers: [{ id: 't1', kind: 'timecode', timecode: '01:00:00:00' }],
+        filePath: media,
+        startTime: 0, endTime: null, fadeInDuration: 0,
+        volume: 1, pan: 0, outputs: null, loopCount: 0, playbackRate: 1, trim: 1
+      }]
+    }, null, 2))
+    await openFromRecent(page, userDataDir, showPath)
+    await expect(showName(page)).toContainText('Held Show')
+
+    const port = timecodePort()
+    await listenOnArtnet(port)
+    const clockSource = sendTrueClock(port)
+    await openActivity(page)
+    await expect(logLine(page, /Triggered by timecode 01:00:00:00/)).toHaveCount(1, { timeout: 10_000 })
+
+    // A clock and a sound card that keep the same time: held, and nothing to put back.
+    await page.waitForTimeout(6000)
+    await expect(logLine(page, /Put back on the clock/)).toHaveCount(0)
+
+    // The source runs 1% fast, far more than the tenth of a percent the hold may nudge the
+    // sound by: the sound falls behind until it is two frames out, and is put back.
+    clockSource.speed(1.01)
+    const putBack = logLine(page, /Put back on the clock: it was \d+ ms \([\d.]+ frames\) behind it/)
+    await expect(putBack.first()).toBeVisible({ timeout: 25_000 })
+    await expect(putBack.first()).toContainText('Film')
+    const ms = Number(/it was (\d+) ms/.exec(await putBack.first().innerText())?.[1])
+    // More than two frames, which is when it acts, and not much more: it caught it.
+    expect(ms).toBeGreaterThan(80)
+    expect(ms).toBeLessThan(160)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('a timecode cue sends a clock a receiver reads back frame by frame', async () => {
   const port = timecodePort()
   const receiver = createSocket('udp4')
