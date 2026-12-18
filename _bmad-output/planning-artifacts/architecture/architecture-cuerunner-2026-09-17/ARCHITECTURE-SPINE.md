@@ -303,7 +303,7 @@ SEED — true as built at v0.13.0; the code owns this once it exists.
 
 | Name | Version |
 | --- | --- |
-| Electron | 45.7.0 |
+| Electron | 45.8.2 |
 | electron-vite / Vite | 5.0.0 / 7.3.6 |
 | electron-builder | 26.8.1 |
 | TypeScript | 6.0.3 |
