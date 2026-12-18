@@ -1,3 +1,16 @@
+# [0.20.0](https://github.com/Huckcity/cuerunner/compare/v0.19.1...v0.20.0) (2026-12-18)
+
+
+### Bug Fixes
+
+* **ci:** the NUC's repeat job brings Node before it checks its inputs ([#102](https://github.com/Huckcity/cuerunner/issues/102)) ([7565939](https://github.com/Huckcity/cuerunner/commit/7565939118211eb26a97c749b47066293128c12e)), closes [#1](https://github.com/Huckcity/cuerunner/issues/1)
+* **engine:** a connection dropped by a failed read says its error code ([#103](https://github.com/Huckcity/cuerunner/issues/103)) ([b5dffbd](https://github.com/Huckcity/cuerunner/commit/b5dffbd317bb8a492509690e2ebbb3b163e553f8)), closes [#96](https://github.com/Huckcity/cuerunner/issues/96) [#98](https://github.com/Huckcity/cuerunner/issues/98)
+
+
+### Features
+
+* **timecode:** hold the sound a chase started to the clock ([#106](https://github.com/Huckcity/cuerunner/issues/106)) ([91a7ee8](https://github.com/Huckcity/cuerunner/commit/91a7ee8e7b50afa4c95aaddc940d10086939dbfb))
+
 ## [0.19.1](https://github.com/Huckcity/cuerunner/compare/v0.19.0...v0.19.1) (2026-12-16)
 
 
