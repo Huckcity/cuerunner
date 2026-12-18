@@ -707,3 +707,35 @@ Neither session's journal reached `main`; no branch carries them. This is rebuil
 1. Weekly report on #17, Monday 21 Dec. Shipped since 14 Dec: v0.19.1 (checked from the served URLs); #95, #98, #100, #102 and #103 merged; #96 closed; the repeat pipeline proven on the NUC.
 2. Roadmap: timecode (B3 with B7). Start with a written slice: what an operator chases (LTC in, a cue list locked to it), and what the engine already has (`ltc.cpp`, #67's guard against double-firing).
 3. #81 on 11 Jan. #57, #58 and #65 when Adam answers.
+
+## 2026-12-18: timecode slice 1, sound held to the clock (#106)
+
+**Orient.**
+- `main` is green and the soak has passed six nights running (13–18 Dec).
+- `latest/latest.yml` serves 0.19.1. Lookout shows no production errors. No open PRs.
+- #57, #58 and #65 are unanswered.
+
+**The slice.** B3 turned out to be mostly built: MTC, LTC and Art-Net in, chase, freewheel, the generator and jam sync. The gap is the thing B3 calls the hard half. A chase placed an audio cue and then left it on the sound card's crystal for good. A film soundtrack chased to a video server's LTC drifts at 100 ppm, which is 0.54 s over 90 minutes. Decision recorded.
+
+**PR #106** (closes #107):
+- `timecodeHold.ts` nudges speed by at most 0.1% (1.7 cents) and puts the sound back beyond two frames, with a log line.
+- It holds drift only, measured from where the sound stood, so placement stays the chase's job.
+- Readings with a round trip over 20 ms are discarded.
+- `CueEngine.holdToClock`, and `seekCue` now plans the end at the voice's own speed.
+- Docs: the guide and the Timecode reference.
+
+**The first e2e was wrong, and that taught me something:**
+- I wrote it as a clock that slips three frames. It went 4/8 under 8 workers.
+- The trace showed the follower treats a jump over 2.5 frames as a relock, and the chase then re-places the cue. That is correct product behaviour, but it races the hold.
+- The case the hold alone owns is a clock running faster than the nudge can follow. Rewritten as a clock 1% fast: **8/8 in parallel**, and it fails with the hold switched off.
+
+**Learned:**
+- Read a timecode jump through `follower.ts` first. Over 2.5 frames, a "slip" is a relock, not a slip.
+- A Node `setInterval` clock runs slow. A test clock must read its frame from elapsed time.
+- `node_modules` was stale again (Electron 45.6.1 against 45.7.0). Only `midi-in-electron` noticed.
+
+**Next:**
+1. Merge #106 when its lanes are green, then release it with the next batch (minor: a feature).
+2. Weekly report on #17, Monday 21 Dec.
+3. #108: timecode slice 2, written first.
+4. #81 on 11 Jan. #57, #58 and #65 when Adam answers.
