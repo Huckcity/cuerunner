@@ -194,6 +194,11 @@ export class TimecodeChase {
     this.owned.clear()
   }
 
+  /** The cues the clock started and is still answerable for: the ones a hold keeps with it. */
+  clockCues(): string[] {
+    return [...this.owned]
+  }
+
   reset(): void {
     this.last = null
     this.lastRunning = false

@@ -1540,6 +1540,17 @@ export const TOPICS = [
         saved with the show; where the clock arrives stays with the computer.
       </p>
       <p>
+        Following the clock also keeps the sound with it. The clock comes from another
+        machine's crystal and the sound plays on the sound card's, and two crystals never
+        quite agree: a hundred parts per million is half a second across a ninety-minute film.
+        So while the clock is locked, each sound cue the clock started is checked against it
+        twice a second and its speed nudged, by a tenth of a percent at most, which nobody
+        hears, until it is back with the clock. If the clock slips further
+        than that can close — more than two frames — the sound is put back where the clock
+        says, and the Activity log says by how much. A sound you move yourself, pause or
+        change the speed of is held from where you left it. Loops and slices are not held.
+      </p>
+      <p>
         A dropout is not a stop: a clock that stops arriving is carried on at its own rate
         for a second — the time in <strong>A clock that drops out is carried on for…</strong> —
         before it is called lost, and the loss is on the Check lamp's list. The rate is read from
