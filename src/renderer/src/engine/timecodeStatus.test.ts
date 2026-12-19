@@ -2,7 +2,7 @@
 // restarted the receiver: bound to main's answer instead, a control snapped back under the
 // hand that changed it on a machine whose disk and sockets are slow (the Windows lane).
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { configureTimecode, setTimecodeSettings, timecodeSettings } from './timecodeStatus'
+import { configureTimecode, heldToClock, setHeldToClock, setTimecodeSettings, subscribeTimecode, timecodeSettings } from './timecodeStatus'
 import { defaultTimecodeSettings } from '../../../shared/timecode'
 
 afterEach(() => vi.clearAllMocks())
@@ -27,5 +27,19 @@ describe('configureTimecode', () => {
 
     await expect(configureTimecode({ source: 'mtc' })).rejects.toThrow('the disk is full')
     expect(timecodeSettings()).toEqual(defaultTimecodeSettings())
+  })
+})
+
+describe('setHeldToClock', () => {
+  it('tells the window when what is held changes, and stays quiet while nothing is', () => {
+    const heard = vi.fn()
+    const off = subscribeTimecode(heard)
+    setHeldToClock([{ cueId: 'a1', label: '1 · Film', measuring: true, gapMs: 0, factor: 1 }])
+    expect(heldToClock()).toHaveLength(1)
+    setHeldToClock([])
+    setHeldToClock([])
+    expect(heldToClock()).toEqual([])
+    expect(heard).toHaveBeenCalledTimes(2)
+    off()
   })
 })
