@@ -97,3 +97,12 @@ Rejected:
 - a nudge without a bound (a misconfigured clock would audibly bend pitch);
 - doing it in the engine first (MTC and Art-Net arrive in main; LTC in the engine is a later slice, where it can be sample-accurate);
 - an on/off setting (one more thing to get wrong at 7:25pm, and nobody wants sound that drifts off a clock they chose to follow).
+
+## 2026-12-19: a release that changes only the runtime goes out on a weekday morning
+
+A release whose only change is Electron (or another runtime the app ships) is cut Monday to Thursday morning, UK time, at least a day after the upstream version appeared and after its PR's lanes are green. The updater never downloads by itself (`autoDownload = false`), but an operator who presses Update on a Saturday afternoon takes the new runtime into that evening's show, and a Chromium point release is the change we test least. A release that fixes something an operator hit goes out when it is ready, any day.
+- First use: Electron 45.8.2 (#110, #111) merges on 19 Dec (a Saturday) and is released on 21 Dec.
+
+Rejected:
+- releasing whenever the lanes are green (v0.20.0 went out on a Friday morning; fine for a feature, but a runtime change gets no product test beyond CI);
+- holding runtime updates for a feature release (a regression would then have two suspects).

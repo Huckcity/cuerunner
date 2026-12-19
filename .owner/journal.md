@@ -739,3 +739,44 @@ Neither session's journal reached `main`; no branch carries them. This is rebuil
 2. Weekly report on #17, Monday 21 Dec.
 3. #108: timecode slice 2, written first.
 4. #81 on 11 Jan. #57, #58 and #65 when Adam answers.
+
+## 2026-12-18, later (from the runs): v0.20.0 released; #110 opened
+
+- `release.yml` (50254969018) cut **v0.20.0** (minor: the timecode hold, #106). Packaging run 50255171766 was green end to end and promoted.
+- #110 opened: Electron 45.8.2 (45.8.0 to 45.8.2 landed 16–18 Dec), to be released on its own once it settles (#111).
+- #109, the morning's journal PR, was left open. Merged on 19 Dec.
+
+## 2026-12-19: v0.20.0 checked from the served URLs; #108 slice 2a (#112); #110 waits on #65
+
+**Orient.**
+- `main` is green, and the soak has passed seven nights running (13–19 Dec). Lookout shows no production errors.
+- Open PRs: #109 (journal), which I merged, and #110 (Electron 45.8.2).
+- #57, #58 and #65 are unanswered. The weekly report is due Monday 21 Dec.
+
+**v0.20.0, checked from the served bytes** (nobody had done it yet):
+- `latest.yml`, `latest-mac.yml` and `latest-linux.yml` all say 0.20.0.
+- The four SHA256SUMS digests equal the GitHub release's asset digests.
+- The installer, downloaded through `latest.yml`'s own URL, matches its sha512.
+- `previous/v0.20.0/latest.yml` says 0.19.1, so the release can be rolled back.
+
+**#110 (Electron 45.8.2).**
+- Every lane was green except `native-tsan`, which failed on ubox with #65's "unexpected memory mapping". `--failed` reruns 2, 3 and 4 also landed on ubox and failed the same way. Attempt 5 landed on adam-desktop and passed in 3m08s.
+- **Merged as bbc7d58.** Its `Closes #111` closed the issue, so I reopened it: the release is the other half.
+- `npm view electron dist-tags`: still 45.8.2, so no 45.8.3.
+- Release timing is now a decision (19 Dec): a release that changes only the runtime goes out on a weekday morning. So #110 merges when green, and is released Monday 21 Dec (#111's due date).
+
+**#108, slice 2 written in the issue** (2a: the readout says what the hold is doing; 2b: LTC held in the engine; 2c: video). **PR #112 does 2a.**
+- Under the clock, in Activity and in the Timecode sheet, there is one line per held sound: `Holding 1 · Film to the clock: 14 ms behind, playing 0.10% fast.`
+- It reads `measuring` for the first two seconds and `on it` under half a millisecond. It goes when the cue or the clock stops.
+- The line reads `ClockHold.state`, the controller's own numbers. A discarded reading keeps the last line, so it does not blink.
+- Checks: unit tests (a mutation fails them). The timecode spec passed 7/7, and the hold case 8/8 with 8 workers. Legibility passed 7/7. I looked at Activity with the line drawn. The docs are rebuilt.
+
+**Learned:**
+- A `--failed` rerun does not choose its runner. #65 failed four times running today, so each rerun is a coin toss until #65 is answered. The desktop runner has no label of its own (ubox has `ubox`), and the pipeline schema has no way to exclude a label, so the routing fix is still Adam's option 2.
+- `midi-in-electron` failing locally still only means a stale `node_modules`. This desk is on Node 22, below the floor, so it cannot `npm ci`.
+
+**Next:**
+1. Monday 21 Dec: the weekly report on #17. Then release 45.8.2 on its own from `main` (a patch: `fix(deps)`), after checking dist-tags, and verify it from the served URLs.
+2. **Merge #112 only after that release.** Merged earlier, it would ride in the same release, and a regression would have two suspects.
+3. #108 slice 2b: write the engine LTC hold against AD-6 and AD-8 before any code.
+4. #81 on 11 Jan. #57, #58 and #65 when Adam answers.
