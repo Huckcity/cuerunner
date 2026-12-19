@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../store'
-import { configureTimecode, useTimecodeSettings, useTimecodeStatus } from '../engine/timecodeStatus'
+import { configureTimecode, useHeldToClock, useTimecodeSettings, useTimecodeStatus, type HeldToClock } from '../engine/timecodeStatus'
 import {
   TIMECODE_HOLD_MAX_MS,
   TIMECODE_OFFSET_MAX_FRAMES,
@@ -88,8 +88,23 @@ function useClockLabel(receiver: TimecodeReceiverStatus): string | null {
  * The incoming clock as it reads now: where it is, whether it is being followed, on which
  * wire and at what rate, and the clocks the show's own timecode cues are sending.
  */
+/**
+ * What the hold is doing to one sound, said in one line: still measuring, or how far from the
+ * clock and the speed it is playing at to stay there.
+ */
+export function holdWords(held: HeldToClock): string {
+  const lead = `Holding ${held.label} to the clock: `
+  if (held.measuring) return `${lead}measuring.`
+  const ms = Math.round(Math.abs(held.gapMs))
+  const where = ms === 0 ? 'on it' : `${ms} ms ${held.gapMs > 0 ? 'ahead' : 'behind'}`
+  const pull = Math.abs(held.factor - 1) * 100
+  const speed = pull < 0.005 ? '' : `, playing ${pull.toFixed(2)}% ${held.factor > 1 ? 'fast' : 'slow'}`
+  return `${lead}${where}${speed}.`
+}
+
 export function TimecodeReadout() {
   const { receiver, generators } = useTimecodeStatus()
+  const held = useHeldToClock()
   const label = useClockLabel(receiver)
   const facts = [
     receiver.detail || SOURCES.find(source => source.value === receiver.source)?.word || '',
@@ -104,6 +119,9 @@ export function TimecodeReadout() {
         <span>{STATE[receiver.state]}</span>
       </div>
       {receiver.source !== 'none' && <p>{facts.join(', ')}</p>}
+      {held.map(entry => (
+        <p key={entry.cueId} className="rd-st-held"><Ico name="clock" />{holdWords(entry)}</p>
+      ))}
       {generators.map(gen => (
         <p key={gen.cueId}>
           <Ico name="send" />Sending {formatFrames(Math.floor(gen.frames), gen.rate)}{gen.running ? '' : ' (paused)'} on {listed(gen.outputs)}

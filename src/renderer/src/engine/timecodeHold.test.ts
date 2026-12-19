@@ -176,4 +176,29 @@ describe('ClockHold', () => {
     hold.keepOnly([])
     expect(hold.factor('cue')).toBeNull()
   })
+
+  it('says it is measuring until it has where the sound stands, then the gap and the speed it sent', () => {
+    const rig = new Rig(0, 200)
+    expect(rig.hold.state('cue')).toBeNull()
+    rig.run(HOLD_EVERY_MS)
+    expect(rig.hold.state('cue')).toEqual({ measuring: true, gapMs: 0, factor: 1 })
+    rig.run(30_000)
+    const state = rig.hold.state('cue')
+    expect(state?.measuring).toBe(false)
+    // A clock 200 ppm fast leaves the sound behind it, and the hold plays it faster to keep up.
+    expect(state?.gapMs).toBeLessThan(0)
+    expect(state?.factor).toBe(rig.factor)
+    expect(state?.factor).toBeGreaterThan(1)
+    // The gap said is the one the speed was worked from: drift times the pull time, about 3 ms.
+    expect(Math.abs(state?.gapMs ?? 0)).toBeLessThan(5)
+  })
+
+  it('measures again after the operator moves the sound, and says so', () => {
+    const rig = new Rig(0, 0)
+    rig.run(5_000)
+    expect(rig.hold.state('cue')?.measuring).toBe(false)
+    rig.elapsed += 10_000
+    rig.run(HOLD_EVERY_MS)
+    expect(rig.hold.state('cue')?.measuring).toBe(true)
+  })
 })
