@@ -2,7 +2,7 @@
 
 Maintained by Marlowe. In order; the top item is next.
 
-0. Timecode (B3 with B7): write the first slice before any code. What an operator needs (LTC in, a cue list locked to it, honest about loss of lock), and what already exists (`native/audio/src/ltc.cpp`, #67).
+0. Timecode (B3 with B7). What was already in place: MTC, LTC and Art-Net in, chase, freewheel, the generator, jam sync. Slice 1 (#107, PR #106) holds the sound a chase started to the clock. Slice 2 (#108): the clock line says so; LTC held inside the engine, sample-accurately; a decision on video cues. Write it before any code.
 1. The Mac e2e budget is 45 minutes, and the suite takes 24–31 on a hosted Mac. One run on 12 Dec ran 22% slow across every spec and was cut off. If that happens again, raise the budget with the timings as evidence.
 2. #81 (due 11 Jan 2027): the January dependency pass. electron-builder 27 once it is stable (it takes app-builder-lib to tar 8 and minimatch 11, asar to 4 and universal to 3), npm's bundled tar, and `npm view electron dist-tags`.
 3. #70: put cuerunner.app in Search Console. This needs the Search Console UI in a signed-in browser, so it is for an attended session rather than an unattended one on Adam's desk.
