@@ -234,7 +234,7 @@ function writeTone(filePath: string, seconds: number): void {
  * the time elapsed, not counted per timer tick, so a late tick never slows it. `speed` makes it
  * run that much faster from then on, as a source on a crystal far from this one's would.
  */
-function sendTrueClock(port: number): { speed: (factor: number) => void } {
+function sendTrueClock(port: number): { speed: (factor: number) => void; stop: () => void } {
   const socket = createSocket('udp4')
   sockets.push(socket)
   let baseAt = performance.now()
@@ -242,19 +242,21 @@ function sendTrueClock(port: number): { speed: (factor: number) => void } {
   let factor = 1
   let last = -1
   const frameNow = (): number => baseFrames + ((performance.now() - baseAt) * factor) / 40
-  timers.push(setInterval(() => {
+  const ticking = setInterval(() => {
     const frame = Math.floor(frameNow())
     if (frame === last) return
     last = frame
     const total = 90_000 + frame
     socket.send(artTimecode(Math.floor(total / 90_000), Math.floor(total / 1500) % 60, Math.floor(total / 25) % 60, total % 25), port, '127.0.0.1')
-  }, 5))
+  }, 5)
+  timers.push(ticking)
   return {
     speed: next => {
       baseFrames = frameNow()
       baseAt = performance.now()
       factor = next
-    }
+    },
+    stop: () => clearInterval(ticking)
   }
 }
 
@@ -292,13 +294,21 @@ test('sound the clock started is held to it, and a clock the nudge cannot keep u
     await openActivity(page)
     await expect(logLine(page, /Triggered by timecode 01:00:00:00/)).toHaveCount(1, { timeout: 10_000 })
 
-    // A clock and a sound card that keep the same time: held, and nothing to put back.
+    // A clock and a sound card that keep the same time: held, and nothing to put back. The
+    // clock readout says the sound is held, and within a frame of the clock.
+    const holding = page.locator('.rd-st-held')
+    await expect(holding).toHaveCount(1, { timeout: 5_000 })
     await page.waitForTimeout(6000)
     await expect(logLine(page, /Put back on the clock/)).toHaveCount(0)
+    await expect(holding).toHaveText(/^Holding 1 · Film to the clock: (on it|\d+ ms (ahead|behind))/)
+    const near = /: (\d+) ms/.exec(await holding.innerText())
+    expect(Number(near?.[1] ?? 0)).toBeLessThan(40)
 
     // The source runs 1% fast, far more than the tenth of a percent the hold may nudge the
     // sound by: the sound falls behind until it is two frames out, and is put back.
     clockSource.speed(1.01)
+    // Behind, and pulled as hard as the hold may pull: the line says both before it gives up.
+    await expect(holding).toHaveText(/ms behind, playing 0\.10% fast\.$/, { timeout: 10_000 })
     const putBack = logLine(page, /Put back on the clock: it was \d+ ms \([\d.]+ frames\) behind it/)
     await expect(putBack.first()).toBeVisible({ timeout: 25_000 })
     await expect(putBack.first()).toContainText('Film')
@@ -306,6 +316,10 @@ test('sound the clock started is held to it, and a clock the nudge cannot keep u
     // More than two frames, which is when it acts, and not much more: it caught it.
     expect(ms).toBeGreaterThan(80)
     expect(ms).toBeLessThan(160)
+
+    // The clock goes: nothing is held to it, and the line goes with it.
+    clockSource.stop()
+    await expect(holding).toHaveCount(0, { timeout: 5_000 })
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

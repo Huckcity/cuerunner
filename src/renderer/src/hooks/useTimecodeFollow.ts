@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { cueEngine } from '../engine/CueEngine'
 import { TimecodeChase } from '../engine/timecodeChase'
 import { ClockHold, HOLD_EVERY_MS } from '../engine/timecodeHold'
-import { setTimecodeSettings, setTimecodeStatus, timecodeStatus } from '../engine/timecodeStatus'
+import { heldToClock, setHeldToClock, setTimecodeSettings, setTimecodeStatus, timecodeStatus, type HeldToClock } from '../engine/timecodeStatus'
 import { useStore } from '../store'
 import { formatFrames, framesToMs, positionAt } from '../../../shared/timecode'
 import { listMembership, MAIN_CUE_LIST_ID } from '../../../shared/cueLists'
@@ -92,19 +92,27 @@ export function useTimecodeFollow(): void {
       const state = useStore.getState()
       const held = state.timecode.chase ? chase.clockCues() : []
       hold.keepOnly(held)
+      // What the window says: only the sound read on this pass, so a cue that stopped, or a
+      // clock that was lost, takes its line with it.
+      const said: HeldToClock[] = []
       for (const cueId of held) {
         const cue = useStore.getState().cues.find(candidate => candidate.id === cueId)
         if (cue?.type !== 'audio' || !useStore.getState().running.has(cueId)) continue
         const audio = cue as AudioCue
         if (audio.loopCount !== 0 || slicesInUse(audio.slices)) continue
+        // A reading not used leaves the line as the last one said it, rather than blinking.
+        const before = heldToClock().find(entry => entry.cueId === cueId)
         const asked = Date.now()
         const progress = await window.cuerunner.audio.progress(cueId).catch(() => null)
         const answered = Date.now()
-        if (!live || progress === null) continue
+        if (!live) return
         // The reading is somewhere inside the round trip: one that took longer than a frame
         // or so cannot say when the sound was where it says, and is not used. A busy machine
         // is held less often, never held to a wrong reading.
-        if (answered - asked > HOLD_MAX_ROUND_TRIP_MS) continue
+        if (progress === null || answered - asked > HOLD_MAX_ROUND_TRIP_MS) {
+          if (before !== undefined) said.push(before)
+          continue
+        }
         const wallMs = (asked + answered) / 2
         const receiver = timecodeStatus().receiver
         const frames = receiver.state === 'locked' && receiver.direction === 1 ? positionAt(receiver, wallMs) : null
@@ -127,7 +135,10 @@ export function useTimecodeFollow(): void {
           }])
           cueEngine.seekCue(cueId, action.positionMs)
         }
+        const state = hold.state(cueId)
+        if (state !== null && frames !== null && progress.state === 'playing') said.push({ cueId, label: `${cue.number} · ${cue.name}`, ...state })
       }
+      setHeldToClock(said)
     }
     const holdTick = setInterval(() => {
       // A read the engine is slow to answer is not stacked on by the next one.
@@ -138,6 +149,7 @@ export function useTimecodeFollow(): void {
 
     return () => {
       live = false
+      setHeldToClock([])
       off()
       clearInterval(look)
       clearInterval(holdTick)

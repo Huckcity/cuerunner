@@ -12,6 +12,7 @@ import {
  */
 let status: TimecodeStatus = { receiver: idleReceiverStatus(), generators: [] }
 let settings: TimecodeSettings | null = null
+let held: HeldToClock[] = []
 const listeners = new Set<() => void>()
 
 function emit(): void {
@@ -41,6 +42,33 @@ export function timecodeSettings(): TimecodeSettings | null {
 export function setTimecodeSettings(next: TimecodeSettings): void {
   settings = next
   emit()
+}
+
+/** A sound held to the clock (`timecodeHold.ts`), as the window says it. */
+export interface HeldToClock {
+  cueId: string
+  /** The cue as the log names it: `1 · Film`. */
+  label: string
+  measuring: boolean
+  /** How far the sound is from the clock, ms: positive is ahead. */
+  gapMs: number
+  /** The speed it is playing at against its own: 1 is unchanged. */
+  factor: number
+}
+
+export function heldToClock(): HeldToClock[] {
+  return held
+}
+
+/** What the hold did on its last pass; an unchanged pass draws nothing again. */
+export function setHeldToClock(next: HeldToClock[]): void {
+  if (next.length === 0 && held.length === 0) return
+  held = next
+  emit()
+}
+
+export function useHeldToClock(): HeldToClock[] {
+  return useSyncExternalStore(subscribeTimecode, heldToClock)
 }
 
 export function useTimecodeStatus(): TimecodeStatus {
