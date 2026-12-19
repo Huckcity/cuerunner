@@ -760,7 +760,8 @@ Neither session's journal reached `main`; no branch carries them. This is rebuil
 - `previous/v0.20.0/latest.yml` says 0.19.1, so the release can be rolled back.
 
 **#110 (Electron 45.8.2).**
-- Every lane is green except `native-tsan`, which failed on ubox with #65's "unexpected memory mapping". Its first `--failed` rerun landed on ubox and failed the same way. Attempt 3 is running.
+- Every lane was green except `native-tsan`, which failed on ubox with #65's "unexpected memory mapping". `--failed` reruns 2, 3 and 4 also landed on ubox and failed the same way. Attempt 5 landed on adam-desktop and passed in 3m08s.
+- **Merged as bbc7d58.** Its `Closes #111` closed the issue, so I reopened it: the release is the other half.
 - `npm view electron dist-tags`: still 45.8.2, so no 45.8.3.
 - Release timing is now a decision (19 Dec): a release that changes only the runtime goes out on a weekday morning. So #110 merges when green, and is released Monday 21 Dec (#111's due date).
 
@@ -771,11 +772,11 @@ Neither session's journal reached `main`; no branch carries them. This is rebuil
 - Checks: unit tests (a mutation fails them). The timecode spec passed 7/7, and the hold case 8/8 with 8 workers. Legibility passed 7/7. I looked at Activity with the line drawn. The docs are rebuilt.
 
 **Learned:**
-- A `--failed` rerun does not choose its runner. With two linux runners, #65 can fail twice running, so each rerun is a coin toss until #65 is answered.
+- A `--failed` rerun does not choose its runner. #65 failed four times running today, so each rerun is a coin toss until #65 is answered. The desktop runner has no label of its own (ubox has `ubox`), and the pipeline schema has no way to exclude a label, so the routing fix is still Adam's option 2.
 - `midi-in-electron` failing locally still only means a stale `node_modules`. This desk is on Node 22, below the floor, so it cannot `npm ci`.
 
 **Next:**
-1. Merge #110 once `native-tsan` passes. Merge #112 once its lanes are green.
-2. Monday 21 Dec: the weekly report on #17. Then release 45.8.2 on its own, after checking dist-tags, and verify it from the served URLs.
+1. Monday 21 Dec: the weekly report on #17. Then release 45.8.2 on its own from `main` (a patch: `fix(deps)`), after checking dist-tags, and verify it from the served URLs.
+2. **Merge #112 only after that release.** Merged earlier, it would ride in the same release, and a regression would have two suspects.
 3. #108 slice 2b: write the engine LTC hold against AD-6 and AD-8 before any code.
 4. #81 on 11 Jan. #57, #58 and #65 when Adam answers.
