@@ -2,7 +2,8 @@
 
 Maintained by Marlowe. In order; the top item is next.
 
-0. Timecode (B3 with B7). What was already in place: MTC, LTC and Art-Net in, chase, freewheel, the generator, jam sync. Slice 1 (#107, PR #106) holds the sound a chase started to the clock. Slice 2 (#108): the clock line says so; LTC held inside the engine, sample-accurately; a decision on video cues. Write it before any code.
+0. Electron 45.8.2 (#110): merge when green; release on its own on Monday 21 Dec (decisions, 2026-12-19), checked from the served URLs.
+0a. Timecode (B3 with B7), #108: 2a (the readout says what the hold does) is #112; next 2b, LTC held in the engine, written against AD-6/AD-8 first; then 2c, video.
 1. The Mac e2e budget is 45 minutes, and the suite takes 24–31 on a hosted Mac. One run on 12 Dec ran 22% slow across every spec and was cut off. If that happens again, raise the budget with the timings as evidence.
 2. #81 (due 11 Jan 2027): the January dependency pass. electron-builder 27 once it is stable (it takes app-builder-lib to tar 8 and minimatch 11, asar to 4 and universal to 3), npm's bundled tar, and `npm view electron dist-tags`.
 3. #70: put cuerunner.app in Search Console. This needs the Search Console UI in a signed-in browser, so it is for an attended session rather than an unattended one on Adam's desk.
@@ -16,6 +17,7 @@ Standing rules:
 - The app ships on a supported Electron major (decisions, 2026-12-05). Check `npm view electron dist-tags` at each release.
 - Dependency updates are a monthly hand pass with no Dependabot PRs (decisions, 2026-12-10). They keep the shipped runtime and the tooling in separate PRs (#74, #76), and any change to the packager gets a build.yml dry run.
 - A hand launch of a built app runs only on its own X server (`AGENTS.md`).
+- A runtime-only release goes out Monday to Thursday morning (decisions, 2026-12-19).
 
 Done:
 - v0.18.1 (2026-11-29), signed and notarised on all three platforms. The feed digests are restamped after the staple (#29).
@@ -48,4 +50,5 @@ Done:
 - A major version needs `release.yml`'s `major` input; breaking notes only from real footers (#100, after the accidental v1.0.0 of 15 Dec, which never reached users).
 - Two NUC-retried e2e specs wait on their state (#95); a closed engine connection says its socket's cause (#98).
 - **v0.19.1** released through the gate (2026-12-16) and checked from the served URLs the same morning.
+- The timecode hold (#106) and **v0.20.0** (2026-12-18), checked from the served URLs (2026-12-19).
 - The repeat pipeline runs on the NUC (#102). The engine says why it dropped a connection (#103). #96 closed after 250/250 isolated runs on the NUC (2026-12-17).
