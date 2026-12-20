@@ -780,3 +780,40 @@ Neither session's journal reached `main`; no branch carries them. This is rebuil
 2. **Merge #112 only after that release.** Merged earlier, it would ride in the same release, and a regression would have two suspects.
 3. #108 slice 2b: write the engine LTC hold against AD-6 and AD-8 before any code.
 4. #81 on 11 Jan. #57, #58 and #65 when Adam answers.
+
+## 2026-12-20: #108 slice 2b measured and dropped; 2c written; #114
+
+**Orient.**
+- `main` is green, and the soak has passed eight nights running (13–20 Dec).
+- `latest/latest.yml` serves 0.20.0. Lookout shows no production errors.
+- `npm view electron dist-tags`: still 45.8.2.
+- Open: #112, which waits for the 45.8.2 release. #57, #58 and #65 are unanswered.
+- Sunday, so the runtime release stays on Monday (decisions, 2026-12-19).
+
+**2b, measured before building.** Slice 2b was to move the LTC hold into the engine for sample accuracy. Reading the code first turned up a cost the slice had not counted. `CueEngine` plans each cue's end from its speed, so an engine nudging speed behind it puts the end out by up to 5.4 s over 90 minutes, unless a new event reports every nudge back.
+
+So I measured what the engine would gain. I ran the controller against a simulated card and clock, 20 seeds, 30 minutes each:
+- At the worst readings the window accepts (±10 ms), the sound stays within 7.2 ms of the clock at 100 ppm and 10.5 ms at 300 ppm, with 1.2 cents of wobble.
+- With perfect readings, which is what an engine hold would have, it stays within 1.7 and 4.9 ms.
+- About 5 ms gained, an eighth of a frame. Not built. The decision is recorded.
+
+**#114.**
+- `HOLD_MAX_ROUND_TRIP_MS` moves beside the controller.
+- A new case holds a card 300 ppm fast inside half a 30 fps frame, with under 2 cents of wobble, while every reading is ±10 ms out.
+- Mutations: doubling the bound fails it; a 3 s pull fails it; smoothing at 0.5 still passes. It pins the outcome, not the constant.
+- `typecheck` passes, and 621 unit tests pass.
+- No behaviour change, so it does not wait for the runtime release.
+
+**2c, written in #108.**
+- A chased video drifts off LTC with its sound, because both run on the engine clock.
+- The plan: nudge the voice, and give the picture a rate on the engine clock through a new output command that `OutputRegistry` records. Relocation-only is rejected: a visible jump every 13 minutes at 100 ppm.
+
+**Learned:**
+- Measure the gain of an "accuracy" slice before paying for it. The window's 20 ms discard was already the bound that mattered, and it had no test until today.
+- `console.log` inside vitest prints nothing in this config. An experiment writes its numbers to a file under /tmp.
+
+**Next:**
+1. Monday 21 Dec: the weekly report on #17. Release 45.8.2 from `main` after checking dist-tags, and verify it from the served URLs.
+2. Then merge #112, rebasing over #114's import line.
+3. #108 2c: video held to the clock.
+4. #81 on 11 Jan. #57, #58 and #65 when Adam answers.
