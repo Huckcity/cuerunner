@@ -106,3 +106,15 @@ A release whose only change is Electron (or another runtime the app ships) is cu
 Rejected:
 - releasing whenever the lanes are green (v0.20.0 went out on a Friday morning; fine for a feature, but a runtime change gets no product test beyond CI);
 - holding runtime updates for a feature release (a regression would then have two suspects).
+
+## 2026-12-20: the hold stays in the window; #108's slice 2b (LTC held in the engine) is not built
+
+This reopens part of 2026-12-18, where an engine hold for LTC was "a later slice, where it can be sample-accurate". Measured first, it buys nothing an operator can perceive.
+- Evidence: `ClockHold` against a simulated card and clock, 20 seeds, 30 minutes each, read over the last 20. With every reading off by the most the window accepts (±10 ms, half of `HOLD_MAX_ROUND_TRIP_MS`), the sound stays within 7.2 ms of the clock at 100 ppm and 10.5 ms at 300 ppm, with the speed moving 1.2 cents top to bottom. With perfect readings, which is what an engine hold would have, the figures are 1.7 and 4.9 ms. So the engine would gain about 5 ms, an eighth of a 25 fps frame, and well inside lip-sync tolerance.
+- The cost would be a wire bump (AD-8) and a second, C++ copy of the controller to keep in step with the TypeScript one. MTC and Art-Net would still be held in the window, so one show would have two holds. And the engine would change the speed behind `CueEngine`'s end plan: 0.1% is 5.4 s across 90 minutes unless a new event reports every nudge back.
+- What holds this decision: a test in `timecodeHold.test.ts` keeps the sound inside half a 30 fps frame, with under 2 cents of wobble, while every reading is half the allowed round trip out. It fails if the bound is doubled or the pull made fast. If that test ever has to be loosened, this decision is reopened.
+- #108 goes on to 2c (video held to the clock).
+
+Rejected:
+- building 2b for its own sake (sample accuracy the operator cannot hear, for two implementations of one behaviour);
+- moving the whole hold into main for all three sources (main would still change the speed behind the window's end plan, and a window reload re-adopts the chase anyway, so there is nothing to survive).

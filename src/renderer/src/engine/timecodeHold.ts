@@ -25,6 +25,12 @@
 
 /** How often the window reads a held cue, ms. */
 export const HOLD_EVERY_MS = 500
+/**
+ * The longest a reading of a held cue may take to come back and still be used, ms. A reading
+ * is taken as the round trip's midpoint, so it can be off by half of this; the tests hold the
+ * sound to the clock with every reading that far out (#108: why the hold stays in the window).
+ */
+export const HOLD_MAX_ROUND_TRIP_MS = 20
 /** The time the nudge takes the gap out over, ms: the steady gap is the drift times this. */
 const PULL_MS = 15_000
 /** The most the speed is moved, as a fraction: 0.1% is 1.7 cents. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ClockHold, HOLD_EVERY_MS, MAX_PULL, type HoldAction } from './timecodeHold'
+import { ClockHold, HOLD_EVERY_MS, HOLD_MAX_ROUND_TRIP_MS, MAX_PULL, type HoldAction } from './timecodeHold'
 
 const FRAME_MS = 40
 
@@ -99,6 +99,28 @@ describe('ClockHold', () => {
     for (const factor of rig.factors) expect(Math.abs(factor - 1)).toBeLessThanOrEqual(MAX_PULL)
     const settled = rig.factors.slice(-200)
     expect(Math.max(...settled) - Math.min(...settled)).toBeLessThan(300e-6)
+  })
+
+  it('the worst reading the window takes still holds the sound inside half a frame, with a wobble nobody hears', () => {
+    // A reading is the midpoint of a round trip of up to HOLD_MAX_ROUND_TRIP_MS, so it can be
+    // off by half of that. Every reading here is, on a card 300 ppm fast, three times what two
+    // ordinary crystals disagree by. This is the bound that keeps the hold in the window rather
+    // than in the engine (#108): perfect readings would hold within ~5 ms, and these within
+    // half a 30 fps frame, so the difference is not one an operator can see or hear.
+    const rig = new Rig(300, 0, HOLD_MAX_ROUND_TRIP_MS / 2)
+    rig.run(10 * 60_000)
+    const settledFrom = rig.factors.length
+    let worst = 0
+    for (let minute = 0; minute < 20; minute++) {
+      rig.run(60_000)
+      worst = Math.max(worst, Math.abs(rig.gap(12_000, 3_600_000)))
+    }
+    expect(worst).toBeLessThan(1000 / 30 / 2)
+    expect(rig.relocations).toEqual([])
+    // The speed moves by under two cents from top to bottom, in half-second steps.
+    const settled = rig.factors.slice(settledFrom)
+    const wobble = Math.max(...settled) - Math.min(...settled)
+    expect(1200 * Math.log2(1 + wobble)).toBeLessThan(2)
   })
 
   it('measures from where the sound stood, so a cue placed late or early is not pulled', () => {
