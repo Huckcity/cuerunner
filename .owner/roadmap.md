@@ -3,7 +3,7 @@
 Maintained by Marlowe. In order; the top item is next.
 
 0. Electron 45.8.2 (#110, merged 19 Dec): release on its own on Monday 21 Dec (decisions, 2026-12-19), checked from the served URLs. #112 merges only after it.
-0a. Timecode (B3 with B7), #108: 2a (the readout says what the hold does) is #112; next 2b, LTC held in the engine, written against AD-6/AD-8 first; then 2c, video.
+0a. Timecode (B3 with B7), #108: 2a (the readout says what the hold does) is #112. 2b, an engine hold for LTC, is not built (decisions, 2026-12-20; #114 pins the bound). Next 2c, a video cue held to the clock, written in #108 on 20 Dec: nudge the voice and give the picture a rate on the engine clock.
 1. The Mac e2e budget is 45 minutes, and the suite takes 24–31 on a hosted Mac. One run on 12 Dec ran 22% slow across every spec and was cut off. If that happens again, raise the budget with the timings as evidence.
 2. #81 (due 11 Jan 2027): the January dependency pass. electron-builder 27 once it is stable (it takes app-builder-lib to tar 8 and minimatch 11, asar to 4 and universal to 3), npm's bundled tar, and `npm view electron dist-tags`.
 3. #70: put cuerunner.app in Search Console. This needs the Search Console UI in a signed-in browser, so it is for an attended session rather than an unattended one on Adam's desk.

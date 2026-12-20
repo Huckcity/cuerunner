@@ -1,16 +1,13 @@
 import { useEffect } from 'react'
 import { cueEngine } from '../engine/CueEngine'
 import { TimecodeChase } from '../engine/timecodeChase'
-import { ClockHold, HOLD_EVERY_MS } from '../engine/timecodeHold'
+import { ClockHold, HOLD_EVERY_MS, HOLD_MAX_ROUND_TRIP_MS } from '../engine/timecodeHold'
 import { setTimecodeSettings, setTimecodeStatus, timecodeStatus } from '../engine/timecodeStatus'
 import { useStore } from '../store'
 import { formatFrames, framesToMs, positionAt } from '../../../shared/timecode'
 import { listMembership, MAIN_CUE_LIST_ID } from '../../../shared/cueLists'
 import type { AudioCue, Cue } from '../../../shared/cue'
 import { slicesInUse } from '../../../shared/slices'
-
-/** The longest a reading of a held cue may take to come back and still be used, ms. */
-const HOLD_MAX_ROUND_TRIP_MS = 20
 
 /** How often the cue list looks at the clock between pushes, ms: well inside a frame. */
 const LOOK_MS = 10
