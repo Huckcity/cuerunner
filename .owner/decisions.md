@@ -117,4 +117,4 @@ This reopens part of 2026-12-18, where an engine hold for LTC was "a later slice
 
 Rejected:
 - building 2b for its own sake (sample accuracy the operator cannot hear, for two implementations of one behaviour);
-- moving the whole hold into main for all three sources (main would still change the speed behind the window's end plan, and a window reload re-adopts the chase anyway, so there is nothing to survive).
+- moving the whole hold into main for all three sources (main would still change the speed behind the window's end plan; and what it would survive is a window reload, a few seconds in which the sound runs on at its last speed, at most 0.1% off, so a few ms).
