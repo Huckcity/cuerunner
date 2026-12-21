@@ -11,6 +11,7 @@ import {
   rampAt,
   rampDone,
   reanchor,
+  rerate,
   retarget,
   segmentMs,
   steady,
@@ -59,6 +60,22 @@ describe('a video\'s place in its file', () => {
     expect(elapsedAt(paused, 50_000)).toBe(1000)
     const resumed = reanchor(paused, 60_000, false)
     expect(elapsedAt(resumed, 60_250)).toBe(1250)
+  })
+
+  it('plays at the rate a hold to a clock gives it, from where it had reached, through a pause and a resume', () => {
+    const anchor = { engineMs: 10_000, elapsedMs: 0, paused: false }
+    const held = rerate(anchor, 12_000, 1.001)
+    expect(held).toEqual({ engineMs: 12_000, elapsedMs: 2000, paused: false, rate: 1.001 })
+    expect(elapsedAt(held, 22_000)).toBeCloseTo(2000 + 10_010, 9)
+    const paused = reanchor(held, 22_000, true)
+    expect(elapsedAt(paused, 99_000)).toBeCloseTo(12_010, 9)
+    // A pause keeps the rate: the held picture goes on at it when it is let go.
+    expect(elapsedAt(reanchor(paused, 100_000, false), 101_000)).toBeCloseTo(12_010 + 1001, 9)
+    // The end of a held play is that much sooner, or later.
+    expect(playEndsAt(clip, held)).toBeCloseTo(12_000 + 0 / 1.001, 9)
+    expect(playEndsAt(clip, { engineMs: 5000, elapsedMs: 0, paused: false, rate: 0.999 })).toBeCloseTo(5000 + 2000 / 0.999, 9)
+    // A rate that is not a speed is the clock's own.
+    expect(elapsedAt(rerate(anchor, 10_000, 0), 11_000)).toBe(1000)
   })
 
   it('says when an unpaused play ends, so a fade-out can land on it', () => {

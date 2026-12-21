@@ -2732,9 +2732,33 @@ export class CueEngine {
     const run = this.runs.get(cueId)
     if (!run || run.cancelled || run.phase !== 'running' || run.fadeOutSent || this.isPaused(cueId)) return
     const cue = this.deps!.getCues().find(c => c.id === cueId)
+    if (cue?.type === 'video') {
+      this.holdVideo(cue as VideoCue, run, factor)
+      return
+    }
     if (!cue || cue.type !== 'audio') return
     const own = (cue as AudioCue).playbackRate
     this.setLiveParameter(cueId, 'rate', (own > 0 ? own : 1) * factor)
+  }
+
+  /**
+   * A video held to an incoming clock: its sound and its picture both play at `factor` from
+   * now, so neither leaves the other, and its end is planned at that rate. Its last seconds,
+   * once its fade-out has begun, are left alone, as an audio cue's are.
+   */
+  private holdVideo(cue: VideoCue, run: CueRun, factor: number): void {
+    if (!run.finish || !visualCues.isShowing(cue.id)) return
+    const now = this.now()
+    if (run.endAt !== null && cue.fadeOutDuration > 0 && now >= run.endAt - cue.fadeOutDuration) return
+    const rate = factor > 0 ? factor : 1
+    if (!run.silentPicture) {
+      void audioEngine.fade(cue.id, 'rate', rate, 0, 'linear').catch(() => {
+        // A voice that has already ended has no speed to change; the picture still has.
+      })
+    }
+    visualCues.rate(cue.id, rate, now)
+    run.rate = rate
+    this.replanVideoEnd(cue, run, now, visualCues.elapsed(cue.id, now) ?? 0)
   }
 
   /**
@@ -3064,7 +3088,8 @@ export class CueEngine {
       ? plannedPlaybackMs(startOptions(videoSound(cue), 0, false), cue.duration)
       : null)
     if (total === null) return
-    run.endAt = now + Math.max(0, total - elapsed)
+    // A picture held to a clock plays a little fast or slow, and its sound with it.
+    run.endAt = now + Math.max(0, total - elapsed) / visualCues.rateOf(cue.id)
     run.plannedMs = run.endAt - run.startAt
     this.armAudioEndTask(run, run.finish)
     this.planRelease(run, run.endAt)

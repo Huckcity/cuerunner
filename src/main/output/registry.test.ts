@@ -85,6 +85,21 @@ describe('the output registry', () => {
     expect(commands.at(-1)).toEqual(expect.objectContaining({ elapsedMs: MAX_COMMANDS_PER_LAYER + 9 }))
   })
 
+  it('keeps only the newest rate a held picture was given, so its fades are still in the replay', () => {
+    const registry = new OutputRegistry()
+    registry.configure([createOutput('a', 'A')])
+    registry.route({ op: 'play', layer: spec('v1', 'a') })
+    registry.route({ op: 'fade', cueId: 'v1', to: 0.5, durationMs: 1000, curve: 'linear', at: 100 })
+    // Twice a second for ten minutes: far more than the replay keeps.
+    for (let i = 0; i < 1200; i++) registry.route({ op: 'rate', cueId: 'v1', rate: 1 + (i % 2) * 0.001, elapsedMs: i * 500, at: i * 500 })
+    registry.route({ op: 'pause', cueId: 'v1', at: 600_000 })
+    expect(registry.replay('a').commands).toEqual([
+      expect.objectContaining({ op: 'fade', to: 0.5 }),
+      expect.objectContaining({ op: 'rate', elapsedMs: 1199 * 500 }),
+      expect.objectContaining({ op: 'pause' })
+    ])
+  })
+
   it('forgets a picture that has gone, and every picture on an output that has been taken away', () => {
     const registry = new OutputRegistry()
     registry.configure([createOutput('a', 'A'), createOutput('b', 'B')])

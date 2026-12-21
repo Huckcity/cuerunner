@@ -19,6 +19,8 @@ import {
   mediaPosition,
   playLengthMs,
   reanchor,
+  rerate,
+  anchorRate,
   type MediaTimeline,
   type PlayAnchor
 } from '../../../shared/visualClock'
@@ -49,6 +51,8 @@ interface Showing {
   timeline: MediaTimeline | null
   anchor: PlayAnchor
   releasedAt: number | null
+  /** Which play this is: a cue fired again is a new one. */
+  seq: number
   /** The runner took the picture down itself: its `gone` is the answer, not news. */
   stopping: boolean
 }
@@ -149,6 +153,12 @@ export class VisualRunner {
     return this.showing.has(cueId)
   }
 
+  /** Which play of a cue's picture is up, as a string that changes when it is fired again. */
+  playId(cueId: string): string | null {
+    const showing = this.showing.get(cueId)
+    return showing === undefined ? null : `picture-${showing.seq}`
+  }
+
   /** Whether that picture is paused. */
   isPaused(cueId: string): boolean {
     return this.showing.get(cueId)?.anchor.paused ?? false
@@ -179,6 +189,7 @@ export class VisualRunner {
       timeline: spec.timeline,
       anchor: { engineMs: at, elapsedMs: spec.elapsedMs, paused: false },
       releasedAt: null,
+      seq: spec.seq,
       stopping: false
     })
     this.changed()
@@ -302,7 +313,7 @@ export class VisualRunner {
     const showing = this.showing.get(cueId)
     if (showing === undefined) return
     const at = audioEngine.engineTime(atShowMs)
-    showing.anchor = { engineMs: at, elapsedMs: Math.max(0, elapsedMs), paused: showing.anchor.paused }
+    showing.anchor = { ...showing.anchor, engineMs: at, elapsedMs: Math.max(0, elapsedMs) }
     this.changed()
     void this.send({ op: 'seek', cueId, elapsedMs: Math.max(0, elapsedMs), at })
   }
@@ -322,8 +333,28 @@ export class VisualRunner {
     const showing = this.showing.get(cueId)
     if (showing === undefined || showing.anchor.paused) return
     const at = audioEngine.engineTime(startedShowMs)
-    showing.anchor = { engineMs: at, elapsedMs: showing.anchor.elapsedMs, paused: false }
+    showing.anchor = { ...showing.anchor, engineMs: at, paused: false }
     void this.send({ op: 'anchor', cueId, at })
+  }
+
+  /**
+   * Plays a video's picture at `rate` times the engine clock from show time `atShowMs`: held to
+   * an incoming clock with its sound (`CueEngine.holdToClock`). The command says where the
+   * picture is as well as how fast it goes, so an output that reloads lands on the held picture
+   * from this command alone.
+   */
+  rate(cueId: string, rate: number, atShowMs: number): void {
+    const showing = this.showing.get(cueId)
+    if (showing === undefined || showing.timeline === null || showing.anchor.paused) return
+    const at = audioEngine.engineTime(atShowMs)
+    showing.anchor = rerate(showing.anchor, at, rate)
+    void this.send({ op: 'rate', cueId, rate: anchorRate(showing.anchor), elapsedMs: showing.anchor.elapsedMs, at })
+  }
+
+  /** The rate a picture plays at against the engine clock: 1 unless it is held to a clock. */
+  rateOf(cueId: string): number {
+    const showing = this.showing.get(cueId)
+    return showing === undefined ? 1 : anchorRate(showing.anchor)
   }
 
   /** The length of a video's whole play, every loop, once its file's length is known. */

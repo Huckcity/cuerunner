@@ -134,6 +134,11 @@ export type LayerCommand =
   | { op: 'release'; cueId: string; at: number }
   /** The sound began at `at` rather than when it was asked for: the picture follows it. */
   | { op: 'anchor'; cueId: string; at: number }
+  /**
+   * From `at`, `elapsedMs` of play in, the video plays at `rate` times the engine clock: held
+   * to an incoming clock. Says where as well as how fast, so the newest one alone places it.
+   */
+  | { op: 'rate'; cueId: string; rate: number; elapsedMs: number; at: number }
   /** Everything off every output, over `fadeMs`. */
   | { op: 'clear'; fadeMs: number; at: number }
 
@@ -281,8 +286,12 @@ export interface OutputProbe {
   size(): { width: number; height: number }
   pixel(x: number, y: number): number[]
   showing(): Array<{ cueId: string; opacity: number }>
-  /** Each video's element: its place in its file, and whether it is playing. */
-  videos(): Array<{ cueId: string; positionMs: number; paused: boolean; rate: number; heldAt: number | null; anchorPaused: boolean }>
+  /**
+   * Each video's element: its place in its file, and whether it is playing; and where its plan
+   * on the engine clock has it (`plannedMs`), at the rate the plan runs (`anchorRate`, 1 unless
+   * it is held to an incoming clock).
+   */
+  videos(): Array<{ cueId: string; positionMs: number; plannedMs: number | null; anchorRate: number; paused: boolean; rate: number; heldAt: number | null; anchorPaused: boolean }>
   /** Each live picture, and how it is getting on. */
   cameras(): Array<{ cueId: string; state: CameraFeedState; device: string }>
   /** Each picture's geometry as this frame drew it: keyframes and moves applied. */

@@ -27,6 +27,7 @@ import type { CameraFeedState } from '../../../shared/camera'
 import type { CameraFeed, CameraFeeds } from './cameraFeeds'
 import {
   dissolveProgress,
+  anchorRate,
   elapsedAt,
   fadeInFactor,
   fadeOutFactor,
@@ -294,15 +295,23 @@ export class Stage {
         if (layer.feed?.element instanceof HTMLVideoElement) void layer.feed.element.play().catch(() => {})
         return
       case 'seek':
-        layer.anchor = { engineMs: at, elapsedMs: Math.max(0, command.elapsedMs), paused: layer.anchor.paused }
+        layer.anchor = { ...layer.anchor, engineMs: at, elapsedMs: Math.max(0, command.elapsedMs) }
         layer.holding = false
         layer.elementEnded = false
         return
       case 'release':
         layer.releasedAt = elapsedAt(layer.anchor, at)
         return
+      case 'rate':
+        layer.anchor = {
+          engineMs: at,
+          elapsedMs: Math.max(0, command.elapsedMs),
+          paused: layer.anchor.paused,
+          rate: command.rate > 0 ? command.rate : 1
+        }
+        return
       case 'anchor':
-        if (!layer.anchor.paused) layer.anchor = { engineMs: at, elapsedMs: layer.spec.elapsedMs, paused: false }
+        if (!layer.anchor.paused) layer.anchor = { ...layer.anchor, engineMs: at, elapsedMs: layer.spec.elapsedMs }
         return
     }
   }
@@ -599,17 +608,27 @@ export class Stage {
   }
 
   /** Each video's element, as it stands: where it is in its file, and whether it is playing. */
-  videos(): Array<{ cueId: string; positionMs: number; paused: boolean; rate: number; heldAt: number | null; anchorPaused: boolean }> {
+  videos(): Array<{ cueId: string; positionMs: number; plannedMs: number | null; anchorRate: number; paused: boolean; rate: number; heldAt: number | null; anchorPaused: boolean }> {
     return [...this.layers.values()]
       .filter(layer => layer.video !== null)
       .map(layer => ({
         cueId: layer.spec.cueId,
         positionMs: Math.round(layer.video!.currentTime * 1000),
+        plannedMs: this.plannedMs(layer),
+        anchorRate: anchorRate(layer.anchor),
         paused: layer.video!.paused,
         rate: layer.video!.playbackRate,
         heldAt: layer.heldAt,
         anchorPaused: layer.anchor.paused
       }))
+  }
+
+  /** Where a video's plan has it in its file now, on the engine clock; null with no timeline. */
+  private plannedMs(layer: Layer): number | null {
+    const timeline = layer.spec.timeline
+    if (timeline === null || timeline === undefined) return null
+    const known = { ...timeline, durationMs: layer.durationMs ?? timeline.durationMs }
+    return mediaPosition(known, elapsedAt(layer.anchor, this.host.now()), layer.releasedAt).positionMs
   }
 
   /** The cues showing, back to front, with the opacity each is drawn at — for the tests and the status. */
@@ -726,7 +745,7 @@ export class Stage {
     }
     if (video.paused && !video.seeking && video.readyState >= 2) void video.play().catch(() => {})
     if (video.seeking || layer.shownAt === null) return
-    const action = syncCorrection(position.positionMs, video.currentTime * 1000)
+    const action = syncCorrection(position.positionMs, video.currentTime * 1000, anchorRate(layer.anchor))
     if (action.kind === 'seek') {
       video.currentTime = action.toMs / 1000
     } else if (rateWorthSetting(video.playbackRate, action.rate)) {

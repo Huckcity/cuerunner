@@ -1549,6 +1549,9 @@ export const TOPICS = [
         than that can close — more than two frames — the sound is put back where the clock
         says, and the Activity log says by how much. A sound you move yourself, pause or
         change the speed of is held from where you left it. Loops and slices are not held.
+        A video the clock started is held the same way, its picture with its sound: both are
+        nudged together and put back together, so the film stays on its soundtrack while the
+        two stay on the clock. A video with no sound is held by its picture alone.
         While a sound is held, the clock on the Activity page says so under it, one line for
         each: <strong>Holding 1 · Film to the clock: 3 ms behind, playing 0.02% fast.</strong>
         For its first two seconds it reads <strong>measuring</strong>, while the sound's place
