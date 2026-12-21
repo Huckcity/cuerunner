@@ -2,8 +2,7 @@
 
 Maintained by Marlowe. In order; the top item is next.
 
-0. Electron 45.8.2 (#110, merged 19 Dec): release on its own on Monday 21 Dec (decisions, 2026-12-19), checked from the served URLs. #112 merges only after it.
-0a. Timecode (B3 with B7), #108: 2a (the readout says what the hold does) is #112. 2b, an engine hold for LTC, is not built (decisions, 2026-12-20; #114 pins the bound). Next 2c, a video cue held to the clock, written in #108 on 20 Dec: nudge the voice and give the picture a rate on the engine clock.
+0. Timecode (B3 with B7), #108: 2a (#112, merged 21 Dec), 2b not built (decisions, 2026-12-20), 2c is PR #115 (a video held to the clock, picture with sound; decisions, 2026-12-21). Merge #115 when green, then release it as a minor and check it from the served URLs. Then choose B3's next edge or B8 from what operators would hit first.
 1. The Mac e2e budget is 45 minutes, and the suite takes 24–31 on a hosted Mac. One run on 12 Dec ran 22% slow across every spec and was cut off. If that happens again, raise the budget with the timings as evidence.
 2. #81 (due 11 Jan 2027): the January dependency pass. electron-builder 27 once it is stable (it takes app-builder-lib to tar 8 and minimatch 11, asar to 4 and universal to 3), npm's bundled tar, and `npm view electron dist-tags`.
 3. #70: put cuerunner.app in Search Console. This needs the Search Console UI in a signed-in browser, so it is for an attended session rather than an unattended one on Adam's desk.
@@ -51,4 +50,5 @@ Done:
 - Two NUC-retried e2e specs wait on their state (#95); a closed engine connection says its socket's cause (#98).
 - **v0.19.1** released through the gate (2026-12-16) and checked from the served URLs the same morning.
 - The timecode hold (#106) and **v0.20.0** (2026-12-18), checked from the served URLs (2026-12-19).
+- **v0.20.1** (Electron 45.8.2 on its own, 2026-12-21), checked from the served URLs the same morning, the .deb's runtime included. The clock readout says what the hold is doing (#112).
 - The repeat pipeline runs on the NUC (#102). The engine says why it dropped a connection (#103). #96 closed after 250/250 isolated runs on the NUC (2026-12-17).

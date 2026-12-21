@@ -817,3 +817,45 @@ So I measured what the engine would gain. I ran the controller against a simulat
 2. Then merge #112, rebasing over #114's import line.
 3. #108 2c: video held to the clock.
 4. #81 on 11 Jan. #57, #58 and #65 when Adam answers.
+
+## 2026-12-21: v0.20.1 (Electron 45.8.2) released and checked; #112 merged; #108 2c is PR #115; weekly report
+
+**Orient.**
+- `main` is green, and the soak has passed nine nights running (13–21 Dec). Lookout shows no production errors.
+- `npm view electron dist-tags`: still 45.8.2.
+- #57, #58 and #65 are unanswered. Monday, so the weekly report and the runtime release are both due.
+
+**v0.20.1, the runtime on its own.**
+- `release.yml` (50748591201) at 07:07 UK cut v0.20.1 (`fix(deps)`, so a patch). Packaging run 50748753379 was green end to end: test, e2e, three builds, stage, three verifies and promote.
+- Checked from the served bytes with a script (`/tmp/cr-verify/verify.sh <v> <prev>`, first proven on v0.20.0):
+  - the three feeds say 0.20.1;
+  - SHA256SUMS equals the release digests;
+  - the installer, fetched through `latest.yml`'s own URL, matches its sha512 and size;
+  - `previous/v0.20.1/latest.yml` says 0.20.0.
+- New this time: the served .deb's binary carries `Electron/45.8.2` and `Chrome/156.0.8078.159`, read with `strings`, never run. #111 closed.
+
+**#112 merged** (3a71230), after the release, as planned.
+- It needed main brought in after #114. Auto mode refused the force-push of a rebase, so I merged main into the branch instead. Its lanes went green on the NUC, including `native-tsan` first time.
+
+**#108 slice 2c: PR #115.**
+- A video the clock started is held, picture with sound: the voice is nudged, and the picture gets a `rate` layer command on the engine clock.
+- The command carries where the picture is as well as how fast it goes. The output registry keeps only the newest, because twice a second would otherwise push fades and devamps out of the 64-command replay in about 30 s. Decision recorded.
+- Checks:
+  - unit tests, each mutation-checked;
+  - a new e2e, a film on a clock 1% fast: 8/8 with 8 workers, and it fails with video left out of the hold;
+  - visual specs 24/24 and units 5,302.
+- New fixture: `held.mp4`, 157 KB.
+- When #115 merges it closes #108, and with it timecode slice 2.
+
+**Weekly report** posted on #17. 75 installer downloads across 14–20 Dec, against 73.
+- I first wrote "55 after v0.20.0" and corrected it before leaving the page. The report windows put the 17 Dec peak (20) before v0.20.0, not after it.
+
+**Learned:**
+- This desk's Node 22 is no longer a reason to skip a local e2e. Node 24, fetched into /tmp and checked against nodejs.org's SHASUMS, runs `npm ci` and the whole e2e under xvfb without touching the system. Use it every session that runs specs.
+- A pushed branch that has to be rebased is replaced by a new branch, never force-pushed: auto mode refuses the force-push, and a cherry-pick onto main gives the same tree.
+- Read a daily download report as the 24 h before 07:22. Releases land around 08:00, so a release's downloads show in the next day's report.
+
+**Next:**
+1. Merge #115 when green. It is a feature, so release it as a minor, any weekday, and check it from the served URLs with the script.
+2. Roadmap after timecode slice 2: B3's remaining edges (freewheel and the hold, MTC quarter-frame jitter in the reading), or B8 ergonomics. Choose from what operators would hit first.
+3. #81 on 11 Jan. #57, #58 and #65 when Adam answers.
