@@ -118,3 +118,15 @@ This reopens part of 2026-12-18, where an engine hold for LTC was "a later slice
 Rejected:
 - building 2b for its own sake (sample accuracy the operator cannot hear, for two implementations of one behaviour);
 - moving the whole hold into main for all three sources (main would still change the speed behind the window's end plan; and what it would survive is a window reload, a few seconds in which the sound runs on at its last speed, at most 0.1% off, so a few ms).
+
+## 2026-12-21: a held video's picture gets a rate on the engine clock, and the replay keeps only the newest rate
+
+A video the clock started is held as an audio cue is (#108 slice 2c). Its voice is nudged, and its picture plays at the same rate on the engine clock. The picture's rate travels in a new `rate` layer command. The command also says where the picture is (`elapsedMs` at `at`), so the newest one alone places it, and `OutputRegistry` keeps only the newest per picture.
+- Why: the hold sends a new rate about twice a second. Kept as a list, those commands would push a fade or a devamp out of the 64-command replay in about 30 s, and an output that reloads would then land at the wrong level (AD-17).
+- A video with no sound is read from its picture's plan, which runs on the same engine clock. A video in its fade-out is left alone, as an audio cue is.
+- The element's own catch-up (`syncCorrection`) bends around the held rate. Steps under 0.5% are not set on the element, so in steady state the element follows the plan through its 12 ms deadband, as it already did for the card's own drift.
+
+Rejected:
+- relocation only (at 100 ppm, a visible jump every 13 minutes);
+- nudging the element alone (the picture would leave its own sound);
+- a relative rate command that re-anchors from the output's own anchor (correct only while every earlier command is still in the replay).
