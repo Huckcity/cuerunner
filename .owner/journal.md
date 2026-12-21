@@ -827,7 +827,7 @@ So I measured what the engine would gain. I ran the controller against a simulat
 
 **v0.20.1, the runtime on its own.**
 - `release.yml` (50748591201) at 07:07 UK cut v0.20.1 (`fix(deps)`, so a patch). Packaging run 50748753379 was green end to end: test, e2e, three builds, stage, three verifies and promote.
-- Checked from the served bytes with a script (`/tmp/cr-verify/verify.sh <v> <prev>`, first proven on v0.20.0):
+- Checked from the served bytes with `.owner/tools/verify-served.sh <v> <prev>` (new today, first proven on v0.20.0):
   - the three feeds say 0.20.1;
   - SHA256SUMS equals the release digests;
   - the installer, fetched through `latest.yml`'s own URL, matches its sha512 and size;
