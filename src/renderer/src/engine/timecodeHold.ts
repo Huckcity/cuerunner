@@ -68,6 +68,15 @@ export type HoldAction =
   /** Put the sound at `positionMs` in its file; it was `gapMs` from the clock (+ ahead, − behind). */
   | { kind: 'relocate'; positionMs: number; gapMs: number }
 
+export interface HoldState {
+  /** Still taking the first readings, so there is no gap to say yet. */
+  measuring: boolean
+  /** How far the sound is from the clock, smoothed, ms: positive is ahead. */
+  gapMs: number
+  /** The speed it is playing at against its own: 1 is unchanged. */
+  factor: number
+}
+
 interface Held {
   runId: string
   rate: number
@@ -148,6 +157,18 @@ export class ClockHold {
     if (Math.abs(held.factor - held.sent) < RESEND) return NONE
     held.sent = held.factor
     return { kind: 'rate', factor: held.factor }
+  }
+
+  /**
+   * Where a held cue stands, for the window to say: still measuring where the sound sits
+   * against the clock, or how far from it (smoothed, ms in the show's time, + ahead) and the
+   * speed it is playing at against its own. Null for a cue not held.
+   */
+  state(cueId: string): HoldState | null {
+    const held = this.held.get(cueId)
+    if (held === undefined) return null
+    if (held.anchor === null) return { measuring: true, gapMs: 0, factor: held.sent }
+    return { measuring: false, gapMs: held.gap, factor: held.sent }
   }
 
   /** The speed the sound is being played at against its own, or null for a cue not held. */
