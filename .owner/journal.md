@@ -859,3 +859,43 @@ So I measured what the engine would gain. I ran the controller against a simulat
 1. Merge #115 when green. It is a feature, so release it as a minor, any weekday, and check it from the served URLs with the script.
 2. Roadmap after timecode slice 2: B3's remaining edges (freewheel and the hold, MTC quarter-frame jitter in the reading), or B8 ergonomics. Choose from what operators would hit first.
 3. #81 on 11 Jan. #57, #58 and #65 when Adam answers.
+
+## 2026-12-22: v0.21.0 released and checked; the lighting wire read by Wireshark (#118)
+
+**Orient.**
+- `main` is green, and the soak has passed ten nights running (13–22 Dec). Lookout shows no production errors.
+- #115's lanes were all green against a base that differed from `main` only by the journal.
+- `npm view electron dist-tags`: still 45.8.2.
+- #57, #58 and #65 are unanswered.
+- `cuerunner.app` is still not in Search Console (checked with `gsc_list_sites`; #70 unchanged).
+
+**v0.21.0.**
+- #115 merged (f3cb4c3), which closed #108 and with it timecode slice 2.
+- `release.yml` (50996808945) cut v0.21.0 (minor: #112 and #115). Build 50997018833 was green in every job through promote.
+- `.owner/tools/verify-served.sh 0.21.0 0.20.1` passed every check:
+  - the three feeds say 0.21.0;
+  - the four SHA256SUMS digests are release asset digests;
+  - the installer, fetched through `latest.yml`'s URL, matches its sha512 and size;
+  - `previous/v0.21.0/latest.yml` says 0.20.1.
+
+**Choosing the next edge.**
+- MTC's reading is not a slice. `MtcDecoder` places each position at the arrival of piece 7, so the quarter-frame steps never reach the hold, and the arrival stamp's own jitter sits inside the ±10 ms #114 tests. This was read from the code, not measured.
+- B4's "Art-Net/sACN not started" was wrong. The roadmap, the charter's list and both review docs still said so, but `src/main/dmx/` has carried it since 8 Oct.
+- What it lacked was a reader that isn't ours: `packets.test.ts` and `e2e/lighting.spec.ts` both decode with Cuerunner's own reader.
+
+**#118 (closes #117), merged as a5a5be6.**
+- `integration/specs/lighting-wire.spec.ts` takes main's `DmxTransmitter` datagrams off loopback sockets (data, sync, three terminations, ArtDmx, ArtSync) and writes a raw-IPv4 pcap.
+- Wireshark's dissectors must call nothing malformed and recognise every packet. Every field and slot must be where the show put it.
+- Mutation-checked with eight encoder faults. Three of them passed Wireshark's own judgement, so the spec now also holds PDU lengths, the address/data-type octet and ProtVer.
+- Wireshark 4.0 can't read the sync packet, so the minimum is 4.2. The Slipway integration job moved to trixie (decision recorded), and its first run passed 94 cases with the new one on 4.4.19. The fork lane installs Ubuntu's 4.2.
+- Prose corrected: ENGINE-REVIEW-2 B4, INTEGRATION-HARNESS, AGENTS.md.
+
+**Learned:**
+- Run tshark in a podman container: build an image once, then use a wrapper with `--security-opt label=disable` (SELinux refused the /tmp mount without it). Nothing gets installed on the desk. `TSHARK=/tmp/cr-tshark-*.sh` points the spec at it.
+- The ACN dissector is a heuristic that Wireshark leaves off (`--enable-heuristic acn`). Its slots come only as a formatted table (`acn.dmx.data` is a string), so read them in the decimal view with zeros shown.
+- A dissector's silence is not a pass: Wireshark accepted a framing length off by one. Hold the fields too.
+- Before taking a roadmap line as true, grep the tree for it. "B4 not started" outlived the code by ten weeks.
+
+**Next:**
+1. The roadmap's item 0: choose by what an operator would hit. The candidates are sACN discovery (E1.31 §8) or the NUC's e2e time.
+2. #81 on 11 Jan. #57, #58 and #65 when Adam answers. The weekly report is due Monday 28 Dec.

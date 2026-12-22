@@ -2,7 +2,7 @@
 
 Maintained by Marlowe. In order; the top item is next.
 
-0. Timecode (B3 with B7), #108: 2a (#112, merged 21 Dec), 2b not built (decisions, 2026-12-20), 2c is PR #115 (a video held to the clock, picture with sound; decisions, 2026-12-21). Merge #115 when green, then release it as a minor and check it from the served URLs. Then choose B3's next edge or B8 from what operators would hit first.
+0. Next outcome: choose from what an operator would hit first. Timecode slice 2 is done (#108 closed; v0.21.0). B3's remaining edge, MTC's reading, is not a slice on present evidence: the decoder places each position at the arrival of piece 7 (+1.75 frames), so the quarter-frame steps never reach the hold, and what is left is the arrival stamp's own jitter, inside the ±10 ms the hold is tested against (#114). Reopen if an operator reports MTC drift. B4's lighting half is built (Oct) and now read by Wireshark (#118). B8 is mostly built (the GO press, panic from hardware, resume in place). With no operator reports to go on, the best candidates are a lighting interop gap a real node would show (sACN discovery, E1.31 §8, so consoles and visualisers list Cuerunner as a source) or the e2e time on the NUC (27 min).
 1. The Mac e2e budget is 45 minutes, and the suite takes 24–31 on a hosted Mac. One run on 12 Dec ran 22% slow across every spec and was cut off. If that happens again, raise the budget with the timings as evidence.
 2. #81 (due 11 Jan 2027): the January dependency pass. electron-builder 27 once it is stable (it takes app-builder-lib to tar 8 and minimatch 11, asar to 4 and universal to 3), npm's bundled tar, and `npm view electron dist-tags`.
 3. #70: put cuerunner.app in Search Console. This needs the Search Console UI in a signed-in browser, so it is for an attended session rather than an unattended one on Adam's desk.
@@ -10,7 +10,7 @@ Maintained by Marlowe. In order; the top item is next.
    - #57: a GUI session on the Mac mini, so the Mac e2e can move to Slipway.
    - #58: the release secrets, so the release can move to Slipway.
    - #65: ubox's mmap entropy, or a `tsan` label on the desktop runner. Until then, a ubox `native-tsan` failure with "unexpected memory mapping" is rerun with `--failed`, never made advisory.
-5. Roadmap: Art-Net/sACN (B4), ergonomics (B8).
+5. Roadmap: ergonomics (B8), and lighting interop beyond the packets (sACN discovery).
 
 Standing rules:
 - The app ships on a supported Electron major (decisions, 2026-12-05). Check `npm view electron dist-tags` at each release.
@@ -51,4 +51,6 @@ Done:
 - **v0.19.1** released through the gate (2026-12-16) and checked from the served URLs the same morning.
 - The timecode hold (#106) and **v0.20.0** (2026-12-18), checked from the served URLs (2026-12-19).
 - **v0.20.1** (Electron 45.8.2 on its own, 2026-12-21), checked from the served URLs the same morning, the .deb's runtime included. The clock readout says what the hold is doing (#112).
+- **v0.21.0** (2026-12-22): a video the clock started is held to it, and the clock readout says what the hold is doing (#112, #115). Checked from the served URLs the same morning.
+- The lighting wire is read by Wireshark's ACN and Art-Net dissectors on every pull request (#118, closes #117).
 - The repeat pipeline runs on the NUC (#102). The engine says why it dropped a connection (#103). #96 closed after 250/250 isolated runs on the NUC (2026-12-17).
