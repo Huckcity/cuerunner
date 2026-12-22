@@ -130,3 +130,16 @@ Rejected:
 - relocation only (at 100 ppm, a visible jump every 13 minutes);
 - nudging the element alone (the picture would leave its own sound);
 - a relative rate command that re-anchors from the output's own anchor (correct only while every earlier command is still in the replay).
+
+## 2026-12-22: the lighting wire's second reader is Wireshark, 4.2 or later; the Slipway integration job runs on trixie
+
+Every lighting test read Cuerunner's bytes back with Cuerunner's own decoder. `integration/specs/lighting-wire.spec.ts` (#118) gives the transmitter's datagrams to Wireshark's ACN and Art-Net dissectors.
+- The minimum is Wireshark 4.2, because 4.0 (bookworm) calls E1.31's sync packet data. Checked in containers: 4.4.19 (trixie) and 4.2.2 (Ubuntu 24.04) pass, 4.0.17 skips. There is no newer tshark in bookworm-backports.
+- So the Slipway `integration` job moves from `node:24-bookworm` to `node:24-trixie`, as `electron-install` and `package` already are. Its first run passed all 94 cases.
+- `TSHARK_REQUIRED` is set by both integration jobs, so a missing tshark fails there. Elsewhere the case skips and says why in the lane status.
+- Wireshark alone passed three faults a node might refuse: a framing length off by one, a wrong address type, ProtVer 13. So the spec also holds the fields Wireshark reads to E1.31's and Art-Net 4's own numbers.
+
+Rejected:
+- a separate trixie job just for this case (a second `npm ci`, and the bookworm job would then skip it or need a lane of its own in `lane-status.mjs`);
+- accepting 4.0 and letting the sync packet go unread (it is the packet a multi-universe rig changes on together);
+- a node library as the second reader (one author, and less maintained than Wireshark's dissectors).
