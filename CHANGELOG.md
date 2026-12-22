@@ -1,3 +1,11 @@
+# [0.21.0](https://github.com/Huckcity/cuerunner/compare/v0.20.1...v0.21.0) (2026-12-22)
+
+
+### Features
+
+* **timecode:** a video the clock started is held to it, picture with sound ([#115](https://github.com/Huckcity/cuerunner/issues/115)) ([f3cb4c3](https://github.com/Huckcity/cuerunner/commit/f3cb4c3d7e02a8a68684878033f5f985a257469a)), closes [#106](https://github.com/Huckcity/cuerunner/issues/106) [#108](https://github.com/Huckcity/cuerunner/issues/108)
+* **timecode:** the clock readout says what the hold is doing to each sound ([#112](https://github.com/Huckcity/cuerunner/issues/112)) ([3a71230](https://github.com/Huckcity/cuerunner/commit/3a71230daf0c94a1ef7e64007a4e650bc7e3b299)), closes [#106](https://github.com/Huckcity/cuerunner/issues/106) [#108](https://github.com/Huckcity/cuerunner/issues/108)
+
 ## [0.20.1](https://github.com/Huckcity/cuerunner/compare/v0.20.0...v0.20.1) (2026-12-21)
 
 
