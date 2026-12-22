@@ -269,15 +269,17 @@ jobs:
 
   # The harness: Cuerunner against peers that stand in for the console and the desk. The vendor
   # chain answers from the recorded console session, so no vendor software or hardware is needed.
+  # Trixie rather than bookworm for its Wireshark: tshark is the second reader of the lighting wire
+  # (integration/specs/lighting-wire.spec.ts), and bookworm's 4.0 cannot read E1.31's sync packet.
   - name: integration
     runs_on: [linux, x64, docker]
     container:
-      image: node:24-bookworm
+      image: node:24-trixie
     timeout: 30m
     steps:
       - uses: slipway/checkout@v1
       - name: System packages
-        run: apt-get update -qq && apt-get install -y -qq libasound2-dev build-essential xvfb
+        run: apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libasound2-dev build-essential xvfb tshark
       - name: Chromium runtime libraries
         run: npx --yes playwright install-deps
       - name: Hand the workspace to the node user
@@ -287,6 +289,7 @@ jobs:
       - name: Integration tests
         env:
           EOS_REPLAY: integration/fixtures/vendor/eos-ubox-win.json
+          TSHARK_REQUIRED: '1'
         run: runuser -u node -- npm run test:integration
     artifacts:
       - { name: integration-results, path: test-results/**, when: failure, retention: 7d }
