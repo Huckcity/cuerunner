@@ -18,7 +18,10 @@ Since then, B4's two halves have landed. The desk is told in its own arrangement
 says rather than the note-on the app had been sending — which is what the desk specs found and
 now hold. And show control exists in both directions: a Show Control cue sends MIDI Show
 Control, an `msc` trigger answers a console's own command, and `msc.spec.ts` drives the round
-trip against the peer's SQ profile. Art-Net and sACN output are still untouched.
+trip against the peer's SQ profile. Art-Net and sACN output landed too (`src/main/dmx/`,
+2026-10-08). They have no console peer: their second reader is Wireshark's own ACN and Art-Net
+dissectors, which `lighting-wire.spec.ts` hands main's transmitter's datagrams to on every pull
+request (`tshark`, Wireshark 4.2 or later, installed by both integration jobs).
 
 ---
 
@@ -323,6 +326,11 @@ integration/
     desk-hardware.spec.ts     @hardware: Cuerunner ↔ a real SQ or Avantis named by `DESK_HOST`,
                               and a console on a cable transmitting MSC (`MSC_HOST`); it skips
                               itself when neither is named
+    lighting-wire.spec.ts     main's sACN and Art-Net transmitter read by Wireshark's dissectors
+                              (`tshark`, or the command `TSHARK` names), no app running: nothing
+                              malformed, every field and slot where the show put it; it skips
+                              without a tshark of 4.2 or later, and fails instead under
+                              `TSHARK_REQUIRED`, which both integration jobs set
     eosFixture.ts             the console show: three cues, one of which answers
     deskFixture.ts            the desk show: one channel and one fader by default, or the
                               controlled set and the placements a lane asks for

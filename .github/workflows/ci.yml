@@ -272,10 +272,13 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install ALSA dev headers
+      # tshark is the second reader of the lighting wire (integration/specs/lighting-wire.spec.ts):
+      # Ubuntu 24.04's is Wireshark 4.2, the oldest that reads every packet the show sends.
+      - name: Install ALSA dev headers and tshark
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y libasound2-dev
+          echo 'wireshark-common wireshark-common/install-setuid boolean false' | sudo debconf-set-selections
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y libasound2-dev tshark
 
       - run: npm ci --legacy-peer-deps
 
@@ -295,6 +298,7 @@ jobs:
           # console anywhere — which is what the fixture and the peer's replay mode are
           # for (INTEGRATION-HARNESS.md §9).
           EOS_REPLAY: integration/fixtures/vendor/eos-ubox-win.json
+          TSHARK_REQUIRED: '1'
         run: npm run test:integration
 
       - name: Upload test results

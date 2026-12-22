@@ -540,9 +540,13 @@ What is in place, and what the first run against hardware found:
   (ETC's Go cue 5.4 of list 99, Allen & Heath's Go cue 12).
 - **MSC in.** An `msc` trigger fires a cue on a console's own command, matched on every field
   the console sent, and the firing guard covers it so a doubled GO is one firing.
-- **Still untouched: Art-Net and sACN.** The second bullet has not been started, and nothing
-  above changes that: cue-light and house-light control need a different protocol, and the
-  harness has nothing to hold it to yet.
+- **Art-Net and sACN output** (`src/main/dmx/`, 2026-10-08, after this section was first
+  written): the second bullet. sACN data and sync packets and Art-Net 4's ArtDmx, ArtSync and
+  ArtPoll, written from their documents and held to their tables (`packets.test.ts`); a frame
+  loop that sends at DMX512's ceiling with keep-alives; E1.31's three terminating packets on a
+  stop; Light cues from the Lights page (`e2e/lighting.spec.ts`). The harness's second reader
+  is Wireshark: `integration/specs/lighting-wire.spec.ts` hands the transmitter's own datagrams
+  to its ACN and Art-Net dissectors on every pull request (2026-12-22).
 
 ## B5. Redundancy and failover (the flagship)
 
