@@ -119,6 +119,10 @@ export class OutputRegistry {
       // not the history of how it got there.
       record.spec = applyPatch(record.spec, command.patch)
     } else {
+      // A rate says where the picture is as well as how fast it goes, so the newest stands for
+      // every one before it: a held picture is nudged twice a second, and a list of them would
+      // push its fades and its devamp out of the replay.
+      if (command.op === 'rate') record.commands = record.commands.filter(kept => kept.op !== 'rate')
       record.commands.push(command)
       if (record.commands.length > MAX_COMMANDS_PER_LAYER) {
         record.commands.splice(0, record.commands.length - MAX_COMMANDS_PER_LAYER)

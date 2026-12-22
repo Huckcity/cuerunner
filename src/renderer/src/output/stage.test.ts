@@ -186,3 +186,48 @@ describe('the timer', () => {
     expect(timerText('off', { elapsedFrom: 0, remaining: null }, 5000)).toBe('')
   })
 })
+
+describe('a video held to an incoming clock', () => {
+  function videoLayer(cueId: string): LayerSpec {
+    return {
+      ...textLayer(cueId),
+      kind: 'video',
+      text: null,
+      src: 'file:///film.mp4',
+      displayMs: null,
+      timeline: { startMs: 0, endMs: null, durationMs: 60_000, loopCount: 0 }
+    }
+  }
+
+  it('plans the picture at the rate it is given, from where the command says, and keeps it through a seek and a pause', () => {
+    const { stage, at } = stageAt()
+    stage.apply({ op: 'play', layer: videoLayer('v1') })
+    at(2000)
+    // Up at 1 s: a second of play in.
+    expect(stage.videos()[0]).toMatchObject({ plannedMs: 1000, anchorRate: 1 })
+
+    // Held 0.1% fast from 2 s in: ten seconds of clock later it is 10.01 s on.
+    stage.apply({ op: 'rate', cueId: 'v1', rate: 1.001, elapsedMs: 2000, at: 2000 })
+    at(12_000)
+    expect(stage.videos()[0].plannedMs).toBeCloseTo(12_010, 6)
+    expect(stage.videos()[0].anchorRate).toBe(1.001)
+
+    // A seek puts it somewhere else and it goes on at the held rate.
+    stage.apply({ op: 'seek', cueId: 'v1', elapsedMs: 30_000, at: 12_000 })
+    at(13_000)
+    expect(stage.videos()[0].plannedMs).toBeCloseTo(31_001, 6)
+    stage.apply({ op: 'pause', cueId: 'v1', at: 13_000 })
+    stage.apply({ op: 'resume', cueId: 'v1', at: 20_000 })
+    at(21_000)
+    expect(stage.videos()[0].plannedMs).toBeCloseTo(32_002, 6)
+  })
+
+  it('takes where it is from the command, so the newest rate alone places a reloaded picture', () => {
+    const { stage, at } = stageAt()
+    stage.apply({ op: 'play', layer: videoLayer('v1') })
+    // The seek before it was forgotten by the replay; the rate says where the picture was.
+    stage.apply({ op: 'rate', cueId: 'v1', rate: 0.999, elapsedMs: 40_000, at: 50_000 })
+    at(51_000)
+    expect(stage.videos()[0].plannedMs).toBeCloseTo(40_999, 6)
+  })
+})

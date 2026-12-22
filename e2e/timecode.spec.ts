@@ -9,6 +9,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { closeApp, launchApp } from './helpers'
+import { createOutput, defaultGeometry } from '../src/shared/visual'
 import {
   addCue, addLine, checkLamp, chooseWord, closeSheet, cuePanel, expectRunning, go, goToPage, line, logAbout, logLine, openActivity,
   openFromRecent, openSetup, pressAt, removeLine, saveShow, selectPress, sentence, settingsRow, showName, typeWord,
@@ -320,6 +321,84 @@ test('sound the clock started is held to it, and a clock the nudge cannot keep u
     // The clock goes: nothing is held to it, and the line goes with it.
     clockSource.stop()
     await expect(holding).toHaveCount(0, { timeout: 5_000 })
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+/** The show's output window, once it is up and its probe is there. */
+async function outputWindow(): Promise<Page> {
+  const isOutput = (url: string): boolean => url.includes('output.html') && url.includes('role=output')
+  await expect.poll(() => app.windows().some(win => isOutput(win.url())), { timeout: 15_000 }).toBe(true)
+  const output = app.windows().find(win => isOutput(win.url()))!
+  await expect.poll(() => output.evaluate(() => window.__cuerunnerOutput !== undefined), { timeout: 15_000 }).toBe(true)
+  return output
+}
+
+test('a film the clock started is held to it with its picture, and put back with it when the nudge cannot keep up', async () => {
+  test.setTimeout(90_000)
+  const root = mkdtempSync(path.join(tmpdir(), 'cuerunner-timecode-hold-video-'))
+  try {
+    // 40 s of grey with a tone under it (e2e/fixtures/visual/held.mp4, made with FFmpeg's
+    // test sources): long enough for the clock to run away from it.
+    const media = path.join(process.cwd(), 'e2e', 'fixtures', 'visual', 'held.mp4')
+    const showPath = path.join(root, 'Held Film.cuerunner')
+    writeFileSync(showPath, JSON.stringify({
+      version: 1,
+      id: 'w-timecode-hold-video',
+      name: 'Held Film',
+      createdAt: '2026-12-21T00:00:00.000Z',
+      audioSettings: { outputDeviceId: 'default' },
+      midiSettings: { outputPortName: '' },
+      videoOutputs: [{ ...createOutput('o1', 'Screen'), width: 320, height: 180 }],
+      timecode: { rate: '25', holdMs: 1000, chase: true, offsetFrames: 0, onStop: 'hold', toleranceFrames: 10 },
+      cues: [{
+        id: 'v1', number: '1', name: 'Film', type: 'video',
+        colorLabel: 'none', parentId: null, preWait: 0, postWait: 0, timelineOffset: 0,
+        duration: 0, advance: 'none', isArmed: true, notes: '',
+        triggers: [{ id: 't1', kind: 'timecode', timecode: '01:00:00:00' }],
+        filePath: media,
+        outputId: '', layer: 1, opacity: 1, fadeInDuration: 0, fadeOutDuration: 0, crossfade: false, geometry: defaultGeometry(),
+        startTime: 0, endTime: null, loopCount: 0, holdLastFrame: false,
+        volume: 1, pan: 0, outputs: null
+      }]
+    }, null, 2))
+    await openFromRecent(page, userDataDir, showPath)
+    await expect(showName(page)).toContainText('Held Film')
+    const output = await outputWindow()
+
+    const port = timecodePort()
+    await listenOnArtnet(port)
+    const clockSource = sendTrueClock(port)
+    await openActivity(page)
+    await expect(logLine(page, /Triggered by timecode 01:00:00:00/)).toHaveCount(1, { timeout: 10_000 })
+    await expect.poll(() => output.evaluate(() => window.__cuerunnerOutput!.videos().length), { timeout: 10_000 }).toBe(1)
+
+    // The source runs 1% fast. The hold nudges the film as far as it may, picture and sound
+    // together: the output's plan for the picture runs fast with the sound.
+    await page.waitForTimeout(4000)
+    clockSource.speed(1.01)
+    await expect.poll(
+      () => output.evaluate(() => window.__cuerunnerOutput!.videos()[0]?.anchorRate ?? 1),
+      { timeout: 10_000 }
+    ).toBeGreaterThan(1.0005)
+
+    // Still not enough: the film falls two frames behind, and is put back, and says so.
+    const putBack = logLine(page, /Put back on the clock: it was \d+ ms \([\d.]+ frames\) behind it/)
+    await expect(putBack.first()).toBeVisible({ timeout: 25_000 })
+    await expect(putBack.first()).toContainText('Film')
+    const ms = Number(/it was (\d+) ms/.exec(await putBack.first().innerText())?.[1])
+    expect(ms).toBeGreaterThan(80)
+    expect(ms).toBeLessThan(160)
+
+    // Put back together: where the output plans the picture and where the engine has the
+    // sound, read back to back, are inside two frames of each other.
+    const apart = async (): Promise<number> => {
+      const picture = await output.evaluate(() => window.__cuerunnerOutput!.videos()[0]?.plannedMs ?? null)
+      const sound = await page.evaluate(() => window.cuerunner.audio.progress('v1'))
+      return picture === null || sound === null ? Infinity : Math.abs(picture - sound.elapsedMs)
+    }
+    await expect.poll(apart, { timeout: 5_000 }).toBeLessThan(80)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

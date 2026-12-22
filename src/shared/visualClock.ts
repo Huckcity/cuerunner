@@ -33,17 +33,35 @@ export interface PlayAnchor {
   engineMs: number
   elapsedMs: number
   paused: boolean
+  /**
+   * Ms of play per ms of engine clock; absent is 1. Only a picture held to an incoming clock
+   * plays at anything else, and then by at most a tenth of a percent (`timecodeHold.ts`).
+   */
+  rate?: number
+}
+
+/** The anchor's rate: 1 unless it was held to a clock. */
+export function anchorRate(anchor: PlayAnchor): number {
+  return anchor.rate !== undefined && anchor.rate > 0 ? anchor.rate : 1
 }
 
 /** Elapsed play time at `now`. */
 export function elapsedAt(anchor: PlayAnchor, now: number): number {
   if (anchor.paused) return anchor.elapsedMs
-  return Math.max(0, anchor.elapsedMs + (now - anchor.engineMs))
+  return Math.max(0, anchor.elapsedMs + (now - anchor.engineMs) * anchorRate(anchor))
 }
 
 /** The anchor re-taken at `now` for a pause (or a resume): the elapsed time it had reached. */
 export function reanchor(anchor: PlayAnchor, now: number, paused: boolean): PlayAnchor {
-  return { engineMs: now, elapsedMs: elapsedAt(anchor, now), paused }
+  return { ...anchor, engineMs: now, elapsedMs: elapsedAt(anchor, now), paused }
+}
+
+/**
+ * The anchor re-taken at `now` to play at `rate` from there: where it had reached, now moving
+ * at the new rate. What a picture held to an incoming clock is given each time it is nudged.
+ */
+export function rerate(anchor: PlayAnchor, now: number, rate: number): PlayAnchor {
+  return { engineMs: now, elapsedMs: elapsedAt(anchor, now), paused: anchor.paused, rate: rate > 0 ? rate : 1 }
 }
 
 /** The region's own length, or null while the file's length is not known. */
@@ -200,7 +218,7 @@ export function playEndsAt(timeline: MediaTimeline, anchor: PlayAnchor): number 
   if (anchor.paused) return null
   const total = playLengthMs(timeline)
   if (total === null) return null
-  return anchor.engineMs + (total - anchor.elapsedMs)
+  return anchor.engineMs + (total - anchor.elapsedMs) / anchorRate(anchor)
 }
 
 /**

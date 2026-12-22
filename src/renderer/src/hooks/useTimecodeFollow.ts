@@ -7,7 +7,35 @@ import { useStore } from '../store'
 import { formatFrames, framesToMs, positionAt } from '../../../shared/timecode'
 import { listMembership, MAIN_CUE_LIST_ID } from '../../../shared/cueLists'
 import type { AudioCue, Cue } from '../../../shared/cue'
+import type { VideoCue } from '../../../shared/visual'
 import { slicesInUse } from '../../../shared/slices'
+import { audioEngine } from '../engine/audioEngineClient'
+import { visualCues } from '../engine/visualCues'
+
+/**
+ * Whether the hold may hold a cue: one that plays its file once, start to end. A loop or
+ * slices move the playhead by design.
+ */
+export function holdable(cue: Cue): boolean {
+  if (cue.type === 'audio') {
+    const audio = cue as AudioCue
+    return audio.loopCount === 0 && !slicesInUse(audio.slices)
+  }
+  if (cue.type === 'video') return (cue as VideoCue).loopCount === 0
+  return false
+}
+
+/**
+ * A video with no sound, read where its picture's plan has it now: the position in the file
+ * the output draws to. The plan is on the engine clock, so it drifts off an incoming clock as
+ * a sound would. Null when there is no picture up.
+ */
+function pictureReading(cueId: string): { runId: string; state: 'playing' | 'paused'; elapsedMs: number } | null {
+  const runId = visualCues.playId(cueId)
+  const where = visualCues.position(cueId, audioEngine.nowMs())
+  if (runId === null || where === null) return null
+  return { runId, state: visualCues.isPaused(cueId) ? 'paused' : 'playing', elapsedMs: where.positionMs }
+}
 
 /** How often the cue list looks at the clock between pushes, ms: well inside a frame. */
 const LOOK_MS = 10
@@ -79,10 +107,12 @@ export function useTimecodeFollow(): void {
       if (receiver.state === 'locked' || receiver.state === 'freewheel') chase.update(receiver, Date.now())
     }, LOOK_MS)
 
-    // Sound the clock started is held to it while it is locked (`timecodeHold.ts`): each one
-    // is read against the clock every half second, its speed nudged, and put back if a nudge
-    // cannot close the gap. A one-shot audio cue only: a loop or slices move the playhead
-    // by design, and only a list that follows the clock has handed its sound to it.
+    // Sound and pictures the clock started are held to it while it is locked
+    // (`timecodeHold.ts`): each one is read against the clock every half second, its speed
+    // nudged, and put back if a nudge cannot close the gap. A one-shot audio or video cue
+    // only: a loop or slices move the playhead by design, and only a list that follows the
+    // clock has handed its cues to it. A video is read by its sound, which is where the
+    // engine has it; a video with no sound by its picture's plan, which is on the same clock.
     const hold = new ClockHold()
     let reading = false
     const holdOnce = async (): Promise<void> => {
@@ -94,13 +124,13 @@ export function useTimecodeFollow(): void {
       const said: HeldToClock[] = []
       for (const cueId of held) {
         const cue = useStore.getState().cues.find(candidate => candidate.id === cueId)
-        if (cue?.type !== 'audio' || !useStore.getState().running.has(cueId)) continue
-        const audio = cue as AudioCue
-        if (audio.loopCount !== 0 || slicesInUse(audio.slices)) continue
+        if (cue === undefined || !useStore.getState().running.has(cueId) || !holdable(cue)) continue
+        const ownRate = cue.type === 'audio' ? (cue as AudioCue).playbackRate : 1
         // A reading not used leaves the line as the last one said it, rather than blinking.
         const before = heldToClock().find(entry => entry.cueId === cueId)
         const asked = Date.now()
         const progress = await window.cuerunner.audio.progress(cueId).catch(() => null)
+          ?? (cue.type === 'video' ? pictureReading(cueId) : null)
         const answered = Date.now()
         if (!live) return
         // The reading is somewhere inside the round trip: one that took longer than a frame
@@ -119,7 +149,7 @@ export function useTimecodeFollow(): void {
           elapsedMs: progress.elapsedMs,
           clockMs: frames === null ? null : framesToMs(frames, receiver.rate),
           wallMs,
-          rate: audio.playbackRate,
+          rate: ownRate,
           frameMs: framesToMs(1, receiver.rate)
         })
         if (action.kind === 'rate') cueEngine.holdToClock(cueId, action.factor)
