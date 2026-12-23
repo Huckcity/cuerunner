@@ -1,3 +1,15 @@
+# [0.22.0](https://github.com/Huckcity/cuerunner/compare/v0.21.0...v0.22.0) (2026-12-23)
+
+
+### Bug Fixes
+
+* **lighting:** a network outage is one alarm, and the status says when it is over ([a91014b](https://github.com/Huckcity/cuerunner/commit/a91014b8f0f172749096d089d2f0120a9846e15b))
+
+
+### Features
+
+* **lighting:** consoles and viewers can list Cuerunner as an sACN source ([be13fec](https://github.com/Huckcity/cuerunner/commit/be13fecfd57f442211e7b5a361ee75d89acac2dd)), closes [#120](https://github.com/Huckcity/cuerunner/issues/120)
+
 # [0.21.0](https://github.com/Huckcity/cuerunner/compare/v0.20.1...v0.21.0) (2026-12-22)
 
 
