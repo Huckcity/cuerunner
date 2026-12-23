@@ -3,11 +3,13 @@
 // answer a poll.
 //
 // Every socket swallows its own errors into the owner's report (AD-16: an unhandled `'error'`
-// takes main down), and none holds the app open. A send that fails is counted and named, and
-// the next frame tries again: a node that went away comes back to a stream that never stopped.
+// takes main down), and none holds the app open. A send that fails is named once for the outage
+// it belongs to, and the next frame tries again: a node that went away comes back to a stream
+// that never stopped, and the status says so.
 
 import { createSocket, type RemoteInfo } from 'node:dgram'
 import { networkInterfaces, type NetworkInterfaceInfo } from 'node:os'
+import { performance } from 'node:perf_hooks'
 import {
   ARTNET_PORT,
   DMX_LIMITS,
@@ -87,6 +89,12 @@ export interface DmxIdentity {
 /** A universe frame is re-sent unchanged this often, inside both protocols' timeouts. */
 export const KEEP_ALIVE_MS = 800
 
+/**
+ * A destination is back once a send to it goes out this long after its last failure: longer than
+ * two keep-alives, so a network that takes every other packet is one outage and not many.
+ */
+export const RECOVERED_MS = 2000
+
 /** How long a heard source is believed after its last packet: E1.31's data-loss timeout. */
 export const SOURCE_TIMEOUT_MS = 2500
 
@@ -160,8 +168,20 @@ export interface TransmitterOptions {
   /** The destination ports, for a test that cannot use the protocols' own. */
   sacnPort?: number
   artnetPort?: number
-  /** A socket failure, named, for the service's status and its alarm. */
+  /** An outage that has just begun, named, for the alarm: called once however much it stops. */
   onError?: (message: string) => void
+  /** The failure standing now, for the status, when it changes; null once everything goes out. */
+  onStanding?: (message: string | null) => void
+  /** A monotonic clock in milliseconds. */
+  now?: () => number
+}
+
+/** A destination whose sends are failing. */
+interface FailingHost {
+  message: string
+  /** What the failure is of: the network's own refusal, or one name that is not found. */
+  cause: string
+  at: number
 }
 
 /**
@@ -178,13 +198,17 @@ export class DmxTransmitter {
   private readonly sequences = new Map<string, number>()
   private syncSequence = 0
   private sent = 0
-  private lastError: string | null = null
+  /** The sending socket's own failure, which stands until it is configured again. */
+  private socketError: string | null = null
+  private readonly failing = new Map<string, FailingHost>()
+  private readonly now: () => number
   private readonly create: DmxSocketFactory
   private readonly sacnPort: number
   private readonly artnetPort: number
 
   constructor(private readonly options: TransmitterOptions = {}) {
     this.create = options.createSocket ?? senderSocketFactory
+    this.now = options.now ?? (() => performance.now())
     this.sacnPort = options.sacnPort ?? SACN_PORT
     this.artnetPort = options.artnetPort ?? ARTNET_PORT
   }
@@ -193,8 +217,11 @@ export class DmxTransmitter {
     return this.sent
   }
 
+  /** The failure standing now: the socket's own, or the first destination still failing. */
   get error(): string | null {
-    return this.lastError
+    if (this.socketError !== null) return this.socketError
+    for (const host of this.failing.values()) return host.message
+    return null
   }
 
   /** The port packets leave from, so a listener on this machine can tell them from another's. */
@@ -210,7 +237,8 @@ export class DmxTransmitter {
   configure(config: DmxConfig, identity: DmxIdentity, binding: DmxBinding): void {
     this.config = config
     this.identity = identity
-    this.lastError = null
+    this.socketError = null
+    this.failing.clear()
     if (this.socket !== null && this.bound !== null && sameBinding(this.bound, binding)) return
     this.closeSocket()
     this.bound = binding
@@ -354,14 +382,37 @@ export class DmxTransmitter {
     this.pending.set(socket, (this.pending.get(socket) ?? 0) + 1)
     try {
       socket.send(packet, port, host, error => {
-        if (error) this.fault(`sending to ${host}: ${describe(error)}`)
+        // A socket already let go has nothing to say about the one that took its place.
+        if (this.socket === socket) this.answered(host, error)
         settle()
       })
       this.sent++
     } catch (error) {
       settle()
-      this.fault(`sending to ${host}: ${describe(error)}`)
+      this.answered(host, error)
     }
+  }
+
+  /**
+   * What became of a send. A pulled cable fails every line of every frame, and the operator is
+   * owed the fact that it is out, once: only a cause that is not already standing is an alarm.
+   */
+  private answered(host: string, error: unknown): void {
+    if (!error && this.failing.size === 0) return
+    const before = this.error
+    const known = this.failing.get(host)
+    if (error) {
+      const { code, syscall } = error as NodeJS.ErrnoException
+      const message = `sending to ${host}: ${describe(error)}`
+      // A name that is not found is that box's own; anything else is the network's.
+      const cause = syscall === 'getaddrinfo' ? `${code} ${host}` : (code ?? message)
+      const standing = [...this.failing.values()].some(entry => entry.cause === cause)
+      this.failing.set(host, { message, cause, at: this.now() })
+      if (!standing) this.options.onError?.(message)
+    } else if (known !== undefined && this.now() - known.at >= RECOVERED_MS) {
+      this.failing.delete(host)
+    }
+    if (this.error !== before) this.options.onStanding?.(this.error)
   }
 
   private open(binding: DmxBinding): void {
@@ -390,12 +441,12 @@ export class DmxTransmitter {
     }
   }
 
+  /** The socket itself failed. */
   private fault(message: string): void {
-    // Named once per kind of failure: a node that is gone fails every frame, and the report is
-    // the fact that it is gone, not forty-four of them a second.
-    if (this.lastError === message) return
-    this.lastError = message
+    if (this.socketError === message) return
+    this.socketError = message
     this.options.onError?.(message)
+    this.options.onStanding?.(message)
   }
 
   /** Lets the socket go once what is queued on it has left. */

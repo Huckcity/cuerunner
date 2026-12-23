@@ -2161,6 +2161,13 @@ export const TOPICS = [
         set to <strong>mixed in with this show</strong> it is merged into this show's output —
         whichever is brighter, the desk or this show, is what each light gets.
       </p>
+      <p>
+        If the network goes away, or a box's name can't be found, the lamp that checks the show
+        says <strong>Lights</strong> and what could not be reached, with one alarm for the
+        outage. Cuerunner keeps sending, and the lamp's line clears within a few seconds of the
+        network coming back. The alarm stays in Activity until it is dismissed, so an outage
+        nobody saw is still on record.
+      </p>
       <div class="note">
         <strong>Blackout</strong> takes every address to zero until it is switched off again;
         <strong>Fade all out</strong> fades every light out over two seconds. A panic does what

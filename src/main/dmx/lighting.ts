@@ -46,7 +46,7 @@ export const DMX_FRAME_MS = 23
 
 export interface DmxLightingOptions {
   engine?: DmxEngine
-  transmitter?: Omit<TransmitterOptions, 'onError'>
+  transmitter?: Omit<TransmitterOptions, 'onError' | 'onStanding' | 'now'>
   receiver?: Omit<ReceiverOptions, 'onError' | 'isOwn' | 'now'>
   machine?: MachineDmx
   interfaces?: () => DmxInterface[]
@@ -87,6 +87,8 @@ export class DmxLighting {
   private config: DmxConfig = defaultConfig()
   private binding: DmxBinding = { address: null, broadcast: null }
   private bindingMissing = false
+  /** What went wrong with listening, which stands until the lines are configured again. */
+  private hearingFault: string | null = null
   private timer: NodeJS.Timeout | null = null
   private report: DmxReport | null = null
   private readonly lastSent = new Map<number, { frame: Uint8Array; at: number }>()
@@ -96,11 +98,20 @@ export class DmxLighting {
     this.now = options.now ?? (() => performance.now())
     this.machine = options.machine ?? createMachineDmx()
     this.readInterfaces = options.interfaces ?? (() => listInterfaces())
-    this.transmitter = new DmxTransmitter({ ...options.transmitter, onError: message => this.fault(message) })
+    this.transmitter = new DmxTransmitter({
+      ...options.transmitter,
+      now: this.now,
+      onError: message => this.alarm(message),
+      onStanding: () => this.describe()
+    })
     this.receiver = new DmxReceiver({
       ...options.receiver,
       now: this.now,
-      onError: message => this.fault(message),
+      onError: message => {
+        this.hearingFault = message
+        this.alarm(message)
+        this.describe()
+      },
       isOwn: (remote, cid) => this.isOwn(remote, cid)
     })
   }
@@ -278,6 +289,7 @@ export class DmxLighting {
 
   private apply(): void {
     const machine = this.machine.current()
+    this.hearingFault = null
     this.transmitter.configure(
       this.config,
       { cid: cidFromUuid(machine.cid), sourceName: machine.sourceName },
@@ -288,8 +300,14 @@ export class DmxLighting {
     this.lastSent.clear()
   }
 
+  /** The status as it stands: what is failing, then what is missing, then what is being sent. */
   private describe(): void {
     if (this.report === null) return
+    const fault = this.transmitter.error ?? this.hearingFault
+    if (fault !== null) {
+      this.report.state('degraded', fault, fault)
+      return
+    }
     const machine = this.machine.current()
     if (this.bindingMissing) {
       this.report.state(
@@ -305,10 +323,8 @@ export class DmxLighting {
     )
   }
 
-  private fault(message: string): void {
-    if (this.report === null) return
-    this.report.state('degraded', message, message)
-    this.report.alert(`Lighting: ${message}`)
+  private alarm(message: string): void {
+    this.report?.alert(`Lighting: ${message}`)
   }
 
   private isOwn(remote: RemoteInfo, cid: string | null): boolean {
