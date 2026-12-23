@@ -12,6 +12,7 @@ import {
   encodeArtPollReply,
   encodeArtSync,
   encodeSacnData,
+  encodeSacnDiscovery,
   encodeSacnSync,
   pollReplyPortAddresses,
   SACN_OPTION_TERMINATED
@@ -282,5 +283,35 @@ describe('ArtPoll, ArtSync and ArtPollReply (Art-Net 4)', () => {
     expect(pollReplyPortAddresses(read!)).toEqual({ outputs: [0x120, 0x121, 0x122, 0x123], inputs: [] })
     expect(decodeArtPollReply(reply.subarray(0, 100))).toBeNull()
     expect(decodeArtPollReply(encodeArtSync())).toBeNull()
+  })
+})
+
+describe('the sACN universe discovery packet (E1.31 §4.3)', () => {
+  it('names the source and its universes in order, once each', () => {
+    const [packet, ...more] = encodeSacnDiscovery({ cid: CID, sourceName: 'Cuerunner', universes: [63999, 1, 258, 1] })
+    expect(more).toEqual([])
+    expect(packet.length).toBe(126)
+    // Root: length 110 (126 − 16), VECTOR_ROOT_E131_EXTENDED, the CID.
+    expect(hex(packet.subarray(16, 22))).toEqual(['70', '6e', '00', '00', '00', '08'])
+    expect(packet.subarray(22, 38)).toEqual(CID)
+    // Framing: length 88 (126 − 38), VECTOR_E131_EXTENDED_DISCOVERY, the name, four reserved zeros.
+    expect(hex(packet.subarray(38, 44))).toEqual(['70', '58', '00', '00', '00', '02'])
+    expect(packet.subarray(44, 53).toString('utf8')).toBe('Cuerunner')
+    expect([...packet.subarray(53, 112)].every(byte => byte === 0)).toBe(true)
+    // Discovery: length 14 (126 − 112), VECTOR_UNIVERSE_DISCOVERY_UNIVERSE_LIST, page 0 of 0, then the list.
+    expect(hex(packet.subarray(112))).toEqual([
+      '70', '0e', '00', '00', '00', '01', '00', '00', '00', '01', '01', '02', 'f9', 'ff'
+    ])
+  })
+
+  it('goes on to a second page past 512 universes, and is one empty page for none', () => {
+    const pages = encodeSacnDiscovery({ cid: CID, sourceName: 'x', universes: Array.from({ length: 513 }, (_, at) => at + 1) })
+    // A full page is 1144 octets; each says which page it is, and that the last is 1.
+    expect(pages.map(page => [page.length, page[118], page[119]])).toEqual([[1144, 0, 1], [122, 1, 1]])
+    expect(pages[0].readUInt16BE(1142)).toBe(512)
+    expect(pages[1].readUInt16BE(120)).toBe(513)
+    expect(encodeSacnDiscovery({ cid: CID, sourceName: 'x', universes: Array.from({ length: 512 }, (_, at) => at + 1) })).toHaveLength(1)
+    const none = encodeSacnDiscovery({ cid: CID, sourceName: 'x', universes: [] })
+    expect(none.map(page => [page.length, page[118], page[119]])).toEqual([[120, 0, 0]])
   })
 })

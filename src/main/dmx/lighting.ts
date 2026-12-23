@@ -271,6 +271,7 @@ export class DmxLighting {
       sent++
     }
     if (sent > 0) this.transmitter.sync()
+    this.transmitter.announce()
   }
 
   private render(universe: number, now: number): Uint8Array {

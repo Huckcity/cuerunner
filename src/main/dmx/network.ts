@@ -13,6 +13,7 @@ import { performance } from 'node:perf_hooks'
 import {
   ARTNET_PORT,
   DMX_LIMITS,
+  SACN_DISCOVERY_UNIVERSE,
   SACN_PORT,
   sacnMulticastAddress,
   type UniverseInput,
@@ -27,6 +28,7 @@ import {
   encodeArtPoll,
   encodeArtSync,
   encodeSacnData,
+  encodeSacnDiscovery,
   encodeSacnSync,
   pollReplyPortAddresses,
   SACN_OPTION_PREVIEW,
@@ -88,6 +90,9 @@ export interface DmxIdentity {
 
 /** A universe frame is re-sent unchanged this often, inside both protocols' timeouts. */
 export const KEEP_ALIVE_MS = 800
+
+/** How often a source says which universes it is sending: E1.31's universe discovery interval. */
+export const DISCOVERY_MS = 10_000
 
 /**
  * A destination is back once a send to it goes out this long after its last failure: longer than
@@ -187,7 +192,8 @@ interface FailingHost {
 /**
  * Sends every configured universe: sACN data to the universe's multicast group or a unicast
  * receiver, Art-Net ArtDmx to the broadcast address or a node, and — when the show
- * synchronises — one sACN sync packet and one ArtSync after each frame's universes.
+ * synchronises — one sACN sync packet and one ArtSync after each frame's universes. Every ten
+ * seconds it says which sACN universes those are, so a console can list this machine.
  */
 export class DmxTransmitter {
   private socket: DmxSocket | null = null
@@ -197,6 +203,10 @@ export class DmxTransmitter {
   private identity: DmxIdentity | null = null
   private readonly sequences = new Map<string, number>()
   private syncSequence = 0
+  /** The sACN universes a listener could join, in order: what is announced. */
+  private announceable: number[] = []
+  /** The list last announced, when its interval began, and whether that interval's one update has gone. */
+  private announced: { list: string; since: number; updated: boolean } | null = null
   private sent = 0
   /** The sending socket's own failure, which stands until it is configured again. */
   private socketError: string | null = null
@@ -239,6 +249,7 @@ export class DmxTransmitter {
     this.identity = identity
     this.socketError = null
     this.failing.clear()
+    this.announceable = announceableUniverses(config)
     if (this.socket !== null && this.bound !== null && sameBinding(this.bound, binding)) return
     this.closeSocket()
     this.bound = binding
@@ -298,6 +309,27 @@ export class DmxTransmitter {
     if (artnet.size > 0) {
       const packet = encodeArtSync()
       for (const target of artnet) this.transmit(packet, target)
+    }
+  }
+
+  /**
+   * Says which sACN universes this machine is sending (E1.31 §4.3, §12), when it is due: every
+   * ten seconds, and once more inside them if the list has changed. A list that empties is
+   * announced empty, once, and then nothing is until there is a universe to name.
+   */
+  announce(): void {
+    if (this.identity === null || !this.ready) return
+    const list = this.announceable.join()
+    const last = this.announced
+    if (list === '' && (last === null || last.list === '')) return
+    const now = this.now()
+    const due = last === null || now - last.since >= DISCOVERY_MS
+    if (!due && (last.updated || last.list === list)) return
+    this.announced = { list, since: due ? now : last.since, updated: !due }
+    const target = `${sacnMulticastAddress(SACN_DISCOVERY_UNIVERSE)}:${this.sacnPort}`
+    for (const packet of encodeSacnDiscovery({ ...this.identity, universes: this.announceable })) {
+      // It leaves by the road the levels take: when that is out, they are what says so.
+      this.transmit(packet, target, false)
     }
   }
 
@@ -363,7 +395,7 @@ export class DmxTransmitter {
     return splitDestination(output.address, this.artnetPort)
   }
 
-  private transmit(packet: Buffer, target: string): void {
+  private transmit(packet: Buffer, target: string, reported = true): void {
     const socket = this.socket
     if (!this.ready || socket === null) return
     const split = target.lastIndexOf(':')
@@ -383,13 +415,13 @@ export class DmxTransmitter {
     try {
       socket.send(packet, port, host, error => {
         // A socket already let go has nothing to say about the one that took its place.
-        if (this.socket === socket) this.answered(host, error)
+        if (reported && this.socket === socket) this.answered(host, error)
         settle()
       })
       this.sent++
     } catch (error) {
       settle()
-      this.answered(host, error)
+      if (reported) this.answered(host, error)
     }
   }
 
@@ -419,6 +451,8 @@ export class DmxTransmitter {
     const socket = this.create()
     this.socket = socket
     this.ready = false
+    // A network this socket has just joined has not heard the list.
+    this.announced = null
     socket.on('error', error => this.fault(describe(error)))
     socket.on('listening', () => {
       if (this.socket !== socket) return
@@ -458,6 +492,21 @@ export class DmxTransmitter {
     if ((this.pending.get(socket) ?? 0) === 0) closeQuietly(socket)
     else this.draining.add(socket)
   }
+}
+
+/**
+ * The sACN universes a listener could join: each multicast line's, and the one their frames are
+ * released by. A line sent to one address is left out — a console that joined its group would
+ * hear nothing there.
+ */
+function announceableUniverses(config: DmxConfig): number[] {
+  const found = new Set<number>()
+  for (const output of config.outputs) {
+    if (!output.enabled || output.protocol !== 'sacn' || output.transport !== 'multicast') continue
+    found.add(output.wireUniverse)
+    if (config.sync) found.add(config.syncUniverse)
+  }
+  return [...found].sort((a, b) => a - b)
 }
 
 function closeQuietly(socket: DmxSocket): void {
