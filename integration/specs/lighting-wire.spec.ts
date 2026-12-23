@@ -21,7 +21,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DmxTransmitter } from '../../src/main/dmx/network'
 import { cidFromUuid } from '../../src/main/dmx/packets'
-import { ARTNET_PORT, SACN_PORT, type UniverseOutput } from '../../src/shared/dmx'
+import { ARTNET_PORT, SACN_PORT, sacnMulticastAddress, type UniverseOutput } from '../../src/shared/dmx'
 import type { DmxConfig } from '../../src/shared/dmxWire'
 
 const TSHARK = process.env.TSHARK ?? 'tshark'
@@ -240,6 +240,62 @@ test('sACN and Art-Net, as Wireshark reads them: nothing malformed, and every fi
     transmitter.terminate(new Map())
     sacn.socket.close()
     artnet.socket.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('sACN universe discovery, as Wireshark reads it: who is sending, and every universe a console could join', async () => {
+  const heard: Heard[] = []
+  // A real multicast that stays on this machine: sent from the loopback, joined on the loopback.
+  // The socket is on every address, because one bound to 127.0.0.1 is handed no multicast.
+  const socket = createSocket('udp4')
+  socket.on('message', (bytes, remote) => heard.push({ bytes: Buffer.from(bytes), from: remote.port, to: SACN_PORT }))
+  await new Promise<void>(resolve => socket.bind(0, () => resolve()))
+  // E1.31's Table 9-1: universe 64214 is 239.255.250.214.
+  socket.addMembership('239.255.250.214', '127.0.0.1')
+  expect(sacnMulticastAddress(64214)).toBe('239.255.250.214')
+  const dir = mkdtempSync(join(tmpdir(), 'cr-wire-'))
+  const transmitter = new DmxTransmitter({ sacnPort: socket.address().port })
+  try {
+    // Out of order, past one byte, and more of them than fit on one page; one sent to an address
+    // of its own, which no console could join.
+    const multicast = [600, 7, ...Array.from({ length: 520 }, (_, at) => 1000 + at)]
+    const line = (wireUniverse: number, unicast = false): UniverseOutput => ({
+      id: `line-${wireUniverse}`, universe: 1, protocol: 'sacn', transport: unicast ? 'unicast' : 'multicast',
+      address: unicast ? '127.0.0.1' : '', wireUniverse, priority: PRIORITY, enabled: true
+    })
+    transmitter.configure(
+      { outputs: [...multicast.map(universe => line(universe)), line(5, true)], inputs: [], sync: true, syncUniverse: SYNC_UNIVERSE, panic: 'hold' },
+      { cid: cidFromUuid('6f1d2c3b-4a59-4e6d-8c7b-0a1b2c3d4e5f'), sourceName: SOURCE },
+      { address: '127.0.0.1', broadcast: null }
+    )
+    await expect.poll(() => { transmitter.announce(); return heard.length }).toBe(2)
+    const file = join(dir, 'discovery.pcap')
+    writeFileSync(file, pcap(heard))
+
+    // The dissector warns of a list out of order (E1.31 §8.5), as well as anything malformed.
+    expect(dissect(file, ['-Y', '_ws.malformed || _ws.expert']), `${version} complained`).toBe('')
+    const pages = fields(file, 'acn.dmx.discovery.vector', [
+      'acn.dmx.discovery.vector', 'acn.dmx.source_name', 'acn.cid', 'acn.dmx.discovery.reserved',
+      'acn.dmx.discovery.page', 'acn.dmx.discovery.last_page', 'acn.pdu.length', 'acn.dmx.discovery.list'
+    ])
+    expect(pages).toHaveLength(2)
+    const listed: number[] = []
+    pages.forEach(([vector, source, cid, reserved, page, lastPage, lengths, list], index) => {
+      expect(Number(vector)).toBe(1)
+      expect(source).toBe(SOURCE)
+      expect(cid.replace(/[^0-9a-f]/gi, '').toLowerCase()).toBe('6f1d2c3b4a594e6d8c7b0a1b2c3d4e5f')
+      expect(Number(reserved)).toBe(0)
+      expect([Number(page), Number(lastPage)]).toEqual([index, 1])
+      // The three layers' lengths, from E1.31's offsets: the root from 16, the framing from 38, the list from 112.
+      const octets = 120 + 2 * (index === 0 ? 512 : 11)
+      expect(lengths).toBe([octets - 16, octets - 38, octets - 112].join())
+      listed.push(...(list.match(/\d+/g) ?? []).map(Number))
+    })
+    expect(listed).toEqual([7, SYNC_UNIVERSE, 600, ...Array.from({ length: 520 }, (_, at) => 1000 + at)])
+  } finally {
+    transmitter.terminate(new Map())
+    socket.close()
     rmSync(dir, { recursive: true, force: true })
   }
 })

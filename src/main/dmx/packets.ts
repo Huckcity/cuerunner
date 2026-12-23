@@ -1,5 +1,5 @@
 // The bytes of the two DMX-over-IP protocols, written from their published documents:
-// ANSI E1.31-2018 (Streaming ACN, "sACN") for the data and universe synchronisation packets,
+// ANSI E1.31-2018 (Streaming ACN, "sACN") for the data, synchronisation and discovery packets,
 // and Art-Net 4 (Artistic Licence, document revision 1.4dl) for ArtDmx, ArtPoll,
 // ArtPollReply and ArtSync. Nothing here opens a socket: these are pure functions from values
 // to a Buffer and back, so the tests hold every octet against a hand-computed example.
@@ -22,6 +22,8 @@ const VECTOR_ROOT_E131_DATA = 0x00000004
 const VECTOR_ROOT_E131_EXTENDED = 0x00000008
 const VECTOR_E131_DATA_PACKET = 0x00000002
 const VECTOR_E131_EXTENDED_SYNCHRONIZATION = 0x00000001
+const VECTOR_E131_EXTENDED_DISCOVERY = 0x00000002
+const VECTOR_UNIVERSE_DISCOVERY_UNIVERSE_LIST = 0x00000001
 const VECTOR_DMP_SET_PROPERTY = 0x02
 
 /** The framing layer's option bits (E1.31 §6.2.6). */
@@ -32,6 +34,9 @@ export const SACN_OPTION_FORCE_SYNC = 0x20
 /** A data packet carrying a full universe is 638 octets: 126 of header and 512 of slots. */
 export const SACN_DATA_HEADER = 126
 export const SACN_SYNC_LENGTH = 49
+/** A discovery packet is 120 octets of header and two for each universe, 512 to a page. */
+export const SACN_DISCOVERY_HEADER = 120
+export const SACN_DISCOVERY_PAGE = 512
 
 /** Flags (0x7) in the top nibble and the PDU's length in the low twelve bits (E1.31 §5.4, §6.2). */
 function flagsAndLength(length: number): number {
@@ -119,6 +124,39 @@ export function encodeSacnSync(fields: { cid: Buffer; sequence: number; syncAddr
   packet.writeUInt16BE(fields.syncAddress & 0xffff, 45)
   // Octets 47–48 are reserved and transmitted as zero.
   return packet
+}
+
+/**
+ * The E1.31 universe discovery packets for a source (§4.3, Table 4-3; §8): every universe it is
+ * sending, sorted, 512 to a page. A source sending nothing is one page with an empty list.
+ */
+export function encodeSacnDiscovery(fields: { cid: Buffer; sourceName: string; universes: readonly number[] }): Buffer[] {
+  if (fields.cid.length !== 16) throw new RangeError('a CID is 16 octets')
+  const universes = [...new Set(fields.universes)].sort((a, b) => a - b)
+  const lastPage = Math.max(0, Math.ceil(universes.length / SACN_DISCOVERY_PAGE) - 1)
+  return Array.from({ length: lastPage + 1 }, (_, page) => {
+    const listed = universes.slice(page * SACN_DISCOVERY_PAGE, (page + 1) * SACN_DISCOVERY_PAGE)
+    const length = SACN_DISCOVERY_HEADER + listed.length * 2
+    const packet = Buffer.alloc(length)
+    // Root layer.
+    packet.writeUInt16BE(0x0010, 0)
+    packet.writeUInt16BE(0x0000, 2)
+    ACN_PACKET_IDENTIFIER.copy(packet, 4)
+    packet.writeUInt16BE(flagsAndLength(length - 16), 16)
+    packet.writeUInt32BE(VECTOR_ROOT_E131_EXTENDED, 18)
+    fields.cid.copy(packet, 22)
+    // Framing layer. Octets 108–111 are reserved and transmitted as zero.
+    packet.writeUInt16BE(flagsAndLength(length - 38), 38)
+    packet.writeUInt32BE(VECTOR_E131_EXTENDED_DISCOVERY, 40)
+    sourceNameBytes(fields.sourceName).copy(packet, 44)
+    // Universe discovery layer.
+    packet.writeUInt16BE(flagsAndLength(length - 112), 112)
+    packet.writeUInt32BE(VECTOR_UNIVERSE_DISCOVERY_UNIVERSE_LIST, 114)
+    packet.writeUInt8(page, 118)
+    packet.writeUInt8(lastPage, 119)
+    listed.forEach((universe, at) => packet.writeUInt16BE(universe, SACN_DISCOVERY_HEADER + at * 2))
+    return packet
+  })
 }
 
 /** A data packet as a receiver reads it. */

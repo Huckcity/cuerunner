@@ -2095,6 +2095,8 @@ export const TOPICS = [
         reached</strong>. A <strong>line</strong> there is one universe of up to 512 addresses.
         <strong>Send a line somewhere</strong> adds one: as sACN to everything listening or to
         one address, or as Art-Net to everything on the network or to one box.
+        A console or viewer that lists sACN sources shows this computer and the universes it
+        sends to everything listening; a line sent to one address is not listed.
         A line can go out both ways. sACN carries a priority, for a rig where a console sends
         too; <strong>Change every line at the same instant</strong> holds every line's frame
         until they can all change at once. The last sentence, <strong>All of this leaves the

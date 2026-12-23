@@ -687,6 +687,9 @@ export function effectWave(shape: EffectShape, phase: number): number {
 
 // ─── Wire universes ───────────────────────────────────────────────────────────
 
+/** The universe sACN sources say what they are sending on (E1.31's E131_DISCOVERY_UNIVERSE). */
+export const SACN_DISCOVERY_UNIVERSE = 64214
+
 /** The sACN multicast group a universe is sent to: 239.255.<hi>.<lo>. */
 export function sacnMulticastAddress(universe: number): string {
   return `239.255.${(universe >> 8) & 0xff}.${universe & 0xff}`
