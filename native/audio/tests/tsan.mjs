@@ -14,7 +14,10 @@
  * callback xruns are timing too, and a sanitized build on a shared runner misses deadlines the
  * real build does not (a CI run in Nov 2026: 10, 37 and 74 on one lane, none under the real engine),
  * so the soak runs here with an xrun budget no run reaches; the zero-xrun gate is the `native`
- * lane's soak on the unsanitized engine. Races, crashes, lost cues and the start tolerance still fail. The
+ * lane's soak on the unsanitized engine. The soak's clock is judged once the engine has repaid
+ * the time the machine took from it (`REPAY_SECONDS`): a run in Dec 2026 ended 0.5 s behind,
+ * part-way through a repayment, and failed with no race to report. The 0.5% is unchanged, and
+ * time the pacer loses for good still fails. Races, crashes, lost cues and the start tolerance still fail. The
  * build goes to a directory of its own, so the engine the other lanes run is untouched.
  *
  *   node native/audio/tests/tsan.mjs [--minutes n]
@@ -36,6 +39,8 @@ const here = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(here, '..', '..', '..')
 /** Xruns are not judged under the sanitizer (see the header); `native` gates them at zero. */
 export const XRUN_BUDGET = 1e9
+/** How long the soak's clock has to get back in phase after the show; `native` allows none. */
+export const REPAY_SECONDS = 60
 const minutes = process.argv.includes('--minutes') ? process.argv[process.argv.indexOf('--minutes') + 1] : '1'
 
 const workDir = mkdtempSync(join(tmpdir(), 'cuerunner-tsan-'))
@@ -89,7 +94,7 @@ try {
   } else {
     const binary = unrandomised(join(buildDir, 'cuerunner-audio'))
     const env = { TSAN_OPTIONS: `halt_on_error=0:log_path=${join(logDir, 'tsan')}` }
-    const soak = step(`the soak, ${minutes} min`, process.execPath, ['native/audio/tests/soak.mjs', '--minutes', minutes, '--xrun-budget', String(XRUN_BUDGET), '--binary', binary], env)
+    const soak = step(`the soak, ${minutes} min`, process.execPath, ['native/audio/tests/soak.mjs', '--minutes', minutes, '--xrun-budget', String(XRUN_BUDGET), '--repay-seconds', String(REPAY_SECONDS), '--binary', binary], env)
     const race = step('stopping under load', process.execPath, ['native/audio/tests/shutdown-race.mjs', '--binary', binary], env)
     // The read-ahead's pads change hands between the decode thread, a command thread and the
     // audio thread without a lock the audio thread takes (spine AD-29): 24 streamed voices

@@ -12,6 +12,7 @@
  *
  *   node native/audio/tests/soak.mjs [--minutes 60] [--seed 1234] [--shard 2 --shards 8]
  *                                  [--voices 24] [--channels 2] [--report soak.json]
+ *                                  [--repay-seconds 0]
  *
  * A shard is just a seed: `--shard i --shards n` runs the i-th of n independent shows,
  * so a nightly job can cover eight hours as eight one-hour jobs that fail separately.
@@ -45,6 +46,15 @@ const SAMPLE_RATE = 48000
 const BLOCK_FRAMES = Number(argValue('block-frames', 512))
 const SAMPLE_SECONDS = Number(argValue('sample-seconds', 5))
 const XRUN_BUDGET = Number(argValue('xrun-budget', 0))
+/**
+ * How long, once the show is over, the clock may take to get back in phase with wall time
+ * before it is judged. The pacer repays time the machine took from it, so on a contended
+ * machine a show can end part-way through a repayment, and the last reading is then the
+ * machine's lateness rather than the engine's drift. Zero, the default, judges the clock as
+ * the show ends. With a wait, a clock that never gets back is a failure whatever its size.
+ */
+const REPAY_MS = Number(argValue('repay-seconds', 0)) * 1000
+const IN_PHASE_MS = 50
 const REPORT_PATH = typeof argValue('report', '') === 'string' ? argValue('report', '') : ''
 const VERBOSE = process.argv.includes('--verbose')
 
@@ -529,6 +539,7 @@ let clockStart = null
 let wallStart = null
 let clockEnd = null
 let wallEnd = null
+let unrepaidMs = 0
 let reportEngineExitDuringShow = null
 
 try {
@@ -547,6 +558,7 @@ try {
     if (elapsed >= SHOW_MS) {
       clockEnd = clock
       wallEnd = wallNow()
+      if (REPAY_MS > 0) await waitForRepayment()
       break
     }
 
@@ -578,6 +590,24 @@ try {
     }
 
     await sleep(10)
+  }
+
+  async function waitForRepayment() {
+    const behindMs = () => wallEnd - wallStart - (clockEnd - clockStart)
+    const showOverAt = wallEnd
+    const behindAtEnd = behindMs()
+    while (behindMs() > IN_PHASE_MS && wallEnd - showOverAt < REPAY_MS) {
+      await sleep(10)
+      clockEnd = (await client.request('clock')).clockMs
+      wallEnd = wallNow()
+    }
+    if (behindMs() > IN_PHASE_MS) unrepaidMs = behindMs()
+    else if (behindAtEnd > IN_PHASE_MS) {
+      console.log(
+        `  the show ended with its clock ${behindAtEnd.toFixed(0)} ms behind; ` +
+          `back in phase ${(wallEnd - showOverAt).toFixed(0)} ms later`
+      )
+    }
   }
 
   async function dispatch(action, base) {
@@ -769,7 +799,8 @@ if (namedRuns < show.stats.starts * 0.5) {
 }
 if (outOfTolerance > 0) fail('cue starts landed outside the stated tolerance', `${outOfTolerance}/${namedRuns} beyond ${START_TOLERANCE_MS.toFixed(1)} ms`)
 if (progressSamples > 0 && staleProgressSamples > 0) fail('active voices stopped advancing', `${staleProgressSamples}/${progressSamples} samples`)
-if (Math.abs(clockDriftPct) > CLOCK_TOLERANCE_PCT) fail('the show clock drifted from the wall clock', `${clockDriftPct.toFixed(3)}% against ${CLOCK_TOLERANCE_PCT}%`)
+if (unrepaidMs > 0) fail('the show clock never got back in phase with the wall clock', `${unrepaidMs.toFixed(0)} ms behind, ${REPAY_MS / 1000} s after the show`)
+else if (Math.abs(clockDriftPct) > CLOCK_TOLERANCE_PCT) fail('the show clock drifted from the wall clock', `${clockDriftPct.toFixed(3)}% against ${CLOCK_TOLERANCE_PCT}%`)
 if (metrics.peakStreamingVoices === 0) fail('the streamed path was never exercised', 'no streaming voices were active')
 if (metrics.peakCacheEntries === 0) fail('the cached path was never exercised', 'no media was ever resident')
 if (metrics.peakActiveVoices === 0) fail('no voices ever played', '')
