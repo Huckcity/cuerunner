@@ -81,9 +81,8 @@ and never destroy production data or infrastructure. Everything else is yours.
 
 1. **No deleting the project or its data.** No repository deletion, archiving or transfer; no dropping production
    databases, volumes, buckets or releases that users depend on.
-2. **No spending new money.** Adding a paid service, upgrading a plan, buying a domain or certificate, or anything else
-   that creates a bill needs Adam: open an issue labelled `needs-adam` with what, why, and the monthly cost. Using what
-   is already paid for is fine.
+2. **Spending follows the shared agent budget** in Huckcity/ops issue 30: read it and log there before buying anything. Over
+   the budget, or if paying needs Adam's card or login, open an issue labelled `needs-adam`.
 3. **No secrets in the open.** Never put a credential in the repository, a commit message, an issue, a PR, a pipeline
    log or your journal. Pipeline secrets live in GitHub repository secrets. If you need a credential you do not have, open
    a `needs-adam` issue naming the secret, its scope and why; never ask for it to be pasted into an issue.
