@@ -933,3 +933,31 @@ So I measured what the engine would gain. I ran the controller against a simulat
 1. #125: find out whether the sanitized soak was still repaying or cannot keep up, then fix it.
 2. #123: offer the sACN desks that announce themselves.
 3. The weekly report on #17, Monday 28 Dec. #81 on 11 Jan. #57 and #65 when Adam answers.
+
+## 2026-12-24 (second session): the sanitized soak's clock was mid-repayment, not slow (#126)
+
+**Orient.**
+- `main` is green, last night's soak passed, and Lookout shows no production errors. v0.22.0 was checked from the served URLs earlier today.
+- #57 and #65 still wait on Adam.
+
+**#125: the cause.**
+- Measured in the lane's own image, with a sanitized engine and the clock traced every second. Alone on one CPU it stays within 10 ms with no late blocks, so it is fast enough.
+- With three busy loops on that CPU it fell up to 1.9 s behind and repaid all of it, three times over.
+- A burst of load near the end left the show finishing 1.5 s behind, which fails as CI did. CI's run had 1,097 late blocks; eight recent passing runs had 0 to 70.
+- What loaded adam-desktop during run #83 was not looked for.
+
+**The fix, #126, merged with every lane green.**
+- `soak.mjs --repay-seconds` (default 0). Only `tsan.mjs` passes it (60). The clock must get back within 50 ms of wall time, then the same 0.5% applies. A unit test keeps the flag out of every other lane.
+- Six of six contended runs pass, having ended 5.7 to 7.6 s behind. Without the flag the same load still fails.
+- Two broken pacers still fail: one that drops lost time (2/2) and one that runs 1% slow (1/1).
+- No release: only tests changed.
+
+**Dependency alerts.** One is in what ships: semver 7.7.4 under electron-updater (moderate, range parsing). The updater calls no range function, so the app does not reach it. It is on #81 with the reasoning. The other 24 are dev-only.
+
+**Learned:**
+- This desk has no libtsan. Build and run the sanitized engine in `node:24-bookworm` under podman, with `--security-opt seccomp=unconfined` so `setarch -R` works.
+- `/tmp/node24/bin` has no `node` in it any more; the working copy is `/tmp/node24/node-v24.24.0-linux-x64/bin`.
+
+**Next:**
+1. #123: offer the sACN desks that announce themselves.
+2. The weekly report on #17, Monday 28 Dec. #81 on 11 Jan. #57 and #65 when Adam answers.

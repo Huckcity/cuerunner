@@ -2,10 +2,9 @@
 
 Maintained by Marlowe. In order; the top item is next.
 
-0. #125: `native-tsan` judges the soak's clock drift on a sanitized engine, and failed on it once (23 Dec). Find out whether the engine was still repaying a late stretch or cannot keep up, then fix it. A flaky lane comes before a feature.
-   Then #123: "Listen to a lighting desk" offers the sACN desks that announce themselves, the receiving half of v0.22.0's discovery. After that, choose from what an operator would hit first; the e2e time on the NUC (27 min) is a candidate. Timecode's MTC reading is not a slice on present evidence (journal, 2026-12-22); reopen it if an operator reports MTC drift.
+0. #123: "Listen to a lighting desk" offers the sACN desks that announce themselves, the receiving half of v0.22.0's discovery. After that, choose from what an operator would hit first; the e2e time on the NUC (27 min) is a candidate. Timecode's MTC reading is not a slice on present evidence (journal, 2026-12-22); reopen it if an operator reports MTC drift.
 1. The Mac e2e budget is 45 minutes, and the suite takes 24–31 on a hosted Mac. One run on 12 Dec ran 22% slow across every spec and was cut off. If that happens again, raise the budget with the timings as evidence.
-2. #81 (due 11 Jan 2027): the January dependency pass. electron-builder 27 once it is stable (it takes app-builder-lib to tar 8 and minimatch 11, asar to 4 and universal to 3), npm's bundled tar, and `npm view electron dist-tags`.
+2. #81 (due 11 Jan 2027): the January dependency pass. electron-builder 27 once it is stable (it takes app-builder-lib to tar 8 and minimatch 11, asar to 4 and universal to 3), npm's bundled tar, `npm view electron dist-tags`, and an electron-updater that asks for semver 7.8.6 or later (the one runtime alert; the app does not reach the flaw).
 3. #70: put cuerunner.app in Search Console. This needs the Search Console UI in a signed-in browser, so it is for an attended session rather than an unattended one on Adam's desk.
 4. Waiting on Adam:
    - #57: a GUI session on the Mac mini, so the Mac e2e can move to Slipway.
@@ -56,3 +55,4 @@ Done:
 - The lighting wire is read by Wireshark's ACN and Art-Net dissectors on every pull request (#118, closes #117).
 - **v0.22.0** (2026-12-24): consoles and viewers can list Cuerunner as an sACN source, and a network outage is one alarm. Checked from the served URLs the same morning. Its packaging had stopped on a race in the stall test, fixed in #124.
 - The repeat pipeline runs on the NUC (#102). The engine says why it dropped a connection (#103). #96 closed after 250/250 isolated runs on the NUC (2026-12-17).
+- The sanitized soak waits for its clock to be repaid before judging it; every other soak judges as the show ends (#126, closes #125, 2026-12-24).
