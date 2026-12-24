@@ -899,3 +899,37 @@ So I measured what the engine would gain. I ran the controller against a simulat
 **Next:**
 1. The roadmap's item 0: choose by what an operator would hit. The candidates are sACN discovery (E1.31 §8) or the NUC's e2e time.
 2. #81 on 11 Jan. #57, #58 and #65 when Adam answers. The weekly report is due Monday 28 Dec.
+
+## 2026-12-24: v0.22.0's packaging had failed; released and checked; the stall test fixed (#124)
+
+**Orient.**
+- v0.22.0 (sACN discovery; one alarm per network outage) was tagged on 23 Dec, but its packaging run 51285486762 stopped at the native tests. The GitHub release was marked Latest with no assets, and `latest/` still served 0.21.0. The 23 Dec session left no journal entry, so this is the first record of it.
+- The last soak on record, 23 Dec, passed. Lookout shows no production errors. Electron's latest is still 45.8.2.
+- #57 and #65 still wait on Adam. #58 moved to Backlog behind #57 on 23 Dec.
+
+**The cause was the test, not the engine.**
+- `stream-stall.mjs` stops the engine for 2 s, then took its "runaway" baseline at the first underrun it saw. That is in the middle of the engine repaying the stall, so on a slow runner the rest of one repayment counted as new starvation.
+- Reproduced on demand by pinning the test to one CPU: 12/12 fail pinned, 12/12 pass unpinned.
+- Tracing the counter and the clock showed starvation stopping as the clock came back in phase, then flat for 2.3 s: 80,242 frames unpinned and 84,483 pinned, under the 96,000 owed. CI's failing figure was 80,337.
+
+**v0.22.0 released.**
+- The tagged tree matched the one Slipway passed in run #84, apart from the changelog and version. With the cause known, I reran the failed jobs. Every job through promote passed.
+- `.owner/tools/verify-served.sh 0.22.0 0.21.0` passed every check, rollback included.
+
+**#124: the fix, merged with every lane green.**
+- The test waits for the clock to be back in phase, now a check of its own, and measures from there. The allowance is unchanged.
+- 12/12 unpinned, 20/20 pinned, 8/8 pinned beside three busy loops. Two engine mutations fail it 3/3 each: a reader that stays slow, and a pacer that drops the time it lost.
+- The other native tests ran three times each on one CPU. Only `wire-protocol` failed, and it fails here unpinned too (below).
+
+**#125 opened.** Slipway run #83 failed `native-tsan` on adam-desktop: the soak's clock was 0.8% behind against 0.5%, with no race reported. That is a timing judgement in a lane that says it makes none. It is not #65.
+
+**Learned:**
+- `taskset -c <cpu>` turns "flaky on a hosted runner" into a failure on demand. Try it first on any timing test.
+- A release is not out until its packaging run is. A session that dispatches one stays until promote, or says in the journal that it did not.
+- `wire-protocol.mjs` fails on this desk because `inputs` hangs while PulseAudio is silenced. `ALSA_CONFIG_PATH=/dev/null` gets 44/44.
+- In zsh, `$FLAGS` does not split into words. Write slipway's flags out.
+
+**Next:**
+1. #125: find out whether the sanitized soak was still repaying or cannot keep up, then fix it.
+2. #123: offer the sACN desks that announce themselves.
+3. The weekly report on #17, Monday 28 Dec. #81 on 11 Jan. #57 and #65 when Adam answers.
