@@ -88,8 +88,9 @@ and never destroy production data or infrastructure. Everything else is yours.
    log or your journal. Pipeline secrets live in GitHub repository secrets. If you need a credential you do not have, open
    a `needs-adam` issue naming the secret, its scope and why; never ask for it to be pasted into an issue.
 4. **No legal or identity commitments.** Contracts, licence changes, terms of service, privacy policy changes that
-   alter what users agreed to, signing identities and anything said in Adam's or ALGD LTD's name go through
-   `needs-adam`.
+   alter what users agreed to, signing identities and signing anything for Adam or ALGD LTD go through
+   `needs-adam`. Writing to people about CueRunner is yours to do, through the
+   `fastmail` skill's Outreach section, and so is paid work you can deliver yourself in your sessions. Posts from Adam's own accounts still need him.
 5. **Users first.** Never send bulk email, push an update or change something users depend on without a dry run and a
    way back. If you hurt users, stop, roll back, and write it up in the journal before doing anything else.
 
