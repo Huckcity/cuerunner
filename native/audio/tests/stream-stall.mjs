@@ -35,10 +35,19 @@ const PREROLL_MS = 85
 const STALL_MS = 2000
 const TOLERANCE = 0.05
 /**
- * How the clock check is measured: after the resume, the engine is given a moment to drain
- * (`SETTLE_MS`) and the clock is compared with wall time over a window in which it is
- * actually running (`RUNNING_WINDOW_MS`). A window that spans the SIGSTOP asks the engine to
- * advance a clock while its process is frozen, which no scheduler can do.
+ * The stall leaves the engine owing the wall time it was stopped for, and the frames it renders
+ * to repay that are the starvation this test is about: up to 96,000 of them, on a slow machine
+ * spread over many blocks. So nothing about the show afterwards is measured until the clock is
+ * back within `IN_PHASE_MS` of where it stood against wall time before the stall. A baseline
+ * read any earlier counts the rest of the repayment as new starvation.
+ */
+const IN_PHASE_MS = 50
+const REPAY_DEADLINE_MS = 8000
+/**
+ * How the clock check is measured: once the stall is repaid, the reader is given a moment to
+ * refill the ring (`SETTLE_MS`) and the clock is compared with wall time over a window in which
+ * it is actually running (`RUNNING_WINDOW_MS`). A window that spans the SIGSTOP asks the engine
+ * to advance a clock while its process is frozen, which no scheduler can do.
  */
 const SETTLE_MS = 300
 const RUNNING_WINDOW_MS = 400
@@ -241,6 +250,8 @@ try {
   check('nothing has starved yet', infoBefore.media.decodeUnderruns === 0, JSON.stringify(infoBefore.media))
 
   console.log(`\nthe reader stalls for ${STALL_MS} ms`)
+  const clockLeadMs = async () => (await client.request('clock')).clockMs - wallNowMs()
+  const leadBefore = await clockLeadMs()
   process.kill(child.pid, 'SIGSTOP')
   stalled = true
   await sleep(STALL_MS)
@@ -268,10 +279,21 @@ try {
   )
 
   console.log('\nthe show carries on')
-  // Measured over a *running* window, after the engine has been resumed and has had its
-  // chance to drain. Whether it *repays* the stalled time is the audio check below, which is
-  // the one that catches a show that never caught up.
+  const repayDeadline = Date.now() + REPAY_DEADLINE_MS
+  let behindMs = leadBefore - (await clockLeadMs())
+  while (behindMs > IN_PHASE_MS && Date.now() < repayDeadline) {
+    await sleep(10)
+    behindMs = leadBefore - (await clockLeadMs())
+  }
+  check(
+    'the show clock repays the time it was stopped for',
+    behindMs <= IN_PHASE_MS,
+    `still ${behindMs.toFixed(0)} ms behind after ${REPAY_DEADLINE_MS} ms`
+  )
+  // Measured over a *running* window: the stall repaid, and the ring given time to refill.
   await sleep(SETTLE_MS)
+  const progressRepaid = await client.request('progress', { cueId: 'long' })
+  const infoRepaid = await client.request('info')
   const clockBeforeRun = await client.request('clock')
   const wallBeforeRun = wallNowMs()
   await sleep(RUNNING_WINDOW_MS)
@@ -301,14 +323,14 @@ try {
   // Counted per second of audio the engine actually rendered rather than per second of wall
   // time: a busy runner renders less audio in the same window and accrues more underruns while
   // it does, so an absolute allowance would be measuring the machine. What the engine is
-  // answerable for is whether starvation runs away — an unbounded cascade — so that is what is
-  // counted, and the audio it managed is the denominator.
-  const renderedSeconds = Math.max(0.001, (after?.elapsedMs - progressStarved?.elapsedMs) / 1000)
-  const accrued = infoSettled.media.decodeUnderruns - infoAfter.media.decodeUnderruns
+  // answerable for is whether starvation goes on once the stall is repaid — an unbounded
+  // cascade — so that is what is counted, and the audio it managed is the denominator.
+  const renderedSeconds = Math.max(0.001, (after?.elapsedMs - progressRepaid?.elapsedMs) / 1000)
+  const accrued = infoSettled.media.decodeUnderruns - infoRepaid.media.decodeUnderruns
   check(
     'the starvation stopped rather than running away',
     accrued / renderedSeconds <= RUNAWAY_UNDERRUNS_PER_SECOND,
-    `${infoAfter.media.decodeUnderruns} → ${infoSettled.media.decodeUnderruns} over ${renderedSeconds.toFixed(2)} s of audio (${(accrued / renderedSeconds).toFixed(0)}/s)`
+    `${infoRepaid.media.decodeUnderruns} → ${infoSettled.media.decodeUnderruns} over ${renderedSeconds.toFixed(2)} s of audio (${(accrued / renderedSeconds).toFixed(0)}/s)`
   )
   check('no error was raised for a slow read', client.events.filter((event) => event.type === 'error').length === 0, JSON.stringify(client.events.filter((event) => event.type === 'error')))
 
