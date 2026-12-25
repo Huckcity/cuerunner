@@ -157,6 +157,15 @@ describe('a word that opens', () => {
     expect(heard).toEqual([])
   })
 
+  it('leaves Enter on a choice to press that choice, and still keeps it from the show', () => {
+    mount(<Tok open onOpen={open => { if (!open) throw new Error('closed') }} editor={<Pick value="a" options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]} onChange={() => {}} />}>A</Tok>)
+    const event = key('Enter', container.querySelectorAll('.rd-pick button')[1])
+    // The press itself is the browser's to make, so long as nothing has refused it.
+    expect(event.defaultPrevented).toBe(false)
+    expect(editor()).not.toBeNull()
+    expect(heard).toEqual([])
+  })
+
   it('takes them ahead of anything that began listening after it opened', () => {
     mount(<Named kept={() => {}} />)
     click(word())
