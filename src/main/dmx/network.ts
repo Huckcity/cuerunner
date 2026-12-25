@@ -19,11 +19,12 @@ import {
   type UniverseInput,
   type UniverseOutput
 } from '../../shared/dmx'
-import type { ArtNetNode, DmxConfig, DmxInterface } from '../../shared/dmxWire'
+import type { ArtNetNode, DmxConfig, DmxInterface, SacnDesk, SacnDesksResult } from '../../shared/dmxWire'
 import {
   decodeArtDmx,
   decodeArtPollReply,
   decodeSacnData,
+  decodeSacnDiscovery,
   encodeArtDmx,
   encodeArtPoll,
   encodeArtSync,
@@ -48,6 +49,7 @@ export interface DmxSocket {
   setMulticastLoopback?(flag: boolean): boolean
   setMulticastTTL?(ttl: number): number
   addMembership?(group: string, iface?: string): void
+  dropMembership?(group: string, iface?: string): void
   address?(): { address: string; port: number }
   unref?(): unknown
 }
@@ -108,6 +110,15 @@ export const SOURCES_PER_INPUT = 16
 
 /** How long a poll waits for Art-Net nodes to answer: the spec gives them three seconds. */
 export const POLL_WAIT_MS = 3000
+
+/** How long a look for sACN desks listens: every one of them speaks once in the interval. */
+export const DESKS_WAIT_MS = DISCOVERY_MS + 1000
+
+/** The desks one look keeps: past it a new one is not heard. */
+export const DESKS_PER_LOOK = 64
+
+/** The group sources say what they are sending on. */
+const DISCOVERY_GROUP = sacnMulticastAddress(SACN_DISCOVERY_UNIVERSE)
 
 /** The interfaces this machine has, IPv4 only, with each one's broadcast address. */
 export function listInterfaces(
@@ -523,6 +534,12 @@ function sameBinding(a: DmxBinding, b: DmxBinding): boolean {
 
 // ─── Listening ────────────────────────────────────────────────────────────────
 
+/** One look for sACN desks: the pages each has sent, and the way to end it early. */
+interface DeskLook {
+  desks: Map<string, { name: string; address: string; lastPage: number; pages: Map<number, number[]> }>
+  fail: (error: string) => void
+}
+
 interface HeardSource {
   name: string
   priority: number
@@ -564,6 +581,9 @@ export class DmxReceiver {
   private binding: DmxBinding = UNPINNED
   private readonly heard = new Map<string, Map<string, HeardSource>>()
   private polls: Array<(reply: Buffer, remote: RemoteInfo) => void> = []
+  private readonly looks = new Set<DeskLook>()
+  /** Why the sACN socket never opened, while it is the one held. */
+  private sacnFault: string | null = null
   private readonly create: DmxSocketFactory
   private readonly sacnPort: number
   private readonly artnetPort: number
@@ -584,7 +604,7 @@ export class DmxReceiver {
     this.inputs = enabled
     for (const id of [...this.heard.keys()]) if (!enabled.some(input => input.id === id)) this.heard.delete(id)
 
-    const wantsSacn = enabled.some(input => input.protocol === 'sacn')
+    const wantsSacn = this.hasSacnInput() || this.looks.size > 0
     if (this.sacn !== null && (!wantsSacn || rebound)) this.closeSacn()
     if (wantsSacn && this.sacn === null) this.openSacn()
     else if (wantsSacn) this.joinGroups()
@@ -676,6 +696,58 @@ export class DmxReceiver {
     return [...found.values()].sort((a, b) => a.address.localeCompare(b.address, undefined, { numeric: true }))
   }
 
+  /**
+   * Listens for the sACN sources saying what they are sending (E1.31 §4.3), and answers with
+   * those that did. A list that ran to several pages is put back together; one with a page lost
+   * on the way is offered as far as it was heard, since every universe in it is being sent.
+   *
+   * It is heard on the socket the inputs use. A second one on the port would take the unicast a
+   * console is sending to this machine for as long as the look lasted.
+   */
+  async desks(waitMs = DESKS_WAIT_MS): Promise<SacnDesksResult> {
+    const look: DeskLook = { desks: new Map(), fail: () => {} }
+    const failed = await new Promise<string | null>(resolve => {
+      const timer = setTimeout(() => resolve(null), waitMs)
+      timer.unref?.()
+      look.fail = error => {
+        clearTimeout(timer)
+        resolve(error)
+      }
+      this.looks.add(look)
+      if (this.sacn === null) this.openSacn()
+      else if (this.sacnFault !== null) look.fail(this.sacnFault)
+      else this.joinGroups()
+    })
+    this.looks.delete(look)
+    this.leaveDiscovery()
+    if (failed !== null) return { ok: false, error: failed }
+    const desks: SacnDesk[] = []
+    for (const [cid, desk] of look.desks) {
+      const universes = [...new Set([...desk.pages.values()].flat())].sort((a, b) => a - b)
+      if (universes.length > 0) desks.push({ cid, name: desk.name, address: desk.address, universes })
+    }
+    return { ok: true, desks: desks.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }) || a.cid.localeCompare(b.cid)) }
+  }
+
+  /** Lets go of what only a look was holding, and leaves the inputs' own listening alone. */
+  private leaveDiscovery(): void {
+    if (this.looks.size > 0 || this.sacn === null) return
+    if (!this.hasSacnInput()) {
+      this.closeSacn()
+      return
+    }
+    if (!this.joined.delete(DISCOVERY_GROUP)) return
+    try {
+      this.sacn.dropMembership?.(DISCOVERY_GROUP, this.binding.address ?? undefined)
+    } catch {
+      // The interface went, and took the membership with it.
+    }
+  }
+
+  private hasSacnInput(): boolean {
+    return this.inputs.some(input => input.protocol === 'sacn')
+  }
+
   /** The port sACN is heard on, once it is bound. */
   sacnLocalPort(): number | null {
     try {
@@ -695,6 +767,7 @@ export class DmxReceiver {
   }
 
   close(): void {
+    for (const look of this.looks) look.fail('the lights have been stopped')
     this.closeSacn()
     this.closeArtnet()
     this.heard.clear()
@@ -715,7 +788,17 @@ export class DmxReceiver {
   private openSacn(): void {
     const socket = this.create()
     this.sacn = socket
-    socket.on('error', error => this.options.onError?.(`listening for sACN: ${describe(error)}`))
+    this.sacnFault = null
+    const failed = (error: unknown): void => {
+      const message = `listening for sACN: ${describe(error)}`
+      if (this.sacn === socket && !this.listening.has(socket)) {
+        this.sacnFault = message
+        for (const look of this.looks) look.fail(message)
+      }
+      // With no input, the only one waiting to be told is whoever is looking.
+      if (this.hasSacnInput()) this.options.onError?.(message)
+    }
+    socket.on('error', failed)
     socket.on('listening', () => {
       this.listening.add(socket)
       if (this.sacn === socket) this.joinGroups()
@@ -725,7 +808,7 @@ export class DmxReceiver {
     try {
       socket.bind(this.sacnPort)
     } catch (error) {
-      this.options.onError?.(`listening for sACN: ${describe(error)}`)
+      failed(error)
     }
   }
 
@@ -744,6 +827,13 @@ export class DmxReceiver {
       } catch (error) {
         this.options.onError?.(`joining ${group}: ${describe(error)}`)
       }
+    }
+    if (this.looks.size === 0 || this.joined.has(DISCOVERY_GROUP)) return
+    try {
+      socket.addMembership?.(DISCOVERY_GROUP, this.binding.address ?? undefined)
+      this.joined.add(DISCOVERY_GROUP)
+    } catch (error) {
+      for (const look of this.looks) look.fail(`joining ${DISCOVERY_GROUP}: ${describe(error)}`)
     }
   }
 
@@ -768,7 +858,21 @@ export class DmxReceiver {
     }
   }
 
+  /** One page of a source's list, kept for every look going on. A list of another length is a new one. */
+  private hearDesk(message: Buffer, remote: RemoteInfo): void {
+    const heard = decodeSacnDiscovery(message)
+    if (heard === null || this.options.isOwn?.(remote, heard.cid) === true) return
+    for (const { desks } of this.looks) {
+      const known = desks.get(heard.cid)
+      if (known === undefined && desks.size >= DESKS_PER_LOOK) continue
+      const pages = known !== undefined && known.lastPage === heard.lastPage ? known.pages : new Map<number, number[]>()
+      pages.set(heard.page, heard.universes)
+      desks.set(heard.cid, { name: heard.sourceName.trim() || remote.address, address: remote.address, lastPage: heard.lastPage, pages })
+    }
+  }
+
   private hearSacn(message: Buffer, remote: RemoteInfo): void {
+    if (this.looks.size > 0) this.hearDesk(message, remote)
     const packet = decodeSacnData(message)
     if (packet === null) return
     if (this.options.isOwn?.(remote, packet.cid) === true) return

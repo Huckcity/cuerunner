@@ -127,6 +127,22 @@ export interface ArtNetNode {
   bindIndex: number
 }
 
+/** A lighting desk, or anything else sending sACN, that said which universes it is sending. */
+export interface SacnDesk {
+  /** Its component identifier, which stays its own when its name or address changes. */
+  cid: string
+  name: string
+  address: string
+  /** In order, once each. */
+  universes: number[]
+}
+
+/**
+ * What `desks` answers. A network that cannot be listened to is an answer to whoever is
+ * looking, and raises no alarm: nothing the show is doing has failed.
+ */
+export type SacnDesksResult = { ok: true; desks: SacnDesk[] } | { ok: false; error: string }
+
 /** One universe as the monitor draws it. */
 export interface DmxMonitorUniverse {
   universe: number

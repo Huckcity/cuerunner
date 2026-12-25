@@ -252,6 +252,10 @@
 .rd .rd-lx-boxes > .rd-link { padding: 2px 6px; font-size: 13.5px; }
 .rd-lx-boxes .rd-pick { align-self: stretch; }
 .rd-lx-boxes .rd-pick small { display: block; font-size: 12px; color: var(--rd-faint); }
+.rd-lx-desks { display: flex; flex-direction: column; gap: 8px; align-self: stretch; width: 260px; max-width: 100%; max-height: 260px; overflow-y: auto; padding: 2px 4px; white-space: normal; }
+.rd-lx-desks > span { display: flex; flex-wrap: wrap; gap: 4px; }
+.rd-lx-desks > span > span { flex-basis: 100%; font-size: 13.5px; color: var(--rd-ink); overflow-wrap: anywhere; }
+.rd .rd-lx-desks button { min-width: 34px; height: 28px; padding: 0 7px; border-radius: 7px; font-family: var(--rd-clockface); font-size: 13px; font-weight: 600; color: var(--rd-blue); background: var(--rd-blue-wash); }
 .rd .rd-lx-eye[data-on='true'] { color: var(--rd-blue) !important; background: var(--rd-blue-wash) !important; }
 .rd-lx-heard { padding: 8px 2px 12px; border-bottom: 1px solid var(--rd-rule); }
 .rd-lx-heard p { margin: 0 0 8px; font-size: 13.5px; color: var(--rd-soft); }

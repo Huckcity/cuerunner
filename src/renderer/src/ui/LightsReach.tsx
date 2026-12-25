@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { useStore } from '../store'
 import {
   artnetPortAddress, DMX_LIMITS, wireUniverseRange, defaultWireUniverse,
   type DmxProtocol, type LightingPanic, type LightingSettings, type UniverseInput, type UniverseOutput
 } from '../../../shared/dmx'
-import type { ArtNetNode, DmxInterfaces } from '../../../shared/dmxWire'
+import type { ArtNetNode, DmxInterfaces, SacnDesk, SacnDesksResult } from '../../../shared/dmxWire'
 import {
   defaultEosSettings,
   defaultPortForEosTransport,
@@ -81,6 +82,42 @@ function Boxes({ onPick }: { onPick: (node: ArtNetNode) => void }) {
               {node.shortName || node.longName || 'A box'} at {node.address}
               <small>{node.outputs.length > 0 ? `Sockets set to ${node.outputs.map(portAddressText).join(', ')}. ` : ''}{node.mac}</small>
             </button>
+          ))}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** The sACN desks saying what they are sending, to listen to one without knowing its universe. */
+function Desks({ onPick }: { onPick: (universe: number) => void }) {
+  const [looking, setLooking] = useState(false)
+  const [desks, setDesks] = useState<SacnDesk[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const look = (): void => {
+    setLooking(true)
+    setError(null)
+    void lightingCommand('desks').then(answer => {
+      setLooking(false)
+      const found = answer.ok ? (answer.result as SacnDesksResult) : { ok: false as const, error: answer.error ?? 'the lighting did not answer' }
+      if (found.ok) setDesks(found.desks)
+      else { setDesks(null); setError(`Could not look: ${found.error}.`) }
+    })
+  }
+  return (
+    <span className="rd-lx-boxes">
+      <button className="rd-link" disabled={looking} onClick={look}>{looking ? 'Listening for ten seconds…' : desks === null ? 'Look for desks on the network' : 'Look again'}</button>
+      {error !== null && <em role="alert">{error}</em>}
+      {!looking && desks !== null && desks.length === 0 && <em>No desk said what it is sending.</em>}
+      {!looking && desks !== null && desks.length > 0 && (
+        <span className="rd-lx-desks">
+          {desks.map(desk => (
+            <span key={desk.cid} role="group" aria-label={desk.name}>
+              <span>{desk.name} at {desk.address}, sending {desk.universes.length === 1 ? 'universe' : 'universes'}</span>
+              {desk.universes.map(universe => (
+                <button key={universe} aria-label={`Universe ${universe}`} onClick={() => onPick(universe)}>{universe}</button>
+              ))}
+            </span>
           ))}
         </span>
       )}
@@ -166,7 +203,14 @@ function Desk({ input, watching, onWatch }: { input: UniverseInput; watching: bo
           <Pick value={input.protocol} options={PROTOCOLS}
             onChange={protocol => { set({ protocol, wireUniverse: defaultWireUniverse(protocol, input.universe) }); setOpen(null) }} />
         ))}
-        {' '}universe {tok('wire', input.wireUniverse, <KeptNum value={input.wireUniverse} min={low} max={high} onDone={wireUniverse => set({ wireUniverse })} />)}
+        {' '}universe {tok('wire', input.wireUniverse, <>
+          <KeptNum value={input.wireUniverse} min={low} max={high} onDone={wireUniverse => set({ wireUniverse })} />
+          {input.protocol === 'sacn' && <Desks onPick={wireUniverse => {
+            // Closed first, so a number half typed beside the desks is kept before the one pressed and not over it.
+            flushSync(() => setOpen(null))
+            set({ wireUniverse })
+          }} />}
+        </>)}
         {' '}is heard as line {tok('line', input.universe, <KeptNum value={input.universe} min={1} max={DMX_LIMITS.maxUniverse} onDone={universe => set({ universe })} />)}
         {' '}and {tok('merge', input.merge ? 'mixed in with this show' : 'only watched', (
           <Pick value={input.merge ? 'mix' : 'watch'}
