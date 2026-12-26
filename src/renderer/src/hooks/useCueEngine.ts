@@ -56,6 +56,14 @@ export function useKeyboard(go: () => void, stop: () => void, panic: () => void,
       const isTextInput = (tag === 'INPUT' && (el as HTMLInputElement).type !== 'range') ||
         tag === 'TEXTAREA' || tag === 'SELECT'
       if (isTextInput) return
+      // A key held down is one press. The system repeats it until it is let go, and a repeat
+      // that got through would be a GO nobody called, or the second STOP that cuts the fade of
+      // the first. It is refused as well as ignored, so that it does not press the button the
+      // keyboard is on either: Enter held on GO is one GO.
+      if (e.repeat && (e.code === 'Space' || e.code === 'Escape' || (e.key === 'Enter' && el?.closest?.('button')))) {
+        e.preventDefault()
+        return
+      }
       if (e.code === 'Space' && !e.shiftKey) { e.preventDefault(); go() }
       if (e.code === 'Escape' && e.shiftKey) { e.preventDefault(); panic() }
       if (e.code === 'Escape' && !e.shiftKey) { e.preventDefault(); stop() }

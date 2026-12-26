@@ -78,6 +78,36 @@ describe('useKeyboard', () => {
     expect(go).toHaveBeenCalledTimes(1)
   })
 
+  it('takes a held key as one press, and keeps its repeats from whatever has the focus', () => {
+    act(() => root.render(<Host modal={false} />))
+
+    for (const [init, fired] of [
+      [{ code: 'Space' }, go], [{ code: 'Escape' }, stop], [{ code: 'Escape', shiftKey: true }, panic]
+    ] as Array<[KeyboardEventInit, Mock<() => void>]>) {
+      press(init)
+      const repeat = new KeyboardEvent('keydown', { ...init, repeat: true, cancelable: true })
+      act(() => { window.dispatchEvent(repeat) })
+      expect(fired).toHaveBeenCalledTimes(1)
+      expect(repeat.defaultPrevented).toBe(true)
+    }
+  })
+
+  it('lets a held Enter press the button it is on once', () => {
+    act(() => root.render(<Host modal={false} />))
+    const button = document.createElement('button')
+    container.append(button)
+    const enter = (repeat: boolean): boolean => {
+      const event = new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', repeat, bubbles: true, cancelable: true })
+      act(() => { button.dispatchEvent(event) })
+      return event.defaultPrevented
+    }
+
+    // The browser presses the button for every Enter nobody has refused.
+    expect(enter(false)).toBe(false)
+    expect(enter(true)).toBe(true)
+    button.remove()
+  })
+
   it('still leaves a field alone whatever else is going on', () => {
     act(() => root.render(<Host modal={false} />))
     const field = document.createElement('input')
