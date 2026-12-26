@@ -14,6 +14,8 @@
  * - An open menu or an open word keeps the keys typed into it: Space presses the choice that
  *   has the focus, and Escape puts the menu or the word down without stopping the show.
  *
+ * A key held down is one press on every one of them: its repeats fire nothing and stop nothing.
+ *
  * A text field keeps the space it is given: the rule is about surfaces taking a press
  * they were not asked for, not about typing.
  */
@@ -24,7 +26,7 @@ import path from 'node:path'
 import { closeApp, launchApp } from './helpers'
 import {
   addCue, chooseRoom, connectionSwitch, cueAction, cueName, currentPage, expectNext, expectRunning,
-  expectSelected, fileMenu, goToPage, mainPage, nameCue, openAddMenu, openCheck, openFileMenu, openFromRecent,
+  expectSelected, fileMenu, goButton, goToPage, mainPage, nameCue, openAddMenu, openCheck, openFileMenu, openFromRecent,
   openSetup, openWord, pressAt, presses, press, selectPress, sentence, setGuardWindow, sheet, standby,
   stopEverything, transport, typeWord, waitUntilNothingRuns, word, wordEditor, checkLamp, type PageName
 } from './window'
@@ -76,6 +78,36 @@ test('the space bar fires the cue the selection is standing on', async () => {
   await standOnTheFirstCue()
   await page.keyboard.press('Space')
   await expectTheFirstCueFired()
+})
+
+/** A key held down: the press, then the repeats the system sends until it is let go. */
+async function hold(key: string, repeats = 5): Promise<void> {
+  // Playwright sends a second down of a key that is still down as a repeat, as the system does.
+  for (let i = 0; i <= repeats; i++) await page.keyboard.down(key)
+  await page.keyboard.up(key)
+}
+
+test('the space bar held down is one GO', async () => {
+  await standOnTheFirstCue()
+  await hold('Space')
+  await expectTheFirstCueFired()
+})
+
+test('Enter held down on the GO button is one GO', async () => {
+  await standOnTheFirstCue()
+  await goButton(page).focus()
+  await hold('Enter')
+  await expectTheFirstCueFired()
+})
+
+test('Escape held down closes an open word and does not go on to stop the show', async () => {
+  await standOnTheFirstCue()
+  await page.keyboard.press('Space')
+  await expectTheFirstCueFired()
+  await openWord(word(sentence(page), '2s'))
+  await hold('Escape')
+  await expect(wordEditor(page)).toHaveCount(0)
+  await expectRunning(pressAt(page, 0))
 })
 
 for (const name of ['Script', 'Mics', 'Packs', 'Lights', 'Screens', 'Activity', 'Settings'] as PageName[]) {

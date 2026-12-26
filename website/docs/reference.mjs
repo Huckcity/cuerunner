@@ -74,7 +74,7 @@ export const SETTINGS_SAYS = [
     says: 'GO ignores a second press within {}.',
     eg: ['0.3s'],
     initial: '0.3s',
-    prose: `Press the time to change it, from 0 to 2 seconds. A second GO arriving this soon after the first is ignored, whether it came from the space bar, a trigger or a console: it catches a pedal that bounces or a key held down. Saved with the show.`
+    prose: `Press the time to change it, from 0 to 2 seconds. A second GO arriving this soon after the first is ignored, whether it came from the space bar, a trigger or a console: it catches a pedal that bounces or a hand that shakes. A key held down is one GO however long it is held. Saved with the show.`
   },
   {
     under: 'Running the show',
@@ -1094,8 +1094,8 @@ ${table(['The sheet says', 'What it sets'], DESK_SAYS.filter(row => row.under ==
         <table>
           <thead><tr><th>Keys</th><th>Action</th><th>Where</th></tr></thead>
           <tbody>
-            <tr><td><kbd>Space</kbd></td><td>GO — fire the press the show stands on, in the list on screen, and stand on the next press of that list. Standing on a heading, it fires the press under the heading. After the list's last press the transport reads <strong>End of the show</strong>, and GO fires nothing.</td><td>Anywhere except a text field. While a word, a menu or a sheet is open, the key belongs to that</td></tr>
-            <tr><td><kbd>Esc</kbd></td><td>Stop — stop the list on screen, at once or over the show's Stop fade; a second press during the fade cuts it. Where no other list is running, that is everything</td><td>Anywhere except a text field. With a word, a menu or a sheet open, the press closes that and stops nothing</td></tr>
+            <tr><td><kbd>Space</kbd></td><td>GO — fire the press the show stands on, in the list on screen, and stand on the next press of that list. Standing on a heading, it fires the press under the heading. After the list's last press the transport reads <strong>End of the show</strong>, and GO fires nothing. Held down, it is one GO.</td><td>Anywhere except a text field. While a word, a menu or a sheet is open, the key belongs to that</td></tr>
+            <tr><td><kbd>Esc</kbd></td><td>Stop — stop the list on screen, at once or over the show's Stop fade; a second press during the fade cuts it, and holding the key is not a second press. Where no other list is running, that is everything</td><td>Anywhere except a text field. With a word, a menu or a sheet open, the press closes that and stops nothing</td></tr>
             <tr><td><kbd>P</kbd></td><td>Pause — hold the whole show where it stands; the button then reads <strong>Resume</strong>, and the same key lets the show go on. While it is held GO waits; Stop and panic end the hold</td><td>Anywhere except a text field, with no sheet open</td></tr>
             <tr><td><kbd>Shift</kbd> + <kbd>Esc</kbd></td><td>Panic — everything stops with a short fade. The window's words for it are <em>cuts dead</em></td><td>Anywhere except a text field, with no sheet open</td></tr>
             <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Panic from the menu bar — the same silence, reached without the window</td><td>Anywhere, including while the window is busy</td></tr>

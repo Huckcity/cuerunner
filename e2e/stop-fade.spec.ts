@@ -1,6 +1,6 @@
 // The show's Stop fade, heard: with Settings saying "Stop fades everything out over…", Escape
 // fades the output out rather than cutting it, and a second Escape during the fade cuts what
-// is left.
+// is left. A key held down is one press, so holding Escape is not the second.
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -76,7 +76,9 @@ test('Escape fades the show out over the Stop fade, and a second Escape cuts it'
   await expect.poll(() => capturedOutputPeak(capturePath, 200), { timeout: 8000 }).toBeGreaterThan(0.3)
   const full = capturedOutputPeak(capturePath, 200)
 
-  await stop(page, 'key')
+  // Held, as a hand in a hurry holds it: the repeats are not the second press.
+  for (let i = 0; i < 6; i++) await page.keyboard.down('Escape')
+  await page.keyboard.up('Escape')
   // The row lets go at once; the sound is on its way down, not gone.
   await expectRunning(tone, false)
   await page.waitForTimeout(600)
