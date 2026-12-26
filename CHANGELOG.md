@@ -1,3 +1,16 @@
+# [0.23.0](https://github.com/Huckcity/cuerunner/compare/v0.22.0...v0.23.0) (2026-12-26)
+
+
+### Bug Fixes
+
+* **window:** a key held down is one press, for GO and for Stop ([#131](https://github.com/Huckcity/cuerunner/issues/131)) ([1a726d2](https://github.com/Huckcity/cuerunner/commit/1a726d24f24e81cd80b913cec91a1d84fbfcaeb4)), closes [#130](https://github.com/Huckcity/cuerunner/issues/130)
+* **window:** Enter on a choice in an open word chooses it ([#129](https://github.com/Huckcity/cuerunner/issues/129)) ([52bac29](https://github.com/Huckcity/cuerunner/commit/52bac29cb6ea6ff7e7be9540c23f3033585f94f0)), closes [#128](https://github.com/Huckcity/cuerunner/issues/128)
+
+
+### Features
+
+* **lighting:** offer the sACN desks that say what they are sending ([#127](https://github.com/Huckcity/cuerunner/issues/127)) ([7abdf76](https://github.com/Huckcity/cuerunner/commit/7abdf76182426212287eff91aee4ea12bd33afb0)), closes [#123](https://github.com/Huckcity/cuerunner/issues/123)
+
 # [0.22.0](https://github.com/Huckcity/cuerunner/compare/v0.21.0...v0.22.0) (2026-12-23)
 
 
