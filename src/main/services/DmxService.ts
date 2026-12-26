@@ -93,6 +93,8 @@ export class DmxService implements ShowService {
         return lighting.setInterface(readDmxInterfaceChoice(payload))
       case 'discover':
         return lighting.discover()
+      case 'desks':
+        return lighting.desks()
       case 'importGdtf': {
         // A fixture type read from a GDTF file. A file that cannot be one is an answer — the
         // refusal arm of the result — not a failed command, so it raises no alarm.

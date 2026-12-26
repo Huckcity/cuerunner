@@ -217,14 +217,14 @@ Look at it, then prove it. All of this runs with no window on the desk and no so
    alone.
 2. **Tokens and types.** `npx vitest run scripts/theme.test.ts` and
    `npx tsc --noEmit -p tsconfig.web.json`.
-3. **Look at the pages.** `scripts/rd-shots/run-all.sh /tmp/<name> <shots dir> [names…]`
+3. **Look at the pages.** `scripts/shots/run-all.sh /tmp/<name> <shots dir> [names…]`
    drives the real app through one script per page under a null sink and writes PNGs and a
    `run.log` for each: `order`, `shell`, `several`, `cue-common`, `cue-sound`, `cue-picture`,
    `cue-control`, `cue-sends`, `demo-script`, `mics`, `show-mics`, `packs`, `lights`,
    `screens`, `lists`, `sound`, `settings`, `notices`, `filework`. With no names it runs every
    script in the folder. Read the PNGs. A step that
    failed is a line starting `!` in `run.log` and a `…-FAILED.png`. One script alone:
-   `RD_OUT=/tmp/<name> PULSE_SINK=<sink> SDL_AUDIODRIVER=dummy node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/rd-shots/<page>.mjs <shots dir>`
+   `CUERUNNER_OUT=/tmp/<name> PULSE_SINK=<sink> SDL_AUDIODRIVER=dummy node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/shots/<page>.mjs <shots dir>`
    after `pactl load-module module-null-sink sink_name=<sink>` (unload it afterwards). Run from
    the repository root: the app looks for the audio engine in `native/audio/build/` under the
    working directory, and with no engine nothing plays.

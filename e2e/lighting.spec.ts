@@ -7,7 +7,7 @@
 import { test, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { createSocket, type Socket } from 'node:dgram'
 import { closeApp, launchApp } from './helpers'
-import { decodeSacnData, type SacnDataPacket } from '../src/main/dmx/packets'
+import { decodeSacnData, encodeSacnData, encodeSacnDiscovery, type SacnDataPacket } from '../src/main/dmx/packets'
 import {
   chooseWord, closeSheet, cueName, cuePanel, go, goToPage, mainPage, openWord, press, presses, selectPress, sentence,
   setGuardWindow, sheet, typeWord, word
@@ -275,5 +275,51 @@ test('a light taken out of a cue’s look is left as it was when the cue runs', 
     await expect.poll(() => firstFive(), { timeout: 10_000 }).toEqual([255, 255, 0, 0, 128])
   } finally {
     listener.socket.close()
+  }
+})
+
+test('a desk that says what it is sending is offered by name, and pressing its universe hears it', async () => {
+  test.setTimeout(60_000)
+  // A desk on the loopback: it announces itself to E1.31's discovery group and sends its levels
+  // to universe 7001's, as real multicast that stays on this machine.
+  const desk = createSocket('udp4')
+  await new Promise<void>(resolve => desk.bind(0, '127.0.0.1', () => resolve()))
+  desk.setMulticastInterface('127.0.0.1')
+  desk.setMulticastLoopback(true)
+  const from = { cid: Buffer.alloc(16, 0x5d), sourceName: 'Front of house desk' }
+  const slots = new Uint8Array(512)
+  slots[0] = 201
+  let sequence = 0
+  const sending = setInterval(() => {
+    for (const packet of encodeSacnDiscovery({ ...from, universes: [7001, 7002] })) desk.send(packet, 5568, '239.255.250.214')
+    desk.send(encodeSacnData({ ...from, priority: 100, syncAddress: 0, sequence: sequence++ & 0xff, options: 0, universe: 7001, slots }), 5568, '239.255.27.89')
+  }, 250)
+  try {
+    ;({ app, page } = await launchApp())
+    await goToPage(page, 'Lights')
+    await word(lightsPage(page), 'as sACN to begin with').click()
+    const reach = sheet(page, 'How the lights are reached')
+    // The lights leave by the loopback, so nothing here depends on the runner's network.
+    await (await openWord(word(reach, 'whichever network port it chooses'))).getByRole('button', { name: /, 127\.0\.0\.1$/ }).click()
+    await expect(reach).toContainText(/leaves the computer by lo|leaves the computer by Loopback/i)
+
+    await reach.getByRole('button', { name: 'More it can do', exact: true }).click()
+    await reach.getByRole('button', { name: 'Listen to a lighting desk', exact: true }).click()
+    const row = reach.locator('.rd-row').filter({ hasText: /^A lighting desk on sACN/ })
+    const universe = await openWord(word(row, '1').first())
+    await universe.getByRole('button', { name: 'Look for desks on the network', exact: true }).click()
+    await expect(universe.getByRole('button', { name: 'Listening for ten seconds…', exact: true })).toBeDisabled()
+    const found = universe.getByRole('group', { name: 'Front of house desk', exact: true })
+    await expect(found).toContainText('Front of house desk at 127.0.0.1, sending universes', { timeout: 20_000 })
+    await found.getByRole('button', { name: 'Universe 7001', exact: true }).click()
+    await expect(row).toContainText('A lighting desk on sACN universe 7001 is heard as line 1')
+
+    // What it is sending is then on the page.
+    await row.getByRole('button', { name: 'See what it is sending' }).click()
+    await expect(reach.locator('.rd-lx-heard p')).toHaveText('Hearing Front of house desk.')
+    await expect(reach.getByRole('list', { name: 'Heard on line 1' }).getByRole('listitem').first()).toHaveText('1201')
+  } finally {
+    clearInterval(sending)
+    desk.close()
   }
 })

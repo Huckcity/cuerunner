@@ -23,7 +23,8 @@ import type {
   DmxInterfaces,
   DmxMonitor,
   DmxMonitorUniverse,
-  DmxProgrammerValue
+  DmxProgrammerValue,
+  SacnDesksResult
 } from '../../shared/dmxWire'
 import type { DmxValue } from '../../shared/dmx'
 import { DmxEngine } from './engine'
@@ -250,6 +251,11 @@ export class DmxLighting {
 
   discover(target?: string, waitMs?: number): Promise<ArtNetNode[]> {
     return this.receiver.discover(target, waitMs)
+  }
+
+  /** The sACN desks saying what they are sending. */
+  desks(waitMs?: number): Promise<SacnDesksResult> {
+    return this.receiver.desks(waitMs)
   }
 
   /** The ports this machine listens on, for a test that sends to them. */

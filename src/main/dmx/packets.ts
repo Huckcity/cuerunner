@@ -37,6 +37,8 @@ export const SACN_SYNC_LENGTH = 49
 /** A discovery packet is 120 octets of header and two for each universe, 512 to a page. */
 export const SACN_DISCOVERY_HEADER = 120
 export const SACN_DISCOVERY_PAGE = 512
+/** The last page there can be: every universe E1.31 has, 1 to 63999, at 512 to a page. */
+const SACN_DISCOVERY_LAST_PAGE = 124
 
 /** Flags (0x7) in the top nibble and the PDU's length in the low twelve bits (E1.31 §5.4, §6.2). */
 function flagsAndLength(length: number): number {
@@ -71,6 +73,13 @@ function sourceNameBytes(name: string): Buffer {
   }
   bytes.copy(field, 0)
   return field
+}
+
+/** The source name a packet carries, which sits at the same octets in every kind that has one. */
+function sourceNameText(packet: Buffer): string {
+  const field = packet.subarray(44, 108)
+  const end = field.indexOf(0)
+  return field.subarray(0, end < 0 ? 64 : end).toString('utf8')
 }
 
 /** An E1.31 data packet (§4.1, Table 4-1). */
@@ -159,6 +168,42 @@ export function encodeSacnDiscovery(fields: { cid: Buffer; sourceName: string; u
   })
 }
 
+/** One page of what a source says it is sending, as a receiver reads it. */
+export interface SacnDiscoveryPage {
+  cid: string
+  sourceName: string
+  page: number
+  lastPage: number
+  universes: number[]
+}
+
+/**
+ * Reads an E1.31 universe discovery packet, or null for anything else: another kind of packet, a
+ * page past the last, or one whose three layers' lengths do not agree with its size. A number
+ * that is no universe is left out of the list.
+ */
+export function decodeSacnDiscovery(packet: Buffer): SacnDiscoveryPage | null {
+  if (packet.length < SACN_DISCOVERY_HEADER || packet.length > SACN_DISCOVERY_HEADER + SACN_DISCOVERY_PAGE * 2) return null
+  if (packet.length % 2 !== 0) return null
+  if (packet.readUInt16BE(0) !== 0x0010 || packet.readUInt16BE(2) !== 0x0000) return null
+  if (!packet.subarray(4, 16).equals(ACN_PACKET_IDENTIFIER)) return null
+  if (packet.readUInt32BE(18) !== VECTOR_ROOT_E131_EXTENDED) return null
+  if (packet.readUInt32BE(40) !== VECTOR_E131_EXTENDED_DISCOVERY) return null
+  if (packet.readUInt32BE(114) !== VECTOR_UNIVERSE_DISCOVERY_UNIVERSE_LIST) return null
+  for (const layer of [16, 38, 112]) {
+    if ((packet.readUInt16BE(layer) & 0x0fff) !== packet.length - layer) return null
+  }
+  const page = packet.readUInt8(118)
+  const lastPage = packet.readUInt8(119)
+  if (page > lastPage || lastPage > SACN_DISCOVERY_LAST_PAGE) return null
+  const universes: number[] = []
+  for (let at = SACN_DISCOVERY_HEADER; at < packet.length; at += 2) {
+    const universe = packet.readUInt16BE(at)
+    if (universe >= 1 && universe <= 63999) universes.push(universe)
+  }
+  return { cid: packet.subarray(22, 38).toString('hex'), sourceName: sourceNameText(packet), page, lastPage, universes }
+}
+
 /** A data packet as a receiver reads it. */
 export interface SacnDataPacket {
   cid: string
@@ -187,11 +232,9 @@ export function decodeSacnData(packet: Buffer): SacnDataPacket | null {
   const count = packet.readUInt16BE(123)
   if (count < 1 || count - 1 !== packet.length - SACN_DATA_HEADER) return null
   if (packet.readUInt8(125) !== 0x00) return null
-  const nameField = packet.subarray(44, 108)
-  const end = nameField.indexOf(0)
   return {
     cid: packet.subarray(22, 38).toString('hex'),
-    sourceName: nameField.subarray(0, end < 0 ? 64 : end).toString('utf8'),
+    sourceName: sourceNameText(packet),
     priority: packet.readUInt8(108),
     syncAddress: packet.readUInt16BE(109),
     sequence: packet.readUInt8(111),

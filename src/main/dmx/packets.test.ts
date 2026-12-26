@@ -9,6 +9,7 @@ import {
   decodeSacnData,
   encodeArtDmx,
   encodeArtPoll,
+  decodeSacnDiscovery,
   encodeArtPollReply,
   encodeArtSync,
   encodeSacnData,
@@ -313,5 +314,51 @@ describe('the sACN universe discovery packet (E1.31 §4.3)', () => {
     expect(encodeSacnDiscovery({ cid: CID, sourceName: 'x', universes: Array.from({ length: 512 }, (_, at) => at + 1) })).toHaveLength(1)
     const none = encodeSacnDiscovery({ cid: CID, sourceName: 'x', universes: [] })
     expect(none.map(page => [page.length, page[118], page[119]])).toEqual([[120, 0, 0]])
+  })
+
+  it('reads back what it wrote, page by page', () => {
+    const universes = Array.from({ length: 513 }, (_, at) => at + 1)
+    const pages = encodeSacnDiscovery({ cid: CID, sourceName: 'Pult Süd', universes }).map(decodeSacnDiscovery)
+    expect(pages.map(page => [page?.sourceName, page?.cid, page?.page, page?.lastPage])).toEqual([
+      ['Pult Süd', CID.toString('hex'), 0, 1], ['Pult Süd', CID.toString('hex'), 1, 1]
+    ])
+    expect(pages.flatMap(page => page?.universes)).toEqual(universes)
+    expect(decodeSacnDiscovery(encodeSacnDiscovery({ cid: CID, sourceName: 'x', universes: [] })[0])?.universes).toEqual([])
+  })
+
+  it('refuses what is not a discovery packet, or whose lengths and pages do not agree', () => {
+    const good = encodeSacnDiscovery({ cid: CID, sourceName: 'x', universes: [1, 2] })[0]
+    const changed = (change: (packet: Buffer) => void): Buffer => {
+      const packet = Buffer.from(good)
+      change(packet)
+      return packet
+    }
+    const bad: Record<string, Buffer> = {
+      empty: Buffer.alloc(0),
+      'one octet short of a header': good.subarray(0, 119),
+      'cut short': good.subarray(0, good.length - 2),
+      'half a universe over': Buffer.concat([good, Buffer.alloc(1)]),
+      'a universe over': Buffer.concat([good, Buffer.alloc(2)]),
+      'longer than a page can be': Buffer.concat([good, Buffer.alloc(2000)]),
+      'another protocol': changed(packet => packet.writeUInt8(0, 4)),
+      'another root vector': changed(packet => packet.writeUInt32BE(4, 18)),
+      'a sync packet’s vector': changed(packet => packet.writeUInt32BE(1, 40)),
+      'another list': changed(packet => packet.writeUInt32BE(2, 114)),
+      'a root length out': changed(packet => packet.writeUInt16BE(0x7000 | (good.length - 17), 16)),
+      'a framing length out': changed(packet => packet.writeUInt16BE(0x7000 | (good.length - 37), 38)),
+      'a list length out': changed(packet => packet.writeUInt16BE(0x7000 | (good.length - 110), 112)),
+      'a page past the last': changed(packet => packet.writeUInt8(1, 118)),
+      'more pages than there are universes': changed(packet => packet.writeUInt8(125, 119)),
+      'level data': encodeSacnData({ cid: CID, sourceName: 'x', priority: 100, syncAddress: 0, sequence: 0, options: 0, universe: 1, slots: new Uint8Array(4) }),
+      'a real sync packet': encodeSacnSync({ cid: CID, sequence: 0, syncAddress: 1 })
+    }
+    for (const [what, packet] of Object.entries(bad)) expect(decodeSacnDiscovery(packet), what).toBeNull()
+  })
+
+  it('leaves out a number that is no universe', () => {
+    const packet = encodeSacnDiscovery({ cid: CID, sourceName: 'x', universes: [5, 6, 7] })[0]
+    packet.writeUInt16BE(0, 120)
+    packet.writeUInt16BE(64214, 124)
+    expect(decodeSacnDiscovery(packet)?.universes).toEqual([6])
   })
 })

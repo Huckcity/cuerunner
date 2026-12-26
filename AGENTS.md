@@ -30,7 +30,7 @@ Electron + React + TypeScript show control for live performance, a QLab alternat
 - Renderer code may not import Node or Electron (`tsconfig.web.json` has no Node types); `tsconfig.node.json`'s allow-list back into the renderer (`utils/scriptDocument.ts`, `utils/waveform.ts`) is deliberately minimal.
 - No linter or formatter exists; `npm run typecheck` is the static gate. Match surrounding style.
 - Window copy: words are written in three steps (`--rd-ink`, `--rd-soft`, `--rd-faint`), and every colour used for a word or a glyph clears 4.5:1 on every surface it is drawn on in both rooms, held by `scripts/theme.test.ts` (the tokens) and `e2e/legibility.spec.ts` (the drawn window) — do not add a fourth grey or type a colour by hand, and the few let-offs are listed in `unreadableText` (`e2e/helpers.ts`). A setting is a sentence whose words are pressed (`ui/words.tsx`), never a label beside a field; there is no hint text, longer explanation belongs in `website/docs/reference.mjs`; cue icons are drawn in `src/renderer/src/utils/cueIcons.tsx`, never typed.
-- After any change to dragging or keys in the window, run the three sweeps (`scripts/rd-shots/timeline.mjs`, `drags.mjs`, `keys.mjs`) muted against your own build and read what they print; the design skill's "Verifying a change" has the commands.
+- After any change to dragging or keys in the window, run the three sweeps (`scripts/shots/timeline.mjs`, `drags.mjs`, `keys.mjs`) muted against your own build and read what they print; the design skill's "Verifying a change" has the commands.
 - Cue list: array order is running order and children follow their parent by `parentId`; inside a timeline group `timelineOffset` decides firing.
 
 ## Known pitfalls
