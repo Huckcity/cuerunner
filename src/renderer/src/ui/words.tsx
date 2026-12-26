@@ -36,6 +36,9 @@ export function Tok({ children, open, onOpen, editor, add = false }: { children:
       if (e.key !== 'Escape' && e.key !== 'Enter') return
       // The word takes this press whole: a sheet listening behind it must not close as well.
       e.stopImmediatePropagation()
+      // Enter on a choice is that choice being pressed, which the browser does once this returns:
+      // closing here would take the button away before it could be.
+      if (e.key === 'Enter' && e.target instanceof HTMLButtonElement && pop.current?.contains(e.target)) return
       if (e.key === 'Enter') keep()
       onOpen(false)
     }
