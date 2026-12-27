@@ -37,6 +37,11 @@ export function useCueTriggers(): void {
           continue
         }
 
+        // The other half of a press that says so with a value: `/go 0` after `/go 1`, or a
+        // footswitch's controller coming back to 0. Asked of every message, fired or not,
+        // because the press is what tells the guard this control has a release.
+        if (cueEngine.isRelease(event)) continue
+
         const firing = firingIdentity(event)
         if (!firing || !cueEngine.acceptsFire(firing.surface, firing.key)) continue
 

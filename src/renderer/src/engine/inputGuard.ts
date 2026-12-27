@@ -1,5 +1,7 @@
 import { parseMsc } from '../utils/msc'
 import type { MscMessage } from '../utils/msc'
+import { parseEosCueFireEvent } from '../../../shared/eos'
+import { parseRemote } from '../../../shared/oscRemote'
 import type { Cue, MidiMessageKind, RefirePolicy } from '../../../shared/cue'
 import type { OscInEvent, ShowEvent } from '../../../shared/show'
 
@@ -61,6 +63,36 @@ export function noteKey(event: ShowEvent): string | null {
 }
 
 /**
+ * How many controls the guard remembers having sent a value. A room has dozens; the bound is
+ * for a sender that never repeats an address, and what it costs is the control heard longest
+ * ago being taken for a new one.
+ */
+export const VALUED_CONTROLS_LIMIT = 1024
+
+/**
+ * The control a message moved and whether it moved it to nothing, or null when the message
+ * is not a control with a value: an address with no argument, or several, or a word.
+ *
+ * Three kinds of address carry a number that is not a hand on a button. A seek's is where to
+ * go, and 0 is the top of the cue. An Eos cue event is a report that a cue ran. And a panic
+ * is a panic whatever comes with it (main acts on it, and must never be taught to doubt one).
+ */
+function controlValue(event: ShowEvent): { key: string; zero: boolean } | null {
+  if (event.kind === 'midi') {
+    const message = event.message
+    if (message.kind !== 'cc') return null
+    return { key: `midi:${midiKey(event.device, message)}`, zero: message.value === 0 }
+  }
+  if (event.kind !== 'osc' || event.args.length !== 1) return null
+  const value = event.args[0].value
+  if (typeof value === 'string') return null
+  if (parseEosCueFireEvent(event.address) !== null) return null
+  const remote = parseRemote(event.address, event.args)?.kind
+  if (remote === 'cue-seek' || remote === 'panic') return null
+  return { key: `osc:${event.address}`, zero: value === 0 || value === false }
+}
+
+/**
  * What makes two datagrams the same message. The address alone is not enough: `/go/1`
  * with a different argument is a different instruction, and swallowing it would be the
  * guard dropping a cue the operator did mean to fire. Two identical datagrams arriving
@@ -111,6 +143,8 @@ export class InputGuard {
   private lastAccepted = new Map<string, number>()
   /** Notes still down, and when each went down — the age is what catches a lost note-off. */
   private held = new Map<string, number>()
+  /** Controls that have sent something other than 0, the one heard longest ago first. */
+  private valued = new Set<string>()
 
   /**
    * Config read per press, not latched: the window is a field the operator can change
@@ -150,6 +184,26 @@ export class InputGuard {
     return true
   }
 
+  /**
+   * Whether this message is a button being let go rather than pressed. A tablet's button sends
+   * its address with 1 and then 0, and a footswitch its controller with 127 and then 0; the
+   * second half is no more a firing than a note-off is, however long the button was held.
+   *
+   * Only a control that has been heard to send a value is let go by a 0. A sender that says
+   * nothing but 0 means it as its message, and goes on firing.
+   */
+  isRelease(event: ShowEvent): boolean {
+    const control = controlValue(event)
+    if (control === null) return false
+    if (control.zero) return this.valued.has(control.key)
+    this.valued.delete(control.key)
+    this.valued.add(control.key)
+    if (this.valued.size > VALUED_CONTROLS_LIMIT) {
+      this.valued.delete(this.valued.values().next().value as string)
+    }
+    return false
+  }
+
   /** A note going down is a firing; whether it fires is `accepts`'s answer. */
   pressNote(key: string, nowMs: number): void {
     this.held.set(`midi:${key}`, nowMs)
@@ -168,6 +222,7 @@ export class InputGuard {
   reset(): void {
     this.lastAccepted.clear()
     this.held.clear()
+    this.valued.clear()
   }
 
   private forget(nowMs: number, window: number): void {

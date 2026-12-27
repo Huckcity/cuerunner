@@ -3,7 +3,7 @@
 // second message. These tests are written the way a desk misbehaves — a bounce, a repeat,
 // a datagram sent twice — because that is the evidence the window is worth having.
 import { describe, it, expect } from 'vitest'
-import { HOLD_LIMIT_MS, InputGuard, firingIdentity, noteKey, refirePolicy } from './inputGuard'
+import { HOLD_LIMIT_MS, InputGuard, VALUED_CONTROLS_LIMIT, firingIdentity, noteKey, refirePolicy } from './inputGuard'
 import { encodeMsc } from '../utils/msc'
 import type { Cue, MidiMessageKind } from '../../../shared/cue'
 import type { ShowEvent } from '../../../shared/show'
@@ -162,6 +162,72 @@ describe('InputGuard', () => {
     expect(guard.accepts('key', 'go', 1000)).toBe(true)
     guard.reset()
     expect(guard.accepts('key', 'go', 1000)).toBe(true)
+  })
+})
+
+describe('a button let go', () => {
+  const cc = (value: number, controller = 64): ShowEvent =>
+    midi({ kind: 'cc', channel: 1, controller, value })
+
+  it('is the 0 that follows a value, from a tablet or a footswitch', () => {
+    const guard = guardAt(300)
+
+    for (const [down, up] of [[osc('/go', 1), osc('/go', 0)], [cc(127), cc(0)]]) {
+      expect(guard.isRelease(down)).toBe(false)
+      expect(guard.isRelease(up)).toBe(true)
+      // On the wire twice is still a release, and the next press is still a press.
+      expect(guard.isRelease(up)).toBe(true)
+      expect(guard.isRelease(down)).toBe(false)
+    }
+  })
+
+  it('reads false as 0', () => {
+    const guard = guardAt(300)
+    const said = (value: boolean): ShowEvent =>
+      ({ kind: 'osc', at: 0, from: 'x:1', address: '/go', args: [{ type: value ? 'T' : 'F', value }] })
+
+    expect(guard.isRelease(said(true))).toBe(false)
+    expect(guard.isRelease(said(false))).toBe(true)
+  })
+
+  it('is never a control that has only ever said 0', () => {
+    const guard = guardAt(300)
+
+    guard.isRelease(osc('/go', 1))
+    guard.isRelease(cc(127))
+    expect(guard.isRelease(osc('/stop', 0))).toBe(false)
+    expect(guard.isRelease(cc(0, 65))).toBe(false)
+  })
+
+  it('is never a number that is the message: a seek to the top, an Eos cue, a panic', () => {
+    const guard = guardAt(300)
+
+    for (const address of ['/cue/3/seek', '/eos/out/event/cue/1/12/fire', '/cuerunner/panic', '/panic']) {
+      expect(guard.isRelease(osc(address, 1))).toBe(false)
+      expect(guard.isRelease(osc(address, 0))).toBe(false)
+    }
+  })
+
+  it('is not read from an address with no argument, several, or a word', () => {
+    const guard = guardAt(300)
+
+    guard.isRelease(osc('/x', 1))
+    expect(guard.isRelease(osc('/x'))).toBe(false)
+    expect(guard.isRelease(osc('/x', 0, 0))).toBe(false)
+    expect(guard.isRelease(osc('/x', '0'))).toBe(false)
+  })
+
+  it('remembers a bounded number of controls, and keeps the ones in use', () => {
+    const guard = guardAt(300)
+
+    guard.isRelease(osc('/old', 1))
+    guard.isRelease(osc('/go', 1))
+    for (let i = 0; i < VALUED_CONTROLS_LIMIT - 1; i++) {
+      guard.isRelease(osc(`/flood/${i}`, 1))
+      guard.isRelease(osc('/go', 1))
+    }
+    expect(guard.isRelease(osc('/old', 0))).toBe(false)
+    expect(guard.isRelease(osc('/go', 0))).toBe(true)
   })
 })
 

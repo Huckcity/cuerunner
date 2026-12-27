@@ -42,8 +42,8 @@ const midiTrigger: CueTrigger = {
   message: { kind: 'noteOn', channel: 1, note: 60 }
 }
 
-function osc(address: string): ShowEvent {
-  return { kind: 'osc', at: 1, from: '10.0.0.5:8000', address, args: [] }
+function osc(address: string, ...values: number[]): ShowEvent {
+  return { kind: 'osc', at: 1, from: '10.0.0.5:8000', address, args: values.map(value => ({ type: 'f' as const, value })) }
 }
 
 function midi(message: Extract<ShowEvent, { kind: 'midi' }>['message']): ShowEvent {
@@ -153,6 +153,23 @@ describe('useCueTriggers', () => {
     expect(goById.mock.calls.map(call => call[0])).toEqual(['1', '2'])
   })
 
+  it('fires once for a footswitch or a tablet button, however long it is held', () => {
+    const pedal: CueTrigger = {
+      id: 't4', kind: 'midi', device: 'IAC Bus 1', message: { kind: 'cc', channel: 1, controller: 64 }
+    }
+    // The window is out of the way: what refuses the release is that it is one.
+    const accepts = vi.spyOn(cueEngine, 'acceptsFire').mockReturnValue(true)
+    useStore.setState({ cues: [cue('7', [{ id: 't5', kind: 'osc', address: '/fx/1' }]), cue('8', [pedal])] })
+
+    act(() => {
+      deliver([midi({ kind: 'cc', channel: 1, controller: 64, value: 127 })])
+      deliver([midi({ kind: 'cc', channel: 1, controller: 64, value: 0 })])
+      deliver([osc('/fx/1', 1), osc('/fx/1', 0)])
+    })
+    expect(goById.mock.calls.map(call => call[0])).toEqual(['8', '7'])
+    accepts.mockRestore()
+  })
+
   describe('the remote', () => {
     let go: Mock
     let stop: Mock
@@ -172,6 +189,13 @@ describe('useCueTriggers', () => {
       act(() => { deliver([osc('/go')]) })
       expect(go).toHaveBeenCalledTimes(1)
       expect(logMessages()).toEqual(['GO from OSC /go from 10.0.0.5:8000'])
+    })
+
+    it('takes a button’s press and leaves its release: one GO, one step', () => {
+      useStore.setState({ cues: [cue('1', []), cue('2', []), cue('3', [])], selectedId: '1' })
+      act(() => { deliver([osc('/go', 1), osc('/go', 0), osc('/select/next', 1), osc('/select/next', 0)]) })
+      expect(go).toHaveBeenCalledTimes(1)
+      expect(useStore.getState().selectedId).toBe('2')
     })
 
     it('fires a cue by its number for /cue/{n}/start', () => {
