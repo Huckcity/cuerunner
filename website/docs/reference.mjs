@@ -1350,9 +1350,9 @@ ${table(['The sheet says', 'What it sets'], DESK_SAYS.filter(row => row.under ==
         <table>
           <thead><tr><th>Kind</th><th>Matched on</th><th>Ignored</th></tr></thead>
           <tbody>
-            <tr><td>OSC</td><td>The address, exactly.</td><td>Arguments.</td></tr>
+            <tr><td>OSC</td><td>The address, exactly.</td><td>Arguments, except the 0 of a button being let go.</td></tr>
             <tr><td>MIDI note</td><td>Port, channel and note number.</td><td>Velocity — a note fires whatever it was played at.</td></tr>
-            <tr><td>MIDI control change</td><td>Port, channel and controller number.</td><td>Value.</td></tr>
+            <tr><td>MIDI control change</td><td>Port, channel and controller number.</td><td>Value, except the 0 of a button being let go.</td></tr>
             <tr><td>MIDI program change</td><td>Port, channel and program number.</td><td>—</td></tr>
             <tr><td>Show control</td><td>Every field the console sent: command, format, device ID, and the cue and list where they are carried.</td><td>—</td></tr>
             <tr><td>Key</td><td>A key on this machine and its modifiers — <code>F7</code>, <code>Shift+Q</code>, typed or taken with <strong>Press the key now</strong> — while the window has the keyboard and no field or sheet does. A key the app already answers (Space, Esc, P, F5, F6, the arrows, the number row, the menus' shortcuts, full screen) is refused with what it does, named the way this keyboard labels it — <code>⌘S</code> on a Mac, <code>Ctrl+S</code> elsewhere — and so is a key a button on a wall already answers; a key another cue answers is said, and fires both.</td><td>A key held down: it is one press.</td></tr>
@@ -1367,6 +1367,14 @@ ${table(['The sheet says', 'What it sets'], DESK_SAYS.filter(row => row.under ==
         0.3s</strong>, on the Settings page, applies to
         triggers as well as to the space bar. In the window a cue's triggers are in its
         panel, under <strong>How else it is fired</strong>.
+      </p>
+      <p>
+        <strong>A button let go is not a second press.</strong> A tablet's button sends its
+        address with <code>1</code> and then <code>0</code>, and a MIDI footswitch its
+        controller with 127 and then 0. Once a control has sent a value, its 0 fires nothing,
+        here and in <a href="#remote">the remote</a>, however long it was held. A sender that
+        only ever sends 0 still fires. A latching footswitch, which sends 127 on one press and
+        0 on the next, fires on every other press: set it to momentary.
       </p>
     </section>
 

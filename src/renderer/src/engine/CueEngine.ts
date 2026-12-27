@@ -29,6 +29,7 @@ import { SampleScheduler, SCHEDULER_LOOKAHEAD_MS } from './scheduler'
 import { InputGuard, refirePolicy } from './inputGuard'
 import { ShuffleBag } from './shuffleBag'
 import type { FireSurface } from './inputGuard'
+import type { ShowEvent } from '../../../shared/show'
 import { scriptHost, ScriptCancelledError } from './scriptHost'
 import { recallScene } from './scenes'
 import { sendMsc } from './showControl'
@@ -2257,6 +2258,11 @@ export class CueEngine {
    */
   acceptsFire(surface: FireSurface, key: string): boolean {
     return this.guard.accepts(surface, key, this.now())
+  }
+
+  /** Whether a message is a button being let go: a release fires nothing. */
+  isRelease(event: ShowEvent): boolean {
+    return this.guard.isRelease(event)
   }
 
   /** A note going down, so that holding it is not the same as pressing it again. */

@@ -143,3 +143,25 @@ Rejected:
 - a separate trixie job just for this case (a second `npm ci`, and the bookworm job would then skip it or need a lane of its own in `lane-status.mjs`);
 - accepting 4.0 and letting the sync packet go unread (it is the packet a multi-universe rig changes on together);
 - a node library as the second reader (one author, and less maintained than Wireshark's dissectors).
+
+## 2026-12-26: a key held down is one press; a fault in the show path ships any day
+
+The window refuses the system's repeats of Space, Escape, and Enter on a button (#131). Before, a held Space fired GO after GO, and a held Escape cut its own Stop fade.
+- Why at the key and not in the firing window: the window counts from the last GO it let through, so a held key outlasts any length the show sets, and a show may set it to 0. A repeat is known to be a repeat only where the key is heard.
+- v0.23.0 went out on a Saturday. The weekday rule (2026-12-19) is for a release that changes only the runtime. This one fixes a fault that could run cues nobody called, the runtime is unchanged, and the updater installs nothing until the operator presses Update.
+
+Rejected:
+- ignoring GO until the key comes up again (a lost key-up, as when the window loses the keyboard mid-press, would leave GO dead);
+- waiting for Monday with the fault known.
+
+## 2026-12-27: a 0 from a control that has sent a value is the button let go, and fires nothing
+
+A tablet's button sends 1 and then 0, and a MIDI footswitch 127 and then 0. The value was ignored, so holding either past the firing window was two presses (#132).
+- The rule is "a control that has been heard to send a value", not "any 0": a desk macro whose whole message is 0 fires today and must go on firing.
+- Not releases: a seek's 0 (the top of the cue), an Eos cue event (a report), and a panic (never doubted).
+- The cost: a latching footswitch, 127 on one press and 0 on the next, now fires on every other press. Nothing in the messages tells it from a long hold. A second GO nobody called is the worse fault, and the switch can be set to momentary. The reference says so.
+
+Rejected:
+- a longer firing window (it would swallow real presses, and a hold can outlast any length);
+- a setting per trigger (a question to answer at 7:25pm, with a wrong default for most gear);
+- telling a latch from a hold by time (a rule the operator could not predict).

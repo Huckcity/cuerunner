@@ -124,6 +124,28 @@ test('a second message in the same breath is a second instruction', async () => 
   await expect.poll(() => hits('/second')).toBe(1)
 })
 
+// A tablet's button sends 1 when it is pressed and 0 when it is let go. The window is long over
+// by the time a held one comes up, so it is the release itself that has to be recognised.
+test('a button held past the window and let go is one press', async () => {
+  server = await startServer()
+  const port = await oscPortOfItsOwn(page)
+  await triggeredRequestCue('/fx/1')
+  await setGuardWindow(page, 100)
+  await openActivity(page)
+
+  await sendOsc(port, '/fx/1', 1)
+  await expect.poll(hits).toBe(1)
+  await page.waitForTimeout(600)
+  await sendOsc(port, '/fx/1', 0)
+  await expect(heard('/fx/1')).toHaveCount(2)
+  await expect(firedBy('/fx/1')).toHaveCount(1)
+
+  // The next press is a press: the one request it adds is the only one since the first.
+  await sendOsc(port, '/fx/1', 1)
+  await expect.poll(hits).toBe(2)
+  await expect(firedBy('/fx/1')).toHaveCount(2)
+})
+
 // A show carries its window: it is answered to the desk that is in the room, so it is written
 // in the file rather than kept as this machine's preference.
 test('the window travels with the show and comes back with it', async () => {
