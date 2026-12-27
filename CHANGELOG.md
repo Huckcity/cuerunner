@@ -1,3 +1,10 @@
+## [0.23.1](https://github.com/Huckcity/cuerunner/compare/v0.23.0...v0.23.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **control:** a button let go is not a second press ([#133](https://github.com/Huckcity/cuerunner/issues/133)) ([f24892d](https://github.com/Huckcity/cuerunner/commit/f24892df59d77a38c120eb66a708c190b06905f6)), closes [#132](https://github.com/Huckcity/cuerunner/issues/132)
+
 # [0.23.0](https://github.com/Huckcity/cuerunner/compare/v0.22.0...v0.23.0) (2026-12-26)
 
 
