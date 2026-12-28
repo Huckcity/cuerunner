@@ -1,3 +1,10 @@
+## [0.23.2](https://github.com/Huckcity/cuerunner/compare/v0.23.1...v0.23.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **main:** the displays stay lit while the app is open ([#135](https://github.com/Huckcity/cuerunner/issues/135)) ([0533e2b](https://github.com/Huckcity/cuerunner/commit/0533e2b69b4fbff87f62840faa85b1af5e87c33e)), closes [#134](https://github.com/Huckcity/cuerunner/issues/134)
+
 ## [0.23.1](https://github.com/Huckcity/cuerunner/compare/v0.23.0...v0.23.1) (2026-12-27)
 
 
