@@ -971,6 +971,11 @@ ${table(['The window says', 'What it is'], SETTINGS_SAYS.filter(row => row.under
         keeps its screens and finds them places of that machine's own. <strong>Add a
         screen</strong> makes another, up to 16.
       </p>
+      <p>
+        While Cuerunner is open it asks the computer to keep its displays lit and itself awake,
+        however long nobody touches it, so a still picture or a long quiet scene does not end
+        with a projector going to sleep. Closing Cuerunner lets the computer sleep again.
+      </p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>The page says</th><th>Kept</th><th>At first</th><th>What it sets</th></tr></thead>
@@ -1821,6 +1826,10 @@ await rig.blackout()</code></div>
             <tr>
               <td>A screen's card on the Screens page carries a warning</td>
               <td><em>… is not connected, so it is in a window for now</em>: the display it was placed on is not connected, so it opened as a window. Plug the display in and it moves back; or choose another on its card. <em>Its window was closed.</em> has <strong>Open it again</strong> beside it. A warning naming a camera means that camera is not connected (or another program has it); <em>Its mask could not be read, so it is drawn without one.</em> means the mask's file could not be read.</td>
+            </tr>
+            <tr>
+              <td>A display goes dark or the computer locks itself, though nobody touched it</td>
+              <td>Cuerunner asks the computer to keep its displays lit for as long as it is open. A lock set by an organisation's policy, a closed lid, the power button and a projector's own sleep timer are out of its reach: turn those off for the show, in the system's settings or the projector's menu.</td>
             </tr>
             <tr>
               <td>The camera list says <em>Open a screen to see this computer’s cameras</em></td>

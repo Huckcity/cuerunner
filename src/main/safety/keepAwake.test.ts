@@ -30,12 +30,12 @@ async function load(): Promise<typeof KeepAwakeModule> {
 }
 
 describe('keepAwake', () => {
-  it('asks for the assertion that keeps the timers, not the one that keeps the screen lit', async () => {
+  it('asks for the assertion that keeps the screens lit as well as the timers', async () => {
     const { keepAwake } = await load()
 
     keepAwake()
 
-    expect(start).toHaveBeenCalledWith('prevent-app-suspension')
+    expect(start).toHaveBeenCalledWith('prevent-display-sleep')
   })
 
   it('holds a single blocker however often the app asks', async () => {

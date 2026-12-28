@@ -7,10 +7,17 @@ import { powerSaveBlocker } from 'electron'
 // it. `backgroundThrottling: false` covers Chromium's clamp for a window that is off
 // screen; App Nap is the OS, and it takes an assertion to hold off.
 //
-// `prevent-app-suspension` is the assertion that fits: the app keeps its timers, and the
-// operator's display is still allowed to sleep. Audio used to hold the app awake by
-// itself, because Web Audio played in the renderer; the engine plays in its own process
-// now, so nothing else does.
+// `prevent-display-sleep` is the assertion that fits, because a show can go half an hour
+// without a key being touched. A display left to sleep takes the projector to black under a
+// still picture, and a machine that locks as it sleeps gives the next Space to the lock
+// screen instead of to GO. It is held for as long as the app is open, not only while a cue
+// runs: the quiet stretch before the first GO is when the desk is left alone longest.
+//
+// It keeps the timers too, so `prevent-app-suspension` is not wanted beside it: Electron
+// applies only the stronger of the two, and Chromium's stronger one holds the system awake
+// as well as the screen (a second request on Windows 10, the one request on Windows 11, the
+// no-display-sleep assertion on macOS, the idle inhibit on GNOME). What it cannot stop is a
+// sleep somebody asks for (the lid, the power button) or a lock a company's policy imposes.
 //
 // Nothing releases the blocker. The process exiting releases it anyway, and a quit that
 // the renderer cancels — the unsaved-changes prompt does exactly that — would otherwise
@@ -18,10 +25,10 @@ import { powerSaveBlocker } from 'electron'
 
 let blockerId: number | null = null
 
-/** Asks the OS to keep this app's timers running. Display sleep is left alone. */
+/** Asks the OS to keep the displays lit and this app's timers running. */
 export function keepAwake(): void {
   if (blockerId !== null) return
-  blockerId = powerSaveBlocker.start('prevent-app-suspension')
+  blockerId = powerSaveBlocker.start('prevent-display-sleep')
 }
 
 /**

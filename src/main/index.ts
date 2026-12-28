@@ -365,7 +365,8 @@ function createWindow(): void {
 
 app.whenReady().then(() => {
   // Before anything that runs on a timer: a napped app dispatches its cues late, which
-  // on stage is a wait that takes twice as long as it says. keepAwake.ts carries the why.
+  // on stage is a wait that takes twice as long as it says, and a display that sleeps takes
+  // the projector with it. keepAwake.ts carries the why.
   keepAwake()
   electronApp.setAppUserModelId('app.cuerunner')
   // File dialogs open where the operator last was; Electron no longer leaves that to the OS
