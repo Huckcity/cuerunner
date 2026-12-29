@@ -315,7 +315,8 @@ Object.defineProperty(window, 'cuerunner', {
       recovery: vi.fn(() => Promise.resolve({ ok: true as const, recovery: null })),
       clearRecovery: vi.fn(() => Promise.resolve()),
       setTitle: vi.fn(() => Promise.resolve()),
-      confirmClose: vi.fn((): Promise<0 | 1 | 2> => Promise.resolve(0))
+      confirmClose: vi.fn((): Promise<0 | 1 | 2> => Promise.resolve(0)),
+      confirmStop: vi.fn((): Promise<boolean> => Promise.resolve(true))
     },
     qlab: {
       importFile: vi.fn((): Promise<QLabImportResult> => Promise.resolve({ ok: true, imported: null })),

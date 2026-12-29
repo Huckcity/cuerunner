@@ -83,6 +83,7 @@ export function useRecovery(): Source {
 
   const recover = async (): Promise<void> => {
     const store = useStore.getState()
+    if (store.running.size > 0 && !await window.cuerunner.workspace.confirmStop('replace', store.running.size)) return
     // Bringing it back over unsaved work would throw that work away unasked, so the close
     // prompt is asked first: Save writes this session, Don't Save drops it for the copy.
     if (store.isDirty) {

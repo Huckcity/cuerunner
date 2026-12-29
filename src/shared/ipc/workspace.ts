@@ -32,8 +32,19 @@ export const WORKSPACE_CHANNELS = {
   recovery: 'workspace:recovery',
   clearRecovery: 'workspace:clearRecovery',
   setTitle: 'workspace:setTitle',
-  confirmClose: 'workspace:confirmClose'
+  confirmClose: 'workspace:confirmClose',
+  confirmStop: 'workspace:confirmStop'
 } as const
+
+/** What would end the running show: the app closing, or another show taking its place. */
+export type ShowLeaving = 'close' | 'replace'
+
+/** What `workspace:confirmStop` carries. */
+export interface WorkspaceConfirmStopPayload {
+  leaving: ShowLeaving
+  /** How many cues are running, waiting or paused. */
+  running: number
+}
 
 /** A workspace that was read, and everything resolution had to say about it. */
 export interface OpenedWorkspace {
@@ -222,4 +233,6 @@ export interface WorkspaceBridge {
   clearRecovery(): Promise<void>
   setTitle(title: string): Promise<void>
   confirmClose(workspaceName: string): Promise<0 | 1 | 2>
+  /** Asked before anything that would end a running show: true is the operator saying end it. */
+  confirmStop(leaving: ShowLeaving, running: number): Promise<boolean>
 }

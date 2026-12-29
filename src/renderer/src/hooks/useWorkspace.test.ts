@@ -541,6 +541,82 @@ describe('useWorkspace — the write is witnessed when it answers', () => {
   })
 })
 
+describe('useWorkspace — a running show is not ended without asking', () => {
+  let container: HTMLDivElement
+  let root: Root
+  let flows: ReturnType<typeof useWorkspace>
+
+  function Harness(): null {
+    flows = useWorkspace()
+    return null
+  }
+
+  const confirmStop = (): Mock => window.cuerunner.workspace.confirmStop as unknown as Mock
+  const confirmed = (): Mock => window.cuerunner.app.confirmClose as unknown as Mock
+  const close = async (): Promise<void> => {
+    const asked = (window.cuerunner.app.onCloseRequested as unknown as Mock).mock.calls.at(-1)![0] as () => Promise<void>
+    await act(asked)
+  }
+  const run = (): void => {
+    const cue = waitCue('c1', null)
+    useStore.setState({ cues: [cue], running: new Map([['c1', { cueId: 'c1' } as never]]) })
+  }
+
+  beforeEach(() => {
+    ;(globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    useStore.setState({ cues: [], isDirty: false, running: new Map(), workspaceName: 'Untitled', workspacePath: null, notice: null, log: [] })
+    act(() => { root.render(createElement(Harness)) })
+    vi.spyOn(cueEngine, 'stopForShowChange').mockImplementation(() => {})
+    vi.spyOn(cueEngine, 'stop').mockImplementation(() => {})
+    confirmStop().mockReset().mockResolvedValue(false)
+    confirmed().mockClear()
+  })
+
+  afterEach(() => {
+    act(() => root.unmount())
+    container.remove()
+    useStore.setState({ running: new Map() })
+    confirmStop().mockReset().mockResolvedValue(true)
+    vi.restoreAllMocks()
+  })
+
+  it('keeps the window and the sound when the operator keeps running', async () => {
+    run()
+    await close()
+    expect(confirmStop()).toHaveBeenCalledWith('close', 1)
+    expect(confirmed()).not.toHaveBeenCalled()
+    expect(cueEngine.stop).not.toHaveBeenCalled()
+  })
+
+  it('stops the show and then closes when told to', async () => {
+    run()
+    confirmStop().mockResolvedValue(true)
+    vi.mocked(cueEngine.stop).mockImplementation(() => { expect(confirmed()).not.toHaveBeenCalled() })
+    await close()
+    expect(cueEngine.stop).toHaveBeenCalledTimes(1)
+    expect(confirmed()).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks before another show takes its place', async () => {
+    run()
+    await act(async () => { await flows.newWorkspace() })
+    await act(async () => { await flows.openWorkspace() })
+    await act(async () => { await openDemoWorkspace() })
+    expect(confirmStop().mock.calls).toEqual([['replace', 1], ['replace', 1], ['replace', 1]])
+    expect(cueEngine.stopForShowChange).not.toHaveBeenCalled()
+    expect(useStore.getState().cues).toHaveLength(1)
+  })
+
+  it('asks nothing when nothing is running', async () => {
+    await close()
+    expect(confirmStop()).not.toHaveBeenCalled()
+    expect(confirmed()).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('a packed show that could not carry every file', () => {
   it('names them, and says one as one and several as several', () => {
     expect(leftOutOfPack(['/music/bows.wav'])).toBe('1 of the show’s files was not on this machine, so it is not in the packed show: bows.wav')
