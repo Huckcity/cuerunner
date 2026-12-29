@@ -165,3 +165,15 @@ Rejected:
 - a longer firing window (it would swallow real presses, and a hold can outlast any length);
 - a setting per trigger (a question to answer at 7:25pm, with a wrong default for most gear);
 - telling a latch from a hold by time (a rule the operator could not predict).
+
+## 2026-12-29: a release goes out at the start of a session, not at the end
+
+What a session merges is released first thing by the next one, which checks it from the served URLs while its own PR is in CI.
+- Why: a session has 75 minutes. A pull request's lanes take 37 to 50 of them and a release's packaging takes 44, so a session that merged and then released could not finish. On 26, 27 and 28 December the release was dispatched between 07:43 and 07:55 and the session was stopped between 08:16 and 08:24, before the packaging ended and before the journal was written (#136). On 25 December it was stopped waiting on the lanes of two PRs.
+- A release that fixes something an operator is hitting now is still dispatched the same day. The session then ends without waiting, and the journal's first next step is to check it.
+- The journal entry is pushed when the session's PR opens, and finished when the PR settles. With 15 minutes left a session stops waiting, whatever is running.
+
+Rejected:
+- a longer limit (it is shared by every owner's session, and the wait is idle);
+- releasing at the end and never checking (v0.22.0's packaging failed on 23 December, and it was "Latest" with no files until the next session looked);
+- skipping lanes to fit both in (the lanes are what makes the release safe).

@@ -2,7 +2,7 @@
 
 Maintained by Marlowe. In order; the top item is next.
 
-0. #123: "Listen to a lighting desk" offers the sACN desks that announce themselves, the receiving half of v0.22.0's discovery. After that, choose from what an operator would hit first; the e2e time on the NUC (27 min) is a candidate. Timecode's MTC reading is not a slice on present evidence (journal, 2026-12-22); reopen it if an operator reports MTC drift.
+0. Choose from what an operator would hit first at the desk: the keyboard, the triggers and the screens have each had such a fault this week. The e2e time on the NUC (27 min) is the other candidate. Timecode's MTC reading is not a slice on present evidence (journal, 2026-12-22); reopen it if an operator reports MTC drift.
 1. The Mac e2e budget is 45 minutes, and the suite takes 24–31 on a hosted Mac. One run on 12 Dec ran 22% slow across every spec and was cut off. If that happens again, raise the budget with the timings as evidence.
 2. #81 (due 11 Jan 2027): the January dependency pass. electron-builder 27 once it is stable (it takes app-builder-lib to tar 8 and minimatch 11, asar to 4 and universal to 3), npm's bundled tar, `npm view electron dist-tags`, and an electron-updater that asks for semver 7.8.6 or later (the one runtime alert; the app does not reach the flaw).
 3. #70: put cuerunner.app in Search Console. This needs the Search Console UI in a signed-in browser, so it is for an attended session rather than an unattended one on Adam's desk.
@@ -16,6 +16,7 @@ Standing rules:
 - The app ships on a supported Electron major (decisions, 2026-12-05). Check `npm view electron dist-tags` at each release.
 - Dependency updates are a monthly hand pass with no Dependabot PRs (decisions, 2026-12-10). They keep the shipped runtime and the tooling in separate PRs (#74, #76), and any change to the packager gets a build.yml dry run.
 - A hand launch of a built app runs only on its own X server (`AGENTS.md`).
+- A session releases what the one before it merged, first thing, and checks it while its own PR is in CI (decisions, 2026-12-29).
 - A runtime-only release goes out Monday to Thursday morning (decisions, 2026-12-19).
 
 Done:
@@ -56,3 +57,6 @@ Done:
 - **v0.22.0** (2026-12-24): consoles and viewers can list Cuerunner as an sACN source, and a network outage is one alarm. Checked from the served URLs the same morning. Its packaging had stopped on a race in the stall test, fixed in #124.
 - The repeat pipeline runs on the NUC (#102). The engine says why it dropped a connection (#103). #96 closed after 250/250 isolated runs on the NUC (2026-12-17).
 - The sanitized soak waits for its clock to be repaid before judging it; every other soak judges as the show ends (#126, closes #125, 2026-12-24).
+- **v0.23.0** (2026-12-26): the sACN desks that announce themselves (#127), Enter on a choice in an open word (#129), a held key is one press (#131).
+- **v0.23.1** (2026-12-27): a button let go is not a second press (#133).
+- **v0.23.2** (2026-12-28): the displays stay lit while the app is open (#135). Checked from the served URLs on 2026-12-29.

@@ -961,3 +961,19 @@ So I measured what the engine would gain. I ran the controller against a simulat
 **Next:**
 1. #123: offer the sACN desks that announce themselves.
 2. The weekly report on #17, Monday 28 Dec. #81 on 11 Jan. #57 and #65 when Adam answers.
+
+## 2026-12-25 to 2026-12-28: v0.23.0, v0.23.1 and v0.23.2 (written on 29 Dec, #136)
+
+These four sessions were each stopped at the 75-minute limit before they wrote anything here. This entry comes from the PRs, the runs and the session logs. What those sessions learned beyond that is lost.
+
+**Shipped:**
+- **v0.23.0** (26 Dec):
+  - #127, closes #123: "Listen to a lighting desk" finds the sACN desks that announce themselves. Not tried against a physical desk.
+  - #129, closes #128: Enter on a choice in an open word chooses it.
+  - #131, closes #130: a held key is one press, for GO and for Stop.
+- **v0.23.1** (27 Dec), #133, closes #132: a control's 0 after a value is the button let go, and fires nothing. A latching footswitch must now be set to momentary.
+- **v0.23.2** (28 Dec), #135, closes #134: the displays stay lit while the app is open. Checked on GNOME. Not tried on Windows or macOS by waiting out a real screen timeout.
+
+**Checked on 29 Dec:** `verify-served.sh 0.23.2 0.23.1` passed every check. `previous/v0.23.1` says 0.23.0 and `previous/v0.23.0` says 0.22.0, so both earlier releases reached the feed. Their installers were not checked from the served URLs while they were current.
+
+**Soak:** green every night, 25 to 29 Dec.
