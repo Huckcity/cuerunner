@@ -104,6 +104,7 @@ import {
   type RelinkedWorkspace,
   type WorkspaceAutosavePayload,
   type WorkspaceCompareResult,
+  type WorkspaceConfirmStopPayload,
   type WorkspaceDemoResult,
   type WorkspaceExportPayload,
   type WorkspaceExportResult,
@@ -982,6 +983,22 @@ export function registerIpcHandlers(): void {
     // 0=save, 1=don't save, 2=cancel. The dialog has no fourth button, and the bridge's
     // declared answer is the three it does have, so anything else reads as Save.
     return result.response === 1 ? 1 : result.response === 2 ? 2 : 0
+  })
+
+  // Asked while cues are running. The answer Enter, Space and Escape give is the one that
+  // changes nothing: an operator pressing GO when this appears must not end the show with it.
+  ipcMain.handle(WORKSPACE_CHANNELS.confirmStop, async (event, { leaving, running }: WorkspaceConfirmStopPayload): Promise<boolean> => {
+    const one = running === 1
+    const result = await dialog.showMessageBox(getWin(event), {
+      type: 'warning',
+      buttons: ['Keep running', leaving === 'close' ? 'Stop and close' : 'Stop and go on'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+      message: one ? 'A cue is still running.' : `${running} cues are still running.`,
+      detail: `${leaving === 'close' ? 'Closing Cuerunner' : 'Leaving this show'} stops ${one ? 'it' : 'them'}.`
+    })
+    return result.response === 1
   })
 
   // QLab import. Free: it is how a QLab user arrives, and the show it makes is theirs. The

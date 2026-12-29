@@ -3,6 +3,7 @@ import { useStore } from '../store'
 import type { MissingMedia } from '../../../shared/media'
 import type { ShowHistoryEntry } from '../../../shared/showfile'
 import type { LoadNote, Workspace, WorkspaceIdentity } from '../../../shared/workspace'
+import type { ShowLeaving } from '../../../shared/ipc/workspace'
 import { buildWorkspace } from '../utils/workspace'
 import { witnessSave } from '../utils/saveWitness'
 import { cueEngine } from '../engine/CueEngine'
@@ -41,9 +42,20 @@ function asWritten(sent: Workspace, saved: SavedName): Workspace {
   return saved.name === undefined ? sent : { ...sent, name: saved.name }
 }
 
+/**
+ * Whether the show on screen may be left: asked about what is running first, then about what
+ * is not saved. A show being performed is a saved one, so the second question alone let one
+ * stray Alt+F4 or File → New end it.
+ */
+export async function guardLeaving(leaving: ShowLeaving): Promise<boolean> {
+  const running = useStore.getState().running.size
+  if (running > 0 && !await window.cuerunner.workspace.confirmStop(leaving, running)) return false
+  return guardDirty()
+}
+
 // The File menu and the cue list's empty state both open the demo, so the flows read the
 // store imperatively instead of closing over hook state.
-export async function guardDirty(): Promise<boolean> {
+async function guardDirty(): Promise<boolean> {
   const { isDirty, workspaceName, workspacePath, cues, audioSettings, midiSettings, showSettings, triggerGuard, lighting, timecode, cueLists, oscPatches, workspaceId, workspaceCreatedAt, showHistory, saveSucceeded } =
     useStore.getState()
   if (!isDirty) return true
@@ -150,7 +162,7 @@ export function loadIntoStore(
 // The demo opens with no path: it is an example rather than a file the user owns, so
 // saving it asks where to put a copy instead of writing over the bundled one.
 export async function openDemoWorkspace(): Promise<void> {
-  if (!await guardDirty()) return
+  if (!await guardLeaving('replace')) return
   try {
     // The demo's audio is copied out of the app bundle as it loads, so there is never
     // anything missing to report. It is a template rather than a show someone owns, so
@@ -325,7 +337,7 @@ export async function mergeAnotherShow(policy: 'ours' | 'theirs' = 'ours', again
 
 /** Opens the show a merge wrote, over the one that is open. */
 export async function openMergedShow(filePath: string): Promise<void> {
-  if (!await guardDirty()) return
+  if (!await guardLeaving('replace')) return
   try {
     const answer = await window.cuerunner.workspace.openPath(filePath)
     if (!answer.ok) {
@@ -350,7 +362,7 @@ export async function openMergedShow(filePath: string): Promise<void> {
 
 /** A bundle in: a show and its media unpacked where the operator says, then opened. */
 export async function importShowBundle(): Promise<void> {
-  if (!await guardDirty()) return
+  if (!await guardLeaving('replace')) return
   try {
     const answer = await window.cuerunner.workspace.importBundle()
     if (!answer.ok) {
@@ -389,21 +401,24 @@ export function useWorkspace() {
   // When the main process intercepts the OS close button, run the dirty check.
   useEffect(() => {
     const off = window.cuerunner.app.onCloseRequested(async () => {
-      const canClose = await guardDirty()
-      if (canClose) window.cuerunner.app.confirmClose()
+      if (!await guardLeaving('close')) return
+      // Said here because a Mac's app outlives its window, and its engine with it: without
+      // this the sound would play on with nothing on screen to stop it.
+      if (useStore.getState().running.size > 0) cueEngine.stop()
+      window.cuerunner.app.confirmClose()
     })
     return off
   }, [])
 
   const newWorkspace = useCallback(async () => {
-    if (!await guardDirty()) return
+    if (!await guardLeaving('replace')) return
     // An empty show is a show like any other: what the last one left running goes with it.
     cueEngine.stopForShowChange()
     loadWorkspace([], 'Untitled', null)
   }, [loadWorkspace])
 
   const openWorkspace = useCallback(async () => {
-    if (!await guardDirty()) return
+    if (!await guardLeaving('replace')) return
     try {
       const answer = await window.cuerunner.workspace.open()
       // A refusal is the answer for a file this build cannot read — an oversize show, one
@@ -426,7 +441,7 @@ export function useWorkspace() {
   }, [])
 
   const openRecent = useCallback(async (filePath: string) => {
-    if (!await guardDirty()) return
+    if (!await guardLeaving('replace')) return
     try {
       // The bridge hands back the file it read alongside the workspace; the store wants
       // the workspace itself. A file it cannot read is the refusal arm — an answer, not

@@ -138,6 +138,7 @@ const FROZEN_CHANNELS = [
   'workspace:clearRecovery',
   'workspace:compare',
   'workspace:confirmClose',
+  'workspace:confirmStop',
   'workspace:exportBundle',
   'workspace:importBundle',
   'workspace:merge',

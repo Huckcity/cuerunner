@@ -1159,7 +1159,7 @@ export const TOPICS = [
         </article>
         <article class="card state-stop">
           <h3>Stop</h3>
-          <p><kbd>Esc</kbd>, or the button. Stops everything that is running: sound, pictures, waits, sequences, scripts. Opening another show, or starting a new one, stops the one that was playing the same way.</p>
+          <p><kbd>Esc</kbd>, or the button. Stops everything that is running: sound, pictures, waits, sequences, scripts. Opening another show, or starting a new one, stops the one that was playing the same way. Doing either while cues are running, or closing Cuerunner, asks first, and <strong>Keep running</strong> is the answer <kbd>Enter</kbd> and <kbd>Esc</kbd> give.</p>
         </article>
         <article class="card state-panic">
           <h3>Panic</h3>

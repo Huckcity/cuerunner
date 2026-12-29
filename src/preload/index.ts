@@ -122,6 +122,8 @@ import {
   type RelinkedWorkspace,
   type WorkspaceCompareResult,
   type WorkspaceDemoResult,
+  type ShowLeaving,
+  type WorkspaceConfirmStopPayload,
   type WorkspaceExportPayload,
   type WorkspaceExportResult,
   type WorkspaceImportResult,
@@ -512,7 +514,9 @@ contextBridge.exposeInMainWorld('cuerunner', {
     setTitle: (title: string): Promise<void> =>
       invoke(WORKSPACE_CHANNELS.setTitle, title),
     confirmClose: (workspaceName: string): Promise<0 | 1 | 2> =>
-      invoke(WORKSPACE_CHANNELS.confirmClose, workspaceName)
+      invoke(WORKSPACE_CHANNELS.confirmClose, workspaceName),
+    confirmStop: (leaving: ShowLeaving, running: number): Promise<boolean> =>
+      invoke(WORKSPACE_CHANNELS.confirmStop, { leaving, running } satisfies WorkspaceConfirmStopPayload)
   },
   /** SMPTE timecode: the clock this machine follows, and the clocks its cues run. */
   timecode: {

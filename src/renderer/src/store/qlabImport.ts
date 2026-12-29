@@ -7,7 +7,7 @@
 
 import { create } from 'zustand'
 import { useStore } from '../store'
-import { guardDirty, loadIntoStore } from '../hooks/useWorkspace'
+import { guardLeaving, loadIntoStore } from '../hooks/useWorkspace'
 import { buildWorkspace } from '../utils/workspace'
 import {
   QLAB_OSC_PORT,
@@ -104,7 +104,7 @@ function open(imported: QLabImported): void {
 }
 
 async function run(request: () => Promise<QLabImportResult>): Promise<void> {
-  if (!await guardDirty()) return
+  if (!await guardLeaving('replace')) return
   set({ busy: true, error: null })
   try {
     const answer = await request()

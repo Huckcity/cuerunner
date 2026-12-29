@@ -12,7 +12,7 @@
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import { closeApp, launchApp } from './helpers'
 import {
-  expectRunning, fileMenu, go, logLine, openActivity, press, presses, runningOrder, selectPress, transport,
+  answerPrompts, promptsAsked, expectRunning, fileMenu, go, logLine, openActivity, press, presses, runningOrder, selectPress, transport,
   waitUntilNothingRuns
 } from './window'
 
@@ -43,7 +43,22 @@ test('File → New silences the show that was playing', async () => {
     .poll(activeVoices, { timeout: 5000, message: 'the engine should have a voice playing' })
     .toBeGreaterThan(0)
 
-  // The demo opens clean and nothing has edited it, so New does not ask.
+  // Closing the window and starting a new show both ask first, and Keep running, which is
+  // what Enter, Space and Escape answer, leaves the show as it was.
+  await answerPrompts(app, 0)
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close())
+  await expect.poll(async () => (await promptsAsked(app)).length).toBe(1)
+  await fileMenu(page, 'new')
+  await expect.poll(async () => (await promptsAsked(app)).length).toBe(2)
+  const asked = await promptsAsked(app) as Array<{ message: string; buttons: string[]; defaultId: number; cancelId: number }>
+  expect(asked.map(prompt => prompt.message)).toEqual(['A cue is still running.', 'A cue is still running.'])
+  expect(asked.map(prompt => [prompt.buttons[prompt.defaultId], prompt.buttons[prompt.cancelId]]))
+    .toEqual([['Keep running', 'Keep running'], ['Keep running', 'Keep running']])
+  await expectRunning(houseMusic)
+  expect(await activeVoices()).toBeGreaterThan(0)
+
+  // Told to go on, it does. The demo is clean, so nothing asks about saving.
+  await answerPrompts(app, 1)
   await fileMenu(page, 'new')
 
   // An empty show, and a transport that says nothing is running.
