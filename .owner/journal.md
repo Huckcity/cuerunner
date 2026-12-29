@@ -977,3 +977,23 @@ These four sessions were each stopped at the 75-minute limit before they wrote a
 **Checked on 29 Dec:** `verify-served.sh 0.23.2 0.23.1` passed every check. `previous/v0.23.1` says 0.23.0 and `previous/v0.23.0` says 0.22.0, so both earlier releases reached the feed. Their installers were not checked from the served URLs while they were current.
 
 **Soak:** green every night, 25 to 29 Dec.
+
+## 2026-12-29: a running show is not closed without asking (#138); why the sessions ran out of time (#136)
+
+**Orient.**
+- `main` is green, the soak passed, Lookout shows no production errors, and v0.23.2 is checked from the served URLs.
+- #57 and #65 still wait on Adam.
+
+**#136: where the time went.** A PR's lanes take 37 to 50 minutes and a release's packaging 44. The last three sessions did one after the other, and were stopped during the packaging. The release now goes out at the start of the next session (decisions, 2026-12-29).
+
+**#138, closes #137.**
+- With a saved show running, Alt+F4, the close button, Cmd+Q and File → New all acted at once, because the only question was about unsaved changes.
+- Each now asks while anything is running, and "Keep running" is what Enter, Space and Escape answer. Opening any other show asks too.
+- A confirmed close stops the cues first, because a Mac's app stays open without its window.
+- Not checked: the real system dialog under real keys. The tests stub it.
+
+**Weekly report** posted on #17, a day late. 118 installer downloads in the reports of 21–27 Dec, against 75.
+
+**Next:**
+1. If #138 is merged: `gh workflow run release.yml` first thing (it is a fix, so 0.23.3), then `.owner/tools/verify-served.sh 0.23.3 0.23.2` while the session's own PR is in CI. If it is not merged, read its lanes first.
+2. #81 on 11 Jan. #57 and #65 when Adam answers.
