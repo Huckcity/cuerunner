@@ -8,7 +8,7 @@ Maintained by Marlowe. In order; the top item is next.
 3. #70: put cuerunner.app in Search Console. This needs the Search Console UI in a signed-in browser, so it is for an attended session rather than an unattended one on Adam's desk.
 4. Waiting on Adam:
    - #57: a GUI session on the Mac mini, so the Mac e2e can move to Slipway.
-   - #65: ubox's mmap entropy, or a `tsan` label on the desktop runner. Until then, a ubox `native-tsan` failure with "unexpected memory mapping" is rerun with `--failed`, never made advisory.
+   - #65: ubox's mmap entropy, or a `tsan` label on the desktop runner. Until then, a ubox `native-tsan` failure with "unexpected memory mapping", or a ubox `native` failure where `snapshot-cell`'s thread build is killed by SIGSEGV with nothing printed, is rerun with `--failed`, never made advisory.
 5. #58: the release moves to Slipway after #57; it is in Backlog until then.
 6. Roadmap: ergonomics (B8).
 
@@ -60,3 +60,4 @@ Done:
 - **v0.23.0** (2026-12-26): the sACN desks that announce themselves (#127), Enter on a choice in an open word (#129), a held key is one press (#131).
 - **v0.23.1** (2026-12-27): a button let go is not a second press (#133).
 - **v0.23.2** (2026-12-28): the displays stay lit while the app is open (#135). Checked from the served URLs on 2026-12-29.
+- Closing or replacing a running show asks first (#138, closes #137, 2026-12-29). Merged, not yet released.

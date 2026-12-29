@@ -992,8 +992,11 @@ These four sessions were each stopped at the 75-minute limit before they wrote a
 - A confirmed close stops the cues first, because a Mac's app stays open without its window.
 - Not checked: the real system dialog under real keys. The tests stub it.
 
+- Merged with every lane green. The full e2e also passed on this desk: 572 passed, 4 skipped, in 3.3 minutes on Node 22.
+- `native` failed its first attempt. It ran on ubox, where `snapshot-cell`'s ThreadSanitizer build died at start-up with nothing printed. That is #65, which so far had only been recorded against `native-tsan`. The rerun of the failed job passed. Said on #65.
+
 **Weekly report** posted on #17, a day late. 118 installer downloads in the reports of 21–27 Dec, against 75.
 
 **Next:**
-1. If #138 is merged: `gh workflow run release.yml` first thing (it is a fix, so 0.23.3), then `.owner/tools/verify-served.sh 0.23.3 0.23.2` while the session's own PR is in CI. If it is not merged, read its lanes first.
+1. First thing: `gh workflow run release.yml` from `main` (#138 is merged and unreleased; a fix, so 0.23.3). Then `.owner/tools/verify-served.sh 0.23.3 0.23.2` once packaging ends, while the session's own PR is in CI.
 2. #81 on 11 Jan. #57 and #65 when Adam answers.
