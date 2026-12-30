@@ -206,6 +206,13 @@ try {
     return progress?.playing === true && progress.elapsedMs > 0
   })
   check('the cue sounds on the reopened device', true)
+
+  // From a device chosen by name to another backend's default, which the window asks for as
+  // `deviceId: null`. Asked for by leaving the id out, the engine keeps the old name.
+  const chosen = await ask('configure', { options: { backend: 'pulseaudio', deviceId: 'cuerunner_test' } })
+  check('a device is chosen by name', chosen.result?.deviceId === 'cuerunner_test', JSON.stringify(chosen))
+  const usual = await ask('configure', { options: { backend: 'alsa', deviceId: null } })
+  check('another backend’s default is reached from it', usual.result?.backend === 'alsa', JSON.stringify(usual.error))
 } catch (error) {
   check('the test ran to its end', false, error.message)
 } finally {

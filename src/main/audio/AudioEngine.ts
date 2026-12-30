@@ -474,7 +474,9 @@ export class NativeAudioEngine {
     // re-enters ensureStarted. So start the engine first if it is not running, and let
     // the configure itself refuse with the real reason if the launch fails again.
     await this.ensureStarted()
-    const result = (await this.request('configure', { options }, SLOW_VERBS.configure)) as AudioEngineInfo
+    // A device named for a dev run stands in for the default, as it did at launch.
+    const deviceId = options.deviceId ?? readEnv('CUERUNNER_AUDIO_DEVICE') ?? options.deviceId
+    const result = (await this.request('configure', { options: { ...options, deviceId } }, SLOW_VERBS.configure)) as AudioEngineInfo
     this.lastInfo = result
     return result
   }
