@@ -1,3 +1,10 @@
+## [0.23.3](https://github.com/Huckcity/cuerunner/compare/v0.23.2...v0.23.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* **window:** closing or replacing a running show asks first ([#138](https://github.com/Huckcity/cuerunner/issues/138)) ([b5c248f](https://github.com/Huckcity/cuerunner/commit/b5c248fe5b70a652e4860e47fc8ae219b8c73a6f)), closes [#137](https://github.com/Huckcity/cuerunner/issues/137)
+
 ## [0.23.2](https://github.com/Huckcity/cuerunner/compare/v0.23.1...v0.23.2) (2026-12-28)
 
 
