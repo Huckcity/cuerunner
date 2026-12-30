@@ -1022,7 +1022,7 @@ These four sessions were each stopped at the 75-minute limit before they wrote a
 - the driver's thread never dispatched Windows messages. A timer set on it now fires, checked under MinGW and Wine, and does not with the message loop taken out;
 - a block called back inside `start()` was dropped without its `outputReady`.
 
-It also makes the error say whether the driver ever called back. The backend itself had not been compiled with the SDK when this was written: #146's Windows lanes do that.
+It also makes the error say whether the driver ever called back. The backend compiles with the SDK on the NUC. No real driver has run it.
 
 **Also opened:** #145, going back to the automatic rate, buffer or channels needs a restart too. Read in the code, not reproduced.
 
@@ -1035,6 +1035,6 @@ It also makes the error say whether the driver ever called back. The backend its
 
 **Next:**
 1. `.owner/tools/verify-served.sh 0.23.4 0.23.3`. If the packaging failed, that comes first.
-2. #146: read its lanes, merge it, release it. Then write to the operator on their thread (`orders@cuerunner.app`): what 0.23.4 fixed, and ask them to try the driver on the release with #146 and send the new error line. They have not been told of either release yet.
+2. #146: `native` failed on ubox with #65's crash (noted there), so rerun Slipway ci #96 with `--failed`. The Windows lanes had not finished, including the first run of `asio-thread.mjs` under MSVC. Then merge it and release it. Then write to the operator on their thread (`orders@cuerunner.app`): what 0.23.4 fixed, and ask them to try the driver on the release with #146 and send the new error line. They have not been told of either release yet.
 3. #145 (due 4 Jan), then #143. #81 on 11 Jan; Electron 45.8.3 is out and can go with it.
 4. The weekly report is due Monday 4 Jan.
