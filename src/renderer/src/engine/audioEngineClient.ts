@@ -157,6 +157,10 @@ const bridge = (): AudioEngineBridge => engineBridge
 export class AudioEngineClient {
   // Engine-clock anchor: a reading, plus the local clock at the moment it arrived.
   private anchor: { engineMs: number; perfMs: number } | null = null
+  // Last engine-clock reading seen behind the projection within the current session, or
+  // null while the clock is keeping time. Distinguishes a frozen device from a clock that
+  // has started advancing again from a lower sample count (after a stall, sleep or reopen).
+  private stalledEngineMs: number | null = null
   // The local-clock moment the show clock began counting without an engine, or null when
   // it was never asked for the time before a reading arrived.
   private unanchoredSincePerfMs: number | null = null
@@ -299,15 +303,19 @@ export class AudioEngineClient {
    * scheduled for later is still due at the time it named. The change is announced so
    * the runner and the operator can hear about it.
    *
-   * Within one session the guard is the old one: a reading that would move the show's
-   * clock backwards is the sound of an engine that is not keeping time, and the show
-   * carries on from where it was instead of stalling with it. Readings that run ahead
-   * are always taken, which is how the projection is kept honest.
+   * Within one session a reading that falls behind the projection never pulls the show's
+   * clock backwards: while the engine's sample clock is frozen (a stalled device), the
+   * show carries on from where it was. Once the engine's clock starts advancing again
+   * from behind — or right after a device reconfigure — the gap is absorbed into the
+   * session's epoch the same way a session change absorbs it, so `nowMs()` stays
+   * continuous while outbound commands land on the engine's real clock instead of
+   * drifting past its schedule horizon.
    */
-  private adoptClock(reading: AudioClockReading, perfMs: number): void {
+  private adoptClock(reading: AudioClockReading, perfMs: number, reanchorBehind = false): void {
     const engineMs = reading.clockMs
     if (this.anchor === null) {
       this.anchor = { engineMs, perfMs }
+      this.stalledEngineMs = null
       // The first engine to answer takes the show clock over where the window's own had
       // got to, the same way a replacement engine takes over from the one before it: the
       // epoch absorbs the difference. A clock nobody had read yet has nowhere to carry on
@@ -328,13 +336,26 @@ export class AudioEngineClient {
       // The new epoch is chosen so the show clock reads the same instant after the
       // change as it did before it: showNow = engineNow + epoch, both at `perfMs`.
       this.anchor = { engineMs, perfMs }
+      this.stalledEngineMs = null
       this.recordSession(reading.sessionId, previousEpoch + (projectedEngineMs - engineMs))
       this.dropWatchesForOtherSessions()
       this.announceSessionChange(change)
       return
     }
 
-    if (engineMs < projectedEngineMs - CLOCK_REWIND_TOLERANCE_MS) return
+    if (engineMs < projectedEngineMs - CLOCK_REWIND_TOLERANCE_MS) {
+      const resumed = this.stalledEngineMs !== null && engineMs > this.stalledEngineMs
+      if (reanchorBehind || resumed) {
+        const previousEpoch = this.currentEpoch()
+        this.anchor = { engineMs, perfMs }
+        this.epochs.set(reading.sessionId, previousEpoch + (projectedEngineMs - engineMs))
+        this.stalledEngineMs = null
+        return
+      }
+      this.stalledEngineMs = engineMs
+      return
+    }
+    this.stalledEngineMs = null
     this.anchor = { engineMs, perfMs }
   }
 
@@ -746,8 +767,18 @@ export class AudioEngineClient {
     return bridge().devices()
   }
 
-  configure(options: DeviceOptions): Promise<AudioEngineInfo> {
-    return bridge().configure(options)
+  async configure(options: DeviceOptions): Promise<AudioEngineInfo> {
+    const info = await bridge().configure(options)
+    // Reopening a device after a stall leaves the engine's sample clock behind wall time
+    // in the same session; re-anchor immediately so the next GO lands on the engine's
+    // real clock rather than beyond its schedule horizon.
+    try {
+      const reading = await bridge().clock()
+      this.adoptClock(reading, performance.now(), true)
+    } catch {
+      // A clock read failure leaves the projection to resync on the next tick.
+    }
+    return info
   }
 
   /** Where the notes and hits begin, for placing slice boundaries. */

@@ -275,6 +275,10 @@ class Engine {
   void noteDeliberateStop(bool expected) { expectedDeviceStop_.store(expected, std::memory_order_release); }
   // True when the engine is running a real backend device right now.
   bool deviceIsRunning() const { return deviceRunning_.load(std::memory_order_acquire); }
+  // True when a real hardware device has latched off after a recorded failure. Unlike
+  // the silent/offline backends (which never open a hardware device) or a deliberate
+  // reconfigure in flight, nothing is rendering while this holds.
+  bool deviceLost(std::string& message) const;
   // No device in this backend (silent/offline): used to gate the test-only notification
   // injection so it can never stand in for a real device.
   bool hasNoDevice() const { return device_ == nullptr; }
@@ -662,7 +666,7 @@ class Engine {
   std::vector<float> renderScratch_;
   std::vector<float> silentScratch_;
   std::function<void(const Event&)> eventCallback_;
-  bool deviceStarted_ = false;
+  std::atomic<bool> deviceStarted_{false};
   bool silentStarted_ = false;
 };
 

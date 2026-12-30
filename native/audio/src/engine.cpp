@@ -359,6 +359,16 @@ void Engine::failDevice(const std::string& message) {
   if (eventCallback_) eventCallback_(event);
 }
 
+bool Engine::deviceLost(std::string& message) const {
+  if (!deviceStarted_.load(std::memory_order_acquire) || deviceRunning_.load(std::memory_order_acquire)) {
+    return false;
+  }
+  std::lock_guard<std::mutex> lock(errorMutex_);
+  if (!lastErrorIsFailure_) return false;
+  message = lastError_.empty() ? std::string("audio device is not running") : lastError_;
+  return true;
+}
+
 void Engine::clearDeviceError() {
   // The lock is taken before the device is looked at, and the text is written under this
   // same lock: a loss that lands while this runs either got its text in first (and left
@@ -594,7 +604,7 @@ bool Engine::start(const EngineOptions& options, EngineError& error) {
     silentStarted_ = true;
   } else {
     if (!startDevice(error)) return false;
-    deviceStarted_ = true;
+    deviceStarted_.store(true, std::memory_order_release);
   }
 
   restartCapture();
@@ -622,7 +632,7 @@ void Engine::stop() {
   stopAudioThreads();
   inputs_.closeAll();
   auxOutputs_.closeAll();
-  deviceStarted_ = false;
+  deviceStarted_.store(false, std::memory_order_release);
   {
     std::lock_guard<std::mutex> lock(ackMutex_);
     ackCv_.notify_all();
@@ -858,6 +868,12 @@ void Engine::resolveAck(const Event& event) {
 bool Engine::submitCommand(Command& command, AckResult& ack, EngineError& error) {
   if (!running_.load(std::memory_order_acquire)) {
     error = {"engine", "audio engine is not running"};
+    releaseCommandResources(command);
+    return false;
+  }
+  std::string lostReason;
+  if (deviceLost(lostReason)) {
+    error = {"device", lostReason};
     releaseCommandResources(command);
     return false;
   }

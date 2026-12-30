@@ -319,6 +319,78 @@ describe('AudioEngineClient', () => {
     nowSpy.mockRestore()
   })
 
+  it('absorbs a same-session stall once the engine clock starts advancing again', async () => {
+    let perf = 1000
+    const nowSpy = vi.spyOn(performance, 'now').mockImplementation(() => perf)
+    const start = vi.fn(async (cueId: string, whenMs: number) => ({
+      cueId, runId: 'r1', state: 'playing' as const, startAtMs: whenMs
+    }))
+    const { bridge } = fakeBridge({
+      clock: vi.fn(async () => reading(5000)),
+      start
+    } as unknown as Partial<AudioEngineBridge>)
+    const client = new AudioEngineClient()
+    const changes: AudioEngineSessionChange[] = []
+    client.onSessionChange(change => changes.push(change))
+
+    await client.syncClock()
+    expect(client.nowMs()).toBe(5000)
+
+    // The audio device stalls for two minutes while the process stays alive in the same
+    // session: the show clock carries on, and the frozen reading does not pull it back.
+    perf = 121_000
+    await client.syncClock()
+    expect(client.nowMs()).toBe(125_000)
+
+    // The device resumes rendering from where its sample count paused (5000 -> 5500):
+    // still two minutes behind the wall projection, so absorbing the lag into the epoch
+    // keeps the show clock continuous while sending commands on the engine's real clock.
+    perf = 122_000
+    vi.mocked(bridge.clock).mockResolvedValue(reading(5500))
+    await client.syncClock()
+    expect(client.nowMs()).toBe(126_000)
+    expect(changes).toEqual([])
+
+    const started = await client.start('a1', 126_050, START_OPTIONS)
+    expect(start).toHaveBeenCalledWith('a1', 5550, START_OPTIONS)
+    expect(started.startAtMs).toBe(126_050)
+
+    perf = 122_100
+    expect(client.nowMs()).toBe(126_100)
+    expect(client.engineTime(126_100)).toBe(5600)
+    nowSpy.mockRestore()
+  })
+
+  it('re-anchors the clock immediately after configure reopens a stalled device', async () => {
+    let perf = 1000
+    const nowSpy = vi.spyOn(performance, 'now').mockImplementation(() => perf)
+    const start = vi.fn(async (cueId: string, whenMs: number) => ({
+      cueId, runId: 'r1', state: 'playing' as const, startAtMs: whenMs
+    }))
+    const { bridge } = fakeBridge({
+      clock: vi.fn(async () => reading(5000)),
+      configure: vi.fn(async () => ({})),
+      start
+    } as unknown as Partial<AudioEngineBridge>)
+    const client = new AudioEngineClient()
+
+    await client.syncClock()
+    perf = 121_000
+    await client.syncClock()
+    expect(client.nowMs()).toBe(125_000)
+
+    // Reopening the device in Settings may return before a new audio block has advanced
+    // `clockMs` past 5000; `configure()` re-anchors straight away so the next GO works.
+    await client.configure({ backend: 'asio', deviceId: 'ub-madi' })
+    expect(bridge.configure).toHaveBeenCalledTimes(1)
+    expect(client.nowMs()).toBe(125_000)
+
+    const started = await client.start('a1', 125_050, START_OPTIONS)
+    expect(start).toHaveBeenCalledWith('a1', 5050, START_OPTIONS)
+    expect(started.startAtMs).toBe(125_050)
+    nowSpy.mockRestore()
+  })
+
   // An engine restart mid-show is the failure this client exists to absorb: the new
   // engine counts from zero, and every time the show is holding has to survive it.
 
