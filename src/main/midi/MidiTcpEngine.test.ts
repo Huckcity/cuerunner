@@ -425,14 +425,7 @@ describe('hearing a desk', () => {
 })
 
 describe('the state of the link', () => {
-  // macOS, and only there: the desk fixture on that machine has no socket recorded while the
-  // link has already been reported online (`deskUnderTest.sockets[0]` undefined), which is the
-  // same fixture race the SQ case states — the two of them are in the deferred-work ledger with
-  // what the engine printed. Every claim here about a link that comes up and a link that is
-  // taken away is asserted on the platforms where the fixture keeps its own channels.
-  it.skipIf(process.platform === 'darwin')(
-    'reports the connection coming up, and the drop when it goes',
-    async () => {
+  it('reports the connection coming up, and the drop when it goes', async () => {
     const deskUnderTest = await desk()
     const link = engine()
     const statuses: Array<[string, boolean, string | undefined, string | undefined]> = []
@@ -444,7 +437,9 @@ describe('the state of the link', () => {
 
     // The desk is powered off mid-show: the socket ends, and that is reported — with what
     // the panel and its alarm read, because a connection that came up and was then taken
-    // away is not a desk that never answered.
+    // away is not a desk that never answered. The link can be up before the desk's own
+    // `connection` event has run, so its socket is waited for.
+    await until(() => deskUnderTest.sockets.length === 1)
     deskUnderTest.sockets[0].destroy()
     await until(() => statuses.length === 2)
     expect(statuses[1]).toEqual([

@@ -312,13 +312,15 @@ jobs:
     steps:
       - uses: slipway/checkout@v1
       - name: System packages
-        run: apt-get update -qq && apt-get install -y -qq libasound2-dev build-essential
+        run: apt-get update -qq && apt-get install -y -qq libasound2-dev build-essential pulseaudio libasound2-plugins
       - name: Hand the workspace to the node user
         run: chown -R node:node .
       - name: Install dependencies
         run: runuser -u node -- npm ci --legacy-peer-deps
       # The pretest hook builds the pinned FFmpeg decoder on Linux (needs network).
       - name: Native acceptance
+        env:
+          DEVICE_LOST_REQUIRED: '1'
         run: runuser -u node -- npm run test:native
       - name: Soak smoke (a minute of show)
         run: runuser -u node -- npm run soak -- --minutes 1

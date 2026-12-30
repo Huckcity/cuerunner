@@ -342,9 +342,12 @@ describe('AudioEngineClient', () => {
     await client.syncClock()
     expect(client.nowMs()).toBe(125_000)
 
-    // The device resumes rendering from where its sample count paused (5000 -> 5500):
-    // still two minutes behind the wall projection, so absorbing the lag into the epoch
-    // keeps the show clock continuous while sending commands on the engine's real clock.
+    // The device renders again from where its sample count paused, two minutes behind.
+    // Once it has kept time from there, commands go out on the engine's own clock and the
+    // show's has not moved for it.
+    perf = 121_000
+    vi.mocked(bridge.clock).mockResolvedValue(reading(4500))
+    await client.syncClock()
     perf = 122_000
     vi.mocked(bridge.clock).mockResolvedValue(reading(5500))
     await client.syncClock()
@@ -358,6 +361,35 @@ describe('AudioEngineClient', () => {
     perf = 122_100
     expect(client.nowMs()).toBe(126_100)
     expect(client.engineTime(126_100)).toBe(5600)
+    nowSpy.mockRestore()
+  })
+
+  it.each([
+    // Two seconds owed, at eight blocks for every one of real time: the silent backend.
+    ['is repaying a stall', (perf: number) => perf < 5000 ? perf : Math.min(perf, 3000 + (perf - 5000) * 8), 0],
+    // Two seconds of answers 400 ms in coming, from an engine whose clock never stopped.
+    ['answers late', (perf: number) => perf, 400]
+  ])('does not run the show’s clock ahead when the engine %s', async (_name, engineAt, travelMs) => {
+    let perf = 1000
+    const nowSpy = vi.spyOn(performance, 'now').mockImplementation(() => perf)
+    fakeBridge({
+      clock: vi.fn(async () => {
+        const answer = reading(engineAt(perf))
+        if (perf >= 5000 && perf < 7000) perf += travelMs
+        return answer
+      })
+    } as unknown as Partial<AudioEngineBridge>)
+    const client = new AudioEngineClient()
+    await client.syncClock()
+    expect(client.nowMs()).toBe(perf)
+
+    perf = 5000
+    while (perf < 9000) {
+      perf += TICK_MS
+      await client.syncClock()
+      expect(client.nowMs()).toBeLessThanOrEqual(perf)
+    }
+    expect(client.nowMs()).toBe(perf)
     nowSpy.mockRestore()
   })
 
