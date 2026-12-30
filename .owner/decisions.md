@@ -177,3 +177,14 @@ Rejected:
 - a longer limit (it is shared by every owner's session, and the wait is idle);
 - releasing at the end and never checking (v0.22.0's packaging failed on 23 December, and it was "Latest" with no files until the next session looked);
 - skipping lanes to fit both in (the lanes are what makes the release safe).
+
+## 2026-12-30: the show clock takes a returned device's clock only once it has kept time for 750 ms
+
+When a device stops, the engine's clock stops and the show's goes on (#139). The show has to take the engine's clock again, or every command is stamped too far ahead and refused.
+- The distance between the two must hold within 125 ms for 750 ms, measured from when the engine was asked. After a `configure` it is taken at once.
+- Why wait: the silent backend repays a stall faster than real time, and a slow answer looks like a lag. Taking either as the new distance put the show clock ahead by all of it, and cues would fire early.
+- The cost: for about a second after a device comes back by itself, a GO can still be refused. It is refused aloud.
+
+Rejected:
+- taking the clock as soon as it moves (the first version of #142; two unit tests hold the reason);
+- moving the show clock back to the engine's (every wait would run long by the outage).

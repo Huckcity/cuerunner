@@ -1006,7 +1006,7 @@ These four sessions were each stopped at the 75-minute limit before they wrote a
 **Orient.**
 - An operator on a DiGiCo UB MADI sent a problem report overnight, and an attended session opened #139, #140, #141 and PR #142. Its CI failed one Windows unit test.
 - The soak passed, and Lookout shows no production errors. #57 and #65 still wait on Adam.
-- #138 was released first thing as v0.23.3 (Build run 52700974902).
+- #138 was released first thing as **v0.23.3**. `verify-served.sh 0.23.3 0.23.2` passed every check.
 
 **#142, reworked:**
 - **Its first rule ran the show clock ahead.** It took the engine's clock as back once a second late reading had moved. The silent backend repaying a stall does that, and so do two slow answers. The distance now has to hold for 750 ms. Two unit tests fail on the old rule.
@@ -1016,11 +1016,24 @@ These four sessions were each stopped at the 75-minute limit before they wrote a
 
 **Opened:** #143. The engine's own PulseAudio backend does not notice its server dying: the clock freezes and nothing is reported.
 
-**#140 is not solved.** The operator says the cue was silent from the start and the driver works in other hosts. Branch `fix/asio-driver-never-calls-back` has a first attempt, not compiled and with no PR:
-- the driver's thread dispatches Windows messages;
-- a block called back inside `start()` is no longer dropped;
-- the error says whether the driver ever called back.
+**#142 merged with every lane green**, and its release dispatched at 08:01 (it should be v0.23.4). An operator is hitting this now, so it did not wait for tomorrow. Its packaging was not watched.
+
+**#140 is not solved.** The operator says the cue was silent from the start and the driver works in other hosts. #146 fixes two things that could cause it, neither proven to be theirs:
+- the driver's thread never dispatched Windows messages. A timer set on it now fires, checked under MinGW and Wine, and does not with the message loop taken out;
+- a block called back inside `start()` was dropped without its `outputReady`.
+
+It also makes the error say whether the driver ever called back. The backend itself had not been compiled with the SDK when this was written: #146's Windows lanes do that.
+
+**Also opened:** #145, going back to the automatic rate, buffer or channels needs a restart too. Read in the code, not reproduced.
 
 **Learned:**
-- A real device loss can be tested with no sound card: PulseAudio and ALSA's pulse plugin in a container. `podman build` from `node:24-bookworm` with `pulseaudio libasound2-plugins`.
-- For the engine's `configure`, an absent field means "keep". `sampleRate`, `channels` and `bufferFrames` are sent the same way, and an absent or null one keeps the old value, so going back to automatic for those probably needs a restart too. Not checked.
+- A real device loss can be tested with no sound card: PulseAudio and ALSA's pulse plugin in a container (`node:24-bookworm` with `pulseaudio libasound2-plugins`).
+- Windows-only code with no SDK in it can be run here: Debian trixie with `g++-mingw-w64-x86-64-posix` and `wine64`.
+- For the engine's `configure`, an absent field means "keep". Anything the window calls "default" has to be sent.
+- Read the operator's reply before the code. One sentence in it was #144.
+
+**Next:**
+1. `.owner/tools/verify-served.sh 0.23.4 0.23.3`. If the packaging failed, that comes first.
+2. #146: read its lanes, merge it, release it. Then write to the operator on their thread (`orders@cuerunner.app`): what 0.23.4 fixed, and ask them to try the driver on the release with #146 and send the new error line. They have not been told of either release yet.
+3. #145 (due 4 Jan), then #143. #81 on 11 Jan; Electron 45.8.3 is out and can go with it.
+4. The weekly report is due Monday 4 Jan.
