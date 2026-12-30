@@ -65,7 +65,6 @@
 
 #include <algorithm>
 #include <atomic>
-#include <condition_variable>
 #include <functional>
 #include <future>
 #include <cmath>
@@ -123,7 +122,8 @@ struct AsioHost {
   std::string driverName;
   bool driverInitialised = false;
   bool buffersCreated = false;
-  bool started = false;
+  /** Written on the driver thread; read by the driver's callback and the service thread. */
+  std::atomic<bool> started{false};
 
   long driverOutputs = 0;
   int activeChannels = 0;
@@ -248,6 +248,10 @@ std::string asioErrorText(ASIOError error) {
  * driver's own callback runs there. Calls arrive as tasks through `run`, which blocks until
  * the answer is ready, so the caller's view is synchronous while the driver sees one thread.
  *
+ * Between tasks the thread dispatches Windows messages. COM requires it of a single-threaded
+ * apartment, which receives its calls as messages, and a driver may run its own start or its
+ * timers through a window it made here; a thread that only waited would leave them undelivered.
+ *
  * The thread is detached and lives as long as the process: a driver outlives any device, and
  * joining this thread at exit is a way to hang inside a driver's teardown.
  *
@@ -276,7 +280,7 @@ class DriverThread {
       std::lock_guard<std::mutex> lock(mutex_);
       queue_.emplace([task]() { (*task)(); });
     }
-    wake_.notify_one();
+    SetEvent(wake_);
     return answer.get();
   }
 
@@ -305,19 +309,30 @@ class DriverThread {
     for (;;) {
       std::function<void()> task;
       {
-        std::unique_lock<std::mutex> lock(mutex_);
-        wake_.wait(lock, [this]() { return !queue_.empty(); });
-        task = std::move(queue_.front());
-        queue_.pop();
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!queue_.empty()) {
+          task = std::move(queue_.front());
+          queue_.pop();
+        }
       }
-      task();
+      if (task) {
+        task();
+        continue;
+      }
+      MSG message;
+      while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
+        TranslateMessage(&message);
+        DispatchMessageW(&message);
+      }
+      // The event stays set for a task queued since the look above, so none is slept through.
+      MsgWaitForMultipleObjectsEx(1, &wake_, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
     }
   }
 
   std::thread worker_;
   std::thread::id id_;  // set by the worker before the constructor returns
   std::mutex mutex_;
-  std::condition_variable wake_;
+  HANDLE wake_ = CreateEventW(nullptr, FALSE, FALSE, nullptr);  // auto-reset
   std::queue<std::function<void()>> queue_;
 };
 
@@ -921,13 +936,17 @@ ma_result startDeviceOnDriverThread(ma_device* pDevice) {
     }
   }
 
+  // Before the driver is asked, because it may call back from inside `start`: a block it was
+  // refused then would go without its `outputReady`, and a driver may wait for that.
+  host->callbacks.store(0, std::memory_order_relaxed);
+  host->lastCallbackMs.store(static_cast<int64_t>(steadyNowMs()), std::memory_order_release);
+  host->started = true;
   const ASIOError result = host->driver->start();
   if (result != ASE_OK) {
+    host->started = false;
     setMessage(*host, "the ASIO driver '" + host->driverName + "' would not start (" + asioErrorText(result) + ")");
     return MA_FAILED_TO_START_BACKEND_DEVICE;
   }
-  host->started = true;
-  host->lastCallbackMs.store(static_cast<int64_t>(steadyNowMs()), std::memory_order_release);
   return MA_SUCCESS;
 }
 
@@ -1003,7 +1022,10 @@ bool contextStalled(const ma_context& context) {
   const int64_t last = host->lastCallbackMs.load(std::memory_order_acquire);
   const int64_t now = static_cast<int64_t>(steadyNowMs());
   if (last == 0 || now - last <= kCallbackTimeoutMs) return false;
-  setMessage(*host, "the ASIO driver '" + host->driverName + "' has not called back for " +
+  const uint64_t blocks = host->callbacks.load(std::memory_order_relaxed);
+  setMessage(*host, "the ASIO driver '" + host->driverName + "' " +
+                        (blocks == 0 ? "was started and has not called back in "
+                                     : "played " + std::to_string(blocks) + " blocks and has not called back for ") +
                         std::to_string(now - last) + " ms; the stream is not running");
   return true;
 }
