@@ -1000,3 +1000,27 @@ These four sessions were each stopped at the 75-minute limit before they wrote a
 **Next:**
 1. First thing: `gh workflow run release.yml` from `main` (#138 is merged and unreleased; a fix, so 0.23.3). Then `.owner/tools/verify-served.sh 0.23.3 0.23.2` once packaging ends, while the session's own PR is in CI.
 2. #81 on 11 Jan. #57 and #65 when Adam answers.
+
+## 2026-12-30: an operator's lost ASIO device: the stuck clock (#139) and the stuck switch (#144)
+
+**Orient.**
+- An operator on a DiGiCo UB MADI sent a problem report overnight, and an attended session opened #139, #140, #141 and PR #142. Its CI failed one Windows unit test.
+- The soak passed, and Lookout shows no production errors. #57 and #65 still wait on Adam.
+- #138 was released first thing as v0.23.3 (Build run 52700974902).
+
+**#142, reworked:**
+- **Its first rule ran the show clock ahead.** It took the engine's clock as back once a second late reading had moved. The silent backend repaying a stall does that, and so do two slow answers. The distance now has to hold for 750 ms. Two unit tests fail on the old rule.
+- **A test that loses a real device**, `device-lost.mjs`: a null sink through ALSA, killed under a playing cue. On the old engine it gives the operator's own horizon error.
+- **#144, from the operator's reply:** after ASIO, the usual output could not be chosen until a restart. The window left `deviceId` out, and the engine keeps what it has for an absent field. It now sends `null`.
+- The Windows failure was a race in the MIDI-over-TCP test. It is fixed, and that test runs on macOS again.
+
+**Opened:** #143. The engine's own PulseAudio backend does not notice its server dying: the clock freezes and nothing is reported.
+
+**#140 is not solved.** The operator says the cue was silent from the start and the driver works in other hosts. Branch `fix/asio-driver-never-calls-back` has a first attempt, not compiled and with no PR:
+- the driver's thread dispatches Windows messages;
+- a block called back inside `start()` is no longer dropped;
+- the error says whether the driver ever called back.
+
+**Learned:**
+- A real device loss can be tested with no sound card: PulseAudio and ALSA's pulse plugin in a container. `podman build` from `node:24-bookworm` with `pulseaudio libasound2-plugins`.
+- For the engine's `configure`, an absent field means "keep". `sampleRate`, `channels` and `bufferFrames` are sent the same way, and an absent or null one keeps the old value, so going back to automatic for those probably needs a restart too. Not checked.
