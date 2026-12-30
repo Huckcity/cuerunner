@@ -1,3 +1,10 @@
+## [0.23.4](https://github.com/Huckcity/cuerunner/compare/v0.23.3...v0.23.4) (2026-12-30)
+
+
+### Bug Fixes
+
+* **audio:** a lost device comes back, or is left, without a restart ([#142](https://github.com/Huckcity/cuerunner/issues/142)) ([22a9f82](https://github.com/Huckcity/cuerunner/commit/22a9f82d782f718c6dcbc3dc909a49d85231ab03))
+
 ## [0.23.3](https://github.com/Huckcity/cuerunner/compare/v0.23.2...v0.23.3) (2026-12-30)
 
 
