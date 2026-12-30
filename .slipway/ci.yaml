@@ -140,6 +140,10 @@ jobs:
       - name: Events follow the state they describe
         shell: pwsh
         run: node native/audio/tests/event-order.mjs
+      # The thread an ASIO driver lives on, with no driver: nothing is opened or played.
+      - name: The ASIO driver's thread hears its messages
+        shell: pwsh
+        run: node native/audio/tests/asio-thread.mjs
       - name: Leave nothing running
         if: always()
         shell: pwsh
