@@ -100,6 +100,17 @@ const MAX_PROBES = 256
  */
 const CLOCK_REWIND_TOLERANCE_MS = 250
 
+/**
+ * How an engine clock that is behind the show's is told from one that has not finished
+ * falling or is catching up: the distance between them has to hold, to within
+ * `STEADY_LAG_MS`, for `STEADY_LAG_FOR_MS`. A frozen device falls further behind with every
+ * reading, and the silent backend renders the blocks it owes after a stall faster than real
+ * time (`Engine::silentLoop`), so neither holds. The spread is wider than the largest block
+ * a device is opened with, because the engine's clock moves a block at a time.
+ */
+const STEADY_LAG_MS = 125
+const STEADY_LAG_FOR_MS = 750
+
 /** Restart notices kept for the warnings bar; a show with more than this has bigger
  *  problems than the bar can hold. */
 const MAX_SESSION_WARNINGS = 4
@@ -157,6 +168,9 @@ const bridge = (): AudioEngineBridge => engineBridge
 export class AudioEngineClient {
   // Engine-clock anchor: a reading, plus the local clock at the moment it arrived.
   private anchor: { engineMs: number; perfMs: number } | null = null
+  // How far behind the projection the engine's clock has been standing, and since when on
+  // the local clock; null while it keeps time.
+  private behind: { lagMs: number; sincePerfMs: number } | null = null
   // The local-clock moment the show clock began counting without an engine, or null when
   // it was never asked for the time before a reading arrived.
   private unanchoredSincePerfMs: number | null = null
@@ -264,8 +278,9 @@ export class AudioEngineClient {
 
   /** Reads the clock once so `nowMs()` has an anchor before the first command. */
   async syncClock(): Promise<void> {
+    const askedPerfMs = performance.now()
     const reading = await bridge().clock()
-    this.adoptClock(reading, performance.now())
+    this.adoptClock(reading, askedPerfMs)
   }
 
   /**
@@ -299,15 +314,22 @@ export class AudioEngineClient {
    * scheduled for later is still due at the time it named. The change is announced so
    * the runner and the operator can hear about it.
    *
-   * Within one session the guard is the old one: a reading that would move the show's
-   * clock backwards is the sound of an engine that is not keeping time, and the show
-   * carries on from where it was instead of stalling with it. Readings that run ahead
-   * are always taken, which is how the projection is kept honest.
+   * Within one session a reading that falls behind the projection never pulls the show's
+   * clock backwards: the show carries on from where it was, whether the device has frozen,
+   * the engine is repaying a stall, or the answer was late. A clock that then goes on
+   * keeping time from further back — a device that came back, or was reopened — is where
+   * the engine now is, so the distance goes into the session's epoch, as it does for a
+   * replaced engine. Left out, every command would be stamped that far ahead of the engine,
+   * and past ten seconds the engine refuses it. Readings that run ahead are always taken.
+   *
+   * `reopened` says the device has just been configured, so there is nothing to wait for.
    */
-  private adoptClock(reading: AudioClockReading, perfMs: number): void {
+  private adoptClock(reading: AudioClockReading, askedPerfMs: number, reopened = false): void {
+    const perfMs = performance.now()
     const engineMs = reading.clockMs
     if (this.anchor === null) {
       this.anchor = { engineMs, perfMs }
+      this.behind = null
       // The first engine to answer takes the show clock over where the window's own had
       // got to, the same way a replacement engine takes over from the one before it: the
       // epoch absorbs the difference. A clock nobody had read yet has nowhere to carry on
@@ -328,14 +350,38 @@ export class AudioEngineClient {
       // The new epoch is chosen so the show clock reads the same instant after the
       // change as it did before it: showNow = engineNow + epoch, both at `perfMs`.
       this.anchor = { engineMs, perfMs }
+      this.behind = null
       this.recordSession(reading.sessionId, previousEpoch + (projectedEngineMs - engineMs))
       this.dropWatchesForOtherSessions()
       this.announceSessionChange(change)
       return
     }
 
-    if (engineMs < projectedEngineMs - CLOCK_REWIND_TOLERANCE_MS) return
+    if (engineMs < projectedEngineMs - CLOCK_REWIND_TOLERANCE_MS) {
+      if (!reopened && !this.lagHasHeld(engineMs, askedPerfMs, perfMs)) return
+      this.epochs.set(reading.sessionId, this.currentEpoch() + (projectedEngineMs - engineMs))
+    }
+    this.behind = null
     this.anchor = { engineMs, perfMs }
+  }
+
+  /**
+   * Whether the engine's clock has stood the same distance behind for long enough to be
+   * where it now is. The distance is measured from when the engine was asked: it read its
+   * clock after that, so what is left is not the answer's own travel.
+   */
+  private lagHasHeld(engineMs: number, askedPerfMs: number, perfMs: number): boolean {
+    if (this.anchor === null) return false
+    const lagMs = this.anchor.engineMs + (askedPerfMs - this.anchor.perfMs) - engineMs
+    if (lagMs <= CLOCK_REWIND_TOLERANCE_MS) {
+      this.behind = null
+      return false
+    }
+    if (this.behind === null || Math.abs(lagMs - this.behind.lagMs) > STEADY_LAG_MS) {
+      this.behind = { lagMs, sincePerfMs: perfMs }
+      return false
+    }
+    return perfMs - this.behind.sincePerfMs >= STEADY_LAG_FOR_MS
   }
 
   /**
@@ -502,9 +548,10 @@ export class AudioEngineClient {
     // A wedged engine must not accumulate a queue of reads it will never serve.
     if (this.clockInFlight) return
     this.clockInFlight = true
-    this.clockAskedAtPerfMs = performance.now()
+    const askedPerfMs = performance.now()
+    this.clockAskedAtPerfMs = askedPerfMs
     void bridge().clock()
-      .then(reading => this.adoptClock(reading, performance.now()))
+      .then(reading => this.adoptClock(reading, askedPerfMs))
       .catch(() => {
         // No answer: the projection carries the show on the last reading it had.
       })
@@ -746,8 +793,19 @@ export class AudioEngineClient {
     return bridge().devices()
   }
 
-  configure(options: DeviceOptions): Promise<AudioEngineInfo> {
-    return bridge().configure(options)
+  async configure(options: DeviceOptions): Promise<AudioEngineInfo> {
+    const info = await bridge().configure(options)
+    // Reopening a device after a stall leaves the engine's sample clock behind wall time
+    // in the same session; re-anchor immediately so the next GO lands on the engine's
+    // real clock rather than beyond its schedule horizon.
+    try {
+      const askedPerfMs = performance.now()
+      const reading = await bridge().clock()
+      this.adoptClock(reading, askedPerfMs, true)
+    } catch {
+      // A clock read failure leaves the projection to resync on the next tick.
+    }
+    return info
   }
 
   /** Where the notes and hits begin, for placing slice boundaries. */

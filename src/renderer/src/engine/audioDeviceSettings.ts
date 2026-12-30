@@ -11,14 +11,16 @@ import { useStore } from '../store'
 import type { AudioSettings } from '../../../shared/workspace'
 
 /**
- * The show's device settings as the wire payload. "default" is no device id at all —
- * the engine's own default — and an absent setting is left as the engine has it: a
- * request never silently falls back, so a refusal reaches the caller instead.
+ * The show's device settings as the wire payload. "default" is `null`, which asks for the
+ * system's default device. It is never left out: the engine keeps what it has for an absent
+ * setting, so a show going back to the usual output would ask for its old ASIO driver by
+ * name, be refused, and stay on it until a restart. A request never silently falls back, so
+ * a refusal reaches the caller instead.
  */
 export function deviceOptionsFromSettings(settings: AudioSettings): DeviceOptions {
   return {
     backend: settings.backend ?? 'auto',
-    deviceId: settings.outputDeviceId === 'default' ? undefined : settings.outputDeviceId,
+    deviceId: settings.outputDeviceId === 'default' ? null : settings.outputDeviceId,
     sampleRate: settings.sampleRate,
     channels: settings.channels,
     exclusive: settings.exclusive,

@@ -1189,8 +1189,15 @@ std::string handleRequestLine(Engine& engine, const std::string& line, bool& shu
   // fields carry a `whenMs` — the stamped set the offline runner also reads, rather than
   // a list here. Checking it before the dispatch means no stamped verb can execute late
   // or be clamped silently, and a verb that gains a `whenMs` is covered the moment its
-  // declaration does.
+  // declaration does. A hardware device that has latched off stops rendering, so its
+  // sample clock freezes; checking for a lost device first reports that failure instead
+  // of a spurious schedule-horizon refusal once the window clock moves past the horizon.
   if (wireVerbTakesWhenMs(verb)) {
+    std::string lostReason;
+    if (engine.deviceLost(lostReason)) {
+      cJSON_Delete(root);
+      return replyError(id, "device", lostReason);
+    }
     const double whenMs = numberOf("whenMs");
     const int64_t horizonMs = engine.scheduleHorizonMs();
     if (whenMs > engine.clockMs() + static_cast<double>(horizonMs)) {

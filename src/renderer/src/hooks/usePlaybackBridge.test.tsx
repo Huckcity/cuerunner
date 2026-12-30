@@ -48,10 +48,11 @@ describe('usePlaybackBridge — device settings', () => {
     act(() => { root.render(<Harness />) })
     await settle()
 
-    // The mount request is the workspace's settings; "default" is no device id at all.
+    // The mount request is the workspace's settings; "default" is asked for as null: left out, the
+    // engine would keep the id of the device it is on.
     expect(audioEngine.configure).toHaveBeenLastCalledWith({
       backend: 'auto',
-      deviceId: undefined,
+      deviceId: null,
       sampleRate: undefined,
       channels: undefined,
       exclusive: undefined,

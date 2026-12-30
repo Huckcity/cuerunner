@@ -319,6 +319,110 @@ describe('AudioEngineClient', () => {
     nowSpy.mockRestore()
   })
 
+  it('absorbs a same-session stall once the engine clock starts advancing again', async () => {
+    let perf = 1000
+    const nowSpy = vi.spyOn(performance, 'now').mockImplementation(() => perf)
+    const start = vi.fn(async (cueId: string, whenMs: number) => ({
+      cueId, runId: 'r1', state: 'playing' as const, startAtMs: whenMs
+    }))
+    const { bridge } = fakeBridge({
+      clock: vi.fn(async () => reading(5000)),
+      start
+    } as unknown as Partial<AudioEngineBridge>)
+    const client = new AudioEngineClient()
+    const changes: AudioEngineSessionChange[] = []
+    client.onSessionChange(change => changes.push(change))
+
+    await client.syncClock()
+    expect(client.nowMs()).toBe(5000)
+
+    // The audio device stalls for two minutes while the process stays alive in the same
+    // session: the show clock carries on, and the frozen reading does not pull it back.
+    perf = 121_000
+    await client.syncClock()
+    expect(client.nowMs()).toBe(125_000)
+
+    // The device renders again from where its sample count paused, two minutes behind.
+    // Once it has kept time from there, commands go out on the engine's own clock and the
+    // show's has not moved for it.
+    perf = 121_000
+    vi.mocked(bridge.clock).mockResolvedValue(reading(4500))
+    await client.syncClock()
+    perf = 122_000
+    vi.mocked(bridge.clock).mockResolvedValue(reading(5500))
+    await client.syncClock()
+    expect(client.nowMs()).toBe(126_000)
+    expect(changes).toEqual([])
+
+    const started = await client.start('a1', 126_050, START_OPTIONS)
+    expect(start).toHaveBeenCalledWith('a1', 5550, START_OPTIONS)
+    expect(started.startAtMs).toBe(126_050)
+
+    perf = 122_100
+    expect(client.nowMs()).toBe(126_100)
+    expect(client.engineTime(126_100)).toBe(5600)
+    nowSpy.mockRestore()
+  })
+
+  it.each([
+    // Two seconds owed, at eight blocks for every one of real time: the silent backend.
+    ['is repaying a stall', (perf: number) => perf < 5000 ? perf : Math.min(perf, 3000 + (perf - 5000) * 8), 0],
+    // Two seconds of answers 400 ms in coming, from an engine whose clock never stopped.
+    ['answers late', (perf: number) => perf, 400]
+  ])('does not run the show’s clock ahead when the engine %s', async (_name, engineAt, travelMs) => {
+    let perf = 1000
+    const nowSpy = vi.spyOn(performance, 'now').mockImplementation(() => perf)
+    fakeBridge({
+      clock: vi.fn(async () => {
+        const answer = reading(engineAt(perf))
+        if (perf >= 5000 && perf < 7000) perf += travelMs
+        return answer
+      })
+    } as unknown as Partial<AudioEngineBridge>)
+    const client = new AudioEngineClient()
+    await client.syncClock()
+    expect(client.nowMs()).toBe(perf)
+
+    perf = 5000
+    while (perf < 9000) {
+      perf += TICK_MS
+      await client.syncClock()
+      expect(client.nowMs()).toBeLessThanOrEqual(perf)
+    }
+    expect(client.nowMs()).toBe(perf)
+    nowSpy.mockRestore()
+  })
+
+  it('re-anchors the clock immediately after configure reopens a stalled device', async () => {
+    let perf = 1000
+    const nowSpy = vi.spyOn(performance, 'now').mockImplementation(() => perf)
+    const start = vi.fn(async (cueId: string, whenMs: number) => ({
+      cueId, runId: 'r1', state: 'playing' as const, startAtMs: whenMs
+    }))
+    const { bridge } = fakeBridge({
+      clock: vi.fn(async () => reading(5000)),
+      configure: vi.fn(async () => ({})),
+      start
+    } as unknown as Partial<AudioEngineBridge>)
+    const client = new AudioEngineClient()
+
+    await client.syncClock()
+    perf = 121_000
+    await client.syncClock()
+    expect(client.nowMs()).toBe(125_000)
+
+    // Reopening the device in Settings may return before a new audio block has advanced
+    // `clockMs` past 5000; `configure()` re-anchors straight away so the next GO works.
+    await client.configure({ backend: 'asio', deviceId: 'ub-madi' })
+    expect(bridge.configure).toHaveBeenCalledTimes(1)
+    expect(client.nowMs()).toBe(125_000)
+
+    const started = await client.start('a1', 125_050, START_OPTIONS)
+    expect(start).toHaveBeenCalledWith('a1', 5050, START_OPTIONS)
+    expect(started.startAtMs).toBe(125_050)
+    nowSpy.mockRestore()
+  })
+
   // An engine restart mid-show is the failure this client exists to absorb: the new
   // engine counts from zero, and every time the show is holding has to survive it.
 
