@@ -1016,7 +1016,7 @@ These four sessions were each stopped at the 75-minute limit before they wrote a
 
 **Opened:** #143. The engine's own PulseAudio backend does not notice its server dying: the clock freezes and nothing is reported.
 
-**#142 merged with every lane green**, and its release dispatched at 08:01 (it should be v0.23.4). An operator is hitting this now, so it did not wait for tomorrow. Its packaging was not watched.
+**#142 merged with every lane green**, and tagged as **v0.23.4** the same morning, because an operator is hitting this now. Its packaging (Build run 52708310891) started at 08:04 and was not watched to the end.
 
 **#140 is not solved.** The operator says the cue was silent from the start and the driver works in other hosts. #146 fixes two things that could cause it, neither proven to be theirs:
 - the driver's thread never dispatched Windows messages. A timer set on it now fires, checked under MinGW and Wine, and does not with the message loop taken out;
@@ -1030,6 +1030,7 @@ It also makes the error say whether the driver ever called back. The backend its
 - A real device loss can be tested with no sound card: PulseAudio and ALSA's pulse plugin in a container (`node:24-bookworm` with `pulseaudio libasound2-plugins`).
 - Windows-only code with no SDK in it can be run here: Debian trixie with `g++-mingw-w64-x86-64-posix` and `wine64`.
 - For the engine's `configure`, an absent field means "keep". Anything the window calls "default" has to be sent.
+- Push nothing to `main` between dispatching `release.yml` and the tag. The first dispatch cut nothing and still ended green: the journal's push had moved `main`, and semantic-release stands down when it is behind.
 - Read the operator's reply before the code. One sentence in it was #144.
 
 **Next:**
