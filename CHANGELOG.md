@@ -1,3 +1,10 @@
+## [0.23.5](https://github.com/Huckcity/cuerunner/compare/v0.23.4...v0.23.5) (2026-12-31)
+
+
+### Bug Fixes
+
+* **audio:** an ASIO driver that needs messages, or answers inside start(), is heard ([#146](https://github.com/Huckcity/cuerunner/issues/146)) ([39a345e](https://github.com/Huckcity/cuerunner/commit/39a345e9ee68a001f2f9128e89048454d4210583))
+
 ## [0.23.4](https://github.com/Huckcity/cuerunner/compare/v0.23.3...v0.23.4) (2026-12-30)
 
 
