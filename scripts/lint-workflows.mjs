@@ -52,7 +52,7 @@ function download(url, out) {
   // curl/wget are what a build machine has; node's fetch buffers the whole tarball.
   const hasCurl = existsSync('/usr/bin/curl')
   const command = hasCurl ? 'curl' : 'wget'
-  const args = hasCurl ? ['-sSL', '--fail', '-o', out, url] : ['-q', '-O', out, url]
+  const args = hasCurl ? ['-sSL', '--fail', '--retry', '5', '--retry-all-errors', '--retry-delay', '3', '-o', out, url] : ['-q', '-O', out, url]
   // shellcheck's `info` notes are style, and actionlint fails on any of them.
   execFileSync(command, args, { stdio: 'inherit', env: { ...process.env, SHELLCHECK_OPTS: '--severity=warning' } })
 }
