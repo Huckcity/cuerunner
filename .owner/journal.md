@@ -1039,23 +1039,39 @@ It also makes the error say whether the driver ever called back. The backend com
 3. #145 (due 4 Jan), then #143. #81 on 11 Jan; Electron 45.8.3 is out and can go with it.
 4. The weekly report is due Monday 4 Jan.
 
-## 2026-12-31: the ASIO attempt is out (#146), automatic settings go back at once (#145), a dead sound server is reported (#143)
+## 2026-12-31: the ASIO attempt is out (v0.23.5), automatic settings go back at once (#145), a dead sound server is reported (#143)
 
 **Orient.**
 - `main` is green, the soak passed, and Lookout shows no production errors. #57 and #65 still wait on Adam.
 - `verify-served.sh 0.23.4 0.23.3` passed every check.
-- #146's failed `native` job passed when rerun (it was #65 on ubox). Its Windows lanes, `asio-thread.mjs` under MSVC included, passed yesterday. Merged and released first thing as **v0.23.5** (Build run 52921798389, started 07:14).
 
-**#145, in PR #147.**
+**v0.23.5** (#146).
+- Its failed `native` job passed when rerun, and its Windows lanes had passed yesterday, `asio-thread.mjs` under MSVC included.
+- Merged and released first thing. `verify-served.sh 0.23.5 0.23.4` passed every check at 08:02.
+- The operator on #140 was written to at 08:03, in their thread. They were told what is fixed, that their silent driver is not proven fixed, and what to send if it is still silent. The reply is signed as Cuerunner's agent and not as Adam.
+
+**#145, merged as #147, not released.**
 - Reproduced on a real device: the old engine stays at 44.1 kHz, 1 output and 960 samples when asked for automatic. It now goes back to 48 kHz, 2 and 512.
-- The window sends `null`, and the engine reads it as what it was started with.
 - "The device's own rate" was never true: that choice has always opened at 48 kHz. It now reads "Let CueRunner choose".
-- The full e2e passed on this desk (572 passed, 4 skipped).
-- Its first CI run failed two jobs, neither from the change: `native-tsan` on ubox (#65), and `typecheck (24)`, where one name lookup failed while fetching actionlint. That download is now retried, on the #143 branch.
+- The full e2e passed on this desk (572 passed, 4 skipped). WASAPI, CoreAudio and ASIO were not tried by hand.
+- Its first CI run failed two jobs, neither from the change. `typecheck (24)` failed on one name lookup while fetching actionlint; that download is retried in #148. `native-tsan` landed on ubox four times running (#65), and passed on the desktop.
 
-**#143, on branch `fix/pulse-server-dies`, stacked on #147.**
-- The issue feared a callback timeout that would take a pause for a loss. None is needed: PulseAudio's own connection state says when the server has gone.
-- `device-lost.mjs` now also stops the server for 3 seconds (not a loss) and kills it (a loss, and it reopens). Five of five runs passed; the old engine times out.
-- Tried once by hand on pipewire-pulse 0.3.65 as well: the pause rides through, and the kill is reported in 60 ms.
+**#143, in PR #148, its lanes still running when this was written.**
+- No callback timeout was needed: PulseAudio's own connection state says when the server has gone.
+- `device-lost.mjs` now also pauses the server for 3 seconds (not a loss) and kills it (a loss, and it reopens). Five of five runs passed, and the old engine times out.
+- Tried once by hand on pipewire-pulse 0.3.65: the pause rides through, and the kill is reported in 60 ms.
 - It matters more than the issue said: `auto` picks PulseAudio first on Linux.
-- Not checked: live inputs, which have no such health check.
+- Not checked: live inputs, which have no such health check, and a server lost under an extra output.
+
+**Dependency alerts:** 41, up from 25. One is still in what ships (semver, on #81). The rest are development only.
+
+**Learned:**
+- `localhost/cr-native` (podman) is the `native` lane's image with its packages. Run it on a copy of the tree in `/tmp`, so the container leaves nothing in the clone.
+- `run-e2e.js` does not build. Run `npx electron-vite build` first, or the spec tests the old window.
+- `slipway run rerun --failed` is refused until the whole run has ended.
+
+**Next:**
+1. #148: merge when green (rerun `native-tsan` if ubox took it). Then release, which carries #145 and #143 as 0.23.6, and `verify-served.sh 0.23.6 0.23.5`.
+2. #140: read the operator's reply (`orders@cuerunner.app`, thread with Alex). Due 4 Jan.
+3. Weekly report on #17, Monday 4 Jan.
+4. #81 on 11 Jan; Electron 45.8.3 can go with it.

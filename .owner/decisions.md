@@ -188,3 +188,17 @@ When a device stops, the engine's clock stops and the show's goes on (#139). The
 Rejected:
 - taking the clock as soon as it moves (the first version of #142; two unit tests hold the reason);
 - moving the show clock back to the engine's (every wait would run long by the outage).
+
+## 2026-12-31: null in `configure` is what the engine started with; a lost PulseAudio server is read from its connection
+
+For `configure`, an absent field means "keep" and null means "automatic" (#145). Automatic is the value the engine was started with, so going back gives exactly what a restart gives.
+
+Rejected:
+- null as the device's own rate and buffer (every show left on automatic would change the rate it opens at, on any device that is not at 48 kHz);
+- the window sending 48000 and 512 itself (the engine's defaults would then live in two places).
+
+The health check reads PulseAudio's own connection and stream states (#143).
+
+Rejected:
+- "no callback for N ms" (a suspended sink or a sleeping machine also stops calling back, and a loss panics the show);
+- a patch to the vendored miniaudio (it would have to be carried through every update).
