@@ -375,12 +375,12 @@ export function SoundSheet({ onClose: closeSheet }: { onClose: () => void }) {
                 {stops}
               </span>
             ))}</>}
-            , at {tok('rate', rate !== undefined ? kHz(rate) : 'its own rate', (
+            , at {tok('rate', rate !== undefined ? kHz(rate) : 'the usual rate', (
               <span className="rd-so-devices">
                 <span className="rd-pick-list">
                   <Pick
                     value={settings.sampleRate !== undefined ? String(settings.sampleRate) : ''}
-                    options={[{ value: '', label: "The device's own rate" }, ...rates.map(hz => ({ value: String(hz), label: kHz(hz) }))]}
+                    options={[{ value: '', label: 'Let CueRunner choose' }, ...rates.map(hz => ({ value: String(hz), label: kHz(hz) }))]}
                     onChange={value => { update({ sampleRate: value === '' ? undefined : Number(value) }); setOpen(null) }}
                   />
                 </span>
@@ -439,7 +439,7 @@ export function SoundSheet({ onClose: closeSheet }: { onClose: () => void }) {
         ) : refusal !== null ? (
           <Warn fixes={<>
             {custom
-              ? <button className="rd-btn" onClick={() => update({ sampleRate: undefined, bufferFrames: undefined, channels: undefined, exclusive: false })}>Use the device's own settings</button>
+              ? <button className="rd-btn" onClick={() => update({ sampleRate: undefined, bufferFrames: undefined, channels: undefined, exclusive: false })}>Use the usual settings</button>
               : elsewhere ? <button className="rd-btn" onClick={() => update({ backend: 'auto', outputDeviceId: 'default' })}>Use the usual output</button> : null}
             <button className="rd-btn" disabled={trying} onClick={() => { void again() }}>Try again</button>
           </>}>

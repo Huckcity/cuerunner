@@ -107,13 +107,13 @@ const AUDIO_WIRE_START_OPTIONS = {
   slices: { type: 'array', required: false, nullable: true, default: null, fields: AUDIO_WIRE_SLICE }
 } as const satisfies Record<string, AudioWireField>
 
-/** What `configure()` accepts: null, and every sub-field of it, means leave as it is. */
+/** What `configure()` accepts: an absent sub-field means leave as it is, and null means automatic. */
 const AUDIO_WIRE_DEVICE_OPTIONS = {
   backend: { type: 'string', required: false, default: null },
   deviceId: { type: 'string', required: false, nullable: true, default: null },
   sampleRate: { type: 'number', required: false, nullable: true, default: null },
   channels: { type: 'number', required: false, nullable: true, default: null },
-  exclusive: { type: 'boolean', required: false, default: null },
+  exclusive: { type: 'boolean', required: false, nullable: true, default: null },
   bufferFrames: { type: 'number', required: false, nullable: true, default: null }
 } as const satisfies Record<string, AudioWireField>
 
@@ -989,7 +989,11 @@ export interface AudioDeviceInfo {
   exclusive: boolean
 }
 
-/** What `configure()` accepts. Null/absent means "leave as it is"; a request never silently falls back. */
+/**
+ * What `configure()` accepts. An absent field means "leave as it is". Null means automatic:
+ * the system's default device, and for the rest what the engine was started with. A request
+ * never silently falls back.
+ */
 export interface DeviceOptions {
   /**
    * The audio system to run the show through, e.g. `'auto'` for the platform's own
@@ -1000,7 +1004,7 @@ export interface DeviceOptions {
   deviceId?: string | null
   sampleRate?: number | null
   channels?: number | null
-  exclusive?: boolean
+  exclusive?: boolean | null
   bufferFrames?: number | null
 }
 
