@@ -163,7 +163,7 @@ const WireField kDeviceOptionFields[] = {
     wireNull("deviceId", WireFieldType::String, true),
     wireNull("sampleRate", WireFieldType::Number, true),
     wireNull("channels", WireFieldType::Number, true),
-    wireNull("exclusive", WireFieldType::Boolean, false),
+    wireNull("exclusive", WireFieldType::Boolean, true),
     wireNull("bufferFrames", WireFieldType::Number, true),
 };
 
@@ -1516,32 +1516,34 @@ std::string handleRequestLine(Engine& engine, const std::string& line, bool& shu
     const cJSON* options = member(root, optionsField.name);
     DeviceRequest request;
     if (options != nullptr && cJSON_IsObject(options)) {
-      // `deviceId: null` asks for the system default; every other field's null (or
-      // absence) means leave it as it is, which is the absence of the request field.
+      // Absent means leave it as it is. Null means automatic: the system's default for
+      // `deviceId`, and for the rest what the engine was started with, so going back to
+      // automatic is what a restart would give. `backend` has no null; it names "auto".
+      const EngineOptions& started = engine.startOptions();
       const WireField& deviceId = subField(optionsField, "deviceId");
       if (fieldPresent(options, deviceId)) {
         request.hasDeviceId = true;
         request.deviceId = fieldHasValue(options, deviceId) ? textField(options, deviceId) : "default";
       }
       const WireField& sampleRate = subField(optionsField, "sampleRate");
-      if (fieldHasValue(options, sampleRate)) {
+      if (fieldPresent(options, sampleRate)) {
         request.hasSampleRate = true;
-        request.sampleRate = static_cast<int>(numberField(options, sampleRate));
+        request.sampleRate = fieldHasValue(options, sampleRate) ? static_cast<int>(numberField(options, sampleRate)) : started.sampleRate;
       }
       const WireField& channels = subField(optionsField, "channels");
-      if (fieldHasValue(options, channels)) {
+      if (fieldPresent(options, channels)) {
         request.hasChannels = true;
-        request.channels = static_cast<int>(numberField(options, channels));
+        request.channels = fieldHasValue(options, channels) ? static_cast<int>(numberField(options, channels)) : started.channels;
       }
       const WireField& exclusive = subField(optionsField, "exclusive");
-      if (fieldHasValue(options, exclusive)) {
+      if (fieldPresent(options, exclusive)) {
         request.hasExclusive = true;
-        request.exclusive = booleanField(options, exclusive);
+        request.exclusive = fieldHasValue(options, exclusive) ? booleanField(options, exclusive) : started.exclusive;
       }
       const WireField& bufferFrames = subField(optionsField, "bufferFrames");
-      if (fieldHasValue(options, bufferFrames)) {
+      if (fieldPresent(options, bufferFrames)) {
         request.hasBufferFrames = true;
-        request.bufferFrames = static_cast<int>(numberField(options, bufferFrames));
+        request.bufferFrames = fieldHasValue(options, bufferFrames) ? static_cast<int>(numberField(options, bufferFrames)) : started.bufferFrames;
       }
       const WireField& backend = subField(optionsField, "backend");
       if (fieldHasValue(options, backend)) {

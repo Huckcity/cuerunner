@@ -583,6 +583,7 @@ void Engine::stopAudioThreads() {
 bool Engine::start(const EngineOptions& options, EngineError& error) {
   if (running_.load()) return true;
   options_ = options;
+  startOptions_ = options;
   cache_.configure(options_.cacheMaxBytes, options_.cacheMaxFiles, options_.cacheMaxFileBytes);
   streams_.setTestReadDelayUs(options_.testReadDelayUs);
   inputs_.configure(options_.backend == "offline", options_.testInputs);

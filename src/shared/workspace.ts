@@ -14,7 +14,7 @@ export interface AudioSettings {
    */
   backend?: 'auto' | 'asio'
   outputDeviceId: string
-  /** Requested sample rate, Hz. Absent leaves the device's own rate. */
+  /** Requested sample rate, Hz. Absent leaves the engine's own, 48 kHz. */
   sampleRate?: number
   /** Requested output channels. Absent leaves the device's own count. */
   channels?: number

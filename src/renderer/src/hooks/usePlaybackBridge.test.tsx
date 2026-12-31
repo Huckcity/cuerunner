@@ -48,15 +48,15 @@ describe('usePlaybackBridge — device settings', () => {
     act(() => { root.render(<Harness />) })
     await settle()
 
-    // The mount request is the workspace's settings; "default" is asked for as null: left out, the
-    // engine would keep the id of the device it is on.
+    // The mount request is the workspace's settings; what is automatic is asked for as null: left
+    // out, the engine would keep what it has.
     expect(audioEngine.configure).toHaveBeenLastCalledWith({
       backend: 'auto',
       deviceId: null,
-      sampleRate: undefined,
-      channels: undefined,
-      exclusive: undefined,
-      bufferFrames: undefined
+      sampleRate: null,
+      channels: null,
+      exclusive: null,
+      bufferFrames: null
     })
 
     await act(async () => {
@@ -67,6 +67,17 @@ describe('usePlaybackBridge — device settings', () => {
     expect(audioEngine.configure).toHaveBeenLastCalledWith(expect.objectContaining({
       exclusive: true,
       sampleRate: 48000
+    }))
+
+    // And back to automatic, which the Sound sheet stores as undefined.
+    await act(async () => {
+      useStore.getState().updateAudioSettings({ exclusive: undefined, sampleRate: undefined })
+      await Promise.resolve()
+    })
+
+    expect(audioEngine.configure).toHaveBeenLastCalledWith(expect.objectContaining({
+      exclusive: null,
+      sampleRate: null
     }))
   })
 

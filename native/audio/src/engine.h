@@ -394,6 +394,8 @@ class Engine {
   bool silence(const std::string& filePath, double thresholdDb, SilenceDTO& out, EngineError& error);
   int64_t scheduleHorizonMs() const { return options_.scheduleHorizonMs; }
   const EngineOptions& options() const { return options_; }
+  /** What the engine was started with, which no configure moves: a setting's automatic value. */
+  const EngineOptions& startOptions() const { return startOptions_; }
 
   /**
    * Asks a whole-file scan in progress (a waveform envelope, an onset pass) to stop at
@@ -526,6 +528,7 @@ class Engine {
   void handleAuxFailures();
 
   EngineOptions options_;
+  EngineOptions startOptions_;
   std::string sessionId_;
   DecodedCache cache_;
   StreamPool streams_;

@@ -11,6 +11,10 @@
  * once with the loss, however far the desk's clock has run past the engine's schedule
  * horizon; it used to be told "beyond the engine horizon", or to wait out an acknowledgement nothing would send.
  *
+ * The real device also holds what a null in `configure` means: the rate, buffer, channels
+ * and sharing the engine started with, so a show goes back to automatic without a restart
+ * (#145).
+ *
  *   node native/audio/tests/device-lost.mjs [--binary path]
  *
  * Linux only, and it needs `pulseaudio` and `libasound2-plugins`: without them the test
@@ -213,6 +217,22 @@ try {
   check('a device is chosen by name', chosen.result?.deviceId === 'cuerunner_test', JSON.stringify(chosen))
   const usual = await ask('configure', { options: { backend: 'alsa', deviceId: null } })
   check('another backend’s default is reached from it', usual.result?.backend === 'alsa', JSON.stringify(usual.error))
+
+  // Back to automatic, which the window asks for as null; a field left out is kept.
+  const opened = (info) => JSON.stringify([info?.sampleRate, info?.channels, info?.periodFrames, info?.exclusive])
+  const automatic = opened(usual.result)
+  const set = await ask('configure', { options: { sampleRate: 44100, channels: 1, bufferFrames: 960 } })
+  check('a rate, a channel count and a buffer are chosen',
+    set.result?.sampleRate === 44100 && set.result?.channels === 1 && opened(set.result) !== automatic,
+    `${automatic} then ${JSON.stringify(set.error ?? opened(set.result))}`)
+  const kept = await ask('configure', { options: { backend: 'alsa' } })
+  check('left out, they are kept', kept.result !== undefined && opened(kept.result) === opened(set.result),
+    JSON.stringify(kept.error ?? opened(kept.result)))
+  const back = await ask('configure', {
+    options: { sampleRate: null, channels: null, bufferFrames: null, exclusive: null }
+  })
+  check('asked for as null, they go back to what the engine started with', opened(back.result) === automatic,
+    `${automatic} then ${JSON.stringify(back.error ?? opened(back.result))}`)
 } catch (error) {
   check('the test ran to its end', false, error.message)
 } finally {

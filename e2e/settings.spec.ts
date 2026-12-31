@@ -191,11 +191,11 @@ test('Sound offers the device settings the engine can honour, each as a word', a
   await page.keyboard.press('Escape')
   await expect(editor).toHaveCount(0)
 
-  // Sample rate and buffer are the engine's settings, and each can be left to the device.
+  // Sample rate and buffer are the engine's settings, and each can be left to it.
   const info = await engineInfo()
   const rate = `${Math.round(info.sampleRate / 100) / 10} kHz`
   editor = await openWord(word(said, rate))
-  await expect(editor.getByRole('button', { name: 'The device\'s own rate', exact: true })).toHaveAttribute('data-on', 'true')
+  await expect(editor.getByRole('button', { name: 'Let CueRunner choose', exact: true })).toHaveAttribute('data-on', 'true')
   await page.keyboard.press('Escape')
   await expect(editor).toHaveCount(0)
 
