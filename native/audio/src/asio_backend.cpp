@@ -48,6 +48,7 @@
 #endif
 
 #include "asio_convert.h"
+#include "asio_thread.h"
 #include "util.h"
 #include "wsaudio.h"
 
@@ -65,9 +66,6 @@
 
 #include <algorithm>
 #include <atomic>
-#include <condition_variable>
-#include <functional>
-#include <future>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -75,7 +73,6 @@
 #include <map>
 #include <mutex>
 #include <new>
-#include <queue>
 #include <string>
 #include <thread>
 #include <vector>
@@ -123,7 +120,8 @@ struct AsioHost {
   std::string driverName;
   bool driverInitialised = false;
   bool buffersCreated = false;
-  bool started = false;
+  /** Written on the driver thread; read by the driver's callback and the service thread. */
+  std::atomic<bool> started{false};
 
   long driverOutputs = 0;
   int activeChannels = 0;
@@ -232,94 +230,6 @@ std::string asioErrorText(ASIOError error) {
     }
   }
 }
-
-/**
- * The thread the driver lives on.
- *
- * ASIO drivers are in-process COM servers registered as `ThreadingModel=Apartment`, so they
- * can only be created, and called, from a single-threaded apartment. The engine's threads are
- * not that and cannot be made to be: miniaudio asks for the *multi*-threaded apartment on any
- * thread that initializes a context (`MA_COINIT_VALUE`), which on Windows happens for WASAPI
- * long before a show asks for ASIO, and a thread cannot change its apartment afterwards.
- * Making the engine's threads STA up front is not an option either: miniaudio's WASAPI device
- * notifications depend on the apartment it chose.
- *
- * So the backend owns one thread of its own, in an STA, and every driver call that is not the
- * driver's own callback runs there. Calls arrive as tasks through `run`, which blocks until
- * the answer is ready, so the caller's view is synchronous while the driver sees one thread.
- *
- * The thread is detached and lives as long as the process: a driver outlives any device, and
- * joining this thread at exit is a way to hang inside a driver's teardown.
- *
- * The one exception is the driver's callback thread, which is the driver's own: `outputReady`
- * and `getLatencies` are called from inside `processBlock` below and stay there. That is what
- * ASIO expects of a host — the interface has no proxy, and the driver is asking for those
- * calls from inside its own callback.
- */
-class DriverThread {
- public:
-  static DriverThread& instance() {
-    static DriverThread thread;
-    return thread;
-  }
-
-  template <typename Fn>
-  auto run(Fn&& fn) -> decltype(fn()) {
-    // Re-entrant by construction: a task that ends up here again (a call from inside a task)
-    // would otherwise wait for itself.
-    if (std::this_thread::get_id() == id_) return fn();
-
-    using Result = decltype(fn());
-    auto task = std::make_shared<std::packaged_task<Result()>>(std::forward<Fn>(fn));
-    std::future<Result> answer = task->get_future();
-    {
-      std::lock_guard<std::mutex> lock(mutex_);
-      queue_.emplace([task]() { (*task)(); });
-    }
-    wake_.notify_one();
-    return answer.get();
-  }
-
- private:
-  DriverThread() {
-    // The constructor does not return until the worker has its apartment and an id: without
-    // that, a `run` arriving in the gap would find `id_` still equal to the *caller's* thread
-    // id and execute the task inline, on a thread with no apartment of its own — which is
-    // the E_NOINTERFACE this whole class exists to avoid, arriving as "the driver could not
-    // be loaded".
-    std::promise<void> ready;
-    std::future<void> started = ready.get_future();
-    worker_ = std::thread([this, &ready]() {
-      CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-      id_ = std::this_thread::get_id();
-      ready.set_value();
-      loop();
-    });
-    started.wait();
-    worker_.detach();
-  }
-  DriverThread(const DriverThread&) = delete;
-  DriverThread& operator=(const DriverThread&) = delete;
-
-  void loop() {
-    for (;;) {
-      std::function<void()> task;
-      {
-        std::unique_lock<std::mutex> lock(mutex_);
-        wake_.wait(lock, [this]() { return !queue_.empty(); });
-        task = std::move(queue_.front());
-        queue_.pop();
-      }
-      task();
-    }
-  }
-
-  std::thread worker_;
-  std::thread::id id_;  // set by the worker before the constructor returns
-  std::mutex mutex_;
-  std::condition_variable wake_;
-  std::queue<std::function<void()>> queue_;
-};
 
 /**
  * The machine's installed drivers, built once and kept for the life of the process.
@@ -921,13 +831,17 @@ ma_result startDeviceOnDriverThread(ma_device* pDevice) {
     }
   }
 
+  // Before the driver is asked, because it may call back from inside `start`: a block it was
+  // refused then would go without its `outputReady`, and a driver may wait for that.
+  host->callbacks.store(0, std::memory_order_relaxed);
+  host->lastCallbackMs.store(static_cast<int64_t>(steadyNowMs()), std::memory_order_release);
+  host->started = true;
   const ASIOError result = host->driver->start();
   if (result != ASE_OK) {
+    host->started = false;
     setMessage(*host, "the ASIO driver '" + host->driverName + "' would not start (" + asioErrorText(result) + ")");
     return MA_FAILED_TO_START_BACKEND_DEVICE;
   }
-  host->started = true;
-  host->lastCallbackMs.store(static_cast<int64_t>(steadyNowMs()), std::memory_order_release);
   return MA_SUCCESS;
 }
 
@@ -1003,7 +917,10 @@ bool contextStalled(const ma_context& context) {
   const int64_t last = host->lastCallbackMs.load(std::memory_order_acquire);
   const int64_t now = static_cast<int64_t>(steadyNowMs());
   if (last == 0 || now - last <= kCallbackTimeoutMs) return false;
-  setMessage(*host, "the ASIO driver '" + host->driverName + "' has not called back for " +
+  const uint64_t blocks = host->callbacks.load(std::memory_order_relaxed);
+  setMessage(*host, "the ASIO driver '" + host->driverName + "' " +
+                        (blocks == 0 ? "was started and has not called back in "
+                                     : "played " + std::to_string(blocks) + " blocks and has not called back for ") +
                         std::to_string(now - last) + " ms; the stream is not running");
   return true;
 }
