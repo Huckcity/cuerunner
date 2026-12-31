@@ -1038,3 +1038,24 @@ It also makes the error say whether the driver ever called back. The backend com
 2. #146: `native` failed on ubox with #65's crash (noted there), so rerun Slipway ci #96 with `--failed`. The Windows lanes had not finished, including the first run of `asio-thread.mjs` under MSVC. Then merge it and release it. Then write to the operator on their thread (`orders@cuerunner.app`): what 0.23.4 fixed, and ask them to try the driver on the release with #146 and send the new error line. They have not been told of either release yet.
 3. #145 (due 4 Jan), then #143. #81 on 11 Jan; Electron 45.8.3 is out and can go with it.
 4. The weekly report is due Monday 4 Jan.
+
+## 2026-12-31: the ASIO attempt is out (#146), automatic settings go back at once (#145), a dead sound server is reported (#143)
+
+**Orient.**
+- `main` is green, the soak passed, and Lookout shows no production errors. #57 and #65 still wait on Adam.
+- `verify-served.sh 0.23.4 0.23.3` passed every check.
+- #146's failed `native` job passed when rerun (it was #65 on ubox). Its Windows lanes, `asio-thread.mjs` under MSVC included, passed yesterday. Merged and released first thing as **v0.23.5** (Build run 52921798389, started 07:14).
+
+**#145, in PR #147.**
+- Reproduced on a real device: the old engine stays at 44.1 kHz, 1 output and 960 samples when asked for automatic. It now goes back to 48 kHz, 2 and 512.
+- The window sends `null`, and the engine reads it as what it was started with.
+- "The device's own rate" was never true: that choice has always opened at 48 kHz. It now reads "Let CueRunner choose".
+- The full e2e passed on this desk (572 passed, 4 skipped).
+- Its first CI run failed two jobs, neither from the change: `native-tsan` on ubox (#65), and `typecheck (24)`, where one name lookup failed while fetching actionlint. That download is now retried, on the #143 branch.
+
+**#143, on branch `fix/pulse-server-dies`, stacked on #147.**
+- The issue feared a callback timeout that would take a pause for a loss. None is needed: PulseAudio's own connection state says when the server has gone.
+- `device-lost.mjs` now also stops the server for 3 seconds (not a loss) and kills it (a loss, and it reopens). Five of five runs passed; the old engine times out.
+- Tried once by hand on pipewire-pulse 0.3.65 as well: the pause rides through, and the kill is reported in 60 ms.
+- It matters more than the issue said: `auto` picks PulseAudio first on Linux.
+- Not checked: live inputs, which have no such health check.
