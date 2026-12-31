@@ -11,6 +11,7 @@
 // header, or the implementation silently is not compiled and the link fails on ma_*.
 #define MINIAUDIO_IMPLEMENTATION
 #include "miniaudio_setup.h"
+#include "device_health.h"
 
 #include "engine.h"
 
@@ -664,8 +665,7 @@ void Engine::checkDeviceHealth() {
     std::unique_lock<std::mutex> lock(deviceMutex_, std::try_to_lock);
     if (!lock.owns_lock()) return;
     if (device_ == nullptr || !device_->deviceReady) return;
-    const ma_device_state state = ma_device_get_state(&device_->device);
-    if (state == ma_device_state_stopped || state == ma_device_state_stopping) {
+    if (deviceGone(device_->device)) {
       deviceRunning_.store(false, std::memory_order_release);
       failDeviceFromCallback("audio device stopped unexpectedly");
       return;

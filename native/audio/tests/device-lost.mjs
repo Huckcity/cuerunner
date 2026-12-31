@@ -5,7 +5,7 @@
  * device-failure.mjs injects the loss into the silent backend, which has no device to stop
  * its clock. Here the engine plays into a real one: ALSA's pulse plugin, into a PulseAudio
  * server of this test's own with a null sink, so nothing is heard and no sound card is
- * needed. (Not the engine's own PulseAudio backend: it does not report a dead server.) The
+ * needed. The engine's own PulseAudio backend then loses the same server (#143). The
  * server is killed under a playing cue and the engine's clock freezes, as it did for the
  * operator whose ASIO driver stopped calling back (#139). A command has to be refused at
  * once with the loss, however far the desk's clock has run past the engine's schedule
@@ -36,6 +36,8 @@ const binary = binaryIndex >= 0
 const SAMPLE_RATE = 48000
 /** Under the engine's two-second acknowledgement timeout by a margin no slow runner eats. */
 const REFUSED_WITHIN_MS = 1000
+/** Many times the health check's 100 ms, so a pause taken for a loss would show. */
+const PAUSED_MS = 3000
 
 const alsaPulsePlugin = () => ['/usr/lib', '/usr/lib64']
   .flatMap((lib) => existsSync(lib) ? [lib, ...readdirSync(lib).map((name) => join(lib, name))] : [])
@@ -233,6 +235,39 @@ try {
   })
   check('asked for as null, they go back to what the engine started with', opened(back.result) === automatic,
     `${automatic} then ${JSON.stringify(back.error ?? opened(back.result))}`)
+
+  // The engine's own PulseAudio backend, whose library waits on a dead connection for ever.
+  const own = await ask('configure', { options: { backend: 'pulseaudio', deviceId: null } })
+  check('the engine plays straight into PulseAudio', own.result?.backend === 'pulseaudio', JSON.stringify(own.error))
+  await ask('prepare', { cueId: 'tone', filePath: tone })
+  const playing = await clockMs()
+  const straight = await ask('start', { cueId: 'tone', whenMs: playing + 50, options: START_OPTIONS })
+  check('a cue starts on it', straight.error === undefined, JSON.stringify(straight.error))
+  await until('it to render', async () => (await clockMs()) > playing + 200)
+
+  // A server that only stops for a while is not a loss: the clock waits and goes on.
+  events.length = 0
+  pulse.kill('SIGSTOP')
+  await sleep(PAUSED_MS)
+  const paused = await clockMs()
+  pulse.kill('SIGCONT')
+  await until('the clock to go on', async () => (await clockMs()) > paused + 200)
+  check('a server that pauses is not taken for a lost one', !events.some((event) => event.type === 'error'),
+    JSON.stringify(events.filter((event) => event.type === 'error')))
+
+  await killPulse()
+  await until('the loss through PulseAudio', () => events.some((event) => event.type === 'error' && event.code === 'device'))
+  const refused = await ask('start', { cueId: 'tone', whenMs: await clockMs(), options: START_OPTIONS })
+  check('a GO is refused with the loss', refused.error?.code === 'device', JSON.stringify(refused))
+  await until('the cue to end', () => events.some((event) => event.type === 'ended' && event.cueId === 'tone'))
+  check('the cue that was playing has ended', true)
+
+  await startPulse()
+  const returned = await ask('configure', { options: { backend: 'pulseaudio', deviceId: null } })
+  check('it reopens when the server is back', returned.error === undefined, JSON.stringify(returned.error))
+  const returnedAt = await clockMs()
+  await until('its clock to run', async () => (await clockMs()) > returnedAt + 200)
+  check('its clock runs again', true)
 } catch (error) {
   check('the test ran to its end', false, error.message)
 } finally {

@@ -4,6 +4,7 @@
 #endif
 
 #include "miniaudio_setup.h"
+#include "device_health.h"
 
 #include "aux_output.h"
 
@@ -372,8 +373,7 @@ void AuxOutput::checkHealth() {
   if (!running() || deviceState_ == nullptr || !deviceState_->deviceReady || expectedStop()) return;
   // Some backends report a genuine loss only by leaving the started state (see the main
   // device's health check in engine.cpp), so the state is the evidence.
-  const ma_device_state state = ma_device_get_state(&deviceState_->device);
-  if (state == ma_device_state_stopped || state == ma_device_state_stopping) fail("the device stopped unexpectedly");
+  if (deviceGone(deviceState_->device)) fail("the device stopped unexpectedly");
 }
 
 OutputStatus AuxOutput::status(int slot) const {
