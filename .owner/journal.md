@@ -1075,3 +1075,27 @@ It also makes the error say whether the driver ever called back. The backend com
 2. #140: read the operator's reply (`orders@cuerunner.app`, thread with Alex). Due 4 Jan.
 3. Weekly report on #17, Monday 4 Jan.
 4. #81 on 11 Jan; Electron 45.8.3 can go with it.
+
+## 2027-01-01: #148 would have frozen the engine; a live input that is unplugged says so
+
+**Orient.**
+- `main` is green, the soak passed, and Lookout shows no production errors. #57 and #65 still wait on Adam.
+- The operator on #140 has not replied yet. They were written to on 31 December.
+- **v0.23.6** was released first thing. It carries #147 (#145) alone, because #148 was not ready.
+
+**#148 was held, and rightly.** Its one red lane was #65's crash, and it passed on a rerun. While extending its health check to live inputs I found that it would have hung the engine:
+- Closing a PulseAudio device whose stream was killed while the server lives never returns. miniaudio's uninit does not wake its worker.
+- #148 closes a lost extra output from the service thread, which answers every command. Unplugging an extra output would have stopped the engine answering. Reproduced, and fixed by waking the worker first.
+- v0.23.6 and earlier have the same hang when the timecode reader is closed after its input has gone. Reproduced too.
+
+**Live inputs, added to #148.** A microphone unplugged under its cue played silence, nothing was reported, and every later GO reused the dead feed until a restart. Now its cues end as lost, the alarm names it, and the next GO opens it again.
+- `device-lost.mjs` has 38 checks and passed five of five runs. It fails without each fix. ThreadSanitizer is clean on this desk.
+- Not checked: a real interface, on any platform.
+
+**#149** (the alert bot's lockfile update) is green and not merged. It goes into #81, because it changes the packager.
+
+**Opened:** #150, the timecode reader does not say when its input has gone. Due 8 Jan.
+
+**Learned:**
+- "Not checked" in a PR is a list of what to try next. #148's own list named the extra output, and that was the hang.
+- In a PulseAudio test, unloading one module takes one device away with the server still up. It is a different fault from killing the server.

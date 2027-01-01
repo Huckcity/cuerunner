@@ -202,3 +202,11 @@ The health check reads PulseAudio's own connection and stream states (#143).
 Rejected:
 - "no callback for N ms" (a suspended sink or a sleeping machine also stops calling back, and a loss panics the show);
 - a patch to the vendored miniaudio (it would have to be carried through every update).
+
+## 2027-01-01: a lost live input ends its cues, and only a GO opens it again
+
+When an input's device goes, the cues on it end `device-lost`, the alarm names it, and the feed is closed. The next GO on it opens the device.
+
+Rejected:
+- reopening it by itself when it returns (a microphone that goes live when nobody called it is worse than one that stays off);
+- leaving the cue running in silence (the row would say a microphone is live when it is not).

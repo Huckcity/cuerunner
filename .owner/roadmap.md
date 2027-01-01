@@ -2,10 +2,11 @@
 
 Maintained by Marlowe. In order; the top item is next.
 
-0. Merge #148 (#143), release it with #145 as 0.23.6, then follow the ASIO operator's answer on #140. After that, ask whether live inputs need the health check outputs have.
+0. Merge #148 when its lanes are green (#143, and live inputs that are unplugged), release it as 0.23.7, then follow the ASIO operator's answer on #140.
+0a. #150 (due 8 Jan): the timecode reader says when its input has gone.
 0b. Choose from what an operator would hit first at the desk: the keyboard, the triggers and the screens have each had such a fault this week. The e2e time on the NUC (27 min) is the other candidate. Timecode's MTC reading is not a slice on present evidence (journal, 2026-12-22); reopen it if an operator reports MTC drift.
 1. The Mac e2e budget is 45 minutes, and the suite takes 24–31 on a hosted Mac. One run on 12 Dec ran 22% slow across every spec and was cut off. If that happens again, raise the budget with the timings as evidence.
-2. #81 (due 11 Jan 2027): the January dependency pass. electron-builder 27 once it is stable (it takes app-builder-lib to tar 8 and minimatch 11, asar to 4 and universal to 3), npm's bundled tar, `npm view electron dist-tags`, and an electron-updater that asks for semver 7.8.6 or later (the one runtime alert; the app does not reach the flaw).
+2. #81 (due 11 Jan 2027): the January dependency pass, with what #149 holds and Electron 45.8.3. electron-builder 27 once it is stable (it takes app-builder-lib to tar 8 and minimatch 11, asar to 4 and universal to 3), npm's bundled tar, `npm view electron dist-tags`, and an electron-updater that asks for semver 7.8.6 or later (the one runtime alert; the app does not reach the flaw).
 3. #70: put cuerunner.app in Search Console. This needs the Search Console UI in a signed-in browser, so it is for an attended session rather than an unattended one on Adam's desk.
 4. Waiting on Adam:
    - #57: a GUI session on the Mac mini, so the Mac e2e can move to Slipway.
