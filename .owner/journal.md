@@ -1081,12 +1081,12 @@ It also makes the error say whether the driver ever called back. The backend com
 **Orient.**
 - `main` is green, the soak passed, and Lookout shows no production errors. #57 and #65 still wait on Adam.
 - The operator on #140 has not replied yet. They were written to on 31 December.
-- **v0.23.6** was released first thing. It carries #147 (#145) alone, because #148 was not ready.
+- **v0.23.6 was tagged but never published.** I released it first thing, with #147 (#145) alone. Its build stopped at the macOS e2e, before anything was packaged: the hosted Mac was overloaded, and `device-loss.spec.ts` took a second, truthful warning in the Sound sheet for its own. The feed still serves 0.23.5. The empty release had become "Latest" on GitHub, so I put that back to v0.23.5. The spec is fixed in #151.
 
-**#148 was held, and rightly.** Its one red lane was #65's crash, and it passed on a rerun. While extending its health check to live inputs I found that it would have hung the engine:
+**#148, held, then merged with every lane green.** Its one red lane was #65's crash, and it passed on a rerun. While extending its health check to live inputs I found that it would have hung the engine:
 - Closing a PulseAudio device whose stream was killed while the server lives never returns. miniaudio's uninit does not wake its worker.
 - #148 closes a lost extra output from the service thread, which answers every command. Unplugging an extra output would have stopped the engine answering. Reproduced, and fixed by waking the worker first.
-- v0.23.6 and earlier have the same hang when the timecode reader is closed after its input has gone. Reproduced too.
+- v0.23.5, the one on the feed, has the same hang when the timecode reader is closed after its input has gone. Reproduced too.
 
 **Live inputs, added to #148.** A microphone unplugged under its cue played silence, nothing was reported, and every later GO reused the dead feed until a restart. Now its cues end as lost, the alarm names it, and the next GO opens it again.
 - `device-lost.mjs` has 38 checks and passed five of five runs. It fails without each fix. ThreadSanitizer is clean on this desk.
@@ -1099,3 +1099,10 @@ It also makes the error say whether the driver ever called back. The backend com
 **Learned:**
 - "Not checked" in a PR is a list of what to try next. #148's own list named the extra output, and that was the hang.
 - In a PulseAudio test, unloading one module takes one device away with the server still up. It is a different fault from killing the server.
+- A build that fails leaves its empty release marked "Latest". Put it back with `gh release edit v<previous> --latest`.
+
+**Next:**
+1. Merge #151 when green (its lanes had just started when this was written). Then release: 0.23.7 carries #145, #143 and the live inputs. Then `verify-served.sh 0.23.7 0.23.5`; the rollback copy should say 0.23.5, because 0.23.6 never reached the feed.
+2. #140: read the operator's reply. Due 4 Jan. 0.23.7 also has the "Let CueRunner choose" fix they were promised "for the next release".
+3. Weekly report on #17, Monday 4 Jan.
+4. #150 (8 Jan), then #81 with #149 (11 Jan).

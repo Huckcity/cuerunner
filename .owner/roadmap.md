@@ -2,7 +2,7 @@
 
 Maintained by Marlowe. In order; the top item is next.
 
-0. Merge #148 when its lanes are green (#143, and live inputs that are unplugged), release it as 0.23.7, then follow the ASIO operator's answer on #140.
+0. Merge #151, then release 0.23.7: automatic settings (#145), a lost sound server (#143) and unplugged live inputs (#148). v0.23.6 was tagged and never published. Then follow the ASIO operator's answer on #140.
 0a. #150 (due 8 Jan): the timecode reader says when its input has gone.
 0b. Choose from what an operator would hit first at the desk: the keyboard, the triggers and the screens have each had such a fault this week. The e2e time on the NUC (27 min) is the other candidate. Timecode's MTC reading is not a slice on present evidence (journal, 2026-12-22); reopen it if an operator reports MTC drift.
 1. The Mac e2e budget is 45 minutes, and the suite takes 24–31 on a hosted Mac. One run on 12 Dec ran 22% slow across every spec and was cut off. If that happens again, raise the budget with the timings as evidence.
