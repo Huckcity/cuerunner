@@ -526,6 +526,7 @@ class Engine {
   void pushAux(int frames);
   /** Service thread: each extra output device that failed is reported, and its voices end. */
   void handleAuxFailures();
+  void handleLostInputs();
 
   EngineOptions options_;
   EngineOptions startOptions_;

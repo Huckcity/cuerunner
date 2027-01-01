@@ -5,6 +5,7 @@
 
 #include "miniaudio_setup.h"
 
+#include "device_health.h"
 #include "ltc.h"
 
 #include "source.h"
@@ -482,7 +483,7 @@ bool LtcInput::listen(const std::string& deviceName, int channel, std::string& e
   std::lock_guard<std::mutex> lock(mutex_);
   if (device_ != nullptr) {
     listening_.store(false, std::memory_order_release);
-    if (device_->deviceReady) ma_device_uninit(&device_->device);
+    if (device_->deviceReady) closeDevice(device_->device);
     if (device_->contextReady) ma_context_uninit(&device_->context);
     device_.reset();
   }
@@ -553,7 +554,7 @@ void LtcInput::close() {
   std::lock_guard<std::mutex> lock(mutex_);
   listening_.store(false, std::memory_order_release);
   if (device_ == nullptr) return;
-  if (device_->deviceReady) ma_device_uninit(&device_->device);
+  if (device_->deviceReady) closeDevice(device_->device);
   if (device_->contextReady) ma_context_uninit(&device_->context);
   device_.reset();
   description_.clear();

@@ -25,6 +25,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -119,6 +120,9 @@ class InputFeed {
   bool open(const InputOpenOptions& options, int outRate, bool offline, std::string& error);
   /** Control thread: stops the device; the slot keeps its buffers for a later reopen. */
   void close();
+  /** Service thread: whether the device of a running feed has gone. */
+  bool lost() const;
+  const std::string& name() const { return name_; }
   InputFeedStatus status(int slot);
 
   /** Called by a real device's callback. */
@@ -186,6 +190,13 @@ class InputFeeds {
   /** Closes the feed for `device`; false when none was open. */
   bool close(const std::string& device);
   void closeAll();
+  /**
+   * Service thread: the next running feed whose device has gone, or -1. `onLost` is called
+   * with its slot before the feed is closed, and under the lock an open takes: a start that
+   * reopens the input is therefore queued behind whatever `onLost` queues. Never waits for
+   * that lock, which an open holds while a device starts.
+   */
+  int closeLost(std::string& name, const std::function<void(int)>& onLost);
   /** The slot holding `device`, running or not, or -1. */
   int find(const std::string& device) const;
   /** Render thread: pulls every running feed. */

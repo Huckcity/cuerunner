@@ -11,6 +11,7 @@
 // header, or the implementation silently is not compiled and the link fails on ma_*.
 #define MINIAUDIO_IMPLEMENTATION
 #include "miniaudio_setup.h"
+#include "device_health.h"
 
 #include "engine.h"
 
@@ -664,8 +665,7 @@ void Engine::checkDeviceHealth() {
     std::unique_lock<std::mutex> lock(deviceMutex_, std::try_to_lock);
     if (!lock.owns_lock()) return;
     if (device_ == nullptr || !device_->deviceReady) return;
-    const ma_device_state state = ma_device_get_state(&device_->device);
-    if (state == ma_device_state_stopped || state == ma_device_state_stopping) {
+    if (deviceGone(device_->device)) {
       deviceRunning_.store(false, std::memory_order_release);
       failDeviceFromCallback("audio device stopped unexpectedly");
       return;
@@ -753,6 +753,33 @@ void Engine::handleBackgroundWork() {
   if ((healthTick_++ % 50) == 0) {
     checkDeviceHealth();
     auxOutputs_.checkHealth();
+    handleLostInputs();
+  }
+}
+
+/**
+ * A live input's device has gone. It is reported as a lost extra output is, and the cues
+ * reading it end `device-lost`; everything else plays on. The feed is closed so that the next
+ * GO opens the device again: left open, it was found "running" and the cue played silence
+ * until the engine was restarted.
+ */
+void Engine::handleLostInputs() {
+  const auto endVoices = [this](int slot) {
+    Command lost;
+    lost.kind = Command::InputLost;
+    lost.inputSlot = slot;
+    submitInternalCommand(lost);
+  };
+  std::string name;
+  while (inputs_.closeLost(name, endVoices) >= 0) {
+    Event event;
+    event.kind = Event::Error;
+    copyStr(event.code, sizeof(event.code), "device");
+    copyStr(event.message, sizeof(event.message),
+            "input device " + name + " lost: the live inputs taken from it stopped, and firing one opens it again; "
+                "everything else plays on");
+    event.atMs = clockMs();
+    if (eventCallback_) eventCallback_(event);
   }
 }
 

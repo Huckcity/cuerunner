@@ -273,7 +273,9 @@
         meter under the note shows the level, the rate and how far behind the input sounds. It
         stays open until it is stopped, or the <strong>+</strong> gives it <strong>A length</strong>
         and it closes itself when that is up. A separate interface works: the engine follows its
-        clock and keeps the buffer steady.
+        clock and keeps the buffer steady. If the input is unplugged, its cues stop and record
+        <em>audio device lost</em>, an alarm names the input, and the rest of the show plays on.
+        Plug it back in and fire the cue again: that opens it.
       </p>
       <p>
         On Windows, the Sound sheet's first sentence also says how the sound leaves the machine:

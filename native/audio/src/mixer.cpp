@@ -890,6 +890,12 @@ void Mixer::apply(const Command& cmd) {
       }
       break;
     }
+    case Command::InputLost: {
+      ackVoices = activeVoiceCount();
+      loseInput(cmd.inputSlot);
+      applied = true;
+      break;
+    }
     case Command::Panic: {
       ackVoices = activeVoiceCount();  // every voice this panic silences
       panic(atOrNow(cmd.whenMs, sampleRate_, now), static_cast<double>(frameForMs(cmd.fadeMs, sampleRate_)),
@@ -1532,6 +1538,18 @@ void Mixer::loseAux(int slot) {
   for (float& peak : auxPeak_[slot]) peak = 0.0f;
   anyAux_ = false;
   for (int other = 0; other < kMaxAuxOutputs; other++) anyAux_ = anyAux_ || auxChannels_[other] > 0;
+}
+
+/**
+ * A live input's device has gone. The voices reading it would play silence for ever, so they
+ * end as a lost output's do; every other voice plays on.
+ */
+void Mixer::loseInput(int slot) {
+  const int64_t now = clockFrames_;
+  for (Voice& voice : voices_) {
+    if (!voice.active || voice.inputFeed < 0 || voice.inputFeed != slot) continue;
+    finishVoice(voice, now, voice.started ? EndReason::DeviceLost : EndReason::Cancelled);
+  }
 }
 
 void Mixer::snapshotVoice(const Voice& voice, VoiceSnapshot& out) const {
