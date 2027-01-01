@@ -1,3 +1,10 @@
+## [0.23.6](https://github.com/Huckcity/cuerunner/compare/v0.23.5...v0.23.6) (2027-01-01)
+
+
+### Bug Fixes
+
+* **audio:** going back to the automatic rate, buffer or outputs takes effect at once ([#147](https://github.com/Huckcity/cuerunner/issues/147)) ([dde285d](https://github.com/Huckcity/cuerunner/commit/dde285d5b691317d2478c2c4ab8ef06fc79de677))
+
 ## [0.23.5](https://github.com/Huckcity/cuerunner/compare/v0.23.4...v0.23.5) (2026-12-31)
 
 
