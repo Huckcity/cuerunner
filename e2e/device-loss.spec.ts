@@ -144,7 +144,8 @@ test('a device that goes away mid-show silences the show, says why, and the show
   // for as long as the engine has it to say.
   const sound = await openSound(page)
   await sound.getByRole('button', { name: 'Chasing a crackle or a delay?' }).click()
-  await expect(sound.locator('.rd-so-line[data-level="warn"]'))
+  // Found by its words: a busy machine crackles, and the sheet then warns of that as well.
+  await expect(sound.locator('.rd-so-line[data-level="warn"]').filter({ hasText: 'The last thing' }))
     .toHaveText('The last thing the device reported: audio device stopped unexpectedly', { timeout: 15_000 })
   await closeSheet(sound)
 
