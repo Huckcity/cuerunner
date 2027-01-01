@@ -399,7 +399,9 @@ struct Command {
     // the patches that name it into a block of its own; and one that was lost, whose
     // voices end `device-lost` while every other device plays on.
     AuxOutput = 16,
-    AuxLost = 17
+    AuxLost = 17,
+    // A live input whose device was lost (`inputSlot`): the voices reading it end `device-lost`.
+    InputLost = 18
   } kind = None;
 
   char cueId[kMaxCueIdLen] = {};
@@ -431,6 +433,8 @@ struct Command {
   // An extra output device's slot, and its channel count (0: closed).
   int auxSlot = -1;
   int auxChannels = 0;
+  // The feed a lost live input was (`InputLost`).
+  int inputSlot = -1;
   float outputGains[kMaxOutputChannels] = {};
   double value = 0.0;
   double durationMs = 0.0;

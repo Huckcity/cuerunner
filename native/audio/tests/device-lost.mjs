@@ -11,6 +11,10 @@
  * once with the loss, however far the desk's clock has run past the engine's schedule
  * horizon; it used to be told "beyond the engine horizon", or to wait out an acknowledgement nothing would send.
  *
+ * A live input's device is lost the same way, with the output still there: the microphone is
+ * taken away under its cue, which has to end and say so, and the next GO has to open the
+ * microphone again. The engine used to go on playing silence from it until a restart.
+ *
  * The real device also holds what a null in `configure` means: the rate, buffer, channels
  * and sharing the engine started with, so a show goes back to automatic without a restart
  * (#145).
@@ -38,6 +42,8 @@ const SAMPLE_RATE = 48000
 const REFUSED_WITHIN_MS = 1000
 /** Many times the health check's 100 ms, so a pause taken for a loss would show. */
 const PAUSED_MS = 3000
+const MIC = 'stage_mic'
+const EXTRA = 'foldback'
 
 const alsaPulsePlugin = () => ['/usr/lib', '/usr/lib64']
   .flatMap((lib) => existsSync(lib) ? [lib, ...readdirSync(lib).map((name) => join(lib, name))] : [])
@@ -90,6 +96,7 @@ async function startPulse() {
   pulse = spawn('pulseaudio', [
     '-n', '--daemonize=no', '--use-pid-file=no', '--exit-idle-time=-1', '--disable-shm=yes',
     '-L', `module-null-sink sink_name=cuerunner_test rate=${SAMPLE_RATE}`,
+    '-L', `module-null-source source_name=${MIC} description=${MIC} rate=${SAMPLE_RATE}`,
     '-L', `module-native-protocol-unix socket=${pulseSocket} auth-anonymous=1`
   ], { env, stdio: 'ignore' })
   await until('the sound server', () => existsSync(pulseSocket))
@@ -244,6 +251,71 @@ try {
   const straight = await ask('start', { cueId: 'tone', whenMs: playing + 50, options: START_OPTIONS })
   check('a cue starts on it', straight.error === undefined, JSON.stringify(straight.error))
   await until('it to render', async () => (await clockMs()) > playing + 200)
+
+  // A microphone taken away under its cue, while a file plays on. The file is started afresh,
+  // looping, so it cannot end by itself.
+  await ask('start', { cueId: 'tone', whenMs: 0, options: START_OPTIONS })
+  const feed = async () => (await ask('inputStatus')).result.feeds.find((one) => one.device === MIC)
+  const goLive = async () => ask('startInput', {
+    cueId: 'mic', whenMs: (await clockMs()) + 50, device: MIC, channels: [0], options: { ...START_OPTIONS, loopCount: 0 }
+  })
+  const delivers = async () => {
+    const before = (await feed()).capturedFrames
+    await until('the microphone to deliver', async () => (await feed()).capturedFrames > before + 4800)
+  }
+  const pactl = (...args) => {
+    const ran = spawnSync('pactl', args, { env, encoding: 'utf8' })
+    if (ran.status !== 0) throw new Error(`pactl ${args.join(' ')}: ${ran.error?.message ?? ran.stderr}`)
+    return ran.stdout.trim()
+  }
+  const live = await goLive()
+  check('a microphone goes live', live.error === undefined, JSON.stringify(live.error))
+  await delivers()
+  events.length = 0
+  pactl('unload-module', 'module-null-source')
+  await until('the lost microphone’s cue to end', () => events.some((event) => event.type === 'ended' && event.cueId === 'mic'))
+  check('its cue ends as lost', events.find((event) => event.cueId === 'mic').reason === 'device-lost', JSON.stringify(events))
+  await until('the loss to be reported', () => events.some((event) => event.type === 'error'))
+  const lost = events.filter((event) => event.type === 'error')
+  check('the loss is reported once, by name',
+    lost.length === 1 && lost[0].code === 'device' && lost[0].message.includes(MIC), JSON.stringify(lost))
+  check('the input no longer reads as open', (await feed()).running === false)
+  check('the file plays on', (await ask('progress', { cueId: 'tone' })).result?.playing === true &&
+    !events.some((event) => event.cueId === 'tone'), JSON.stringify(events))
+  const without = await goLive()
+  check('a GO with the microphone still away is refused', without.error?.code === 'device', JSON.stringify(without))
+  pactl('load-module', 'module-null-source', `source_name=${MIC}`, `description=${MIC}`, `rate=${SAMPLE_RATE}`)
+  const relive = await goLive()
+  check('a GO opens the microphone again once it is back', relive.error === undefined, JSON.stringify(relive.error))
+  await delivers()
+  check('and it delivers', true)
+  await ask('stop', { cueId: 'mic' })
+
+  // The timecode reader's own device, closed after it has gone: the same wait for ever.
+  const listening = await ask('ltcListen', { device: MIC, channel: 0 })
+  check('the timecode reader opens it', listening.error === undefined, JSON.stringify(listening.error))
+  events.length = 0
+  pactl('unload-module', 'module-null-source')
+  await until('the loss of the still open input', () => events.some((event) => event.type === 'error'))
+  const unlistened = await ask('ltcUnlisten')
+  check('it closes with its device gone', unlistened.error === undefined, JSON.stringify(unlistened.error))
+
+  // An extra output taken away the same way, its server still up. Closing it used to wait for
+  // ever on the service thread, which answers every command.
+  const sink = [`sink_name=${EXTRA}`, `sink_properties=device.description=${EXTRA}`, `rate=${SAMPLE_RATE}`]
+  const module = pactl('load-module', 'module-null-sink', ...sink)
+  const extra = await ask('outputOpen', { device: EXTRA })
+  check('an extra output opens', extra.error === undefined, JSON.stringify(extra.error))
+  events.length = 0
+  pactl('unload-module', module)
+  await until('the lost output to be reported', () => events.some((event) => event.type === 'error'))
+  const went = events.filter((event) => event.type === 'error')
+  check('a lost extra output is reported once, by name', went.length === 1 && went[0].message.includes(EXTRA), JSON.stringify(went))
+  const after = await ask('start', { cueId: 'tone', whenMs: 0, options: START_OPTIONS })
+  check('the engine still answers a GO', after.error === undefined, JSON.stringify(after.error))
+  pactl('load-module', 'module-null-sink', ...sink)
+  const extraAgain = await ask('outputOpen', { device: EXTRA })
+  check('the extra output opens again once it is back', extraAgain.error === undefined, JSON.stringify(extraAgain.error))
 
   // A server that only stops for a while is not a loss: the clock waits and goes on.
   events.length = 0

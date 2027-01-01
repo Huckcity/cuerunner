@@ -1,4 +1,4 @@
-// Whether an open device has gone, for the main device and every extra one.
+// Whether an open device has gone, for the main device, every extra one and every live input.
 #pragma once
 
 #include "miniaudio_setup.h"
@@ -25,8 +25,10 @@ inline bool pulseConnectionFailed(const ma_device& device) {
       reinterpret_cast<StateOf>(pulse.pa_context_get_state)(device.pulse.pPulseContext) >= kContextFailed) {
     return true;
   }
-  return device.pulse.pStreamPlayback != nullptr &&
-         reinterpret_cast<StateOf>(pulse.pa_stream_get_state)(device.pulse.pStreamPlayback) >= kStreamFailed;
+  const auto streamFailed = [&pulse](ma_ptr stream) {
+    return stream != nullptr && reinterpret_cast<StateOf>(pulse.pa_stream_get_state)(stream) >= kStreamFailed;
+  };
+  return streamFailed(device.pulse.pStreamPlayback) || streamFailed(device.pulse.pStreamCapture);
 }
 #endif
 
@@ -39,6 +41,20 @@ inline bool deviceGone(const ma_device& device) {
 #else
   return false;
 #endif
+}
+
+/**
+ * `ma_device_uninit` that returns for a device that has gone. It waits for the device's worker
+ * without waking it, and PulseAudio's worker sleeps until its stream has something to say: a
+ * stream that was killed while the server lives never does, and the close hung for good. The
+ * stop wakes it first. Only a failed connection is stopped: miniaudio leaves the stop out of
+ * its own uninit because it can hang on other backends after a sleep.
+ */
+inline void closeDevice(ma_device& device) {
+#if defined(MA_HAS_PULSEAUDIO)
+  if (pulseConnectionFailed(device) && ma_device_get_state(&device) == ma_device_state_started) ma_device_stop(&device);
+#endif
+  ma_device_uninit(&device);
 }
 
 }  // namespace ws

@@ -286,6 +286,7 @@ class Mixer {
   void masterAux(int frames, double from, double to);
   /** A lost extra output device: the voices on its patches end, and the device stops being mixed. */
   void loseAux(int slot);
+  void loseInput(int slot);
   float* auxData(int slot) { return auxScratch_.data() + static_cast<size_t>(slot) * kBusStride; }
   template <bool Special>
   void mixVoiceFrame(Voice& voice, int64_t frame, int64_t blockStart, float* outFrame, int channels);

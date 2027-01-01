@@ -325,7 +325,7 @@ void AuxOutput::stopStream() {
     // The stop is the engine's own: the `stopped` notification miniaudio posts for it is not
     // a loss.
     expectedStop_.store(true, std::memory_order_release);
-    if (deviceState_->deviceReady) ma_device_uninit(&deviceState_->device);
+    if (deviceState_->deviceReady) closeDevice(deviceState_->device);
     if (deviceState_->contextReady) ma_context_uninit(&deviceState_->context);
     deviceState_.reset();
     expectedStop_.store(false, std::memory_order_release);

@@ -5,6 +5,7 @@
 
 #include "miniaudio_setup.h"
 
+#include "device_health.h"
 #include "live_input.h"
 
 #include "util.h"
@@ -255,10 +256,14 @@ void InputFeed::close() {
   while (pulling_.load(std::memory_order_seq_cst)) std::this_thread::yield();
   stopSynthetic();
   if (deviceState_ != nullptr) {
-    if (deviceState_->deviceReady) ma_device_uninit(&deviceState_->device);
+    if (deviceState_->deviceReady) closeDevice(deviceState_->device);
     if (deviceState_->contextReady) ma_context_uninit(&deviceState_->context);
     deviceState_.reset();
   }
+}
+
+bool InputFeed::lost() const {
+  return running() && deviceState_ != nullptr && deviceState_->deviceReady && deviceGone(deviceState_->device);
 }
 
 InputFeedStatus InputFeed::status(int slot) {
@@ -321,6 +326,22 @@ bool InputFeeds::close(const std::string& device) {
   feeds_[slot].close();
   openFeeds_.fetch_sub(1, std::memory_order_relaxed);
   return true;
+}
+
+int InputFeeds::closeLost(std::string& name, const std::function<void(int)>& onLost) {
+  if (!anyOpen()) return -1;
+  std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
+  if (!lock.owns_lock()) return -1;
+  for (int slot = 0; slot < kMaxInputFeeds; slot++) {
+    InputFeed& feed = feeds_[slot];
+    if (!feed.lost()) continue;
+    name = feed.name();
+    onLost(slot);
+    feed.close();
+    openFeeds_.fetch_sub(1, std::memory_order_relaxed);
+    return slot;
+  }
+  return -1;
 }
 
 void InputFeeds::closeAll() {
