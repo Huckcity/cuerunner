@@ -291,12 +291,32 @@ try {
   check('and it delivers', true)
   await ask('stop', { cueId: 'mic' })
 
-  // The timecode reader's own device, closed after it has gone: the same wait for ever.
+  // The timecode reader's own device. Opening one takes as long as the system likes, and a lost
+  // one is asked for until it is back, so nothing that runs the show may queue behind it.
   const listening = await ask('ltcListen', { device: MIC, channel: 0 })
   check('the timecode reader opens it', listening.error === undefined, JSON.stringify(listening.error))
   events.length = 0
   pactl('unload-module', 'module-null-source')
-  await until('the loss of the still open input', () => events.some((event) => event.type === 'error'))
+  const spoken = () => events.filter((event) => event.type === 'error' && event.message.startsWith('timecode lost its input'))
+  await until('the timecode reader to report its loss', () => spoken().length > 0)
+  const reading = async () => (await ask('ltcRead', { limit: 1 })).result
+  const unheard = await reading()
+  check('a read says it is no longer listening', unheard.listening === false && unheard.description === '', JSON.stringify(unheard))
+  const answered = []
+  const asked = (verb, params) => ask(verb, params).then((answer) => { answered.push(verb); return answer })
+  const [refusedListen] = await Promise.all([
+    asked('ltcListen', { device: MIC, channel: 0 }), asked('ltcRead', { limit: 1 }), asked('clock')
+  ])
+  check('asked for while it is away, it is refused by name', refusedListen.error?.message?.includes(MIC) === true, JSON.stringify(refusedListen))
+  check('a read and the clock are answered before the listen is', answered.at(-1) === 'ltcListen', answered.join(', '))
+  pactl('load-module', 'module-null-source', `source_name=${MIC}`, `description=${MIC}`, `rate=${SAMPLE_RATE}`)
+  const relisten = await ask('ltcListen', { device: MIC, channel: 0 })
+  check('it listens again once the input is back', relisten.error === undefined && (await reading()).listening === true,
+    JSON.stringify(relisten))
+  check('its loss is reported once, by name', spoken().length === 1 && spoken()[0].code === 'device' && spoken()[0].message.includes(MIC),
+    JSON.stringify(spoken()))
+  // Closed by the desk as its device goes: the library waits on a dead stream for ever.
+  pactl('unload-module', 'module-null-source')
   const unlistened = await ask('ltcUnlisten')
   check('it closes with its device gone', unlistened.error === undefined, JSON.stringify(unlistened.error))
 

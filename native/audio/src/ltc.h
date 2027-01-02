@@ -223,24 +223,37 @@ class LtcInput {
   ~LtcInput();
   bool listen(const std::string& deviceId, int channel, std::string& error);
   void close();
+  /**
+   * From the service thread: closes a reader whose device has gone and gives its name in
+   * `name`. False when nothing has, or when a listen is in progress: the next tick looks again.
+   */
+  bool closeLost(std::string& name);
   bool listening() const { return listening_.load(std::memory_order_acquire); }
   /** Frames read since the last call, oldest first; at most `limit`. */
   std::vector<LtcDecoded> drain(size_t limit);
   /** Called from the capture thread with interleaved frames. */
   void capture(const float* frames, int count, int channels);
+  /** Never waits for a listen in progress: the read that carries it shares a thread with GO. */
   std::string description() const;
 
   struct Device;
 
  private:
+  void describe(const std::string& text);
+  /** Takes the device down; `mutex_` is held. */
+  void release();
+
   std::unique_ptr<Device> device_;
   std::unique_ptr<LtcDecoder> decoder_;
   SpscQueue<LtcDecoded, 256> queue_;
   std::atomic<bool> listening_{false};
   int channel_ = 0;
   int sampleRate_ = 48000;
+  std::string name_;
+  /** Held while a device is opened or closed, which can take as long as the system likes. */
+  std::mutex mutex_;
   std::string description_;
-  mutable std::mutex mutex_;
+  mutable std::mutex descriptionMutex_;
 };
 
 /** The capture devices there are, as {id, name} pairs, for a window to choose from. */

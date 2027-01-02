@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TimecodeReceiver, type ReceiverDeps } from './receiver'
 import { MidiTimecodeTap } from './midiTap'
 import { LtcClient, type LtcReadFrame } from './ltc'
@@ -185,6 +185,61 @@ describe('the receiver, over LTC', () => {
     await h.receiver.start(settings({ source: 'ltc', ltcDevice: 'Interface' }), defaultTimecodeShowSettings())
     await new Promise(resolve => setTimeout(resolve, 30))
     expect(listens).toEqual(['Interface', 'Interface'])
+  })
+
+  it('says when its input has gone, asks for it until it is back, and then reads on', async () => {
+    let plugged = true
+    let heard = false
+    let listens = 0
+    const ltc = new LtcClient(async verb => {
+      if (verb === 'ltcListen') {
+        listens++
+        if (!plugged) throw new Error('no input named "Interface"')
+        heard = true
+        return { description: 'Interface, channel 1' }
+      }
+      if (verb === 'ltcRead') return { listening: heard, description: '', nowMs: 0, frames: [] }
+      return {}
+    })
+    const h = harness({ ltc, ltcPollMs: 5 })
+    await h.receiver.start(settings({ source: 'ltc', ltcDevice: 'Interface' }), defaultTimecodeShowSettings())
+    expect(h.receiver.inputGone()).toBeNull()
+
+    plugged = heard = false
+    await vi.waitFor(() => expect(h.receiver.status().detail).toBe('LTC: no input named "Interface", trying again'))
+    expect(h.receiver.inputGone()).toBe('LTC: no input named "Interface", trying again')
+    // Every couple of seconds, not at every read.
+    const asked = listens
+    await new Promise(resolve => setTimeout(resolve, 30))
+    expect(listens).toBe(asked)
+
+    plugged = true
+    h.advance(2000)
+    await vi.waitFor(() => expect(h.receiver.status().detail).toBe('LTC on Interface, channel 1'))
+    expect(h.receiver.inputGone()).toBeNull()
+  })
+
+  it('does not ask again while the system is still opening the input, nor speak for a source since changed', async () => {
+    let listens = 0
+    let refuse: (error: Error) => void = () => {}
+    const ltc = new LtcClient(async verb => {
+      if (verb === 'ltcListen' && ++listens === 1) return { description: 'Interface, channel 1' }
+      if (verb === 'ltcListen') return new Promise((_, reject) => { refuse = reject })
+      if (verb === 'ltcRead') return { listening: false, description: '', nowMs: 0, frames: [] }
+      return {}
+    })
+    const h = harness({ ltc, ltcPollMs: 5 })
+    await h.receiver.start(settings({ source: 'ltc' }), defaultTimecodeShowSettings())
+    await vi.waitFor(() => expect(listens).toBe(2))
+    h.advance(10_000)
+    await new Promise(resolve => setTimeout(resolve, 30))
+    expect(listens).toBe(2)
+
+    await h.receiver.start(settings({ source: 'artnet' }), defaultTimecodeShowSettings())
+    refuse(new Error('no input named "Interface"'))
+    await new Promise(resolve => setTimeout(resolve, 5))
+    expect(h.receiver.status().detail).toMatch(/^ArtTimeCode/)
+    expect(h.receiver.inputGone()).toBeNull()
   })
 
   it('reads the frames the engine heard, on this process’s clock, and works out the rate from them', async () => {

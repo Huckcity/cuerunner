@@ -754,7 +754,24 @@ void Engine::handleBackgroundWork() {
     checkDeviceHealth();
     auxOutputs_.checkHealth();
     handleLostInputs();
+    handleLostTimecodeInput();
   }
+}
+
+/**
+ * The timecode reader's input has gone. The reader is closed, so that a read says it is no
+ * longer listening; whoever reads it asks for the input again, and the clock comes back with it.
+ */
+void Engine::handleLostTimecodeInput() {
+  std::string name;
+  if (!ltcInput_.closeLost(name)) return;
+  Event event;
+  event.kind = Event::Error;
+  copyStr(event.code, sizeof(event.code), "device");
+  copyStr(event.message, sizeof(event.message),
+          "timecode lost its input, " + name + ": it is listened to again as soon as it is back; everything else plays on");
+  event.atMs = clockMs();
+  if (eventCallback_) eventCallback_(event);
 }
 
 /**

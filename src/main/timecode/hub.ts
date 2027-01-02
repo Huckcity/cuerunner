@@ -52,6 +52,7 @@ export class TimecodeHub {
   private timer: ReturnType<typeof setInterval> | null = null
   private lastState: TimecodeLockState = 'off'
   private lastPushed = ''
+  private lastGone: string | null = null
 
   constructor(private readonly options: HubOptions) {
     this.settings = normalizeTimecodeSettings(readSettings(options.filePath, options.readFile))
@@ -113,6 +114,7 @@ export class TimecodeHub {
     const started = await this.receiver.start(this.settings, this.show)
     context.setState(started.state, started.detail)
     this.lastState = this.receiver.status().state
+    this.lastGone = null
     this.ensurePush()
     this.push(true)
   }
@@ -141,6 +143,7 @@ export class TimecodeHub {
     const status = this.status()
     const receiver = status.receiver
     this.noteTransition(receiver.state, receiver.frames, receiver.rate, receiver.detail)
+    this.noteInput(receiver.detail)
     const moving = receiver.state === 'locked' || receiver.state === 'freewheel' ||
       status.generators.some(gen => gen.running)
     const key = JSON.stringify([receiver.state, receiver.rate, receiver.rateDetected, receiver.detail,
@@ -179,6 +182,20 @@ export class TimecodeHub {
     } else if (state === 'stopped') {
       context.setState('running', `stopped${where} — ${detail}`)
     }
+  }
+
+  /**
+   * The input itself went or came back. The engine raises the alarm when it goes; this keeps
+   * the service's line true, which a clock that was only waited for would not change.
+   */
+  private noteInput(detail: string): void {
+    const gone = this.receiver.inputGone()
+    if (gone === this.lastGone) return
+    const returned = gone === null
+    this.lastGone = gone
+    if (this.context === null) return
+    if (returned) this.context.bus.alert('info', 'timecode', `Timecode input is back (${detail})`)
+    this.context.setState(returned ? 'running' : 'degraded', detail)
   }
 
   dispose(): void {

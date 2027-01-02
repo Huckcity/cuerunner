@@ -1788,6 +1788,10 @@ await rig.blackout()</code></div>
               <td>The microphone or interface it was taken from went away. Only the live inputs on it stopped, and the alarm on the Activity page names it. Plug it back in and fire the cue again: a live input is opened by its own GO, so nothing in the Sound sheet has to be pressed. Fired while the input is still away, the cue fails and says there is no input of that name. A cue on <strong>the usual input</strong> may move to another input on the computer instead of stopping, where the computer's sound system does that.</td>
             </tr>
             <tr>
+              <td>The timecode clock says <em>LTC: no input named</em> … <em>trying again</em></td>
+              <td>The sound input the LTC arrives on has gone, and the alarm on the Activity page names it. The rest of the show plays on. Cuerunner asks for the input again every two seconds, so plug it back in and nothing has to be pressed: the Activity page says the input is back, and the clock locks when the timecode is heard. On <strong>the usual sound input</strong>, the clock may move to another input on the computer instead, where the computer's sound system does that; choose the input by name to keep it from moving.</td>
+            </tr>
+            <tr>
               <td>The show plays out of the wrong outputs after it is opened on another machine</td>
               <td>The show names an output device this machine does not have. The engine refuses it and stays on the device it already had open, and the <strong>Check</strong> lamp says <em>The sound card refused</em> with the engine's reason. Press <strong>Open Sound</strong> beside that line, or the meter beside <strong>Stop</strong>, and choose this machine's device in the Sound sheet; <strong>Use the usual output</strong> there goes back to the computer's own. Where one of the show's named outputs is on a device that is absent, a note at the top of the window says it <em>is playing through</em> the main one <em>instead</em>, with the same <strong>Open Sound</strong>.</td>
             </tr>
