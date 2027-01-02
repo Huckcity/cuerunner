@@ -1,3 +1,5 @@
+import { afterAll } from 'vitest'
+import { trackIntervals } from './intervals'
 import type {
   AudioCancelResult,
   AudioCommandResult,
@@ -33,6 +35,8 @@ import { defaultUpdateSettings, type UpdateStatus } from '../shared/update'
 import type { UpdateActionResult, UpdateCheckResult, WhatsNew } from '../shared/ipc/update'
 import type { ScriptDocument } from '../shared/show'
 import type { Workspace } from '../shared/workspace'
+
+afterAll(trackIntervals(globalThis))
 
 /**
  * The least a declared answer can carry: a show with no cues and none of the optional

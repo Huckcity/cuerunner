@@ -574,10 +574,26 @@ const LONG = join(workDir, 'long.wav')
 writeWav16(LONG, 40 * RATE)
 const LOADED = ['wav', 'flac', 'ogg', 'mp3']
 
+/** The most wall time one run may take to play what it was asked to. */
+const PLAYED_WITHIN_MS = 60_000
+
+/**
+ * Waits until the engine's own clock has moved on `seconds`. Waiting that long by the wall is
+ * not the same: a sanitized engine on a busy machine played 3.8 s in 8 (Jan 2027), and the
+ * heard voice had not come round its vamp three times.
+ */
+async function playedFor(engine, seconds) {
+  const from = (await engine.request('clock')).clockMs
+  for (const deadline = Date.now() + PLAYED_WITHIN_MS; Date.now() < deadline; await sleep(50)) {
+    if ((await engine.request('clock')).clockMs - from >= seconds * 1000) return
+  }
+  throw new Error(`the engine did not play ${seconds} s within ${PLAYED_WITHIN_MS / 1000} s`)
+}
+
 /**
  * 24 streamed voices at once on the real decode thread, each with a ring and pads of its own
  * — one heard, the MP3 vamp, and 23 at no level: vamps in the other formats and long files
- * read straight through — for `seconds`. The heard one is held to its path from the first
+ * read straight through — for `seconds` of the engine's clock. The heard one is held to its path from the first
  * frame it played; where the disk could not keep up, every frame of silence it has must be an
  * underrun the engine counted.
  */
@@ -596,7 +612,7 @@ async function underLoad(label, extraArgs, seconds, { requireClean }) {
       const options = straight(voice) ? { ...START, volume: 0 } : { ...START, volume: voice === 0 ? 1 : 0, slices: VAMP }
       await engine.request('start', { cueId: `v${voice}`, whenMs: 0, options })
     }
-    await sleep(seconds * 1000)
+    await playedFor(engine, seconds)
     const info = await engine.request('info')
     underruns = info.media.decodeUnderruns
     check(`${label}: all ${VOICES} voices are streaming`, info.media.streamingVoices === VOICES, `${info.media.streamingVoices} streaming`)
