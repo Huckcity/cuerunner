@@ -1,3 +1,10 @@
+## [0.23.7](https://github.com/Huckcity/cuerunner/compare/v0.23.6...v0.23.7) (2027-01-02)
+
+
+### Bug Fixes
+
+* **audio:** a sound server or an input that goes away on Linux is reported, and the engine survives it ([#148](https://github.com/Huckcity/cuerunner/issues/148)) ([589f02f](https://github.com/Huckcity/cuerunner/commit/589f02f22a4537ca402dcd9e022e706070edc83f)), closes [#97](https://github.com/Huckcity/cuerunner/issues/97)
+
 ## [0.23.6](https://github.com/Huckcity/cuerunner/compare/v0.23.5...v0.23.6) (2027-01-01)
 
 
