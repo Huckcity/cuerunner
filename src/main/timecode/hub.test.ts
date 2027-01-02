@@ -102,6 +102,34 @@ describe('the timecode hub', () => {
     expect(h.bus.snapshot().alerts.at(-1)?.message).toBe('Timecode input is back (LTC on Interface, channel 1)')
   })
 
+  it('does not say an input is back when the clock was only taken from somewhere else', async () => {
+    let refuse = false
+    let answer: () => void = () => {}
+    let waiting = false
+    const h = harness({ source: 'ltc', ltcDevice: 'Interface' }, new LtcClient(async verb => {
+      if (verb === 'ltcListen' && waiting) await new Promise<void>(resolve => { answer = resolve })
+      if (verb === 'ltcListen' && refuse) throw new Error('no input named "Interface"')
+      if (verb === 'ltcListen') return { description: 'Interface, channel 1' }
+      if (verb === 'ltcRead') return { listening: !refuse, description: '', nowMs: 0, frames: [] }
+      return {}
+    }))
+    await h.hub.startReceiving(h.context)
+    refuse = true
+    await vi.waitFor(() => expect(h.states.at(-1)?.[0]).toBe('degraded'))
+
+    // Another input is chosen, and the system takes its time to open it: several pushes' worth.
+    // A timecode cue sending its own clock keeps the pushes going through the change.
+    vi.spyOn(h.hub.generators, 'running').mockReturnValue(true)
+    await h.hub.stopReceiving()
+    refuse = false
+    waiting = true
+    const starting = h.hub.startReceiving(h.context)
+    await new Promise(resolve => setTimeout(resolve, 100))
+    answer()
+    await starting
+    expect(h.bus.snapshot().alerts.map(alert => alert.message)).toEqual([])
+  })
+
   it('raises lock and loss on the show’s alarm strip, and says so in the service status', async () => {
     const h = harness({ source: 'artnet' })
     h.hub.applyShow({ ...defaultTimecodeShowSettings(), holdMs: 200 })

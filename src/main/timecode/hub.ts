@@ -122,6 +122,7 @@ export class TimecodeHub {
   async stopReceiving(): Promise<void> {
     await this.receiver.stop()
     this.context = null
+    this.lastGone = null
     this.lastState = 'off'
     this.push(true)
     // Nothing left to tell the window about until a cue or a receiver starts again.

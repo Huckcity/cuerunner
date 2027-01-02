@@ -282,6 +282,7 @@ export class TimecodeReceiver {
       }
     }
     this.settings = null
+    this.gone = null
   }
 }
 
