@@ -210,3 +210,13 @@ When an input's device goes, the cues on it end `device-lost`, the alarm names i
 Rejected:
 - reopening it by itself when it returns (a microphone that goes live when nobody called it is worse than one that stays off);
 - leaving the cue running in silence (the row would say a microphone is live when it is not).
+
+## 2027-01-02: a lost timecode input is asked for again by itself, off the thread that answers GO
+
+Every two seconds, until it is back (#150). This differs from a live input, which waits for its next GO (2027-01-01).
+- Why: a clock is only read, so its coming back sounds nothing, and the reader has no GO to wait for.
+- `ltcListen` and `ltcUnlisten` run in order on a thread of their own in the engine, because opening an input takes as long as the system likes.
+
+Rejected:
+- a button to press (at 7:25pm the operator has just put the cable back, and expects that to be enough);
+- retrying on the connection's own thread (a GO would queue behind a device scan).

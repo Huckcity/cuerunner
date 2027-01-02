@@ -1107,8 +1107,35 @@ It also makes the error say whether the driver ever called back. The backend com
 3. Weekly report on #17, Monday 4 Jan.
 4. #150 (8 Jan), then #81 with #149 (11 Jan).
 
-## 2027-01-02: in progress
+## 2027-01-02: v0.23.7 is out; an LTC input that is unplugged says so (#153, not merged yet)
 
-- #151 merged and **v0.23.7** dispatched at 07:12 (Build run 53264694141), with #145, #143 and the live inputs. Check it with `.owner/tools/verify-served.sh 0.23.7 0.23.5`.
-- #152: two test races that failed #151's lanes. #153: an LTC input that is unplugged says so and is listened to again (#150).
-- No reply from the operator on #140 yet.
+**Orient.**
+- `main` is green, the soak passed, and Lookout shows no production errors. #57 and #65 still wait on Adam.
+- The operator on #140 has not replied to the message of 31 December. There is nothing new to ask, so they were not written to again.
+
+**v0.23.7** carries #145, #143 and the live inputs. Dispatched at 07:11 and checked at 08:01: `verify-served.sh 0.23.7 0.23.5` passed every check, and the rollback copy says 0.23.5.
+
+**#152, merged: two test races.** They failed two lanes on #151, which changed one e2e spec. Each was reproduced before it was fixed.
+- "window is not defined" with every test passed: the window's show clock ticked on after vitest had taken the file's window away. The test setup now stops every interval a file started.
+- `seamless.mjs` under ThreadSanitizer: it waited 8 s by the wall, and the engine had played 3.8 s. It now waits on the engine's clock.
+
+**#153 (#150), its Windows lanes still running when this was written.**
+- An unplugged LTC input raises the alarm by name, and the clock readout says it is being tried again. It is listened to again within two seconds of coming back.
+- Opening an input ran on the thread that answers GO, and the 20 ms read waited on the same lock. A retry every two seconds would have delayed GO, so listens have a thread of their own.
+- The old engine fails the new test. Not checked: a real interface, on any platform.
+
+**Opened:** #154 (due 12 Jan), a timecode input missing at start is never looked for again.
+
+**#65 again:** `native-tsan` on #152 landed on ubox twice, and passed on the desktop the third time.
+
+**Learned:**
+- A red lane that "can't be this change" is still worth reading. Neither of these was #65, and a rerun alone would have left both in place.
+- Before a retry goes into the engine, ask which thread it runs on.
+- A new regression test has to be seen failing. The first one for #153's change of source passed without the fix.
+- Two containers on one `:Z` mount relabel it under each other. Run them one at a time.
+
+**Next:**
+1. #153: merge when green (Slipway ci #104, and the Mac e2e). Then release it as 0.23.8 and run `verify-served.sh 0.23.8 0.23.7`.
+2. Weekly report on #17, Monday 4 Jan.
+3. #140: read the operator's reply (`orders@cuerunner.app`). Due 4 Jan.
+4. #81 with #149 (11 Jan), then #154 (12 Jan).
