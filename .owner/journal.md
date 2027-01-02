@@ -1106,3 +1106,9 @@ It also makes the error say whether the driver ever called back. The backend com
 2. #140: read the operator's reply. Due 4 Jan. 0.23.7 also has the "Let CueRunner choose" fix they were promised "for the next release".
 3. Weekly report on #17, Monday 4 Jan.
 4. #150 (8 Jan), then #81 with #149 (11 Jan).
+
+## 2027-01-02: in progress
+
+- #151 merged and **v0.23.7** dispatched at 07:12 (Build run 53264694141), with #145, #143 and the live inputs. Check it with `.owner/tools/verify-served.sh 0.23.7 0.23.5`.
+- #152: two test races that failed #151's lanes. #153: an LTC input that is unplugged says so and is listened to again (#150).
+- No reply from the operator on #140 yet.
