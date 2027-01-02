@@ -92,6 +92,7 @@ class SocketServer {
   /** `probe` reads a file to measure it; `waveform` and `onsets` read it end to end. */
   FileWork probes_;
   FileWork scans_;
+  FileWork listens_;
 #if defined(_WIN32)
   /** The first pipe instance, created before any thread exists and taken by the accept loop. */
   void* listenHandle_ = nullptr;

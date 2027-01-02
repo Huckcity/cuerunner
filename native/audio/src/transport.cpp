@@ -123,6 +123,7 @@ void SocketServer::drain() {
   engine_.cancelAnalysis();
   stopFileWork(scans_);
   stopFileWork(probes_);
+  stopFileWork(listens_);
   // Every connection was shut down above, so each thread is on its way out. The wait is
   // bounded: a verb stuck inside the engine must not be what keeps a quit from finishing.
   std::unique_lock<std::mutex> lock(threadsMutex_);
@@ -178,6 +179,7 @@ bool SocketServer::listen(const std::string& path, std::string& error) {
   listening_.store(true, std::memory_order_release);
   probes_.thread = std::thread([this] { fileWorkLoop(probes_); });
   scans_.thread = std::thread([this] { fileWorkLoop(scans_); });
+  listens_.thread = std::thread([this] { fileWorkLoop(listens_); });
   logLine("listening on %s", path.c_str());
   return true;
 }
@@ -346,6 +348,11 @@ void SocketServer::handleClient(Client* client) {
           enqueueFileWork(scans_, client, std::move(line));
         } else if (verb == "probe") {
           enqueueFileWork(probes_, client, std::move(line));
+        } else if (verb == "ltcListen" || verb == "ltcUnlisten") {
+          // Opening an input takes as long as the system likes, and a timecode input that has
+          // gone is asked for every couple of seconds until it is back. A GO must not queue
+          // behind it. One thread for both, so they are done in the order they were asked.
+          enqueueFileWork(listens_, client, std::move(line));
         } else {
           bool shutdown = false;
           const std::string reply = handleRequestLine(engine_, line, shutdown);

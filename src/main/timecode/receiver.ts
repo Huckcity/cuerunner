@@ -45,13 +45,15 @@ export interface ReceiverStart {
 
 /** How often the engine is asked for the LTC frames it has read. */
 const LTC_POLL_MS = 20
-/** How often a reader that stopped listening (the engine restarted) is asked to listen again. */
+/** How often a reader that stopped listening (its input went, or the engine restarted) is asked to listen again. */
 const LTC_RELISTEN_MS = 2000
 
 export class TimecodeReceiver {
   private follower: TimecodeFollower
   private settings: TimecodeSettings | null = null
   private closers: Array<() => void> = []
+  /** Why the LTC input is not being heard, while it is not: unplugged, or not back yet. */
+  private gone: string | null = null
   private mtc: MtcDecoder
   // LTC carries no rate code: the label's highest frame says 24, 25 or 30, once a second
   // has wrapped, and the drop-frame flag says the rest.
@@ -83,6 +85,7 @@ export class TimecodeReceiver {
   async start(settings: TimecodeSettings, show: TimecodeShowSettings): Promise<ReceiverStart> {
     await this.stop()
     this.settings = settings
+    this.gone = null
     this.follower = new TimecodeFollower(settings.source, this.followWith(show))
     this.mtc = this.decoderFor()
     this.ltcHighest = -1
@@ -136,6 +139,22 @@ export class TimecodeReceiver {
     this.follower.describe(detail)
     let reading = false
     let relistenAt = 0
+    let asking = false
+    let open = true
+    // The input went, or the engine was restarted under the show. Asked for again every couple
+    // of seconds until it answers: a clock is only read, so its coming back sounds nothing,
+    // and there is no GO to wait for as a live input has.
+    const relisten = async (): Promise<void> => {
+      asking = true
+      try {
+        const description = await ltc.listen(device, channel)
+        if (open) this.heard(`LTC on ${description}`)
+      } catch (error) {
+        if (open) this.lostInput(describe(error))
+      } finally {
+        asking = false
+      }
+    }
     const timer = setInterval(() => {
       if (reading) return
       reading = true
@@ -143,11 +162,9 @@ export class TimecodeReceiver {
         .then(result => {
           const here = this.deps.now()
           for (const frame of result.frames) this.ltcFrame(frame, here - (result.nowMs - frame.atMs))
-          // An engine that was restarted under the show is a reader that is not listening any
-          // more: ask again, every couple of seconds, until the input is back.
-          if (!result.listening && here >= relistenAt) {
+          if (!result.listening && !asking && here >= relistenAt) {
             relistenAt = here + LTC_RELISTEN_MS
-            void ltc.listen(device, channel).catch(() => {})
+            void relisten()
           }
         })
         .catch(() => {
@@ -160,10 +177,26 @@ export class TimecodeReceiver {
     }, this.deps.ltcPollMs ?? LTC_POLL_MS)
     timer.unref?.()
     this.closers.push(() => {
+      open = false
       clearInterval(timer)
       void ltc.unlisten().catch(() => {})
     })
     return { state: 'running', detail }
+  }
+
+  private heard(detail: string): void {
+    this.gone = null
+    this.follower.describe(detail)
+  }
+
+  private lostInput(why: string): void {
+    this.gone = `LTC: ${why}, trying again`
+    this.follower.describe(this.gone)
+  }
+
+  /** Why nothing can be heard on the chosen input, or null while it is open. */
+  inputGone(): string | null {
+    return this.gone
   }
 
   private async startArtnet(port: number): Promise<ReceiverStart> {
@@ -249,6 +282,7 @@ export class TimecodeReceiver {
       }
     }
     this.settings = null
+    this.gone = null
   }
 }
 

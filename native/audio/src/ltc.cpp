@@ -481,12 +481,7 @@ LtcInput::~LtcInput() { close(); }
 
 bool LtcInput::listen(const std::string& deviceName, int channel, std::string& error) {
   std::lock_guard<std::mutex> lock(mutex_);
-  if (device_ != nullptr) {
-    listening_.store(false, std::memory_order_release);
-    if (device_->deviceReady) closeDevice(device_->device);
-    if (device_->contextReady) ma_context_uninit(&device_->context);
-    device_.reset();
-  }
+  release();
   auto device = std::make_unique<Device>();
   if (ma_context_init(nullptr, 0, nullptr, &device->context) != MA_SUCCESS) {
     error = "no audio system to listen on";
@@ -536,7 +531,8 @@ bool LtcInput::listen(const std::string& deviceName, int channel, std::string& e
   channel_ = channel;
   sampleRate_ = static_cast<int>(device->device.sampleRate);
   decoder_ = std::make_unique<LtcDecoder>(sampleRate_);
-  description_ = chosenName + ", channel " + std::to_string(channel + 1);
+  name_ = chosenName;
+  describe(chosenName + ", channel " + std::to_string(channel + 1));
   device_ = std::move(device);
   listening_.store(true, std::memory_order_release);
   if (ma_device_start(&device_->device) != MA_SUCCESS) {
@@ -552,12 +548,25 @@ bool LtcInput::listen(const std::string& deviceName, int channel, std::string& e
 
 void LtcInput::close() {
   std::lock_guard<std::mutex> lock(mutex_);
+  release();
+}
+
+void LtcInput::release() {
   listening_.store(false, std::memory_order_release);
   if (device_ == nullptr) return;
   if (device_->deviceReady) closeDevice(device_->device);
   if (device_->contextReady) ma_context_uninit(&device_->context);
   device_.reset();
-  description_.clear();
+  describe("");
+}
+
+bool LtcInput::closeLost(std::string& name) {
+  if (!listening()) return false;
+  std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
+  if (!lock.owns_lock() || device_ == nullptr || !device_->deviceReady || !deviceGone(device_->device)) return false;
+  name = name_;
+  release();
+  return true;
 }
 
 void LtcInput::capture(const float* frames, int count, int channels) {
@@ -582,8 +591,13 @@ std::vector<LtcDecoded> LtcInput::drain(size_t limit) {
 }
 
 std::string LtcInput::description() const {
-  std::lock_guard<std::mutex> lock(mutex_);
+  std::lock_guard<std::mutex> lock(descriptionMutex_);
   return description_;
+}
+
+void LtcInput::describe(const std::string& text) {
+  std::lock_guard<std::mutex> lock(descriptionMutex_);
+  description_ = text;
 }
 
 bool ltcCaptureDevices(std::vector<std::pair<std::string, std::string>>& out, std::string& error) {

@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { TimecodeHub } from './hub'
+import { LtcClient } from './ltc'
 import { MidiTimecodeTap } from './midiTap'
 import { encodeArtTimecode } from './artnet'
 import { artnetAddress } from './main'
@@ -17,7 +18,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function harness(stored?: object) {
+function harness(stored?: object, ltc: LtcClient | null = null) {
   const dir = mkdtempSync(join(tmpdir(), 'cuerunner-feat-timecode-hub-'))
   dirs.push(dir)
   const filePath = join(dir, 'timecode.json')
@@ -33,7 +34,8 @@ function harness(stored?: object) {
       tap: new MidiTimecodeTap(),
       listMidiInputs: () => [],
       openMidiInput: () => { throw new Error('none') },
-      ltc: null,
+      ltc,
+      ltcPollMs: 5,
       bindUdp: async (_port, handler) => {
         onPacket = handler
         return { close: () => {} }
@@ -72,6 +74,60 @@ describe('the timecode hub', () => {
   it('reads a file a previous run wrote, holding each field to what it may be', () => {
     const h = harness({ source: 'mtc', mtcPort: 'Clock', ltcChannel: -5 })
     expect(h.hub.current()).toMatchObject({ source: 'mtc', mtcPort: 'Clock', ltcChannel: 0 })
+  })
+
+  // The clock had not started: nothing was locked, so nothing was lost, and only this says it.
+  it('says in the service status that an LTC input has gone, and when it is back', async () => {
+    let plugged = true
+    let heard = true
+    const h = harness({ source: 'ltc', ltcDevice: 'Interface' }, new LtcClient(async verb => {
+      if (verb === 'ltcListen') {
+        if (!plugged) throw new Error('no input named "Interface"')
+        heard = true
+        return { description: 'Interface, channel 1' }
+      }
+      if (verb === 'ltcRead') return { listening: heard, description: '', nowMs: 0, frames: [] }
+      return {}
+    }))
+    await h.hub.startReceiving(h.context)
+    expect(h.states.at(-1)).toEqual(['running', 'LTC on Interface, channel 1'])
+
+    plugged = heard = false
+    await vi.waitFor(() => expect(h.states.at(-1)).toEqual(['degraded', 'LTC: no input named "Interface", trying again']))
+    expect(h.pushed.at(-1)?.receiver.detail).toBe('LTC: no input named "Interface", trying again')
+
+    plugged = true
+    h.advance(2000)
+    await vi.waitFor(() => expect(h.states.at(-1)).toEqual(['running', 'LTC on Interface, channel 1']))
+    expect(h.bus.snapshot().alerts.at(-1)?.message).toBe('Timecode input is back (LTC on Interface, channel 1)')
+  })
+
+  it('does not say an input is back when the clock was only taken from somewhere else', async () => {
+    let refuse = false
+    let answer: () => void = () => {}
+    let waiting = false
+    const h = harness({ source: 'ltc', ltcDevice: 'Interface' }, new LtcClient(async verb => {
+      if (verb === 'ltcListen' && waiting) await new Promise<void>(resolve => { answer = resolve })
+      if (verb === 'ltcListen' && refuse) throw new Error('no input named "Interface"')
+      if (verb === 'ltcListen') return { description: 'Interface, channel 1' }
+      if (verb === 'ltcRead') return { listening: !refuse, description: '', nowMs: 0, frames: [] }
+      return {}
+    }))
+    await h.hub.startReceiving(h.context)
+    refuse = true
+    await vi.waitFor(() => expect(h.states.at(-1)?.[0]).toBe('degraded'))
+
+    // Another input is chosen, and the system takes its time to open it: several pushes' worth.
+    // A timecode cue sending its own clock keeps the pushes going through the change.
+    vi.spyOn(h.hub.generators, 'running').mockReturnValue(true)
+    await h.hub.stopReceiving()
+    refuse = false
+    waiting = true
+    const starting = h.hub.startReceiving(h.context)
+    await new Promise(resolve => setTimeout(resolve, 100))
+    answer()
+    await starting
+    expect(h.bus.snapshot().alerts.map(alert => alert.message)).toEqual([])
   })
 
   it('raises lock and loss on the show’s alarm strip, and says so in the service status', async () => {

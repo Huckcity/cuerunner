@@ -527,6 +527,7 @@ class Engine {
   /** Service thread: each extra output device that failed is reported, and its voices end. */
   void handleAuxFailures();
   void handleLostInputs();
+  void handleLostTimecodeInput();
 
   EngineOptions options_;
   EngineOptions startOptions_;
